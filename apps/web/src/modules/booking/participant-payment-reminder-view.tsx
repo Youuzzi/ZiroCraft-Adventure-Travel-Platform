@@ -21,10 +21,10 @@ type ReminderResponse = {
   meta: { count: number; truncated: boolean; window: string; timezone: string; requestId: string };
 };
 
-function money(value: string, currency: string) {
+function money(value: string) {
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
+    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
     : '—';
 }
 function date(value: string, withTime = false) {
@@ -42,7 +42,7 @@ function whatsAppUrl(phone: string, item: Reminder) {
   const message = [
     'Halo ' + item.participantName + ',',
     '',
-    'Kami dari NUN ADVENTURE ingin mengingatkan bahwa sisa pembayaran perjalanan Anda masih ' + money(item.remainingAmount, item.currency) + '.',
+    'Kami dari NUN ADVENTURE ingin mengingatkan bahwa sisa pembayaran perjalanan Anda masih ' + money(item.remainingAmount) + '.',
     'Booking: ' + item.bookingReference,
     'Keberangkatan: ' + item.departureReference + ' (' + date(item.departureStartsAt) + ')',
     'Batas pelunasan: ' + date(item.balanceDueAt, true) + ' WIB (H-3, pukul 23.59 WIB).',
@@ -132,7 +132,7 @@ export function ParticipantPaymentReminderView() {
                     <p className="font-medium text-slate-900">{item.bookingReference}</p>
                     <p className="mt-1 text-xs text-slate-600">{item.departureReference} · {date(item.departureStartsAt)}</p>
                   </td>
-                  <td className="px-4 py-4 font-semibold tabular-nums text-slate-900">{money(item.remainingAmount, item.currency)}</td>
+                  <td className="px-4 py-4 font-semibold tabular-nums text-slate-900">{money(item.remainingAmount)}</td>
                   <td className="px-4 py-4 text-slate-700">{date(item.balanceDueAt, true)} WIB</td>
                   <td className="px-4 py-4">
                     {item.phone ? (

@@ -31,11 +31,11 @@ function date(value: string | null) {
     ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'Asia/Jakarta' }).format(parsed)
     : '—';
 }
-function money(value: string | null, currency: string) {
+function money(value: string | null) {
   if (value === null) return '—';
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount)
+    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
     : '—';
 }
 
@@ -161,7 +161,7 @@ export function ParticipantManagementView() {
                   <td className="px-4 py-4 text-slate-700">{item.participantStatus}</td>
                   <td className="px-4 py-4">
                     <p className="font-medium text-slate-900">{item.paymentStatus === 'BALANCE_DUE' ? 'Masih ada saldo' : item.paymentStatus === 'PAID' ? 'Lunas' : 'Tidak dapat ditagih'}</p>
-                    <p className="mt-1 text-xs tabular-nums text-slate-600">{money(item.remainingAmount, item.currency)}</p>
+                    <p className="mt-1 text-xs tabular-nums text-slate-600">{money(item.remainingAmount)}</p>
                   </td>
                 </tr>
               ))}

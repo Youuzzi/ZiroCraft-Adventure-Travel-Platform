@@ -11,9 +11,9 @@ type Attempt = {
 };
 type AttemptResponse = { data: Attempt[]; meta: { limit: number; offset: number; total: number } };
 const PAGE_SIZE = 25;
-function money(value: string, currency: string) {
+function money(value: string) {
   const amount = Number(value);
-  return Number.isFinite(amount) ? new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount) : '—';
+  return Number.isFinite(amount) ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount) : '—';
 }
 function date(value: string | null) {
   if (!value) return '—';
@@ -138,8 +138,8 @@ export function PaymentAttemptManagementView() {
                   <tbody className="divide-y divide-slate-100">
                     {group.items.map(item => <tr key={item.id} className="align-top">
                       <td className="px-4 py-4"><div className="font-semibold text-slate-900">{item.bookingReference}</div><div className="mt-1 text-xs text-slate-600">{item.tripTitle} · {item.departureReference}</div><div className="mt-1 text-[11px] text-slate-500">{item.providerOrderReference}</div></td>
-                      <td className="px-4 py-4"><span className="font-medium text-slate-900">{item.paymentStage}</span><div className="mt-1 text-xs text-slate-500">{item.currency}</div></td>
-                      <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.amount, item.currency)}</td>
+                      <td className="px-4 py-4"><span className="font-medium text-slate-900">{item.paymentStage}</span></td>
+                      <td className="px-4 py-4 text-right tabular-nums text-slate-800">{money(item.amount)}</td>
                       <td className="px-4 py-4"><span className={statusTone(item.status)}>{item.status}</span><div className="mt-1 text-xs text-slate-500">{item.providerStatus ?? 'Belum ada status provider'}</div><div className="mt-1 text-xs text-slate-500">Berlaku sampai {date(item.providerExpiresAt)}</div></td>
                       <td className="px-4 py-4 text-xs text-slate-600">{date(item.createdAt)}</td>
                       <td className="px-4 py-4">{reconcilable.has(item.status) ? <form onSubmit={event => void reconcile(event, item.id)} className="min-w-[230px] space-y-2">

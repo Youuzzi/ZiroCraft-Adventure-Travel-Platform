@@ -256,7 +256,7 @@ export function ExpenseManagementView() {
             </label>
             <label className="block text-sm text-ink">
               Nominal
-              <input required inputMode="numeric" pattern="(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?" min="1" step="1" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
+              <input required inputMode="numeric" pattern="[1-9][0-9]{0,11}" min="1" step="1" value={draft.amount} onChange={(event) => updateDraft({ amount: event.target.value })} placeholder="Contoh: 150000" className="mt-2 w-full border border-slate-300 px-3 py-2.5 text-sm text-ink" />
             </label>
             <label className="block text-sm text-ink">
               Tanggal transaksi
