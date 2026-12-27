@@ -27,7 +27,7 @@ export class CreateReconciliationDto {
   statementLineReference!: string;
 
   @IsString()
-  @Matches(/^\d{1,12}(\.\d{1,2})?$/)
+  @Matches(/^\d{1,12}$/)
   reconciledAmount!: string;
 
   @IsString()

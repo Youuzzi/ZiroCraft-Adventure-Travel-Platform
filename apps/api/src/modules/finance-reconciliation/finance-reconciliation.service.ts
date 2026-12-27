@@ -27,12 +27,12 @@ function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 }
 function cents(value: string): bigint {
-  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  const match = /^(\d{1,12})$/.exec(value.trim());
   if (!match) throw new BadRequestException({ code: 'INVALID_RECONCILIATION_AMOUNT' });
-  return BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
+  return BigInt(match[1] ?? '0');
 }
 function amountText(value: bigint): string {
-  return `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+  return value.toString();
 }
 
 @Injectable()
