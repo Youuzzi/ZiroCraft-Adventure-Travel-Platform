@@ -2,9 +2,9 @@ DO $finance_export_worker_catalog$
 DECLARE v_count integer; v_currency_constraints integer;
 BEGIN
  SELECT count(*) INTO v_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
- WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job')
+ WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job','list_expired_finance_report_export_jobs','expire_finance_report_export_job')
  AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig,ARRAY[]::text[])) cfg WHERE cfg='search_path=pg_catalog, public');
- IF v_count<>4 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
+ IF v_count<>6 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
  SELECT count(*) INTO v_currency_constraints FROM pg_constraint
  WHERE connamespace='public'::regnamespace AND convalidated
    AND conname IN (
@@ -44,7 +44,9 @@ BEGIN
  IF NOT has_function_privilege('nun_finance_export_worker','claim_finance_report_export_job(varchar,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','renew_finance_report_export_job_lease(uuid,varchar,uuid,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb)','EXECUTE')
-    OR NOT has_function_privilege('nun_finance_export_worker','fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer)','EXECUTE') THEN
+    OR NOT has_function_privilege('nun_finance_export_worker','fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','list_expired_finance_report_export_jobs(integer)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','expire_finance_report_export_job(uuid,varchar,varchar,varchar)','EXECUTE') THEN
    RAISE EXCEPTION 'Finance export worker function grants are incomplete';
  END IF;
 END; $finance_export_worker_catalog$;
@@ -100,6 +102,34 @@ BEGIN
  DELETE FROM idempotency_records WHERE id=v_idem;
  DELETE FROM users WHERE id=v_user;
 END; $finance_export_worker_probe$;
+
+
+DO $finance_export_expiry_probe$
+DECLARE
+  v_completed timestamptz:=clock_timestamp()-interval '25 hours';
+  v_expired record;
+  v_job_id uuid;
+BEGIN
+  UPDATE finance_report_export_jobs
+  SET completed_at=v_completed,expires_at=v_completed+interval '24 hours'
+  WHERE report_key='recorded-expenses' AND status='SUCCEEDED'
+    AND storage_key='private/finance-report-exports/ci-artifact'
+  RETURNING id INTO v_job_id;
+  IF v_job_id IS NULL THEN RAISE EXCEPTION 'Finance export expiry probe could not locate completed job'; END IF;
+  SELECT * INTO v_expired FROM list_expired_finance_report_export_jobs(50) WHERE job_id=v_job_id;
+  IF v_expired.job_id IS DISTINCT FROM v_job_id THEN RAISE EXCEPTION 'Expired Finance export artifact was not listed'; END IF;
+  IF NOT expire_finance_report_export_job(v_job_id,'ci-expiry-worker',v_expired.storage_key,v_expired.checksum) THEN
+    RAISE EXCEPTION 'Expired Finance export artifact could not be finalized';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM finance_report_export_jobs
+    WHERE id=v_job_id AND status='EXPIRED' AND storage_key IS NULL AND checksum IS NULL AND currency_scope='[]'::jsonb) THEN
+    RAISE EXCEPTION 'Finance export expiry lifecycle snapshot is inconsistent';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM audit_events WHERE entity_id=v_job_id
+    AND action='FINANCE_REPORT_EXPORT_EXPIRED' AND actor_reference='ci-expiry-worker' AND outcome='SUCCESS') THEN
+    RAISE EXCEPTION 'Finance export expiry AuditEvent was not recorded';
+  END IF;
+END; $finance_export_expiry_probe$;
 
 
 DO $finance_export_reader_catalog$

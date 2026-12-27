@@ -7,6 +7,7 @@ import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.
 import { FinanceReportService, type FinanceReportKey } from './finance-report.service.js';
 
 type ClaimedJob = { id: string; report_key: string; normalized_filters: unknown; attempt_count: number; lease_token: string };
+type ExpiredArtifact = { job_id: string; storage_key: string; checksum: string };
 type ReportRow = Record<string, unknown>;
 
 const POLL_INTERVAL_MS = 5_000;
@@ -14,6 +15,8 @@ const LEASE_SECONDS = 120;
 const HEARTBEAT_INTERVAL_MS = 30_000;
 const DRAIN_TIMEOUT_MS = 120_000;
 const MAX_ROWS = 5_000;
+const EXPIRY_SWEEP_INTERVAL_MS = 60_000;
+const EXPIRY_SWEEP_BATCH_SIZE = 50;
 const COLUMNS: Record<FinanceReportKey, readonly string[]> = {
   'booking-value': ['currency', 'bookingStatus', 'amount', 'bookingCount'],
   'recognized-inflow': ['currency', 'amount', 'recordCount'],
@@ -80,6 +83,7 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
   private timer: NodeJS.Timeout | undefined;
   private running = false;
   private paused = false;
+  private lastExpirySweepAt = 0;
 
   constructor(
     private readonly databases: FinanceExportDatabaseConnections,
@@ -143,12 +147,33 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
     if (await isRuntimeMaintenanceActive() || this.paused || this.running || !this.databases.isConnected) return;
     this.running = true;
     try {
+      if (Date.now() - this.lastExpirySweepAt >= EXPIRY_SWEEP_INTERVAL_MS) {
+        this.lastExpirySweepAt = Date.now();
+        await this.cleanupExpiredArtifacts();
+      }
       const jobs = await this.databases.queue.$queryRawUnsafe<ClaimedJob[]>(
         'SELECT * FROM claim_finance_report_export_job($1::varchar, $2::integer)', this.workerId, LEASE_SECONDS,
       );
       if (jobs[0]) await this.processClaimedJob(jobs[0]);
     } finally {
       this.running = false;
+    }
+  }
+
+  private async cleanupExpiredArtifacts(): Promise<void> {
+    const expired = await this.databases.queue.$queryRawUnsafe<ExpiredArtifact[]>(
+      'SELECT * FROM list_expired_finance_report_export_jobs($1::integer)', EXPIRY_SWEEP_BATCH_SIZE,
+    );
+    for (const artifact of expired) {
+      try {
+        await this.storage.delete(artifact.storage_key);
+        await this.databases.queue.$queryRawUnsafe<Array<{ expired: boolean }>>(
+          'SELECT expire_finance_report_export_job($1::uuid,$2::varchar,$3::varchar,$4::varchar) AS expired',
+          artifact.job_id, this.workerId, artifact.storage_key, artifact.checksum,
+        );
+      } catch {
+        this.logger.warn('Finance export artifact expiry cleanup deferred');
+      }
     }
   }
 

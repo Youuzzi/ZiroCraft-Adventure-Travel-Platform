@@ -3232,3 +3232,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Implementasi sudah menghasilkan -125000 sesuai standar Rupiah bulat. Assertion diperbarui untuk memeriksa integer output dan memastikan tidak ada suffix .00.
 - Semua langkah sebelum Test all Rush projects berhasil: migration/schema/SQL assertions, lint, build API/database, build web, browser E2E, importer Finance, backup/restore, dan typecheck. Log PostgreSQL berisi skenario negatif yang diharapkan; tidak ada failed workflow step lain.
 - Exact-head CI sesudah koreksi wajib sebelum mengklaim seluruh test suite hijau.
+
+### 9.434 — Finance Export expiry cleanup worker (2026-12-27)
+
+- Worker kini menjalankan expiry sweep berkala (60 detik, maksimum 50 job per sweep), menghapus artifact terenkripsi terlebih dahulu, lalu memanggil fungsi database SECURITY DEFINER untuk mengubah job SUCCEEDED yang sudah melewati 24 jam menjadi EXPIRED.
+- Fungsi list hanya mengembalikan job yang benar-benar expired dan memiliki storage key/checksum. Finalisasi mencocokkan ID, storage key, checksum, status, dan expiry; pengulangan aman jika file sudah tidak ada. AuditEvent FINANCE_REPORT_EXPORT_EXPIRED dicatat atomik bersama perubahan status.
+- Worker role hanya memperoleh EXECUTE untuk dua fungsi cleanup tambahan; tidak ada hak SELECT/UPDATE langsung pada tabel job atau AuditEvent. Trigger mengizinkan transisi QUEUED ke FAILED hanya untuk jalur pemulihan berikutnya.
+- SQL behavior test memverifikasi SECURITY DEFINER/search_path, grants worker, listing expired artifact, finalisasi status, penghapusan metadata artifact, dan AuditEvent. Exact-head CI masih wajib.
