@@ -3054,6 +3054,6 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.410 — CI #5123: koreksi assertion CSV header-only (2026-12-27)
 
 - CI #5123 pada exact head `c6784b4d0274848dbc480f670ebe0bb66f711450` menyelesaikan seluruh tahapan sampai test suite. Lint, API/web build, typecheck, seluruh PostgreSQL assertions, browser E2E, backup/restore E2E berhasil.
-- Satu kegagalan test: `finance-report-export.worker.spec.ts` mengharapkan hasil `split('\\r\\n')` memiliki 3 elemen untuk CSV header-only. Implementasi yang benar menghasilkan header diikuti satu CRLF terminal; hasil split memiliki 2 elemen (header dan string kosong terminal).
+- Satu kegagalan test: `finance-report-export.worker.spec.ts` mengharapkan hasil `split('\r\n')` memiliki 3 elemen untuk CSV header-only. Implementasi yang benar menghasilkan header diikuti satu CRLF terminal; hasil split memiliki 2 elemen (header dan string kosong terminal).
 - Assertion diperketat menjadi exact string BOM + header + CRLF dan pemeriksaan CRLF terminal. Format CSV tidak diubah.
 - Menunggu CI exact-head setelah koreksi. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

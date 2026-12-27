@@ -16,8 +16,8 @@ describe('Finance report export CSV', () => {
   it('emits a header-only CSV for an empty report', () => {
     const csv = buildFinanceExportCsv('recognized-inflow', []).toString('utf8');
     expect(csv).toContain('"currency","amount","recordCount"');
-    expect(csv).toBe('\\uFEFF"currency","amount","recordCount"\\r\\n');
-    expect(csv.endsWith('\\r\\n')).toBe(true);
+    expect(csv).toBe('\uFEFF"currency","amount","recordCount"\r\n');
+    expect(csv.endsWith('\r\n')).toBe(true);
   });
 });
 
