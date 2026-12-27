@@ -3550,3 +3550,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI menemukan test direct status update Refund tersisip di dalam test direct INSERT karena penempatan penutup blok test tidak tepat. Test runner menolak nested test collection.
 - Memisahkan kedua test menjadi sibling cases di dalam suite PostgreSQL integration. Tidak ada perubahan implementasi atau assertion bisnis.
+
+
+### 9.478 — Mengisolasi fixture unique active cancellation request
+
+- CI menemukan fixture integration Refund membuat dua cancellation request aktif untuk peserta yang sama; saat test memindahkan request APPROVED kembali ke SUBMITTED, partial unique index `booking_cancellation_requests_active_participant_uq` menolak setup test.
+- Test kini menghapus fixture pending yang sudah dipakai pada test direct INSERT sebelum memindahkan request approved ke SUBMITTED. Constraint production tetap utuh dan tetap diuji.

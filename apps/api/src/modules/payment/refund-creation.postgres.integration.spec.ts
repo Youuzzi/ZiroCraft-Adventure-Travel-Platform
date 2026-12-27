@@ -257,6 +257,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     await db.$transaction(async tx => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
+        'DELETE FROM booking_cancellation_requests WHERE id = $1::uuid',
+        ids.pendingCancellationRequest,
+      );
+      await tx.$executeRawUnsafe(
         "UPDATE booking_cancellation_requests SET status = 'SUBMITTED', reviewed_by_user_id = NULL, reviewed_at = NULL, decision_reason = NULL WHERE id = $1::uuid",
         ids.cancellationRequest,
       );
