@@ -111,7 +111,7 @@ export class AuditService {
         ${event.entityId}::uuid,
         ${event.outcome},
         ${event.requestId.slice(0, 128)},
-        ${event.reason?.slice(0, 240) ?? null},
+        ${event.reason?.slice(0, 500) ?? null},
         ${event.legalBasisReference?.slice(0, 240) ?? null},
         ${event.sourceIp ?? null}::inet,
         ${event.userAgent?.slice(0, 512) ?? null},

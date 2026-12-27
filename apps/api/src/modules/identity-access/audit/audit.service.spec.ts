@@ -55,6 +55,27 @@ describe('AuditService actor provenance', () => {
     expect(values[2]).toBe('identity.auth-service');
   });
 
+  it('preserves the complete 500-character audit reason', async () => {
+    const executeRaw = vi.fn().mockResolvedValue(1);
+    const service = new AuditService();
+    const reason = 'R'.repeat(500);
+    await service.record(
+      { $executeRaw: executeRaw } as never,
+      {
+        actorType: 'HUMAN',
+        actorUserId: '11111111-1111-4111-8111-111111111111',
+        action: 'FINANCE_REPORT_EXPORT_REQUESTED',
+        entityType: 'FINANCE_REPORT_EXPORT_JOB',
+        entityId: '22222222-2222-4222-8222-222222222222',
+        outcome: 'SUCCESS',
+        requestId: '33333333-3333-4333-8333-333333333333',
+        reason,
+      },
+    );
+    const [, ...values] = executeRaw.mock.calls[0] as unknown as [TemplateStringsArray, ...unknown[]];
+    expect(values[8]).toBe(reason);
+  });
+
   it('rejects blank non-human actor references before persistence', async () => {
     const executeRaw = vi.fn().mockResolvedValue(1);
     const service = new AuditService();

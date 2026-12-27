@@ -3511,3 +3511,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit migration menemukan permission catalog hanya memiliki `finance.report.read`; permission `finance.report.export` dan `finance.report.download` belum di-seed sehingga Owner tidak dapat memberikan capability baru meskipun allowlist sudah mengizinkannya.
 - Menambahkan forward-only migration untuk memasukkan kedua permission ke catalog tanpa role-wide assignment. Owner dapat memberikannya per akun Admin bersama `finance.report.read` sesuai kebutuhan.
 - Admin tetap tidak mendapat Expense, FinanceAdjustment, atau FinanceReconciliation write permissions.
+
+
+### 9.472 — Menyimpan alasan Finance export utuh pada AuditEvent
+
+- Kontrak Finance export mewajibkan alasan 8–500 karakter, sedangkan AuditService sebelumnya memangkas seluruh alasan AuditEvent menjadi 240 karakter. Kolom database sudah TEXT, jadi batas aplikasi tidak perlu lebih kecil dari kontrak.
+- AuditService kini mempertahankan alasan sampai 500 karakter dan test membuktikan alasan maksimum tersimpan utuh. Ini berlaku konsisten untuk seluruh domain tanpa perubahan schema.
