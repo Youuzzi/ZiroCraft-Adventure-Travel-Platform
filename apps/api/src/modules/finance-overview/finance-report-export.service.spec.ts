@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinanceReportExportService } from './finance-report-export.service.js';
 
@@ -65,6 +65,18 @@ describe('FinanceReportExportService', () => {
     }));
     await expect(service.getDownload('job-id', 'user-id', 'short', { requestId: 'download-2' }))
       .rejects.toBeInstanceOf(BadRequestException);
+  });
+  it('returns an expired response after the worker marks an export EXPIRED', async () => {
+    prisma.$queryRawUnsafe.mockResolvedValue([{
+      id: 'job-id', reportKey: 'recorded-expenses', status: 'EXPIRED',
+      normalizedFilters: {}, rowCount: null, dataAsOf: null,
+      createdAt: new Date('2026-12-27T00:00:00.000Z'), completedAt: new Date('2026-12-27T00:01:00.000Z'),
+      expiresAt: new Date('2026-12-28T00:01:00.000Z'), expired: true, failureCode: null,
+      storageKey: null, checksum: null,
+    }]);
+    await expect(service.getDownload('job-id', 'user-id', 'Monthly finance report download.', { requestId: 'download-expired' }))
+      .rejects.toBeInstanceOf(GoneException);
+    expect(storage.read).not.toHaveBeenCalled();
   });
   it('does not disclose jobs belonging to another requester', async () => {
     prisma.$queryRawUnsafe.mockResolvedValue([]);

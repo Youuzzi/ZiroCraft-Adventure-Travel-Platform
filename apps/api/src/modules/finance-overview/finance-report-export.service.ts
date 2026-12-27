@@ -122,8 +122,12 @@ export class FinanceReportExportService {
        WHERE id=$1::uuid AND requested_by_user_id=$2::uuid`, id, actor);
     const job = rows[0];
     if (!job) throw new NotFoundException({ code: 'FINANCE_EXPORT_JOB_NOT_FOUND' });
-    if (job.status !== 'SUCCEEDED' || !job.storageKey || !job.checksum) throw new ConflictException({ code: 'FINANCE_EXPORT_NOT_READY' });
-    if (job.expired === true || !job.expiresAt) throw new GoneException({ code: 'FINANCE_EXPORT_EXPIRED' });
+    if (job.status === 'EXPIRED' || job.expired === true || !job.expiresAt) {
+      throw new GoneException({ code: 'FINANCE_EXPORT_EXPIRED' });
+    }
+    if (job.status !== 'SUCCEEDED' || !job.storageKey || !job.checksum) {
+      throw new ConflictException({ code: 'FINANCE_EXPORT_NOT_READY' });
+    }
     const content = await this.storage.read({ installationId: installationId(), jobId: job.id,
       reportKey: job.reportKey, storageKey: job.storageKey, checksumSha256: job.checksum });
     await this.prisma.$transaction(async tx => {
