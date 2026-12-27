@@ -4025,3 +4025,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Tidak ada perubahan pada isi fungsi kebijakan kalender, business rule, route, DTO shape, permission, SQL, transaksi, schema, migration, worker, atau UI. Test files hanya diperbarui import path agar menunjuk source gabungan; assertion dan skenario tetap utuh.
 - **Status:** satu konsolidasi kalender selesai; referensi silang stale yang ditemukan pada pemeriksaan ini diperbaiki. Audit Booking belum dinyatakan final sebelum seluruh source/test import graph diperiksa ulang dan build/typecheck/test relevan dijalankan.
 - Validasi build/typecheck/test belum dijalankan pada batch ini.
+
+### 9.526 — Reference scan lanjutan setelah konsolidasi Booking
+
+- Pemeriksaan import relatif terhadap seluruh 50 file di `apps/api/src/modules/booking/` menemukan dua referensi tambahan yang tertinggal dari rename/konsolidasi: `admin-read.controller.ts` masih mengimpor `booking-read.service.js`, dan `checkout-context.service.ts` masih mengimpor `payment-deadline.js`. Keduanya diperbaiki ke `admin-read.service.js` dan `calendar-policy.js`.
+- Import ganda dari `checkout-context.dto.js` di `checkout-context.service.ts` disatukan menjadi satu import yang mencakup value dan type.
+- Pemeriksaan ini menegaskan pentingnya memindai seluruh direktori, bukan hanya file pemanggil langsung yang terlihat saat rename. Reference scan final akan diulang setelah semua batch Booking selesai.

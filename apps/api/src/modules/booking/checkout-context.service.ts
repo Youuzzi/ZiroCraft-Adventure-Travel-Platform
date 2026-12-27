@@ -13,12 +13,12 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { DeparturePublicService } from '../scheduling/departure-public.service.js';
-import type { CreateCheckoutContextDto } from './checkout-context.dto.js';
-import { jakartaCalendarDaysBeforeDeparture } from './payment-deadline.js';
 import {
   buildCheckoutContextCookie,
   checkoutContextCookieName,
+  type CreateCheckoutContextDto,
 } from './checkout-context.dto.js';
+import { jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
 
 const IDEMPOTENCY_SCOPE = 'public.checkout.context.create';
 

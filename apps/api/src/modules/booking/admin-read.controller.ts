@@ -2,7 +2,7 @@ import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
-import { BookingReadService, type BookingReadFilters } from './booking-read.service.js';
+import { BookingReadService, type BookingReadFilters } from './admin-read.service.js';
 
 @Controller('admin/bookings')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
