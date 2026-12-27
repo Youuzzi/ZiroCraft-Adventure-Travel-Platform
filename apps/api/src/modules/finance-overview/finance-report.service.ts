@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import { FinanceOverviewService } from './finance-overview.service.js';
+import { FinanceOverviewService } from './service.js';
 
 const reportSpecs = {
   'booking-value': { metric: 'bookingValue', dateBase: 'bookingValue' },

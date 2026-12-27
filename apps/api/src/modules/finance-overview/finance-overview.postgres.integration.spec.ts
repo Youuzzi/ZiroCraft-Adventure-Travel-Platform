@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { FinanceOverviewService } from './finance-overview.service.js';
+import { FinanceOverviewService } from './service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 
