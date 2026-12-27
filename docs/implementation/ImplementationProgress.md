@@ -3609,3 +3609,8 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.486 — Koreksi regex decimal nol pada parser IDR
 
 - Review source setelah penambahan `parseIdr` menemukan escape titik desimal berlipat pada regex, sehingga string database dengan akhiran `.00` tidak lolos parser. Escape diperbaiki agar hanya titik desimal literal yang diterima; pecahan non-nol tetap ditolak.
+
+
+### 9.487 — Menghapus label kuantitas Add-on yang terduplikasi
+
+- Audit JSX checkout menemukan label `1 kali` dirender dua kali untuk Add-on berunit `PER_BOOKING`. Menghapus satu render duplikat; nilai quantity dan perhitungan harga tidak berubah.

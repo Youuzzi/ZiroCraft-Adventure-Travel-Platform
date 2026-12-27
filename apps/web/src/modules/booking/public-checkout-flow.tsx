@@ -504,7 +504,6 @@ export function PublicCheckoutFlow({
                           />
                         )}
                         {item.pricingUnit === 'PER_BOOKING' && quantity > 0 && <span className="text-xs text-ink-muted">1 kali</span>}
-                        {item.pricingUnit === 'PER_BOOKING' && quantity > 0 && <span className="text-xs text-ink-muted">1 kali</span>}
                       </div>
                     );
                   })}
