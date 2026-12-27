@@ -3125,3 +3125,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Harga tier/Add-on ditampilkan sebagai Rupiah, label biaya Meeting Point menyebut Rupiah, dan daftar Expense memakai format IDR tanpa digit pecahan.
 - Perubahan ini belum mengubah skema numerik atau seluruh validasi backend. Kontrak API, service, seluruh input nominal lain, perhitungan pembagian/DP, dan dokumentasi D1–D10 masih harus diselaraskan. Aturan pembulatan yang akan dipakai untuk hasil pecahan Rupiah harus dinyatakan eksplisit sebelum dianggap selesai.
 - Exact-head CI wajib setelah penyelesaian seluruh lapisan; belum ada klaim bahwa implementasi nominal bulat telah tervalidasi.
+
+
+### 9.421 — Standar nominal Rupiah bulat dan pembulatan half-up (2026-12-27)
+
+- Owner menyetujui semua nominal NUN menggunakan IDR saja, tanpa pecahan/desimal Rupiah. Aturan pembulatan: half-up ke Rupiah terdekat (0,5 naik). DP 50% dibulatkan, lalu balance = total - DP; refund eligible amount juga dibulatkan half-up.
+- Commit `8b9c2cde8d3d93bc1528b4d2c46e6b34bc13dd4e`: UI Catalog Pricing, Add-on, Meeting Point, dan Expense menghilangkan currency selector/input dan menerima nominal integer; harga ditampilkan sebagai Rupiah bulat.
+- Commit `7cfa74d64cb888484f4078a146c7311ece5cfd0a`: DTO/service Catalog menolak pecahan Rupiah. Commit `eb7c1b2e6d744944cc004fc545fd1a18703a7008` dan `68b21d88a4ca2337d8de38be22e3aa7d5d65832d`: FinanceAdjustment/Reconciliation integer semantics dan Expense/PaymentObligation integer validation serta DP half-up guard.
+- Commit `6e635fd4efd253ef3018f1d24eb653ee90fab881`: checkout, payment status, dan Refund menampilkan IDR tanpa digit pecahan; estimasi DP frontend dibulatkan half-up.
+- Commit `dae81db9ea84945a598bc290154c30e804756d8d`: refund calculator menerima integer Rupiah, mengembalikan Rupiah bulat dengan half-up, test unit diperbarui, dan migration `20261227090000_nun_whole_rupiah_amounts` melakukan preflight fail-closed lalu memasang CHECK integer-valued pada seluruh kolom uang numeric(14,2).
+- Commit `94cbc90577be1fb8696590f95f7ea39a84dde903` dan `8a926dfb5c1a9f83989dafc9cdce9273ded75b02`: D2/D3/D4/D5/D6/D7 mulai diselaraskan dengan keputusan IDR bulat dan pembulatan half-up.
+- Pekerjaan masih belum selesai: audit semua jalur Payment/Refund/Expense/Finance dan DTO lain, cari test fixture yang masih mengandalkan fractional currency, pastikan migration pada PostgreSQL CI, lengkapi D1–D10 tanpa sisa klaim multi-currency/desimal, sederhanakan currency input DTO agar IDR ditetapkan server untuk endpoint yang tidak perlu menerimanya, dan validasi hasil exact-head CI. Jangan menyatakan selesai sebelum seluruh suite lulus.

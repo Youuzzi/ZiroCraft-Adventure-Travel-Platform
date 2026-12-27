@@ -251,3 +251,8 @@ Setiap TravelProduct memiliki status operasional ON/OFF yang terpisah dari statu
 - Refund peserta mengikuti tanggal keberangkatan yang dipilih: H-14 atau lebih awal 100%, H-13 sampai H-7 50%, H-6 sampai H-0 0%, terlepas dari kapan Booking dibuat.
 - DP 50% hanya tersedia untuk Booking yang dibuat sebelum tenggat pelunasan H-3; Booking pada H-3 atau lebih dekat hanya menerima FULL 100% selama pendaftaran Departure masih dibuka.
 - Peserta DP yang gagal melunasi sampai H-3 menjadi FORFEITED; paid-share tidak direfund dan unpaid remainder tidak ditagih. Kapasitasnya dikembalikan sesuai unit Departure tanpa mengubah booking window atau membuka pendaftaran otomatis.
+
+
+## Kebijakan harga dan nominal NUN V1 (keputusan Owner 2026-12-27)
+
+NUN ADVENTURE V1 menggunakan satu mata uang, Rupiah Indonesia (IDR). Seluruh harga dan nominal operasional ditetapkan sebagai bilangan Rupiah bulat tanpa desimal agar mudah dibaca dan dilacak Owner/Admin. Hasil pembagian atau persentase dibulatkan half-up ke Rupiah terdekat (pecahan tepat 0,5 dibulatkan naik); DP 50% dibulatkan terlebih dahulu dan saldo merupakan total dikurangi DP rounded. Tidak ada konversi FX atau tampilan/pengelompokan multi-currency.

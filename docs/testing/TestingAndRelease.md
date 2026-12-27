@@ -2000,3 +2000,16 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 ### Owner system permission guard
 - Owner dengan MFA aktif dapat menjalankan permission yang tidak diberikan sebagai user grant karena Owner adalah system authority; Owner tanpa MFA tidak mendapat bypass. Admin non-Owner tetap memerlukan permission eksplisit per user.
 - Unit tests harus mencakup Owner MFA aktif, Owner tanpa MFA, dan Admin non-Owner dengan/tanpa grant.
+
+
+## Acceptance nominal IDR bulat (keputusan Owner 2026-12-27)
+
+| Area | Acceptance wajib |
+|---|---|
+| API nominal | Seluruh DTO harga paket/tier, Add-on, Meeting Point, Expense, FinanceAdjustment, Reconciliation, Payment, Refund, dan payout menolak input dengan digit pecahan; nominal positif/negatif mengikuti semantik domain dan tetap Rupiah bulat. |
+| Database | Migration preflight memindai seluruh kolom uang numeric(14,2), gagal sebelum memasang constraint bila satu nilai fractional Rupiah ditemukan, dan memasang CHECK nilai = trunc(nilai) untuk seluruh kolom tersebut. Tidak ada auto-conversion historical amount. |
+| DP 50% | Nominal DP dibulatkan half-up ke Rupiah bulat. Uji total Rp1 → DP Rp1; Rp2 → DP Rp1; Rp3 → DP Rp2. Balance selalu total - DP dan DP + balance harus sama persis dengan total. |
+| Refund | Paid-share harus integer Rupiah; persentase policy dihitung dengan integer/NUMERIC presisi dan hasil eligible amount dibulatkan half-up ke Rupiah bulat. Uji 1 × 50% = 1; 2 × 50% = 1; 3 × 50% = 2. Admin tidak dapat mengubah nominal hasil policy. |
+| UI | Semua nominal ditampilkan dalam IDR tanpa digit pecahan; tidak ada pemilih mata uang atau input nominal desimal. Input memakai numeric keyboard dan menolak titik/koma. |
+| Finance | Expense, adjustment, reconciliation, overview, report, dan export memakai satu scope IDR; tidak ada grouping atau filter multi-currency. |
+| Provider | Amount dan currency Midtrans tetap dibandingkan exact dengan fakta lokal; currency internal harus IDR. Provider callback tidak dapat mengubah currency atau nominal. |
