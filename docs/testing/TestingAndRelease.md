@@ -1508,6 +1508,14 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Booking CONFIRMED dapat bersamaan dengan obligation PARTIALLY_PAID setelah DP terverifikasi:** kedua lifecycle tidak disamakan.
 - **Gross obligation tetap immutable:** collectibleBalance dihitung dari remainingAmount peserta ACTIVE dan tidak mencakup unpaid share peserta CANCELLED/FORFEITED.
 
+### Pelunasan BALANCE per peserta
+- **Payment-instructions selalu menampilkan sisa saldo per peserta ACTIVE:** berlaku untuk satu maupun beberapa Departure cohort; peserta terminal/fully-paid tidak ditawarkan sebagai target.
+- **Participant-scoped BALANCE hanya menagih remainingAmount peserta sasaran:** request menggunakan participantReference milik Booking yang sama; peserta lain tidak diwajibkan membayar lebih awal.
+- **Participant-scoped BALANCE tersedia untuk cohort tunggal maupun multi-cohort:** perubahan jumlah cohort tidak boleh menghilangkan pilihan bayar per peserta.
+- **Aggregate BALANCE satu cohort, bila ditampilkan, harus jelas sebagai opsi melunasi seluruh peserta:** aksi ini terpisah dari pelunasan per peserta dan tidak boleh disamarkan sebagai pembayaran peserta tunggal.
+- **Satu pembayaran BALANCE aktif/reconciliation-pending mengunci pembuatan BALANCE lain sampai statusnya jelas:** UI tidak boleh menawarkan aksi yang backend akan tolak; attempt PENDING yang sama tetap dapat dilanjutkan.
+- **Deadline dan forfeiture dihitung per peserta:** peserta yang melewati deadline tidak dapat membuat attempt baru; peserta lain tetap mengikuti deadline masing-masing; tidak ada pembayaran ulang/pengaktifan kembali setelah peserta gugur.
+
 ### PaymentSubmission manual umum — nonaktif pada NUN V1
 - **Manual submission tersedia hanya untuk instalasi yang mengaktifkan generic manual-payment capability:** tidak diaktifkan untuk NUN V1 Midtrans.
 - **Submission memerlukan obligation/stage yang eligible dan tidak boleh melebihi outstanding amount.:**
@@ -2027,11 +2035,3 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 | UI | Semua nominal ditampilkan dalam IDR tanpa digit pecahan; tidak ada pemilih mata uang atau input nominal desimal. Input memakai numeric keyboard dan menolak titik/koma. |
 | Finance | Expense, adjustment, reconciliation, overview, report, dan export memakai satu scope IDR; tidak ada grouping atau filter multi-currency. |
 | Provider | Amount dan currency Midtrans tetap dibandingkan exact dengan fakta lokal; currency internal harus IDR. Provider callback tidak dapat mengubah currency atau nominal. |
-
-
-### 4.2.8 Pelunasan participant-scoped pada satu maupun banyak Departure
-
-- Untuk Booking DP yang sudah CONFIRMED, payment-instructions menampilkan sisa saldo per peserta aktif tanpa bergantung pada jumlah Departure cohort.
-- Participant-scoped BALANCE harus dapat dibuat untuk satu peserta pada cohort tunggal maupun multi-cohort; nominal hanya remainingAmount peserta sasaran.
-- Pembayaran satu peserta tidak mewajibkan peserta lain membayar lebih awal. Opsi aggregate BALANCE satu cohort, bila ditampilkan, harus jelas berlabel seluruh peserta dan terpisah dari aksi participant-scoped.
-- Verifikasi latest attempt, status pending/unknown/exception, deadline, dan idempotency per scope tetap berlaku.

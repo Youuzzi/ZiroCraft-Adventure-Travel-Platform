@@ -3637,3 +3637,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - UI kini menghitung attempt BALANCE aktif dari scope aggregate maupun participant-scoped. Selama ada attempt CREATING/PENDING/UNKNOWN, aksi pembuatan attempt BALANCE lain dinonaktifkan agar tidak menawarkan aksi yang akan ditolak oleh lock PaymentObligation backend; attempt PENDING milik peserta tetap dapat dilanjutkan.
 - Copy deadline di halaman pembayaran diperjelas: pelunasan gabungan ditutup saat tenggat peserta paling awal lewat, peserta lain yang masih memenuhi tenggat tetap dapat membayar sendiri, dan tidak ada pembayaran ulang/pengaktifan kembali setelah peserta gugur.
+
+
+### 9.492 — Menempatkan acceptance BALANCE per peserta pada bagian Payment yang tepat
+
+- Acceptance participant-scoped BALANCE sebelumnya terappend di akhir D10 dengan heading subsection 4.2.8, padahal isinya milik Section 16 Payment. Dipindahkan ke bawah `Kewajiban pembayaran` pada Section 16 dan dirapikan menjadi subbagian `Pelunasan BALANCE per peserta`.
+- Acceptance mencakup single/multi Departure cohort, aggregate seluruh peserta yang eksplisit, serialisasi attempt BALANCE aktif, deadline per peserta, dan larangan reaktivasi setelah forfeiture.
