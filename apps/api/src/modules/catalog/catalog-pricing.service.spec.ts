@@ -15,12 +15,12 @@ const requestContext = { requestId: 'request-1', sourceIp: '127.0.0.1', userAgen
 const now = '2026-12-20T10:00:00.000000Z';
 
 describe('CatalogPricingService', () => {
-  it('validates exact decimal money, currency, and inclusive participant ranges', () => {
+  it('validates whole Rupiah amounts, fixed currency, and inclusive participant ranges', () => {
     const service = new CatalogPricingService({} as never, {} as never);
     expect(invokePrivate(service, 'validateTierInput', {
-      minParticipants: 2, maxParticipants: 4, baseAmount: '125000.50', currency: 'IDR',
+      minParticipants: 2, maxParticipants: 4, baseAmount: '125000', currency: 'IDR',
     })).toEqual({
-      minParticipants: 2, maxParticipants: 4, baseAmount: '125000.50', currency: 'IDR',
+      minParticipants: 2, maxParticipants: 4, baseAmount: '125000', currency: 'IDR',
     });
     expect(invokePrivate(service, 'validateTierInput', {
       minParticipants: 5, baseAmount: '0', currency: 'IDR',
@@ -32,6 +32,8 @@ describe('CatalogPricingService', () => {
       { minParticipants: 4, maxParticipants: 3, baseAmount: '10', currency: 'IDR' },
       { minParticipants: 1, baseAmount: '-1', currency: 'IDR' },
       { minParticipants: 1, baseAmount: '1,000', currency: 'IDR' },
+      { minParticipants: 1, baseAmount: '125000.50', currency: 'IDR' },
+      { minParticipants: 1, baseAmount: '100.01', currency: 'IDR' },
       { minParticipants: 1, baseAmount: '1000000000000', currency: 'IDR' },
       { minParticipants: 1, baseAmount: '10', currency: 'ID' },
     ]) {
@@ -215,7 +217,7 @@ describe('CatalogPricingService', () => {
 
     await expect(service.createPackage(productId, {
       code: 'A', name: 'Package A', minParticipants: 1, maxParticipants: 4,
-      baseAmount: '250000.00', currency: 'IDR', validFrom: now,
+      baseAmount: '250000', currency: 'IDR', validFrom: now,
     }, actorId, 'package-create-key-01', requestContext)).resolves.toMatchObject({
       id: packageRow.id, code: 'A', pricingMode: 'TIERED', pricingUnit: 'PER_PARTICIPANT',
       minParticipants: 1, maxParticipants: 4, baseAmount: '250000.00',
@@ -265,7 +267,7 @@ describe('CatalogPricingService', () => {
     const service = new CatalogPricingService(prisma as never, audit as never);
 
     await expect(service.createPackageTier(packageId, {
-      minParticipants: 2, maxParticipants: 4, baseAmount: '125000.00', currency: 'IDR',
+      minParticipants: 2, maxParticipants: 4, baseAmount: '125000', currency: 'IDR',
     }, actorId, 'tier-create-key-01', requestContext)).resolves.toMatchObject({
       id: tierId, pricePackageId: packageId, minParticipants: 2, maxParticipants: 4,
       baseAmount: '125000.00', currency: 'IDR',
@@ -331,8 +333,8 @@ describe('CatalogPricingService', () => {
       code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung', latitude: -6.2,
     })).toThrow();
     expect(invokePrivate(service, 'normalizeAddOnInput', {
-      code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE', baseAmount: '75000.00', currency: 'IDR',
-    })).toMatchObject({ pricingUnit: 'PER_GUIDE', baseAmount: '75000.00' });
+      code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE', baseAmount: '75000', currency: 'IDR',
+    })).toMatchObject({ pricingUnit: 'PER_GUIDE', baseAmount: '75000' });
     expect(() => invokePrivate(service, 'normalizePackageMeetingPointItems', [
       { meetingPointId: packageId, additionalFeePerParticipant: '0', currency: 'IDR' },
       { meetingPointId: packageId, additionalFeePerParticipant: '1000', currency: 'IDR' },
@@ -361,7 +363,7 @@ describe('CatalogPricingService', () => {
     const service = new CatalogPricingService(prisma as never, audit as never);
 
     await expect(service.replacePackageMeetingPointPrices(packageId, {
-      items: [{ meetingPointId, additionalFeePerParticipant: '0.00', currency: 'IDR' }],
+      items: [{ meetingPointId, additionalFeePerParticipant: '0', currency: 'IDR' }],
     }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: mappingRow.id, pricePackageId: packageId, meetingPointId,
       code: 'BASE-CAMP', name: 'Base Camp', address: 'Jl. Gunung',
@@ -501,7 +503,7 @@ describe('CatalogPricingService', () => {
 
     await expect(service.updateAddOn(addOnId, {
       expectedUpdatedAt: now, name: 'Porter Updated', pricingUnit: 'PER_GUIDE',
-      baseAmount: '80000.00', currency: 'IDR', isActive: true,
+      baseAmount: '80000', currency: 'IDR', isActive: true,
     }, actorId, requestContext)).resolves.toMatchObject({ id: addOnId, name: 'Porter Updated', revisionUpdates: [revisionUpdate] });
     expect(revisions.refreshDrafts).toHaveBeenNthCalledWith(2, addOnTx, [productId, secondProductId], actorId, requestContext);
     expect(audit.record).toHaveBeenCalledTimes(2);

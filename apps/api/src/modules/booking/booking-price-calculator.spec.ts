@@ -138,7 +138,7 @@ describe('BookingPriceCalculator', () => {
         name: 'AddOn kecil',
         pricingUnit: 'PER_UNIT',
         quantity: 3,
-        unitAmount: '0.10',
+        unitAmount: '3',
         currency: 'IDR',
         minQuantity: 1,
         maxQuantity: 3,

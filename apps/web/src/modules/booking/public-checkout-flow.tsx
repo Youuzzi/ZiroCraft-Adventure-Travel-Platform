@@ -273,7 +273,6 @@ export function PublicCheckoutFlow({
   const estimatedTotal = tier
     ? (Number(tier.unitAmount) + meetingPointFee) * participantCount + addOnSubtotal
     : 0;
-  const currency = selectedPackage?.currency ?? 'IDR';
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
       && normalBookingAllowed && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
