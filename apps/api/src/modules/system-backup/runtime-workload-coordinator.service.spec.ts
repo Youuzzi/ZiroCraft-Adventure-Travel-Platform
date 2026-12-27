@@ -44,6 +44,35 @@ describe('RuntimeWorkloadCoordinator', () => {
     expect(order.indexOf('resume:finance-db')).toBeLessThan(order.indexOf('invalidate:finance-worker'));
   });
 
+  it('keeps restore quarantined when export jobs exist but dedicated connections are unavailable', async () => {
+    const prisma = { $disconnect: vi.fn(), $connect: vi.fn(), $queryRawUnsafe: vi.fn().mockResolvedValue([{ count: '1' }]) };
+    const workers = Array.from({ length: 9 }, () => worker());
+    workers[8]!.isConfigured = false;
+    const storage = { deleteAllArtifacts: vi.fn() };
+    const coordinator = new RuntimeWorkloadCoordinator(
+      prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
+      workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
+      workers[7] as never, workers[8] as never, storage as never,
+    );
+    await expect(coordinator.invalidateFinanceExportsAfterRestore())
+      .rejects.toThrow('FINANCE_EXPORT_DATABASE_CONNECTIONS_REQUIRED_FOR_RESTORE');
+    expect(storage.deleteAllArtifacts).not.toHaveBeenCalled();
+  });
+
+  it('cleans orphan artifacts when no active export jobs exist and dedicated connections are absent', async () => {
+    const prisma = { $disconnect: vi.fn(), $connect: vi.fn(), $queryRawUnsafe: vi.fn().mockResolvedValue([{ count: '0' }]) };
+    const workers = Array.from({ length: 9 }, () => worker());
+    workers[8]!.isConfigured = false;
+    const storage = { deleteAllArtifacts: vi.fn() };
+    const coordinator = new RuntimeWorkloadCoordinator(
+      prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
+      workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
+      workers[7] as never, workers[8] as never, storage as never,
+    );
+    await coordinator.invalidateFinanceExportsAfterRestore();
+    expect(storage.deleteAllArtifacts).toHaveBeenCalledOnce();
+  });
+
   it('re-pauses every workload if a later resume fails', async () => {
     const prisma = { $disconnect: vi.fn(), $connect: vi.fn() };
     const workers = Array.from({ length: 9 }, () => worker());

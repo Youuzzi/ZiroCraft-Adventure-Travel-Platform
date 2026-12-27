@@ -3266,3 +3266,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Restore invalidation tidak lagi diam-diam dilewati ketika dedicated Finance DB credentials tidak tersedia. Coordinator memeriksa jumlah job QUEUED/RUNNING/SUCCEEDED melalui koneksi utama; jika ada, restore tetap quarantined sampai koneksi worker dipulihkan.
 - Jika tidak ada job aktif, orphan artifact/temporary file tetap dibersihkan sebelum workload dilanjutkan.
 - FinanceOverviewModule mengekspor storage service untuk koordinasi restore. Duplikasi langkah aktivasi integration test di CI juga dibersihkan.
+
+### 9.439 — Test restore fail-closed untuk koneksi Finance export yang hilang
+
+- Menambahkan unit test bahwa job export aktif tanpa dedicated DB connection memblokir restore sign-off, sedangkan jika tidak ada job aktif, orphan artifacts tetap dibersihkan.
