@@ -11,13 +11,13 @@ import type { PublicTravelProduct } from '@/modules/packages/public-travel-produ
 
 type PackageDetailPageProps = { params: Promise<{ slug: string }> };
 
-function formatMoney(amount: string, currency: string): string {
+function formatMoney(amount: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency,
-    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
+    currency: 'IDR',
+    maximumFractionDigits: 0,
   }).format(value);
 }
 
@@ -190,7 +190,7 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
                   {selectedPackage.tiers.map(tier => (
                     <li key={tier.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                       <span className="text-sm text-ink-secondary">{participantRange(tier.minParticipants, tier.maxParticipants)}</span>
-                      <span className="text-sm font-semibold text-ink">{formatMoney(tier.unitAmount, selectedPackage.currency)}</span>
+                      <span className="text-sm font-semibold text-ink">{formatMoney(tier.unitAmount)}</span>
                     </li>
                   ))}
                 </ul>
@@ -288,7 +288,7 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
                 <li key={point.id} className="py-4">
                   <p className="text-sm font-semibold text-ink">{point.name}</p>
                   <p className="mt-1 text-sm leading-6 text-ink-secondary">{point.address}</p>
-                  {point.additionalFeePerParticipant !== null && <p className="mt-1 text-xs text-ink-muted">Tambahan {formatMoney(point.additionalFeePerParticipant, point.currency)} / peserta</p>}
+                  {point.additionalFeePerParticipant !== null && <p className="mt-1 text-xs text-ink-muted">Tambahan {formatMoney(point.additionalFeePerParticipant)} / peserta</p>}
                 </li>
               ))}
             </ul>
@@ -296,7 +296,7 @@ export default function PackageDetailPage({ params }: PackageDetailPageProps) {
           <h3 className="mt-8 text-sm font-semibold text-ink">Add-on</h3>
           {selectedPackage?.addOns.length ? (
             <ul className="mt-3 space-y-3">
-              {selectedPackage.addOns.map(item => <li key={item.productAddOnId} className="border-b border-slate-200 pb-3"><p className="text-sm font-medium text-ink">{item.name}</p><p className="mt-1 text-xs text-ink-muted">{item.pricingUnit.replaceAll('_', ' ')} · {formatMoney(item.unitAmount, item.currency)}</p></li>)}
+              {selectedPackage.addOns.map(item => <li key={item.productAddOnId} className="border-b border-slate-200 pb-3"><p className="text-sm font-medium text-ink">{item.name}</p><p className="mt-1 text-xs text-ink-muted">{item.pricingUnit.replaceAll('_', ' ')} · {formatMoney(item.unitAmount)}</p></li>)}
             </ul>
           ) : <p className="mt-2 text-sm text-ink-secondary">Tidak ada Add-on yang ditampilkan untuk paket ini.</p>}
         </div>
