@@ -20,7 +20,7 @@ Base path API adalah `/api/v1`. Endpoint yang tidak ditampilkan pada bagian kont
 - Format permintaan/respons: JSON UTF-8; nama field menggunakan `camelCase`.
 - Identifier internal: UUID string. Referensi bisnis seperti `bookingReference` bukan primary key dan bukan bukti otorisasi.
 - Timestamp: ISO 8601 dengan offset; penyimpanan dan respons dinormalisasi ke UTC.
-- Nominal uang: string desimal, bukan floating point, selalu disertai `currency` ISO 4217.
+- Nominal uang: string integer Rupiah, bukan floating point dan tanpa digit pecahan; currency internal selalu IDR.
 - Daftar: `page` mulai dari 1, `pageSize` default 20 dan maksimum 100; `sort` serta filter hanya menerima daftar izin pada setiap endpoint.
 - Setiap respons memiliki `requestId`; server menerima atau menerbitkan correlation ID untuk pemantauan sistem.
 - Sumber daya privat hanya dapat dibaca setelah autentikasi, izin, dan pemeriksaan kepemilikan/konteks sumber daya.
@@ -285,7 +285,7 @@ Kebijakan session, MFA, Origin/CSRF, pengelolaan kunci, PII, audit, dan privileg
 
 ## Booking, Private Trip, Pembayaran, dan Refund
 
-> Bagian ini menetapkan kontrak API Booking, Private Trip, Payment, Cancellation, dan Refund. Nominal dikirim sebagai decimal string; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
+> Bagian ini menetapkan kontrak API Booking, Private Trip, Payment, Cancellation, dan Refund. Nominal dikirim sebagai integer string Rupiah; backend adalah sumber kebenaran harga dan kewajiban pembayaran.
 
 ### 1. Aturan umum
 
@@ -683,7 +683,7 @@ Refund dikelola Admin; tidak ada formulir refund publik. Refund terhubung ke pes
 
 Aturan:
 - Persetujuan Refund bukan bukti bahwa dana telah dikirim.
-- Backend membuat `RefundPolicyCalculationSnapshot` immutable yang mengikat policy/version, Booking/peserta/Departure dari `BookingParticipantDepartureAssignment` yang intervalnya mencakup `cancellation_effective_at` (`assigned_at <= cancellation_effective_at` dan `released_at IS NULL OR released_at > cancellation_effective_at`), departure timestamp, cancellation effective timestamp, policy timezone, days-before-departure, percentage, paid-share, eligible amount, dan currency. `bookings.departure_id` tetap Departure asal checkout setelah reschedule; reschedule sesudah waktu penerimaan pembatalan tidak mengubah basis policy. `days_before_departure` dihitung sebagai selisih tanggal kalender lokal `DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone)`; H-0 berarti tanggal lokal sama, bukan selisih durasi 24 jam. `eligible_amount = ROUND(paid_share_amount * refund_percentage / 100, 2)` dengan PostgreSQL NUMERIC rounding dua desimal (positive half-cent dibulatkan menjauh dari nol). `requested_amount` dihitung backend dari snapshot ini; refund percentage dan eligibility window dibaca dari policy version [Aturan Bisnis](../business/BusinessRules.md) §12.2.7; API hanya menyimpan snapshot policy yang digunakan. Admin hanya dapat approve seluruh nominal eligible atau reject; request/decision API tidak menerima nominal bebas atau `approvedAmount`. Untuk entitlement 0%, tidak dibuat Refund/payout reservation bernilai nol.
+- Backend membuat `RefundPolicyCalculationSnapshot` immutable yang mengikat policy/version, Booking/peserta/Departure dari `BookingParticipantDepartureAssignment` yang intervalnya mencakup `cancellation_effective_at` (`assigned_at <= cancellation_effective_at` dan `released_at IS NULL OR released_at > cancellation_effective_at`), departure timestamp, cancellation effective timestamp, policy timezone, days-before-departure, percentage, paid-share, eligible amount, dan currency. `bookings.departure_id` tetap Departure asal checkout setelah reschedule; reschedule sesudah waktu penerimaan pembatalan tidak mengubah basis policy. `days_before_departure` dihitung sebagai selisih tanggal kalender lokal `DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone)`; H-0 berarti tanggal lokal sama, bukan selisih durasi 24 jam. `eligible_amount = ROUND(paid_share_amount * refund_percentage / 100, 0)` dengan PostgreSQL NUMERIC rounding ke Rupiah bulat (positive half-Rupiah 0,5 dibulatkan naik/half-up). `requested_amount` dihitung backend dari snapshot ini; refund percentage dan eligibility window dibaca dari policy version [Aturan Bisnis](../business/BusinessRules.md) §12.2.7; API hanya menyimpan snapshot policy yang digunakan. Admin hanya dapat approve seluruh nominal eligible atau reject; request/decision API tidak menerima nominal bebas atau `approvedAmount`. Untuk entitlement 0%, tidak dibuat Refund/payout reservation bernilai nol.
 - Hanya RefundPayout yang berhasil dihitung sebagai refund outflow normal; RefundPayoutException berstatus VERIFIED dihitung pada metrik exceptional refund cash-out terpisah. RefundPayoutAttempt FAILED/UNKNOWN/PENDING tidak dihitung sebagai uang keluar.
 - Status `PAID` hanya diberikan setelah tepat satu `RefundPayout` berhasil dengan nominal yang sama persis dengan `approved_amount`, `payout_reference`, dan bukti tersedia. Constraint UNIQUE (`refund_id`) menegakkan satu payout canonical per Refund; payout sukses kedua ditolak sebagai RefundPayout; transfer tambahan yang benar-benar terkonfirmasi dicatat sebagai RefundPayoutException terpisah. Bukti payout menggunakan purpose REFUND_PROOF yang ditetapkan server, bukan media CMS; pembacaan binary memerlukan `payment.refund.payout.proof.read`, step-up terbaru, alasan, dan audit.
 - Refund peserta mengikuti policy snapshot [Aturan Bisnis](../business/BusinessRules.md); API tidak menetapkan persentase atau eligibility window kedua. Nilai Refund boleh parsial terhadap paid-share peserta sesuai persentase kebijakan, tetapi payout untuk Refund tersebut harus dibayar sekaligus sebesar approved_amount. Payout parsial terhadap approved_amount dan payout sukses kedua untuk Refund yang sama tidak diaktifkan; payout attempt gagal tetap dicatat terpisah.
@@ -743,7 +743,7 @@ skenario penerimaan, kriteria penerimaan scenario, dependency, residual risk, da
 
 ## CMS, Katalog, Pricing, dan Scheduling
 
-> Bagian ini menetapkan kontrak API domain CMS/Catalog/Pricing/Scheduling. Path, payload, response, permission, dan kode kesalahan menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang decimal string, dan response envelope mengikuti [Kontrak API V1](./APIContracts.md).
+> Bagian ini menetapkan kontrak API domain CMS/Catalog/Pricing/Scheduling. Path, payload, response, permission, dan kode kesalahan menjadi acuan DTO/OpenAPI. Semua identifier UUID, timestamp ISO 8601 UTC, nominal uang integer string Rupiah, dan response envelope mengikuti [Kontrak API V1](./APIContracts.md).
 
 ### 1. Konvensi domain
 
@@ -1167,17 +1167,17 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
   "packages": [{
     "id": "uuid", "code": "A|B|C", "name": "string", "description": "string|null", "terms": "string|null",
     "pricingUnit": "PER_PARTICIPANT", "currency": "ISO-4217",
-    "tiers": [{ "id": "uuid", "minParticipants": 1, "maxParticipants": "integer|null", "unitAmount": "decimal-string" }],
+    "tiers": [{ "id": "uuid", "minParticipants": 1, "maxParticipants": "integer|null", "unitAmount": "integer-string Rupiah" }],
     "inclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
     "exclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
-    "meetingPoints": [{ "id": "uuid", "code": "string", "name": "string", "address": "string", "additionalFeePerParticipant": "decimal-string", "currency": "ISO-4217" }],
-    "addOns": [{ "productAddOnId": "uuid", "addOnId": "uuid", "code": "string", "name": "string", "pricingUnit": "PER_PARTICIPANT|PER_BOOKING|PER_UNIT|PER_GUIDE", "unitAmount": "decimal-string", "currency": "ISO-4217", "minQuantity": 0, "maxQuantity": "integer|null", "eligibleDepartureIds": ["uuid"] }],
+    "meetingPoints": [{ "id": "uuid", "code": "string", "name": "string", "address": "string", "additionalFeePerParticipant": "integer-string Rupiah", "currency": "IDR" }],
+    "addOns": [{ "productAddOnId": "uuid", "addOnId": "uuid", "code": "string", "name": "string", "pricingUnit": "PER_PARTICIPANT|PER_BOOKING|PER_UNIT|PER_GUIDE", "unitAmount": "integer-string Rupiah", "currency": "IDR", "minQuantity": 0, "maxQuantity": "integer|null", "eligibleDepartureIds": ["uuid"] }],
     "itineraries": [{ "id": "uuid", "title": "string", "summary": "string|null", "durationDays": 1, "days": [{ "dayNumber": 1, "title": "string", "description": "string|null", "items": [{ "sortOrder": 0, "timeLabel": "string|null", "title": "string", "description": "string|null" }] }] }]
   }],
 }
 ```
 
-`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion/exclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `mediaAssociations[]` adalah asosiasi sumber yang disimpan pada `product_media`; saat draft revision dibangun, asosiasi tersebut dipatok ke `TravelProductRevisionMedia` milik revision. Public read hanya menggunakan asosiasi revision yang dipublikasikan, bukan tabel sumber mutable. Media bukan URL bebas. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai decimal string dan currency. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
+`content` merupakan field editorial yang dikirim pada create/update draft. Destinations, ExperienceCategory, fasilitas, persyaratan, safety notice, package/tier/inclusion/exclusion, Meeting Point fee, Add-on eligibility, dan itinerary dibaca dari relasi sumber terkelola di dalam transaksi publish; client tidak boleh mengirim salinan relasi/harga untuk mengganti source of truth. `mediaAssociations[]` adalah asosiasi sumber yang disimpan pada `product_media`; saat draft revision dibangun, asosiasi tersebut dipatok ke `TravelProductRevisionMedia` milik revision. Public read hanya menggunakan asosiasi revision yang dipublikasikan, bukan tabel sumber mutable. Media bukan URL bebas. Snapshot yang disimpan berisi proyeksi nilai relasi yang sudah tervalidasi, termasuk nominal harga sebagai integer string Rupiah dan currency IDR. `seo.title`/`seo.description` boleh null dan fallback ke metadata global; `canonicalPath` jika tidak diberikan dibentuk server dari slug produk. SEO khusus Catalog tidak boleh diambil dari draft saat public read.
 
 Snapshot tidak boleh memuat data privat peserta, bukti Payment, data Finance, catatan staf, atau Restricted Evidence. Revision yang telah dipublikasikan bersifat immutable. Publish memvalidasi semua relasi dan media lalu menulis snapshot lengkap dalam transaksi yang sama dengan penggantian published pointer. Revision lama berubah menjadi SUPERSEDED; content_snapshot dan association media revision lama tidak diubah.
 
@@ -1225,7 +1225,7 @@ Aturan proyeksi Destination publik:
 - DELETE /admin/catalog/destinations/{destinationId}/cover?expectedUpdatedAt=... memakai permission, CSRF, optimistic concurrency, dan AuditEvent. Menghapus asosiasi tidak menghapus MediaAsset/storage object.
 - Frontend memakai URL public reference dari API; tidak menyusun storage key, URL storage, atau path varian sendiri. Cover media bukan bagian snapshot TravelProduct dan tidak mengubah revision produk.
 
-Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
+Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier integer Rupiah di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
 ### 5. Pricing: paket, inclusions, Meeting Point, dan add-on
 
@@ -1285,7 +1285,7 @@ Exclusion adalah item yang tidak termasuk dalam harga paket dan dikelola indepen
 | POST `/admin/catalog/travel-products/{productId}/packages` | `pricing.package.manage` | `code`, `name`, `description?`, `terms?`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency`, `isPublic?`, `validFrom`, `validUntil?`; wajib `Idempotency-Key` | PricePackage baru; server menetapkan TIERED/PER_PARTICIPANT dan database membuat tier awal |
 | PUT `/admin/pricing/packages/{packageId}` | `pricing.package.manage` | `expectedUpdatedAt`, `name`, `description?`, `terms?`, `isPublic`, `isActive`, `validFrom`, `validUntil?` | Metadata/visibility/validity PricePackage; code dan summary harga tidak dapat diedit langsung |
 | GET `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.read` | — | Daftar tier peserta |
-| POST `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `minParticipants`, `maxParticipants?`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | Tier paket baru |
+| POST `/admin/pricing/packages/{packageId}/tiers` | `pricing.package.manage` | `minParticipants`, `maxParticipants?`, `baseAmount` (integer string Rupiah), `currency: IDR`; wajib `Idempotency-Key` | Tier paket baru |
 | PUT `/admin/pricing/packages/{packageId}/tiers/{tierId}` | `pricing.package.manage` | `expectedUpdatedAt`, `minParticipants`, `maxParticipants?`, `baseAmount`, `currency` | Tier paket yang diperbarui |
 | DELETE `/admin/pricing/packages/{packageId}/tiers/{tierId}?expectedUpdatedAt=...` | `pricing.package.manage` | Optimistic concurrency timestamp | Tier dihapus bila bukan tier terakhir dan tidak direferensikan Booking |
 
@@ -1302,7 +1302,7 @@ Rules:
 | GET `/admin/meeting-points` | `pricing.meeting_point.read` | Query: `isActive`, search | Meeting Point master list |
 | POST `/admin/meeting-points` | `pricing.meeting_point.manage` | `code`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?`; wajib `Idempotency-Key` | Meeting Point |
 | PUT `/admin/meeting-points/{id}` | `pricing.meeting_point.manage` | `expectedUpdatedAt`, `name`, `description?`, `address`, `latitude?`, `longitude?`, `mapUrl?`, `meetingInstructions?`, `isActive` | Meeting Point |
-| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `additionalFeePerParticipant` (decimal string), `currency` | Full replacement of package Meeting Point eligibility and additional fee per participant |
+| PUT `/admin/pricing/packages/{packageId}/meeting-points` | `pricing.package.manage` | `items[]`: `meetingPointId`, `additionalFeePerParticipant` (integer string Rupiah), `currency: IDR` | Full replacement of package Meeting Point eligibility and additional fee per participant |
 
 Rules:
 - Row pada `PackageMeetingPointPrice` wajib tersedia agar Meeting Point memenuhi syarat untuk suatu paket.
@@ -1316,7 +1316,7 @@ Rules:
 | Metode & path | Permission | Permintaan | Respons | Catatan |
 |---|---|---|---|---|
 | GET `/admin/pricing/add-ons` | `pricing.add_on.read` | Query: `isActive`, search | AddOn list | Service supplements only |
-| POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount` (decimal string), `currency`; wajib `Idempotency-Key` | AddOn | No merchandise/equipment rental |
+| POST `/admin/pricing/add-ons` | `pricing.add_on.manage` | `code`, `name`, `description?`, `pricingUnit`, `baseAmount` (integer string Rupiah), `currency: IDR`; wajib `Idempotency-Key` | AddOn | No merchandise/equipment rental |
 | PUT `/admin/pricing/add-ons/{id}` | `pricing.add_on.manage` | `expectedUpdatedAt`, `name`, `description?`, `pricingUnit`, `baseAmount`, `currency`, `isActive` | AddOn | Historical BookingAddOn snapshot unchanged |
 | PUT `/admin/catalog/travel-products/{productId}/add-ons` | `catalog.product.update` | `items[]`: `addOnId`, `isAvailable`, `minQuantity`, `maxQuantity?` | Full replacement of ProductAddOn mapping; omitted rows become unavailable | Validate quantity bounds; new mappings set legacy price_override NULL and updates preserve it |
 | GET `/admin/catalog/travel-products/{productId}/add-ons/{productAddOnId}/eligibility` | `pricing.add_on.read` | — | Daftar kombinasi package + Departure yang tersimpan | Rows include availability state |
@@ -1554,7 +1554,7 @@ ReconciliationRecord, FinanceAdjustment, source eligibility, statement-line iden
 | GET `/admin/finance/reports/exports/{exportId}` | `finance.report.export` | Export ID; requester wajib actor yang sama | Job status, reportKey, format, dataAsOf, rowCount, expiresAt, dan safe failure code; tidak mengembalikan storage key/checksum internal |
 | GET `/admin/finance/reports/exports/{exportId}/download` | `finance.report.download` + fresh MFA step-up 300s | Export ID + `reason` (8–500 chars); requester wajib actor yang sama | Authenticated private CSV stream; no storage URL atau public/signed URL |
 
-V1 hanya menghasilkan CSV UTF-8 (BOM untuk kompatibilitas spreadsheet), maksimum 5.000 baris agregat, tanpa PII/identitas peserta. Text cell yang berpotensi menjadi formula spreadsheet dinetralkan; kolom nominal ditulis sebagai decimal numeric yang tervalidasi. Export request wajib actor-bound Idempotency-Key, alasan, dan MFA step-up; job/status/download selalu requester-scoped dan permission diperiksa ulang. Download mengalirkan file melalui authenticated endpoint, bukan URL artefak. Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta FinanceReportExportJob transaction contract dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §14. Lifecycle worker, lease/fencing, private storage, cleanup, dan download authorization runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario penerimaan/kriteria penerimaan; T hanya mencatat hasil eksekusi aktual. Bagian ini hanya menetapkan route, request, response, dan permission API.
+V1 hanya menghasilkan CSV UTF-8 (BOM untuk kompatibilitas spreadsheet), maksimum 5.000 baris agregat, tanpa PII/identitas peserta. Text cell yang berpotensi menjadi formula spreadsheet dinetralkan; kolom nominal ditulis sebagai integer numeric Rupiah yang tervalidasi. Export request wajib actor-bound Idempotency-Key, alasan, dan MFA step-up; job/status/download selalu requester-scoped dan permission diperiksa ulang. Download mengalirkan file melalui authenticated endpoint, bukan URL artefak. Definisi metrik, basis tanggal, currency grouping, snapshot konsisten, serta FinanceReportExportJob transaction contract dimiliki [Model Domain](../domain/DomainModel.md) [Transaction Rules](../domain/DomainModel.md) §14. Lifecycle worker, lease/fencing, private storage, cleanup, dan download authorization runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md). [Pengujian dan Rilis](../testing/TestingAndRelease.md) memiliki skenario penerimaan/kriteria penerimaan; T hanya mencatat hasil eksekusi aktual. Bagian ini hanya menetapkan route, request, response, dan permission API.
 
 ### 7. Outbox dan Notifikasi
 
