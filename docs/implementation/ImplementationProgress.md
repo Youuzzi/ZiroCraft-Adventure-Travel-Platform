@@ -3537,3 +3537,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Koreksi audit expiry: job FAILED memang tidak memiliki expires_at, tetapi bukan artefak yang kedaluwarsa. Download untuk FAILED kini mengembalikan NOT_READY; hanya status EXPIRED atau SUCCEEDED yang benar-benar lewat expiry yang mengembalikan 410 Gone.
 - Ditambahkan test agar FAILED tidak salah diklasifikasikan sebagai EXPIRED.
+
+
+### 9.476 — Sinkronisasi integration test restricted Finance export
+
+- Exact-head CI setelah penegakan permission/MFA Finance export menemukan typecheck gagal pada PostgreSQL integration test yang masih memakai signature lama: body create belum menyertakan reason dan getDownload belum memberikan reason + audit context.
+- Fixture integration kini memakai reason eksplisit untuk create dan download sehingga tetap menguji worker/reader role sungguhan dengan kontrak API baru.
+- Menunggu exact-head CI ulang.

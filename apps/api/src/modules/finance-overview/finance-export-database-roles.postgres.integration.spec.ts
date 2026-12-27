@@ -104,6 +104,7 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
       reportKey: 'recorded-expenses' as const,
       from: '2026-12-01T00:00:00.000Z',
       to: '2026-12-27T23:59:59.999Z',
+      reason: 'Integration test of restricted Finance export worker and reader.',
     };
     const idempotencyKey = 'ci-export-e2e-' + randomUUID();
     const created = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
@@ -117,7 +118,7 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     const completed = await exportService!.getStatus(created.id, exportUserId);
     expect(completed.status).toBe('SUCCEEDED');
     expect(completed.expiresAt).not.toBeNull();
-    const file = await exportService!.getDownload(created.id, exportUserId);
+    const file = await exportService!.getDownload(created.id, exportUserId, 'Integration test Finance export download.', { requestId: randomUUID() });
     const csv = file.content.toString('utf8');
     expect(file.content.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(true);
     expect(csv).toContain('recordCount');
