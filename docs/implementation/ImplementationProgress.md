@@ -3255,3 +3255,8 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Test storage memverifikasi penghapusan semua file ciphertext dan temporary artifact dengan pemeriksaan owner/mode serta O_NOFOLLOW.
 - CI mengaktifkan integration test yang mengubah password role secara acak pada database ephemeral, membuka dua koneksi nyata menggunakan login dedicated worker/reader, dan memverifikasi batas permission dari identitas PostgreSQL aktual.
 - Restore sign-off menjalankan invalidasi sebelum workload resume. Jika cleanup gagal, maintenance tetap quarantined dan sign-off dapat diulang.
+
+### 9.437 — Perkuat test orchestration restore dan grant worker invalidation
+
+- Coordinator test kini memodelkan dedicated DB sebagai configured dan memverifikasi urutan reconnect → artifact invalidation.
+- Actual PostgreSQL login test kini juga memverifikasi hanya worker dapat menjalankan fungsi invalidasi restore; reader ditolak.

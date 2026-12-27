@@ -44,10 +44,14 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
       .resolves.toBeDefined();
     await expect(worker!.$queryRawUnsafe('SELECT * FROM list_expired_finance_report_export_jobs($1::integer)', 10))
       .resolves.toBeDefined();
+    await expect(worker!.$queryRawUnsafe('SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)', 'ci-real-login'))
+      .resolves.toBeDefined();
     await expect(worker!.$queryRawUnsafe('SELECT id FROM finance_report_export_jobs LIMIT 1')).rejects.toThrow();
     await expect(reader!.$queryRawUnsafe('SELECT * FROM claim_finance_report_export_job($1::varchar,$2::integer)', 'ci-reader', 120))
       .rejects.toThrow();
     await expect(reader!.$queryRawUnsafe('SELECT * FROM list_expired_finance_report_export_jobs($1::integer)', 10))
+      .rejects.toThrow();
+    await expect(reader!.$queryRawUnsafe('SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)', 'ci-reader'))
       .rejects.toThrow();
   });
 

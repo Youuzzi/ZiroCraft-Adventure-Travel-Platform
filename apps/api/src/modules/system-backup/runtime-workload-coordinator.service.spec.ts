@@ -3,6 +3,7 @@ import { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.servi
 
 function worker(order?: string[], name?: string) {
   return {
+    isConfigured: true,
     pauseForMaintenance: vi.fn().mockImplementation(async () => { if (order && name) order.push('pause:' + name); }),
     resumeAfterMaintenance: vi.fn().mockImplementation(async () => { if (order && name) order.push('resume:' + name); }),
     invalidateAfterRestore: vi.fn().mockImplementation(async () => { if (order && name) order.push('invalidate:' + name); }),
