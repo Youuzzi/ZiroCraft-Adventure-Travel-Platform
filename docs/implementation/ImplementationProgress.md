@@ -2991,3 +2991,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - D9 §6.3 diselaraskan dengan dua URL dedicated, installation ID untuk AAD, storage root, dan encryption key. Jalur AuditEvent untuk outcome worker dicatat sebagai blocker aktivasi yang harus diselesaikan tanpa memperluas privilege role secara langsung.
 - Ini adalah sinkronisasi dokumentasi berdasarkan migration/provisioning yang sudah ada; belum mengaktifkan worker dan belum menambah runtime behavior. Berikutnya implementasikan worker bounded dan selesaikan jalur audit, expiry/cleanup, restore invalidation, serta PostgreSQL integration tests sebelum endpoint/UI.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.404 — Finance Export terminal outcomes audited atomically (2026-12-27)
+
+- Fondasi role terpisah pada §9.403 belum memiliki jalur AuditEvent yang dapat dipakai queue role tanpa memberi akses INSERT langsung ke `audit_events`.
+- Migration forward-only `20261227050000_finance_report_export_worker_audit` mengganti fungsi claim/complete/fail SECURITY DEFINER agar outcome SUCCEEDED dan FAILED (termasuk lease recovery setelah attempts habis) menulis AuditEvent dalam transaksi yang sama dengan perubahan lifecycle.
+- Audit actor adalah SYSTEM_WORKER dengan actor_reference worker ID; metadata hanya reportKey, attemptCount, rowCount atau failureCode/failureStage. Storage key, checksum, filters, requester PII, dan secret tidak disalin.
+- Queue role tetap hanya EXECUTE fungsi; tidak diberi SELECT/INSERT/UPDATE/DELETE langsung pada job atau AuditEvent. Test PostgreSQL memverifikasi atomic success audit dan terminal failure audit setelah tiga attempts.
+- Worker runtime, heartbeat, retry orchestration, expiry/cleanup, restore invalidation, dan API/UI belum diaktifkan. Exact-head CI wajib memvalidasi migration dan assertion baru.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

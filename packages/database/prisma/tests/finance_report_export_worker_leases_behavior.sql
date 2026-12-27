@@ -51,6 +51,12 @@ BEGIN
     OR v_claim.storage_key<>'private/finance-report-exports/ci-artifact' THEN
    RAISE EXCEPTION 'Finance export completion lifecycle snapshot is inconsistent';
  END IF;
+ IF NOT EXISTS (
+   SELECT 1 FROM audit_events WHERE entity_type='FINANCE_REPORT_EXPORT_JOB' AND entity_id=v_job
+     AND action='FINANCE_REPORT_EXPORT_SUCCEEDED' AND actor_type='SYSTEM_WORKER'
+     AND actor_reference='ci-worker-b' AND outcome='SUCCESS'
+     AND metadata->>'reportKey'='recorded-expenses' AND metadata->>'rowCount'='1'
+ ) THEN RAISE EXCEPTION 'Finance export success AuditEvent was not recorded atomically'; END IF;
  DELETE FROM finance_report_export_jobs WHERE id=v_job;
  DELETE FROM idempotency_records WHERE id=v_idem;
  DELETE FROM users WHERE id=v_user;
@@ -192,3 +198,48 @@ BEGIN
     END IF;
   END LOOP;
 END; $finance_export_reader_sensitive_probe$;
+
+
+DO $finance_export_worker_failure_audit$
+DECLARE
+ v_user uuid:=gen_random_uuid();
+ v_idem uuid;
+ v_job uuid:=gen_random_uuid();
+ v_claim finance_report_export_jobs%ROWTYPE;
+ v_attempt integer;
+BEGIN
+ INSERT INTO users(id,email,normalized_email,display_name,password_hash,status)
+ VALUES(v_user,v_user::text||'@ci.invalid',v_user::text||'@ci.invalid','CI Finance Export Failure','ci-placeholder-not-for-auth','ACTIVE');
+ INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference)
+ VALUES('ci.finance.export.worker.failure',gen_random_uuid()::text,repeat('c',64),v_job) RETURNING id INTO v_idem;
+ INSERT INTO finance_report_export_jobs(id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,status,idempotency_record_id)
+ VALUES(v_job,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{"from":null,"to":null}','[]','{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','QUEUED',v_idem);
+
+ FOR v_attempt IN 1..3 LOOP
+   SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-failure',120);
+   IF v_claim.id<>v_job OR v_claim.attempt_count<>v_attempt THEN
+     RAISE EXCEPTION 'Finance export failure audit fixture claim mismatch at attempt %',v_attempt;
+   END IF;
+   IF NOT fail_finance_report_export_job(v_job,'ci-worker-failure',v_claim.lease_token,'CI_TERMINAL_FAILURE',1) THEN
+     RAISE EXCEPTION 'Finance export failure lease could not be finalized at attempt %',v_attempt;
+   END IF;
+   IF v_attempt<3 THEN
+     UPDATE finance_report_export_jobs SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE id=v_job;
+   END IF;
+ END LOOP;
+
+ IF NOT EXISTS (
+   SELECT 1 FROM finance_report_export_jobs WHERE id=v_job AND status='FAILED'
+     AND failure_code='CI_TERMINAL_FAILURE' AND attempt_count=3
+ ) THEN RAISE EXCEPTION 'Finance export job did not reach terminal failure'; END IF;
+ IF NOT EXISTS (
+   SELECT 1 FROM audit_events WHERE entity_type='FINANCE_REPORT_EXPORT_JOB' AND entity_id=v_job
+     AND action='FINANCE_REPORT_EXPORT_FAILED' AND actor_type='SYSTEM_WORKER'
+     AND actor_reference='ci-worker-failure' AND outcome='FAILED'
+     AND metadata->>'failureCode'='CI_TERMINAL_FAILURE' AND metadata->>'attemptCount'='3'
+ ) THEN RAISE EXCEPTION 'Finance export terminal failure AuditEvent was not recorded atomically'; END IF;
+
+ DELETE FROM finance_report_export_jobs WHERE id=v_job;
+ DELETE FROM idempotency_records WHERE id=v_idem;
+ DELETE FROM users WHERE id=v_user;
+END; $finance_export_worker_failure_audit$;
