@@ -3270,3 +3270,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.439 — Test restore fail-closed untuk koneksi Finance export yang hilang
 
 - Menambahkan unit test bahwa job export aktif tanpa dedicated DB connection memblokir restore sign-off, sedangkan jika tidak ada job aktif, orphan artifacts tetap dibersihkan.
+
+### 9.440 — Full Finance Export pipeline integration test dengan login PostgreSQL nyata
+
+- Menambahkan integration test end-to-end yang membuat job melalui FinanceReportExportService, menguji replay Idempotency-Key, memproses job melalui FinanceReportExportWorker dengan dedicated queue/reader login, menyelesaikan artifact AES-256-GCM, membaca status SUCCEEDED, dan mengunduh CSV dengan checksum verification.
+- Test menggunakan temporary isolated storage root dan membersihkan job, idempotency record, user fixture, artifact, serta dedicated DB connections setelah selesai.
+- Jalur report query kini diuji penuh di bawah reader login, bukan hanya representative SQL LIMIT 0 projections.

@@ -1,12 +1,33 @@
-import { randomBytes } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, PrismaService } from '@zirocraft/database';
+import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
+import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
+import { FinanceOverviewService } from './finance-overview.service.js';
+import { FinanceReportService } from './finance-report.service.js';
+import { FinanceReportExportService } from './finance-report-export.service.js';
+import { FinanceReportExportWorker } from './finance-report-export.worker.js';
 
 const enabled = process.env.FINANCE_EXPORT_ROLE_INTEGRATION === '1' && Boolean(process.env.DATABASE_URL);
 describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', () => {
   let admin: PrismaService | undefined;
   let worker: ReturnType<typeof createDatabaseClient> | undefined;
   let reader: ReturnType<typeof createDatabaseClient> | undefined;
+  let exportConnections: FinanceExportDatabaseConnections | undefined;
+  let exportStorage: FinanceExportArtifactStorage | undefined;
+  let exportService: FinanceReportExportService | undefined;
+  let exportWorker: FinanceReportExportWorker | undefined;
+  let exportUserId: string | undefined;
+  let exportJobId: string | undefined;
+  let storageRoot: string | undefined;
+  const previousEnv = new Map<string, string | undefined>();
+  const setEnv = (key: string, value: string) => {
+    if (!previousEnv.has(key)) previousEnv.set(key, process.env[key]);
+    process.env[key] = value;
+  };
 
   beforeAll(async () => {
     admin = new PrismaService();
@@ -24,10 +45,82 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     worker = createDatabaseClient(workerUrl.toString());
     reader = createDatabaseClient(readerUrl.toString());
     await Promise.all([worker.$connect(), reader.$connect()]);
+
+    setEnv('FINANCE_EXPORT_WORKER_DATABASE_URL', workerUrl.toString());
+    setEnv('FINANCE_EXPORT_READER_DATABASE_URL', readerUrl.toString());
+    setEnv('FINANCE_EXPORT_INSTALLATION_ID', 'ci-export-e2e');
+    storageRoot = await mkdtemp(join(tmpdir(), 'nun-finance-export-e2e-'));
+    const exportRoot = join(storageRoot, 'exports');
+    const backupRoot = join(storageRoot, 'backup');
+    const mediaRoot = join(storageRoot, 'media');
+    await Promise.all([
+      mkdir(exportRoot, { mode: 0o700 }),
+      mkdir(backupRoot, { mode: 0o700 }),
+      mkdir(mediaRoot, { mode: 0o700 }),
+    ]);
+    setEnv('FINANCE_EXPORT_STORAGE_ROOT', exportRoot);
+    setEnv('BACKUP_STORAGE_ROOT', backupRoot);
+    setEnv('MEDIA_STORAGE_ROOT', mediaRoot);
+    setEnv('FINANCE_EXPORT_ENCRYPTION_KEY_V1', randomBytes(32).toString('base64'));
+    setEnv('FINANCE_EXPORT_ENCRYPTION_ACTIVE_KEY_VERSION', 'v1');
+
+    exportConnections = new FinanceExportDatabaseConnections();
+    await exportConnections.onModuleInit();
+    exportStorage = new FinanceExportArtifactStorage();
+    await exportStorage.assertReady();
+    const reports = new FinanceReportService(new FinanceOverviewService(admin));
+    exportService = new FinanceReportExportService(admin, reports, exportStorage, { record: vi.fn() } as never, exportConnections);
+    exportWorker = new FinanceReportExportWorker(exportConnections, reports, exportStorage);
   }, 30_000);
 
   afterAll(async () => {
+    if (admin && exportJobId) {
+      const rows = await admin.$queryRawUnsafe<Array<{ idempotency_record_id: string }>>(
+        'SELECT idempotency_record_id FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId,
+      ).catch(() => []);
+      await admin.$executeRawUnsafe('DELETE FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId).catch(() => undefined);
+      if (rows[0]) await admin.$executeRawUnsafe('DELETE FROM idempotency_records WHERE id=$1::uuid', rows[0].idempotency_record_id).catch(() => undefined);
+    }
+    if (admin && exportUserId) {
+      await admin.$executeRawUnsafe('DELETE FROM users WHERE id=$1::uuid', exportUserId).catch(() => undefined);
+    }
+    await exportStorage?.deleteAllArtifacts().catch(() => undefined);
+    await exportConnections?.onModuleDestroy().catch(() => undefined);
     await Promise.all([worker?.$disconnect(), reader?.$disconnect(), admin?.$disconnect()]);
+    if (storageRoot) await rm(storageRoot, { recursive: true, force: true });
+    for (const [key, value] of previousEnv) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  it('creates, processes and downloads a CSV through real restricted worker and reader logins', async () => {
+    exportUserId = randomUUID();
+    await admin!.$executeRawUnsafe(
+      "INSERT INTO users(id,email,normalized_email,display_name,password_hash,status) VALUES ($1::uuid,$2,$2,$3,$4,'ACTIVE')",
+      exportUserId, exportUserId + '@finance-export-e2e.invalid', 'Finance Export E2E', 'ci-placeholder-not-for-auth',
+    );
+    const body = {
+      reportKey: 'recorded-expenses' as const,
+      from: '2026-12-01T00:00:00.000Z',
+      to: '2026-12-27T23:59:59.999Z',
+    };
+    const idempotencyKey = 'ci-export-e2e-' + randomUUID();
+    const created = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
+    exportJobId = created.id;
+    expect(created.status).toBe('QUEUED');
+    const replay = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
+    expect(replay.id).toBe(created.id);
+
+    await exportWorker!.processBatch();
+    const completed = await exportService!.getStatus(created.id, exportUserId);
+    expect(completed.status).toBe('SUCCEEDED');
+    expect(completed.expiresAt).not.toBeNull();
+    const file = await exportService!.getDownload(created.id, exportUserId);
+    const csv = file.content.toString('utf8');
+    expect(file.content.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(true);
+    expect(csv).toContain('recordCount');
+    expect(csv).not.toContain('.00');
   });
 
   it('connects as the exact dedicated worker and reader PostgreSQL roles', async () => {
