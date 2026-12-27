@@ -16,7 +16,7 @@ export interface ExpenseRow {
   void_reason: string | null; voided_at: Date | null; voided_by_user_id: string | null; void_provenance_status: string;
 }
 function amountToCents(value: string): bigint {
-  if (!/^[1-9]\\d{0,11}$/.test(value)) throw new BadRequestException({ code: 'INVALID_EXPENSE_AMOUNT' });
+  if (!/^[1-9]\d{0,11}$/.test(value)) throw new BadRequestException({ code: 'INVALID_EXPENSE_AMOUNT' });
   return BigInt(value) * 100n;
 }
 function expenseVoidDigest(value: unknown): string {
