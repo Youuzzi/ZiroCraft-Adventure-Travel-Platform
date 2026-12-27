@@ -15,10 +15,10 @@ function harness(options: { refundStatus?: string; attemptStatus?: string; appro
   const refund = {
     id: refundId, booking_id: bookingId, booking_reference: 'NUN-B-301',
     participant_reference: 'NUN-P-301', status: options.refundStatus ?? 'APPROVED',
-    requested_amount: '500000.00', approved_amount: options.approvedAmount ?? '500000.00', currency: 'IDR',
+    requested_amount: '500000', approved_amount: options.approvedAmount ?? '500000.00', currency: 'IDR',
   };
   const attempt = {
-    id: attemptId, refund_id: refundId, attempt_number: 1, intended_amount: '500000.00',
+    id: attemptId, refund_id: refundId, attempt_number: 1, intended_amount: '500000',
     currency: 'IDR', status: options.attemptStatus ?? 'PENDING',
     external_reference: 'BANK-REF-301', attempted_at: attemptedAt, payout_id: null,
   };
@@ -90,7 +90,7 @@ describe('RefundPayoutService', () => {
       'refund-payout-create-key-0001', actorId, { requestId: 'refund-payout-301' },
     );
     expect(result).toMatchObject({
-      refundId, attemptNumber: 1, status: 'PENDING', intendedAmount: '500000.00', currency: 'IDR',
+      refundId, attemptNumber: 1, status: 'PENDING', intendedAmount: '500000', currency: 'IDR',
     });
     expect(h.writes.some(write => write.sql.includes("UPDATE refunds SET status = 'PROCESSING'"))).toBe(true);
     expect(h.audit.record).toHaveBeenCalledOnce();
@@ -100,7 +100,7 @@ describe('RefundPayoutService', () => {
   it('rejects an attempt amount that differs from the immutable approved amount', async () => {
     const h = harness();
     await expect(h.service.createAttempt(
-      refundId, { intendedAmount: '499999.99', externalReference: 'BANK-REF-301' },
+      refundId, { intendedAmount: '499999', externalReference: 'BANK-REF-301' },
       'refund-payout-create-key-0002', actorId, { requestId: 'refund-payout-302' },
     )).rejects.toMatchObject({ response: { code: 'REFUND_NOT_READY_FOR_PAYOUT' } });
     expect(h.writes.some(write => write.sql.includes('INSERT INTO refund_payout_attempts'))).toBe(false);

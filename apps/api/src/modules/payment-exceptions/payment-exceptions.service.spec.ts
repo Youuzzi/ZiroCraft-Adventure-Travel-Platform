@@ -142,7 +142,7 @@ describe('PaymentExceptionsService', () => {
     });
 
     const result = await service.createReturnAttempt(
-      exceptionId, '50.00', 'Verified excess receipt', 'create-return-1', actorId, ctx,
+      exceptionId, '50', 'Verified excess receipt', 'create-return-1', actorId, ctx,
     );
 
     expect(result).toMatchObject({ attemptNumber: 1, status: 'PENDING' });
@@ -163,7 +163,7 @@ describe('PaymentExceptionsService', () => {
     });
 
     await expect(service.createReturnAttempt(
-      exceptionId, '20.00', 'Verified excess receipt', 'create-return-2', actorId, ctx,
+      exceptionId, '20', 'Verified excess receipt', 'create-return-2', actorId, ctx,
     )).rejects.toBeInstanceOf(ConflictException);
     expect(execute).not.toHaveBeenCalled();
   });

@@ -72,7 +72,7 @@ describe('RefundPayoutExceptionsService', () => {
     const result = await service.create(refundId, {
       payoutAttemptId: attemptId, externalProvider: 'bank_x',
       settlementAccountReference: 'SETTLEMENT-1', externalTransferReference: 'TRANSFER-1',
-      amount: '100.00', currency: 'IDR', transferredAt: '2026-12-12T10:00:00.000Z',
+      amount: '100', transferredAt: '2026-12-12T10:00:00.000Z',
       reason: 'Verified additional bank transfer',
     }, 'create-m3b2-1', actorId, context);
 
