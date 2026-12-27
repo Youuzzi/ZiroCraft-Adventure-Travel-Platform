@@ -77,6 +77,24 @@ describe('PaymentObligationService', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it('rejects non-IDR currency and amounts beyond the whole-Rupiah storage limit', async () => {
+    const query = vi.fn();
+    const service = new PaymentObligationService();
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0006', currency: 'USD',
+      amountDue: '1000', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0007', currency: 'IDR',
+      amountDue: '1000000000000', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0008', currency: 'IDR',
+      amountDue: '1000.01', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
+    })).rejects.toBeInstanceOf(BadRequestException);
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('rejects a FULL plan carrying a deposit or balance deadline', async () => {
     const query = vi.fn();
     const service = new PaymentObligationService();

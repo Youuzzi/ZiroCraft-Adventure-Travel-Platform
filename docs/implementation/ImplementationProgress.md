@@ -3416,3 +3416,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - RefundPayoutService mengunci request dan participant sebelum membuat attempt serta sebelum finalisasi SUCCEEDED. Jalur FAILED/UNKNOWN tetap dapat direkonsiliasi tanpa membuat payout.
 - Trigger database menutup direct INSERT/UPDATE pada refund_payout_attempts dan refund_payouts; operator-cancellation yang memakai DepartureCancellationResolution tidak ikut diblokir.
 - Unit tests menutup jalur createAttempt dan completeAttempt saat approval tidak valid.
+
+
+### 9.460 — Validasi batas nominal PaymentObligation
+
+- PaymentObligationService kini menegakkan IDR-only dan batas maksimum bilangan Rupiah bulat yang sesuai numeric(14,2) + CHECK whole-Rupiah sebelum query database. Nilai di luar rentang atau pecahan tidak lagi bergantung pada kegagalan overflow/constraint di PostgreSQL.
+- Ditambahkan unit test untuk mata uang selain IDR, nominal di atas batas, dan pecahan Rupiah.

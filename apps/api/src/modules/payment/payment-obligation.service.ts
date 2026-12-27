@@ -5,6 +5,7 @@ export type PaymentPlan = 'FULL' | 'DEPOSIT_AND_BALANCE';
 
 type PaymentTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type CreatedObligationRow = { id: string };
+const MAX_WHOLE_RUPIAH = 999_999_999_999n;
 
 export type CreatePaymentObligationInput = {
   bookingId: string;
@@ -51,7 +52,7 @@ export class PaymentObligationService {
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.bookingId) ||
       !input.obligationCode.trim() ||
       input.obligationCode.length > 64 ||
-      !/^[A-Z]{3}$/.test(input.currency) ||
+      input.currency !== 'IDR' ||
       !['FULL', 'DEPOSIT_AND_BALANCE'].includes(input.paymentPlan) ||
       !this.isValidDate(input.balanceDueAt)
     ) {
@@ -80,9 +81,11 @@ export class PaymentObligationService {
   }
 
   private toMinorUnits(value: string): bigint {
-    const match = /^([0-9]+)(?:\.00)?$/.exec(value);
+    const match = /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
-    return BigInt(match[1]!) * 100n;
+    const rupiah = BigInt(match[1]!);
+    if (rupiah > MAX_WHOLE_RUPIAH) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
+    return rupiah * 100n;
   }
 
   private isValidDate(value: Date | null): boolean {
