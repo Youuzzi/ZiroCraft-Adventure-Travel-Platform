@@ -13,7 +13,7 @@ type Attempt = {
 type AttemptResponse = { data: Attempt[]; meta: { limit: number; offset: number; total: number } };
 const PAGE_SIZE = 25;
 function money(value: string) {
-  return formatIdr(value) ?? '—';
+  return formatIdr(value) ?? 'Nominal tidak valid';
 }
 function date(value: string | null) {
   if (!value) return '—';

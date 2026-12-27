@@ -84,7 +84,7 @@ function rescheduleWindowLabel(requestReceivedAt: string, departureStartsAt: str
 const PAGE_SIZE = 25;
 
 function money(value: string): string {
-  return formatIdr(value) ?? '—';
+  return formatIdr(value) ?? 'Nominal tidak valid';
 }
 
 function date(value: string): string {

@@ -66,7 +66,7 @@ declare global {
 }
 
 function formatMoney(amount: string): string {
-  return formatIdr(amount) ?? amount;
+  return formatIdr(amount) ?? 'Nominal tidak valid';
 }
 
 function formatDate(value: string | null): string {

@@ -3577,3 +3577,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Formatter `formatIdr` yang memakai `BigInt` kini dipakai juga oleh Expense, Payment Status, pengingat pembayaran, Refund, Payment Attempt, Booking, dan tier harga Catalog.
 - Menghapus konversi nominal melalui `Number` pada komponen-komponen tersebut agar nilai Rupiah besar tidak kehilangan presisi. Pecahan non-nol tidak dibulatkan atau dipotong diam-diam; fallback tampilan mengikuti konteks layar.
 - Finance Overview/Reports sudah memakai formatter bersama. Unit test formatter bersama tetap menjadi sumber pengujian untuk grouping, nilai negatif, decimal nol, dan penolakan pecahan.
+
+
+### 9.482 — Menandai nominal pecahan sebagai data tidak valid
+
+- Fallback formatter pada Payment Status, pengingat pembayaran, Refund, Payment Attempt, dan Booking kini membedakan nilai kosong dari nilai yang tidak valid. Nilai non-null dengan pecahan Rupiah non-nol ditampilkan sebagai `Nominal tidak valid`, bukan dibiarkan tampil mentah atau disamarkan sebagai tanda kosong.
+- Null pada nilai Refund tetap ditampilkan sebagai em dash.

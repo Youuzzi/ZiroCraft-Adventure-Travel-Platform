@@ -24,7 +24,7 @@ type ReminderResponse = {
 };
 
 function money(value: string) {
-  return formatIdr(value) ?? '—';
+  return formatIdr(value) ?? 'Nominal tidak valid';
 }
 function date(value: string, withTime = false) {
   const parsed = new Date(value);

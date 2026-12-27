@@ -30,7 +30,7 @@ const secondary = 'inline-flex min-h-10 items-center justify-center rounded-lg b
 
 function money(value: string | null) {
   if (value === null) return '—';
-  return formatIdr(value) ?? '—';
+  return formatIdr(value) ?? 'Nominal tidak valid';
 }
 function date(value: string | null) {
   if (!value) return '—';
