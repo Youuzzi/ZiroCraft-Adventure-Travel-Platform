@@ -18,7 +18,7 @@ function setup(handler: (sql: string) => unknown[], sourceExists = true) {
     if (sql.includes('FROM bookings') && sourceExists) return [{ id: referenceId }];
     return handler(sql);
   });
-  const execute = vi.fn(async (..._args: unknown[]) => 1);
+  const execute = vi.fn<(...args: unknown[]) => Promise<number>>().mockResolvedValue(1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = { $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) };
