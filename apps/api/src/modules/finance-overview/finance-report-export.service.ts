@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
+import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
 import { FinanceReportService } from './finance-report.service.js';
 import type { CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
 
@@ -20,7 +21,7 @@ export interface FinanceReportExportSummary {
 }
 function installationId(): string {
   const value = process.env.FINANCE_EXPORT_INSTALLATION_ID?.trim();
-  if (!value || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) throw new BadRequestException({ code: 'FINANCE_EXPORT_INSTALLATION_ID_INVALID' });
+  if (!value || !/^[a-zA-Z0-9_-]{1,80}$/.test(value)) throw new ServiceUnavailableException({ code: 'FINANCE_EXPORT_INSTALLATION_ID_INVALID' });
   return value;
 }
 function toSummary(row: ExportJobRow): FinanceReportExportSummary {
@@ -32,12 +33,16 @@ function toSummary(row: ExportJobRow): FinanceReportExportSummary {
 @Injectable()
 export class FinanceReportExportService {
   constructor(private readonly prisma: PrismaService, private readonly reports: FinanceReportService,
-    private readonly storage: FinanceExportArtifactStorage, private readonly audit: AuditService) {}
+    private readonly storage: FinanceExportArtifactStorage, private readonly audit: AuditService,
+    private readonly databases: FinanceExportDatabaseConnections) {}
 
   async create(body: CreateFinanceReportExportDto, idempotencyKey: string | undefined, actor: string,
     ctx: AuditRequestContext): Promise<FinanceReportExportSummary> {
     const key = idempotencyKey?.trim();
     if (!key || key.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    if (!this.databases.isConfigured || !this.databases.isConnected) {
+      throw new ServiceUnavailableException({ code: 'FINANCE_EXPORT_WORKER_UNAVAILABLE' });
+    }
     const report = await this.reports.getReport(body.reportKey, {
       ...(body.from !== undefined ? { from: body.from } : {}), ...(body.to !== undefined ? { to: body.to } : {}),
     });

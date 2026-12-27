@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinanceReportExportService } from './finance-report-export.service.js';
 
@@ -6,6 +6,7 @@ describe('FinanceReportExportService', () => {
   const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn() };
   const prisma = { $transaction: vi.fn(), $queryRawUnsafe: vi.fn() };
   const reports = { getReport: vi.fn() }, storage = { read: vi.fn() }, audit = { record: vi.fn() };
+  const databases = { isConfigured: true, isConnected: true };
   let service: FinanceReportExportService;
   beforeEach(() => {
     vi.resetAllMocks();
@@ -23,7 +24,7 @@ describe('FinanceReportExportService', () => {
         completedAt: null, expiresAt: null, failureCode: null }];
       return [];
     });
-    service = new FinanceReportExportService(prisma as never, reports as never, storage as never, audit as never);
+    service = new FinanceReportExportService(prisma as never, reports as never, storage as never, audit as never, databases as never);
   });
   it('creates a requester-scoped job and records an audit event', async () => {
     const result = await service.create({ reportKey: 'recorded-expenses', from: '2026-12-01', to: '2026-12-27' }, 'key-1', 'user-id', { requestId: 'request-1' });
@@ -35,6 +36,13 @@ describe('FinanceReportExportService', () => {
   it('requires an idempotency key before querying or writing', async () => {
     await expect(service.create({ reportKey: 'recorded-expenses' }, undefined, 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(BadRequestException);
     expect(reports.getReport).not.toHaveBeenCalled();
+  });
+  it('fails closed when dedicated export worker connections are unavailable', async () => {
+    databases.isConfigured = false;
+    await expect(service.create({ reportKey: 'recorded-expenses' }, 'key-1', 'user-id', { requestId: 'r' }))
+      .rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(reports.getReport).not.toHaveBeenCalled();
+    databases.isConfigured = true;
   });
   it('rejects idempotency key reuse for a different request', async () => {
     tx.$queryRawUnsafe.mockImplementation((query: string) => query.includes('SELECT request_hash')

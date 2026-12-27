@@ -3211,3 +3211,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Download hanya tersedia untuk job SUCCEEDED yang belum melewati expiry 24 jam, membaca artifact melalui AES-256-GCM storage/checksum yang sudah ada, dan mengirim CSV sebagai attachment dengan nosniff serta private/no-store.
 - Unit test service mencakup create + audit, idempotency key wajib, reuse key dengan request berbeda, dan requester isolation. UI export, expiry cleanup, restore invalidation/quarantine, serta integration test dengan restricted PostgreSQL login nyata masih menjadi pekerjaan berikutnya; belum ada klaim end-to-end selesai.
 - PR #177 tetap Draft/open; main tidak disentuh. Exact-head CI wajib setelah seluruh perubahan increment ini selesai.
+
+### 9.431 — Finance Export UI dan nominal CSV Rupiah bulat (2026-12-27)
+
+- Halaman Laporan Finance kini dapat membuat job CSV, memantau status QUEUED/RUNNING/SUCCEEDED/FAILED/EXPIRED, dan mengunduh hasil hanya ketika SUCCEEDED. Polling status menggunakan endpoint requester-scoped; tombol download menggunakan endpoint privat dengan cookie session dan tanpa URL publik.
+- Helper API khusus CSV memvalidasi content type dan memetakan error JSON tanpa memperlakukan CSV sebagai JSON.
+- Formatter Finance Reports kini menerima integer Rupiah dan representasi database berakhiran .00 saja; tampilan tidak lagi menghasilkan digit desimal. CSV menormalisasi numeric integer-valued seperti 125000.00 menjadi 125000 dan menolak nilai pecahan non-zero.
+- API export kini fail-closed jika dedicated worker/reader connections belum dikonfigurasi dan tersambung. Parameter job ID menggunakan UUID v4 validation; download menetapkan cache-control private/no-store dan Vary Cookie/Origin secara eksplisit.
+- Test CSV menambahkan assertion normalisasi .00 dan penolakan pecahan. Exact-head CI wajib; expiry cleanup, restore invalidation, serta integration test restricted PostgreSQL login nyata tetap belum selesai.

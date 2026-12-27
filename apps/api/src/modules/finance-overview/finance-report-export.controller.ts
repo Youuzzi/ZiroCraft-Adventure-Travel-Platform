@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -28,7 +28,7 @@ export class FinanceReportExportController {
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie, Origin')
   @RequirePermissions('finance.report.read')
-  async getStatus(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+  async getStatus(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
     const data = await this.exports.getStatus(id, user.userId);
     return { data, meta: { requestId: request.requestId } };
   }
@@ -38,6 +38,8 @@ export class FinanceReportExportController {
   @RequirePermissions('finance.report.read')
   async download(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Res() response: Response): Promise<void> {
     const file = await this.exports.getDownload(id, user.userId);
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('Vary', 'Cookie, Origin');
     response.setHeader('Content-Type', 'text/csv; charset=utf-8');
     response.setHeader('Content-Disposition', 'attachment; filename="' + file.filename + '"');
     response.setHeader('X-Content-Type-Options', 'nosniff');

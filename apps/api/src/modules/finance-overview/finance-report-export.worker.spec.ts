@@ -13,6 +13,15 @@ describe('Finance report export CSV', () => {
     expect(() => buildFinanceExportCsv('recognized-inflow', [{ currency: 'IDR', amount: '12x', recordCount: 1 }]))
       .toThrow('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
   });
+  it('normalizes database numeric values ending in zero-only decimals to whole Rupiah', () => {
+    const csv = buildFinanceExportCsv('recognized-inflow', [{ currency: 'IDR', amount: '125000.00', recordCount: '2.00' }]).toString('utf8');
+    expect(csv).toContain('"125000","2"');
+    expect(csv).not.toContain('.00');
+  });
+  it('rejects fractional Rupiah instead of exporting decimal amounts', () => {
+    expect(() => buildFinanceExportCsv('recognized-inflow', [{ currency: 'IDR', amount: '125000.50', recordCount: 1 }]))
+      .toThrow('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
+  });
   it('emits a header-only CSV for an empty report', () => {
     const csv = buildFinanceExportCsv('recognized-inflow', []).toString('utf8');
     expect(csv).toContain('"currency","amount","recordCount"');

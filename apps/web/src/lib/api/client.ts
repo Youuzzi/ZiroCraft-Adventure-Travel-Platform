@@ -171,3 +171,25 @@ export async function apiFileRequest(path: string, body: unknown): Promise<Blob>
   }
   return response.blob();
 }
+
+
+export async function apiCsvDownloadRequest(path: string): Promise<Blob> {
+  if (!API_BASE_URL) throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
+  const response = await fetch(`${API_BASE_URL.replace(/\/$/, '')}${path}`, {
+    method: 'GET',
+    headers: { Accept: 'text/csv' },
+    credentials: 'include',
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+      ? error.code : 'REQUEST_FAILED';
+    throw new ApiError(response.status, code);
+  }
+  if (!(response.headers.get('content-type') ?? '').toLowerCase().startsWith('text/csv')) {
+    throw new ApiError(415, 'UNSUPPORTED_CSV_DOWNLOAD_MEDIA_TYPE');
+  }
+  return response.blob();
+}

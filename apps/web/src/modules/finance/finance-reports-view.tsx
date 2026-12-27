@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, apiRequest } from '@/lib/api/client';
+import { ApiError, apiCsvDownloadRequest, apiRequest } from '@/lib/api/client';
 
 const reports = [
   { key: 'booking-value', label: 'Nilai Booking' },
@@ -29,6 +29,18 @@ type ReportRow = {
   sourceType?: string;
   sourceAmount?: string;
   matchedAmount?: string;
+};
+type FinanceExportJob = {
+  id: string;
+  reportKey: ReportKey;
+  status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED';
+  filters: { from?: string; to?: string };
+  rowCount: number | null;
+  dataAsOf: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  expiresAt: string | null;
+  failureCode: string | null;
 };
 type FinanceReport = {
   reportKey: ReportKey;
@@ -78,6 +90,10 @@ export function FinanceReportsView() {
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exportJob, setExportJob] = useState<FinanceExportJob | null>(null);
+  const [exportError, setExportError] = useState('');
+  const [creatingExport, setCreatingExport] = useState(false);
+  const [downloadingExport, setDownloadingExport] = useState(false);
 
   const load = useCallback(async (key: ReportKey, fromDate: string, toDate: string) => {
     if (!fromDate || !toDate || fromDate > toDate) {
@@ -109,6 +125,56 @@ export function FinanceReportsView() {
     void load(reportKey, from, to);
   }, [load, reportKey, from, to]);
 
+  useEffect(() => {
+    if (!exportJob || (exportJob.status !== 'QUEUED' && exportJob.status !== 'RUNNING')) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void apiRequest<{ data: FinanceExportJob }>('/admin/finance/report-exports/' + exportJob.id)
+        .then(result => { if (!cancelled) setExportJob(result.data); })
+        .catch((cause: unknown) => { if (!cancelled) setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_STATUS_READ_FAILED'); });
+    }, 2500);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [exportJob]);
+
+  const requestExport = useCallback(async () => {
+    if (!from || !to || from > to) return;
+    setCreatingExport(true);
+    setExportError('');
+    try {
+      const result = await apiRequest<{ data: FinanceExportJob }>('/admin/finance/report-exports', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': window.crypto.randomUUID() },
+        body: JSON.stringify({ reportKey, from: jakartaBoundary(from, false), to: jakartaBoundary(to, true) }),
+      });
+      setExportJob(result.data);
+    } catch (cause: unknown) {
+      setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_REQUEST_FAILED');
+    } finally {
+      setCreatingExport(false);
+    }
+  }, [reportKey, from, to]);
+
+  const downloadExport = useCallback(async () => {
+    if (!exportJob || exportJob.status !== 'SUCCEEDED') return;
+    setDownloadingExport(true);
+    setExportError('');
+    try {
+      const blob = await apiCsvDownloadRequest('/admin/finance/report-exports/' + exportJob.id + '/download');
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'nun-finance-' + exportJob.reportKey + '-' + exportJob.id + '.csv';
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (cause: unknown) {
+      setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_DOWNLOAD_FAILED');
+    } finally {
+      setDownloadingExport(false);
+    }
+  }, [exportJob]);
+
   return (
     <section className="space-y-5">
       <header className="border-b border-slate-300 pb-5">
@@ -137,6 +203,22 @@ export function FinanceReportsView() {
         {report ? <p className="text-xs text-ink-muted">Snapshot: {new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(report.dataAsOf))}</p> : null}
       </div>
 
+      <div className="flex flex-wrap items-center gap-3 border border-slate-300 bg-white p-4">
+        <button type="button" disabled={!report || loading || creatingExport} onClick={() => void requestExport()}
+          className="bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+          {creatingExport ? 'Membuat permintaan…' : 'Buat file CSV'}
+        </button>
+        {exportJob ? <div className="min-w-0 text-sm text-ink-secondary">
+          <p>Status export: <span className="font-semibold text-ink">{{ QUEUED: 'Dalam antrean', RUNNING: 'Sedang dibuat', SUCCEEDED: 'Siap diunduh', FAILED: 'Gagal', EXPIRED: 'Kedaluwarsa' }[exportJob.status]}</span></p>
+          <p className="text-xs">Berlaku 24 jam setelah selesai. Job: {exportJob.id.slice(0, 8)}</p>
+        </div> : <p className="text-xs text-ink-muted">File CSV privat, tersedia 24 jam setelah selesai.</p>}
+        {exportJob?.status === 'SUCCEEDED' ? <button type="button" disabled={downloadingExport} onClick={() => void downloadExport()}
+          className="border border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
+          {downloadingExport ? 'Mengunduh…' : 'Unduh CSV'}
+        </button> : null}
+        {exportError ? <p role="alert" className="w-full text-xs text-red-800">Export: {exportError}</p> : null}
+      </div>
+
       {report ? (
         <div className="border border-slate-300 bg-white p-4">
           <p className="text-xs text-ink-secondary">Basis tanggal: <span className="font-medium text-ink">{report.metricDateBase}</span></p>
@@ -156,7 +238,7 @@ export function FinanceReportsView() {
               </tr></thead>
               <tbody className="divide-y divide-slate-200">
                 {report.rows.map((row, index) => {
-                  const amount = row.amount ?? row.matchedAmount ?? '0.00';
+                  const amount = row.amount ?? row.matchedAmount ?? '0';
                   const count = rowCount(row);
                   return <tr key={row.currency + '-' + rowLabel(row) + '-' + index}>
                     <td className="px-4 py-3 text-sm font-medium text-ink">
