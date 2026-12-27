@@ -144,7 +144,7 @@ export class DestinationPublicService {
         id: product.id, slug: product.slug, title: typeof content.title === 'string' ? content.title : product.slug,
         shortDescription: typeof content.shortDescription === 'string' ? content.shortDescription : null,
         participationType: product.participation_type, experienceCategories,
-        startingPrice: this.minimumAmount(amounts), currency: typeof packages[0]?.currency === 'string' ? packages[0].currency : null,
+        startingPrice: this.minimumAmount(amounts), currency: packages.length > 0 ? 'IDR' : null,
       };
     });
     if (!relatedProducts.length) return null;
@@ -154,11 +154,13 @@ export class DestinationPublicService {
   }
 
   private minimumAmount(values: unknown[]): string | null {
-    const valid = values.filter((v): v is string => typeof v === 'string' && /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(v));
+    const valid = values.filter((value): value is string =>
+      typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\\.00)?$/.test(value));
     if (!valid.length) return null;
-    const minor = valid.map(v => { const [w,f=''] = v.split('.'); return BigInt(w ?? '0')*100n+BigInt(f.padEnd(2,'0')); });
-    const value = minor.reduce((a,b)=>a<b?a:b);
-    return (value/100n).toString()+'.'+(value%100n).toString().padStart(2,'0');
+    return valid
+      .map(value => BigInt(value.replace(/\\.00$/, '')))
+      .reduce((minimum, amount) => amount < minimum ? amount : minimum)
+      .toString();
   }
   private validateSlug(value: string) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 180) throw new BadRequestException({ code: 'DESTINATION_SLUG_INVALID' });

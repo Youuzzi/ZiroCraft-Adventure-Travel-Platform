@@ -35,9 +35,8 @@ describe('DestinationPublicService public input and projection boundaries', () =
     expect(sql).not.toContain('product_destinations');
   });
 
-  it('calculates the minimum package tier price using decimal minor units', () => {
-    expect(invoke(service, 'minimumAmount', ['1750000.00', '400000.50', '1050000.00'])).toBe('400000.50');
-    expect(invoke(service, 'minimumAmount', ['invalid', null, 123])).toBeNull();
+  it('calculates the minimum whole-Rupiah package tier price without floating-point arithmetic', () => {
+    expect(invoke(service, 'minimumAmount', ['1750000.00', '400000', '1050000.00'])).toBe('400000');
+    expect(invoke(service, 'minimumAmount', ['invalid', null, 123, '400000.50'])).toBeNull();
     expect(invoke(service, 'minimumAmount', [])).toBeNull();
-  });
-});
+  });});

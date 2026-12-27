@@ -1204,10 +1204,10 @@ Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memil
 |---|---|---|
 | GET `/public/destinations` | Ringkasan Destination publik untuk katalog dan section Destinasi Pilihan Beranda | Hanya Destination aktif yang memiliki minimal satu TravelProduct dengan published revision valid dan availability ON; hasil tidak memuat Destination tanpa produk publik yang tersedia |
 | GET `/public/destinations/{slug}` | Detail Destination dan ringkasan TravelProduct terkait | Destination harus memenuhi syarat publik yang sama; hanya produk published + ON; tidak menyertakan relasi/draft, produk OFF, atau data operasional privat |
-| GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan |
-
-Response `startingPrice` adalah string integer Rupiah tanpa pecahan (contoh `"250000"`) dan `currency` selalu `"IDR"` bila harga tersedia; tanpa paket/harga valid, kedua nilai bernilai null. Perbandingan harga dilakukan dengan integer presisi dari published snapshot, bukan floating point. Snapshot lama dengan representasi nominal berakhiran `.00` tetap dapat dibaca untuk kompatibilitas, tetapi pecahan nonnol atau currency selain IDR ditolak.
+| GET `/public/travel-products` | Kartu produk yang dipublikasikan, participation type, label pengalaman, harga mulai yang aman jika dikonfigurasi | Hanya revision terpublikasi dan package yang dapat dipesan; `startingPrice` berupa string integer Rupiah tanpa pecahan (contoh `"250000"`) dan `currency` selalu `"IDR"` bila harga tersedia |
 | GET `/public/travel-products/{slug}` | Snapshot produk terbit yang lengkap: description, facilities, requirements, safety, packages, inclusions, media, itinerary | Jalur pembacaan yang diterapkan hanya menggabungkan `TravelProduct.published_revision_id` dengan revisinya yang berstatus PUBLISHED; media diambil melalui asosiasi revisi dan gerbang penyajian publik yang sama; tidak pernah menggabungkan data penyuntingan yang masih dapat berubah |
+
+Untuk response daftar TravelProduct dan ringkasan produk pada Destination, `startingPrice` adalah string integer IDR; `currency` bernilai `"IDR"` jika harga tersedia dan keduanya null bila tidak ada paket/harga valid. Perbandingan harga dilakukan dengan integer presisi dari published snapshot, bukan floating point. Snapshot lama dengan nominal berakhiran `.00` tetap dapat dibaca untuk kompatibilitas, tetapi pecahan nonnol atau currency selain IDR ditolak.
 
 Aturan proyeksi Destination publik:
 - Destination merupakan informasi tempat dan tidak menjadi sumber harga, paket, itinerary, Meeting Point, Add-on, jadwal, atau kapasitas.
@@ -1227,7 +1227,7 @@ Aturan proyeksi Destination publik:
 - DELETE /admin/catalog/destinations/{destinationId}/cover?expectedUpdatedAt=... memakai permission, CSRF, optimistic concurrency, dan AuditEvent. Menghapus asosiasi tidak menghapus MediaAsset/storage object.
 - Frontend memakai URL public reference dari API; tidak menyusun storage key, URL storage, atau path varian sendiri. Cover media bukan bagian snapshot TravelProduct dan tidak mengubah revision produk.
 
-Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar ditentukan melalui perbandingan string desimal yang presisi dari nilai tier integer Rupiah di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
+Route daftar dan detail publik hanya mengembalikan produk yang memiliki penunjuk revisi terbit yang valid dan `publication_state=PUBLISHED`. Harga daftar dan ringkasan Destination ditentukan melalui perbandingan integer Rupiah presisi dari nilai tier di dalam snapshot terbit; sistem tidak membaca baris `PricePackageTier` terkini. Media detail hanya diambil melalui `travel_product_revision_media` milik revisi terbit tersebut. Media yang tidak tersedia atau telah dicabut tidak disertakan. Gangguan basis data atau layanan penyajian media publik diteruskan sebagai kesalahan layanan.
 
 ### 5. Pricing: paket, inclusions, Meeting Point, dan add-on
 

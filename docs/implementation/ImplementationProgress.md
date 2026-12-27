@@ -3325,3 +3325,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Snapshot baru menormalisasi tier, biaya Meeting Point, dan Add-on dari `numeric(14,2)` menjadi string integer melalui SQL `trunc(... )::text`. Public catalog membandingkan nominal sebagai BigInt Rupiah dan mengembalikan `startingPrice` integer string, dengan currency tetap IDR.
 - Unit test mencakup penolakan USD dan nominal pecahan, kompatibilitas `.00`, serta perbandingan nominal besar tanpa floating point. API contract dan acceptance D10 diperbarui.
 - Exact-head CI masih wajib.
+
+
+### 9.447 — Konsistensi harga mulai pada ringkasan Destination publik
+
+- Pemeriksaan lanjutan menemukan `DestinationPublicService` masih memiliki kalkulasi minimum harga desimal terpisah dari `TravelProductPublicService`; test lama bahkan menerima `400000.50`. Ini membuat ringkasan produk pada Destination tidak konsisten dengan kebijakan Rupiah bulat.
+- Kalkulasi Destination kini membandingkan BigInt Rupiah integer, menerima integer atau representasi historis `.00`, menolak pecahan nonnol, dan mengembalikan harga integer string. Currency ringkasan selalu IDR bila paket tersedia.
+- Kontrak D5 diperbaiki agar catatan format harga berada di luar tabel endpoint, dan aturan integer diperluas ke ringkasan Destination. D10 mendapat acceptance test khusus.
+- Exact-head CI masih wajib.
