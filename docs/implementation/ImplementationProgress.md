@@ -3517,3 +3517,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Kontrak Finance export mewajibkan alasan 8–500 karakter, sedangkan AuditService sebelumnya memangkas seluruh alasan AuditEvent menjadi 240 karakter. Kolom database sudah TEXT, jadi batas aplikasi tidak perlu lebih kecil dari kontrak.
 - AuditService kini mempertahankan alasan sampai 500 karakter dan test membuktikan alasan maksimum tersimpan utuh. Ini berlaku konsisten untuk seluruh domain tanpa perubahan schema.
+
+
+### 9.473 — Perbaikan lint test kontrak Finance export
+
+- CI pada batch Finance export berhenti di lint karena test controller mengimpor decorator `RequirePermissions` dan `RequireStepUp` yang tidak digunakan; assertion memakai metadata key secara langsung.
+- Menghapus dua import yang tidak diperlukan. Tidak ada perubahan pada perilaku API atau policy.
+- Menunggu exact-head CI ulang.
