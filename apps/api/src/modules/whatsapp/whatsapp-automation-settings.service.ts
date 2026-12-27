@@ -15,6 +15,12 @@ function providerConfigured(): boolean {
   return /^v\d+\.\d+$/.test(version) && token.length > 0 && token.length <= 8192 && /^\d{5,32}$/.test(phoneNumberId);
 }
 
+function maskBusinessPhone(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  const suffix = digits.slice(-4);
+  return suffix ? '•••• •••• ' + suffix : '••••';
+}
+
 @Injectable()
 export class WhatsAppAutomationSettingsService {
   constructor(
@@ -38,18 +44,19 @@ export class WhatsAppAutomationSettingsService {
         actorType: 'HUMAN', actorUserId, action: 'WHATSAPP_CONNECTION_TESTED',
         entityType: 'INTEGRATION', entityId: 'WHATSAPP', outcome: 'SUCCESS',
         requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        metadata: { displayPhoneNumber: profile.displayPhoneNumber, verifiedName: profile.verifiedName },
+        metadata: { displayPhoneNumber: maskBusinessPhone(profile.displayPhoneNumber), verifiedName: profile.verifiedName },
       });
     });
     return {
       connected: true,
-      displayPhoneNumber: profile.displayPhoneNumber,
+      displayPhoneNumber: maskBusinessPhone(profile.displayPhoneNumber),
       verifiedName: profile.verifiedName,
     };
   }
 
   async setAutomationEnabled(enabled: boolean, actorUserId: string, context: AuditRequestContext) {
     if (enabled && !providerConfigured()) throw new BadRequestException({ code: 'WHATSAPP_PROVIDER_NOT_CONFIGURED' });
+    if (enabled) await this.cloudApi.getPhoneProfile();
     return this.prisma.$transaction(async tx => {
       const existing = await tx.$queryRaw<AppSettingRow[]>`
         SELECT id::text AS id, setting_value FROM app_settings WHERE setting_key = ${SETTING_KEY} FOR UPDATE

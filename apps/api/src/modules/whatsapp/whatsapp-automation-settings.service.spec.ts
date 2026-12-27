@@ -29,7 +29,7 @@ describe('WhatsAppAutomationSettingsService', () => {
     const service = new WhatsAppAutomationSettingsService(prisma as never, audit as never, cloudApi as never);
 
     await expect(service.testConnection('11111111-1111-4111-8111-111111111111', { requestId: 'wa-connection-test' }))
-      .resolves.toEqual({ connected: true, displayPhoneNumber: '+62 812-3456-7890', verifiedName: 'NUN ADVENTURE' });
+      .resolves.toEqual({ connected: true, displayPhoneNumber: '•••• •••• 7890', verifiedName: 'NUN ADVENTURE' });
     expect(cloudApi.getPhoneProfile).toHaveBeenCalledOnce();
     expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
       actorUserId: '11111111-1111-4111-8111-111111111111',
@@ -37,10 +37,31 @@ describe('WhatsAppAutomationSettingsService', () => {
       entityType: 'INTEGRATION',
       entityId: 'WHATSAPP',
       outcome: 'SUCCESS',
-      metadata: { displayPhoneNumber: '+62 812-3456-7890', verifiedName: 'NUN ADVENTURE' },
+      metadata: { displayPhoneNumber: '•••• •••• 7890', verifiedName: 'NUN ADVENTURE' },
     }));
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain('secret-test-token');
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain('123456789012345');
+  });
+
+  it('revalidates the real business connection before enabling automation', async () => {
+    process.env.WHATSAPP_API_VERSION = 'v24.0';
+    process.env.WHATSAPP_ACCESS_TOKEN = 'secret-test-token';
+    process.env.WHATSAPP_PHONE_NUMBER_ID = '123456789012345';
+    const tx = {
+      $queryRaw: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{
+        id: '22222222-2222-4222-8222-222222222222', setting_value: true,
+      }]),
+    };
+    const prisma = { $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)) };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const cloudApi = { getPhoneProfile: vi.fn().mockResolvedValue({
+      phoneNumberId: '123456789012345', displayPhoneNumber: '+62 812-3456-7890', verifiedName: 'NUN ADVENTURE',
+    }) };
+    const service = new WhatsAppAutomationSettingsService(prisma as never, audit as never, cloudApi as never);
+    await expect(service.setAutomationEnabled(true, '11111111-1111-4111-8111-111111111111', { requestId: 'wa-enable' }))
+      .resolves.toMatchObject({ automationEnabled: true });
+    expect(cloudApi.getPhoneProfile).toHaveBeenCalledOnce();
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
   });
 
   it('does not persist ON when provider credentials are absent', async () => {

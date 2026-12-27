@@ -86,6 +86,10 @@ export function WhatsAppSettingsView() {
 
   async function setAutomation(enabled: boolean) {
     if (!isOwner || !settings || saving || enabled === settings.automationEnabled) return;
+    if (enabled && !connectionTest?.connected) {
+      setError('Jalankan Uji koneksi terlebih dahulu sebelum mengaktifkan otomatisasi.');
+      return;
+    }
     if (!/^\d{6}$/.test(mfaCode)) {
       setError('Masukkan kode 6 digit dari aplikasi autentikator Owner untuk mengubah pengaturan.');
       return;
@@ -210,7 +214,7 @@ export function WhatsAppSettingsView() {
               <span className="mt-1 block font-normal text-slate-500">Masukkan kode dari aplikasi autentikator setiap kali status otomatisasi diubah.</span>
             </label>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured || !/^\d{6}$/.test(mfaCode)}
+              <button type="button" disabled={saving || loading || settings.automationEnabled || !settings.connectionConfigured || !connectionTest?.connected || !/^\d{6}$/.test(mfaCode)}
                 onClick={() => void setAutomation(true)}
                 className="min-h-11 bg-forest px-5 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
                 {saving && !settings.automationEnabled ? 'Menyimpan…' : 'Aktifkan otomatisasi'}

@@ -3446,3 +3446,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Hasil hanya menampilkan nomor bisnis dan nama bisnis terverifikasi; phone number ID, access token, dan detail rahasia tidak dikembalikan atau dicatat. Hasil uji dicatat dalam AuditEvent.
 - Workspace WhatsApp menampilkan status Terhubung hanya setelah uji berhasil, memperlihatkan sumber nomor pengirim, menyediakan tombol Uji koneksi, dan mengganti instruksi teknis dengan langkah sederhana untuk Owner.
 - Sakelar otomatisasi tetap terpisah dari koneksi: OFF tidak menghapus atau memutus konfigurasi bisnis. Test send belum diaktifkan karena perlu template uji yang disetujui serta konfirmasi penerima agar tidak mengirim pesan/biaya tanpa sengaja.
+
+
+### 9.464 — Menegakkan verifikasi koneksi sebelum otomatisasi ON
+
+- Nomor pengirim yang dikembalikan workspace dan dicatat pada AuditEvent kini dimasking; hanya empat digit terakhir ditampilkan, nama bisnis terverifikasi tetap terlihat.
+- Mengaktifkan otomatisasi melakukan pemeriksaan profil nomor bisnis di backend terlebih dahulu. UI juga mewajibkan Uji koneksi berhasil pada sesi saat ini sebelum tombol ON aktif; backend tetap menjadi guard otoritatif.
+- Mematikan otomatisasi tidak memanggil pemeriksaan/pemutusan koneksi dan tetap hanya mengubah sakelar pengiriman.
+- D7 diselaraskan dengan jendela reschedule H-14..H-7/H-6..H-0 dan cutoff H-3 berbasis kalender Asia/Jakarta.

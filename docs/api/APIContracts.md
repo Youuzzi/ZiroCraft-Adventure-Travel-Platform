@@ -1576,7 +1576,7 @@ Envelope event Outbox, pengiriman at-least-once, aturan retry/dead-letter, idemp
 | POST `/admin/notifications/templates` | `notification.template.manage` | `Idempotency-Key`, `code`, `channel`, `subjectTemplate?`, `bodyTemplate` | Template baru; validasi channel/content dan uniqueness `(code, channel)` |
 | PUT `/admin/notifications/templates/{id}` | `notification.template.manage` | `Idempotency-Key`, `expectedUpdatedAt`, konten template/status aktif | Template diperbarui; stale `expectedUpdatedAt` menghasilkan conflict |
 | GET `/admin/whatsapp/settings` | Owner + session aktif | — | Status otomatisasi (default OFF) dan kesiapan konfigurasi; tanpa credential |
-| POST `/admin/whatsapp/settings/connection-test` | Owner + fresh MFA step-up + CSRF | — | Memeriksa koneksi akun dan nomor pengirim; mengembalikan nomor bisnis serta nama terverifikasi tanpa phone number ID atau credential; hasil diaudit |
+| POST `/admin/whatsapp/settings/connection-test` | Owner + fresh MFA step-up + CSRF | — | Memeriksa koneksi akun dan nomor pengirim; mengembalikan nomor bisnis termasking serta nama terverifikasi tanpa phone number ID atau credential; hasil diaudit |
 | PUT `/admin/whatsapp/settings/automation` | Owner + fresh MFA step-up + CSRF | `enabled` | Mengaktifkan/menonaktifkan WhatsApp Automation; tidak memutus atau menghapus koneksi bisnis; perubahan diaudit |
 | Test send | Belum tersedia pada workspace V1 saat ini | — | Jangan mengirim pesan uji bebas; perlu template uji yang disetujui dan konfirmasi nomor penerima sebelum diaktifkan |
 | GET `/admin/participants` | `participant.read` | Filter Booking/Departure/status/reference, pagination | Data operasional peserta tanpa NIK, alamat lengkap, kontak darurat, atau PII yang tidak diperlukan |
