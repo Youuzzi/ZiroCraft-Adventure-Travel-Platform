@@ -62,11 +62,10 @@ function jakartaBoundary(date: string, end: boolean): string {
 }
 
 function formatMoney(amount: string): string {
-  const match = /^(-?)([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(amount);
-  if (!match) return 'Rp ' + amount;
+  const match = /^(-?)([0-9]+)(?:\.0+)?$/.exec(amount);
+  if (!match) return 'Nominal tidak valid';
   const whole = BigInt(match[2]!).toLocaleString('id-ID');
-  const fraction = (match[3] ?? '').padEnd(2, '0');
-  return 'Rp ' + match[1] + whole + ',' + fraction;
+  return 'Rp ' + match[1] + whole;
 }
 
 function rowLabel(row: ReportRow): string {

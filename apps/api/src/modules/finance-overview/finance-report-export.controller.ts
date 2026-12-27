@@ -36,7 +36,7 @@ export class FinanceReportExportController {
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie, Origin')
   @RequirePermissions('finance.report.read')
-  async download(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Res() response: Response): Promise<void> {
+  async download(@Param('id', new ParseUUIDPipe({ version: '4' })) id: string, @CurrentUser() user: AuthenticatedUser, @Res() response: Response): Promise<void> {
     const file = await this.exports.getDownload(id, user.userId);
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Vary', 'Cookie, Origin');

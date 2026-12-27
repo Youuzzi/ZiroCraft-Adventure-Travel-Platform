@@ -50,8 +50,8 @@ function csvValue(value: unknown, column: string): string {
   else if (value instanceof Date) raw = value.toISOString();
   else raw = JSON.stringify(value) ?? '';
   if (NUMERIC_COLUMNS.has(column) && raw !== '') {
-    if (!/^-?\\d+(?:\\.0+)?$/.test(raw)) throw new Error('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
-    raw = raw.replace(/\\.0+$/, '');
+    if (!/^-?\d+(?:\.0+)?$/.test(raw)) throw new Error('FINANCE_EXPORT_NUMERIC_VALUE_INVALID');
+    raw = raw.replace(/\.0+$/, '');
   }
   if (!NUMERIC_COLUMNS.has(column) && /^[\u0000-\u0020]*[=+\-@\t\r]/.test(raw)) raw = "'" + raw;
   return '"' + raw.replaceAll('"', '""') + '"';
