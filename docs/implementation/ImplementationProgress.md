@@ -3017,3 +3017,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Fungsi completion lama dihapus dan diganti signature baru yang menerima `p_currency_scope` secara eksplisit, memvalidasi daftar, dan menyimpan bersama completion/audit atomik. Provisioning EXECUTE grant dan PostgreSQL behavior assertion diselaraskan; test memastikan nilai `IDR` tersimpan dan perubahan saat QUEUED ditolak.
 - Ini memperbaiki konsistensi output snapshot tanpa memberi hak DML langsung pada worker. Worker runtime, expiry/cleanup, restore invalidation, integration test menggunakan login terbatas yang sesungguhnya, dan API/UI tetap belum diimplementasikan.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.407 — Exact-head CI #5120 validates Finance export currency scope lifecycle (2026-12-27)
+
+- CI #5120 pada exact code head `9384b562891007b11d1c35997c09bfb2e33ed346` berstatus **SUCCESS**, 73/73 steps completed, 0 failed, 0 skipped.
+- Validasi mencakup PostgreSQL 18.7 migration dan schema catalog, Finance export job persistence, provisioning queue-only worker role, lease/fencing dan role boundary, seluruh SQL assertions lain, Rush lint, API/database dependency build, web build, browser E2E Owner Backup/Restore + CrewRoster/Manifest/Permit, Finance reconciliation importer, encrypted backup runtime, isolated restore/rollback/finalization, typecheck, dan full Rush tests.
+- CI membuktikan migration `20261227060000_finance_report_export_currency_scope` dan kontrak grant/behavior berjalan pada pipeline; ini bukan bukti worker export sudah berjalan atau siap produksi.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
