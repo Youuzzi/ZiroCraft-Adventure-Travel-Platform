@@ -47,7 +47,7 @@ describe('FinanceReportExportService', () => {
   it('rejects idempotency key reuse for a different request', async () => {
     tx.$queryRawUnsafe.mockImplementation((query: string) => query.includes('SELECT request_hash')
       ? [{ request_hash: 'different', response_reference: 'job-id' }] : []);
-    await expect(service.create({ reportKey: 'recorded-expenses' }, 'key-1', 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create({ reportKey: 'recorded-expenses', reason: 'Monthly finance reporting and reconciliation.' }, 'key-1', 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(ConflictException);
   });
   it('requires a reason and records an audit event for private downloads', async () => {
     prisma.$queryRawUnsafe.mockResolvedValue([{

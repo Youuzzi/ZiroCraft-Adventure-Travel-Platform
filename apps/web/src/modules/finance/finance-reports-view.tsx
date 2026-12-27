@@ -142,7 +142,7 @@ export function FinanceReportsView() {
         .catch((cause: unknown) => { if (!cancelled) setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_STATUS_READ_FAILED'); });
     }, 2500);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [exportJob, downloadReason, mfaCode]);
+  }, [exportJob]);
 
   const requestExport = useCallback(async () => {
     if (!from || !to || from > to) return;
@@ -194,7 +194,7 @@ export function FinanceReportsView() {
     } finally {
       setDownloadingExport(false);
     }
-  }, [exportJob]);
+  }, [exportJob, downloadReason, mfaCode]);
 
   return (
     <section className="space-y-5">
@@ -225,17 +225,19 @@ export function FinanceReportsView() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border border-slate-300 bg-white p-4">
+        {(canCreateExport || canDownloadExport) ? (
+          <label className="grid w-full gap-1 text-xs text-ink-secondary sm:max-w-sm">
+            Kode authenticator untuk export atau unduh
+            <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+              inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+              className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+          </label>
+        ) : null}
         {canCreateExport ? (
           <div className="grid w-full gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-ink-secondary">
               Alasan export (8–500 karakter)
               <input value={exportReason} onChange={event => setExportReason(event.target.value)} maxLength={500}
-                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
-            </label>
-            <label className="grid gap-1 text-xs text-ink-secondary">
-              Kode authenticator
-              <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
-                inputMode="numeric" autoComplete="one-time-code" maxLength={8}
                 className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
             </label>
             <button type="button" disabled={!report || loading || creatingExport || exportReason.trim().length < 8 || !mfaCode.trim()} onClick={() => void requestExport()}
