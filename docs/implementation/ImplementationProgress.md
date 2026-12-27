@@ -3094,3 +3094,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit statis jalur pembayaran menunjukkan PaymentAttempt dibuat dari PaymentObligation/Booking, Refund normal dan payout mengikuti currency Refund, dan status Midtrans dibandingkan dengan currency attempt. Database migration IDR memberi invariant terakhir pada semua persistensi terkait.
 - Sisa audit: teks UI/format uang publik dan Admin, kontrak D3–D10, importer fixture/test negatif, CI exact-head migration, serta review potensi mismatch sebelum rollout database yang sudah berisi transaksi.
 - Exact-head CI masih berjalan pada branch head sebelumnya dan akan digantikan oleh run untuk commit ini. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.416 — Koreksi lint pembatasan IDR dan tindak lanjut audit CI (2026-12-27)
+
+- CI #5131 (run ID `52093938509`) pada exact head `1fd4c87b41cc5d1e71c3c2b1b737aa0dd629ce64` gagal hanya pada lint API: import `Length` tidak digunakan di `create-finance-adjustment.dto.ts`. Migration/schema assertions PostgreSQL 18.7 dan pemeriksaan sebelumnya pada job yang sama telah berjalan; satu-satunya failed step yang dilaporkan adalah lint.
+- Import yang tidak terpakai dihapus tanpa mengubah validasi DTO. Currency adjustment tetap dibatasi ke literal `IDR` melalui `@IsIn(['IDR'])`.
+- Perubahan ini hanya memperbaiki lint; belum mengklaim CI lulus. Audit penyederhanaan mata uang tetap dilanjutkan pada API, CMS, tampilan publik/Admin, report/export, kontrak D3–D10, dan test. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
