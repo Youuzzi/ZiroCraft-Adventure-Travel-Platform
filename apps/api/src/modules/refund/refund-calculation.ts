@@ -50,16 +50,17 @@ export function calculateDaysBeforeDeparture(
 }
 
 export function moneyToMinorUnits(value: string): bigint {
-  const match = /^(0|[1-9][0-9]{0,11})(?:\.([0-9]{1,2}))?$/.exec(value);
+  const match = /^(0|[1-9][0-9]{0,11})$/.exec(value);
   if (!match) throw new Error('REFUND_MONEY_INVALID');
-  const amount = BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+  const amount = BigInt(match[1]!) * 100n;
   if (amount > MAX_MINOR_UNITS) throw new Error('REFUND_MONEY_INVALID');
   return amount;
 }
 
 export function minorUnitsToMoney(value: bigint): string {
   if (value < 0n || value > MAX_MINOR_UNITS) throw new Error('REFUND_MONEY_INVALID');
-  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
+  if (value % 100n !== 0n) throw new Error('REFUND_MONEY_INVALID');
+  return (value / 100n).toString();
 }
 
 function percentageToBasisPoints(value: string): bigint {
@@ -72,13 +73,14 @@ function percentageToBasisPoints(value: string): bigint {
   return basisPoints;
 }
 
-/** Mirrors PostgreSQL NUMERIC ROUND for non-negative currency amounts (half away from zero). */
+/** Rounds positive IDR amounts to whole Rupiah using half-up (0.5 rounds upward). */
 export function calculateEligibleRefundAmount(paidShareAmount: string, refundPercentage: string): string {
   const paidMinor = moneyToMinorUnits(paidShareAmount);
   const percentageBasisPoints = percentageToBasisPoints(refundPercentage);
-  const numerator = paidMinor * percentageBasisPoints;
-  const roundedMinor = (numerator + PERCENTAGE_DENOMINATOR / 2n) / PERCENTAGE_DENOMINATOR;
-  return minorUnitsToMoney(roundedMinor);
+  const paidRupiah = paidMinor / 100n;
+  const numerator = paidRupiah * percentageBasisPoints;
+  const roundedRupiah = (numerator + PERCENTAGE_DENOMINATOR / 2n) / PERCENTAGE_DENOMINATOR;
+  return minorUnitsToMoney(roundedRupiah * 100n);
 }
 
 export function selectRefundPolicyRule(

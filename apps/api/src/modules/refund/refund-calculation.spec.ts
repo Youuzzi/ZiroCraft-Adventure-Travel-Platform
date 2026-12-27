@@ -36,23 +36,25 @@ describe('refund policy calendar-day evaluation', () => {
 });
 
 describe('refund policy amount calculation', () => {
-  it('matches PostgreSQL NUMERIC half-away-from-zero rounding to two decimals', () => {
-    expect(calculateEligibleRefundAmount('100.01', '50')).toBe('50.01');
-    expect(calculateEligibleRefundAmount('0.01', '50')).toBe('0.01');
-    expect(calculateEligibleRefundAmount('100.00', '0')).toBe('0.00');
-    expect(calculateEligibleRefundAmount('100.00', '100')).toBe('100.00');
+  it('rounds refund results to whole Rupiah using half-up rounding', () => {
+    expect(calculateEligibleRefundAmount('100', '50')).toBe('50');
+    expect(calculateEligibleRefundAmount('1', '50')).toBe('1');
+    expect(calculateEligibleRefundAmount('2', '50')).toBe('1');
+    expect(calculateEligibleRefundAmount('3', '50')).toBe('2');
+    expect(calculateEligibleRefundAmount('100', '0')).toBe('0');
+    expect(calculateEligibleRefundAmount('100', '100')).toBe('100');
   });
 
   it('supports four-decimal policy percentages without floating-point arithmetic', () => {
-    expect(calculateEligibleRefundAmount('100.00', '12.3456')).toBe('12.35');
+    expect(calculateEligibleRefundAmount('100', '12.3456')).toBe('12');
   });
 
   it('rejects invalid money and percentage precision/ranges', () => {
-    expect(() => moneyToMinorUnits('1.001')).toThrow('REFUND_MONEY_INVALID');
-    expect(() => moneyToMinorUnits('1000000000000.00')).toThrow('REFUND_MONEY_INVALID');
+    expect(() => moneyToMinorUnits('1.01')).toThrow('REFUND_MONEY_INVALID');
+    expect(() => moneyToMinorUnits('1000000000000')).toThrow('REFUND_MONEY_INVALID');
     expect(() => calculateEligibleRefundAmount('10.00', '100.0001')).toThrow('REFUND_PERCENTAGE_INVALID');
     expect(() => calculateEligibleRefundAmount('10.00', '-1')).toThrow('REFUND_PERCENTAGE_INVALID');
-    expect(minorUnitsToMoney(123456n)).toBe('1234.56');
+    expect(minorUnitsToMoney(123400n)).toBe('1234');
   });
 });
 
