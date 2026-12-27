@@ -3219,3 +3219,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Formatter Finance Reports kini menerima integer Rupiah dan representasi database berakhiran .00 saja; tampilan tidak lagi menghasilkan digit desimal. CSV menormalisasi numeric integer-valued seperti 125000.00 menjadi 125000 dan menolak nilai pecahan non-zero.
 - API export kini fail-closed jika dedicated worker/reader connections belum dikonfigurasi dan tersambung. Parameter job ID menggunakan UUID v4 validation; download menetapkan cache-control private/no-store dan Vary Cookie/Origin secara eksplisit.
 - Test CSV menambahkan assertion normalisasi .00 dan penolakan pecahan. Exact-head CI wajib; expiry cleanup, restore invalidation, serta integration test restricted PostgreSQL login nyata tetap belum selesai.
+
+### 9.432 — Koreksi final formatter dan validator CSV Rupiah bulat (2026-12-27)
+
+- Review pasca-commit menemukan dua penggantian tekstual pada increment 9.431 belum mengenai source formatter yang sebenarnya. Koreksi ini memastikan UI Finance Reports menerima hanya integer atau representasi database dengan suffix zero-only .00, lalu menampilkan Rp tanpa desimal.
+- Generator CSV sekarang memakai validasi numeric integer-valued dan menormalisasi .00 menjadi integer tanpa digit desimal; nominal pecahan non-zero ditolak. Test memverifikasi output -125000 dan menolak 125000.50.
+- UUID v4 juga diterapkan pada route download, bukan hanya route status. Exact-head CI masih wajib untuk commit koreksi ini.
