@@ -34,12 +34,12 @@ function normalizeReason(value: string | undefined): string {
   return reason;
 }
 function amountToCents(value: string): bigint {
-  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(value.trim());
+  const match = /^(\d{1,12})(?:\.00)?$/.exec(value.trim());
   if (!match) throw new BadRequestException({ code: 'INVALID_MONEY_AMOUNT' });
-  return BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
+  return BigInt(match[1] ?? '0');
 }
 function centsToAmount(value: bigint): string {
-  return `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+  return value.toString();
 }
 
 @Injectable()
@@ -88,7 +88,7 @@ export class RefundPayoutExceptionsService {
     refundId: string,
     input: {
       payoutAttemptId: string; externalProvider: string; settlementAccountReference: string;
-      externalTransferReference: string; amount: string; currency: string; transferredAt: string; reason: string;
+      externalTransferReference: string; amount: string; transferredAt: string; reason: string;
     },
     key: string | undefined, actor: string, ctx: AuditRequestContext,
   ) {
@@ -97,11 +97,12 @@ export class RefundPayoutExceptionsService {
     const settlementAccountReference = input.settlementAccountReference.trim();
     const externalTransferReference = input.externalTransferReference.trim();
     const amount = amountToCents(input.amount);
+    const currency = 'IDR';
     const transferredAt = new Date(input.transferredAt);
     if (!externalProvider || externalProvider.length > 80 || !/^[A-Z0-9._-]+$/.test(externalProvider)
       || settlementAccountReference.length < 2 || settlementAccountReference.length > 180
       || externalTransferReference.length < 2 || externalTransferReference.length > 180
-      || amount <= 0n || input.currency !== 'IDR'
+      || amount <= 0n
       || !Number.isFinite(transferredAt.getTime()) || transferredAt.getTime() > Date.now()) {
       throw new BadRequestException({ code: 'INVALID_REFUND_PAYOUT_EXCEPTION_FACTS' });
     }
@@ -109,7 +110,7 @@ export class RefundPayoutExceptionsService {
     const canonical = {
       refundId, payoutAttemptId: input.payoutAttemptId, externalProvider,
       settlementAccountReference, externalTransferReference, amount: centsToAmount(amount),
-      currency: input.currency, transferredAt: transferredAt.toISOString(), reason,
+      currency, transferredAt: transferredAt.toISOString(), reason,
     };
 
     return this.prisma.$transaction(async tx => {
@@ -149,7 +150,7 @@ export class RefundPayoutExceptionsService {
       const attempt = attempts[0];
       if (!attempt) throw new NotFoundException({ code: 'REFUND_PAYOUT_ATTEMPT_NOT_FOUND' });
       if (attempt.status !== 'UNKNOWN' || attempt.payout_id !== null || attempt.currency !== refund.currency
-        || attempt.currency !== input.currency) {
+        || attempt.currency !== currency) {
         throw new ConflictException({ code: 'REFUND_PAYOUT_ATTEMPT_NOT_DUPLICATE_CANDIDATE' });
       }
 
@@ -161,7 +162,7 @@ export class RefundPayoutExceptionsService {
          VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7::numeric, $8, $9::timestamptz,
                  'PENDING_REVIEW', $10, $11::uuid, NOW())`,
         id, refundId, input.payoutAttemptId, externalProvider, settlementAccountReference,
-        externalTransferReference, centsToAmount(amount), input.currency, transferredAt.toISOString(),
+        externalTransferReference, centsToAmount(amount), currency, transferredAt.toISOString(),
         reason, actor,
       );
       await this.audit.record(tx, {
@@ -170,7 +171,7 @@ export class RefundPayoutExceptionsService {
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason,
         metadata: {
           refundId, payoutAttemptId: input.payoutAttemptId, externalProvider,
-          externalTransferReference, amount: centsToAmount(amount), currency: input.currency,
+          externalTransferReference, amount: centsToAmount(amount), currency,
           status: 'PENDING_REVIEW',
         },
       });

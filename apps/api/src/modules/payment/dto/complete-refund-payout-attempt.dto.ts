@@ -6,7 +6,7 @@ export class CompleteRefundPayoutAttemptDto {
 
   @IsOptional()
   @IsString()
-  @Matches(/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/)
+  @Matches(/^(?:0|[1-9][0-9]{0,11})$/)
   amount?: string;
 
   @IsOptional()
