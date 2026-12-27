@@ -30,12 +30,12 @@ function digest(value: unknown): string {
 }
 function amountToCents(value: string): bigint {
   const normalized = value.trim();
-  const match = /^(\d{1,12})(?:\.(\d{1,2}))?$/.exec(normalized);
+  const match = /^(\d{1,12})(?:\.00)?$/.exec(normalized);
   if (!match) throw new BadRequestException({ code: 'INVALID_MONEY_AMOUNT' });
-  return BigInt(match[1] ?? '0') * 100n + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
+  return BigInt(match[1] ?? '0');
 }
 function centsToAmount(cents: bigint): string {
-  return `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}`;
+  return cents.toString();
 }
 function numericCents(value: string | number | bigint): bigint {
   const normalized = String(value);

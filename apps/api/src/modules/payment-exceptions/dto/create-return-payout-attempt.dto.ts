@@ -2,7 +2,7 @@ import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreateReturnPayoutAttemptDto {
   @IsString()
-  @Matches(/^\d{1,12}(\.\d{1,2})?$/)
+  @Matches(/^\d{1,12}$/)
   intendedAmount!: string;
 
   @IsString()
