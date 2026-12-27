@@ -33,9 +33,9 @@ function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
 }
 function cents(value: string): bigint {
-  const m = /^(-?)(\d{1,12})$/.exec(value.trim());
+  const m = /^(-?)(\d{1,12})(?:\.00)?$/.exec(value.trim());
   if (!m) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
-  const n = BigInt(m[2] ?? '0');
+  const n = BigInt(m[2] ?? '0') * 100n;
   return m[1] === '-' ? -n : n;
 }
 function money(value: bigint): string {
