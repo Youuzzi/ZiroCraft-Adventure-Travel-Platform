@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
+import { formatIdr } from '@/lib/money';
 
 type Participant = {
   participantId: string;

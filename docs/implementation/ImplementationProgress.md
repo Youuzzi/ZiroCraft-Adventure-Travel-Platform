@@ -3614,3 +3614,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.487 — Menghapus label kuantitas Add-on yang terduplikasi
 
 - Audit JSX checkout menemukan label `1 kali` dirender dua kali untuk Add-on berunit `PER_BOOKING`. Menghapus satu render duplikat; nilai quantity dan perhitungan harga tidak berubah.
+
+### 9.488 — Perbaikan import formatter IDR pada workspace Participants
+
+- CI #5240 pada exact head `0d33f2d11dff17bbbeddf1bcfbb2cdad77a80a5a` berhenti pada build web karena `ParticipantManagementView` memanggil `formatIdr` tanpa mengimpor fungsi tersebut.
+- Menambahkan import dari utilitas uang kanonis `@/lib/money`; tidak mengubah parsing, aturan Rupiah bulat, atau perilaku nominal.
+- PostgreSQL migration/assertions, lint, dan build API/database lulus sebelum kegagalan build web. Build web, browser E2E, typecheck workspace, dan Rush tests harus diverifikasi ulang pada exact head perbaikan.
