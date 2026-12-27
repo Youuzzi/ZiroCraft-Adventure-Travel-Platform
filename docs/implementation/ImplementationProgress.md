@@ -3985,3 +3985,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Tidak ada file Finance yang digabung atau dipindahkan lintas domain. Tidak ada class/export, endpoint, DTO shape, permission, query, aritmetika, audit, transaction, worker, storage, schema, migration, maupun UI behavior yang diubah.
 - **Status:** pengulangan nama folder pada file inti Finance Overview dan DTO Finance Adjustment **selesai** untuk kandidat yang telah diperiksa. Struktur Finance lainnya dipertahankan karena nama/batas tanggung jawabnya masih bermakna; audit ini tidak menyatakan seluruh 45 file harus dipendekkan.
 - Tidak ada CI/test dijalankan untuk rename-only batch ini; validasi penuh tetap menunggu seluruh audit/cleanup selesai sesuai rencana.
+
+
+### 9.522 — Penyederhanaan nama DTO Finance Report Export
+
+- Pemeriksaan reference graph pada Finance Overview menemukan `create-finance-report-export.dto.ts` hanya dirujuk oleh `finance-report-export.controller.ts` dan `finance-report-export.service.ts`; tidak ditemukan import langsung dari unit test/PostgreSQL test yang diperiksa.
+- Nama file disederhanakan menjadi `create-report-export.dto.ts` karena folder `finance-overview/` sudah memberi konteks domain dan class `CreateFinanceReportExportDto` tetap mempertahankan nama kontrak eksplisit.
+- Kedua import langsung diperbarui. DTO shape, validator, konstanta export key, class/export, endpoint, dan perilaku tetap identik.
+- File lain yang memuat `finance-report-export` atau `finance-export` dipertahankan karena masing-masing membedakan report projection, export lifecycle, artifact storage, database connection, controller, service, dan worker. Tidak dilakukan penggabungan file atau pemindahan lintas domain.
+- **Status:** satu kandidat filename redundan Finance Overview **selesai** setelah reference graph lokal diperiksa. Sisa nama Finance yang panjang tidak otomatis dianggap redundan; perlu dinilai menurut tanggung jawab dan batas lifecycle.
+- Tidak ada CI/test dijalankan pada rename-only batch ini; validasi penuh tetap ditunda sampai seluruh audit/cleanup selesai.
