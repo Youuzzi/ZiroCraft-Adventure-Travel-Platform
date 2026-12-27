@@ -3583,3 +3583,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Fallback formatter pada Payment Status, pengingat pembayaran, Refund, Payment Attempt, dan Booking kini membedakan nilai kosong dari nilai yang tidak valid. Nilai non-null dengan pecahan Rupiah non-nol ditampilkan sebagai `Nominal tidak valid`, bukan dibiarkan tampil mentah atau disamarkan sebagai tanda kosong.
 - Null pada nilai Refund tetap ditampilkan sebagai em dash.
+
+
+### 9.483 — Sinkronisasi dokumentasi CSRF capability checkout publik
+
+- Audit menemukan D8 dan D10 masih menyebut runtime checkout capability belum tersedia, padahal checkout context dan Booking capability sudah aktif pada branch. Deskripsi diperbarui berdasarkan controller/service dan test yang ada.
+- D8 kini menjelaskan cookie context + token CSRF terikat cookie, verifikasi eksplisit pada `POST /public/bookings`, penerbitan PublicBookingAccessGrant, binding context/slot, dan batas `CsrfGuard` session-only.
+- D10 membedakan coverage service/HTTP yang sudah ada dari adversarial browser coverage yang masih perlu dilengkapi sebelum go-live. PrivateTripRequest/Offer tetap legacy/deferred.
