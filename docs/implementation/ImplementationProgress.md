@@ -3456,7 +3456,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - D7 diselaraskan dengan jendela reschedule H-14..H-7/H-6..H-0 dan cutoff H-3 berbasis kalender Asia/Jakarta.
 
 
-### 9.460 — Cutoff pembayaran H-3 pada detik batas WIB
+### 9.465 — Cutoff pembayaran H-3 pada detik batas WIB
 
 - Audit Payment menemukan perbandingan webhook balance memakai `receivedAt > deadline`, sementara worker forfeiture mengeksekusi pada `deadline <= clock_timestamp()`. Pada timestamp tepat H-2 00:00:00.000 WIB, webhook sebelumnya masih dianggap tepat waktu, padahal kebijakan hanya menerima pembayaran sampai H-3 23:59:59.999 WIB.
 - Menyamakan batas menjadi eksklusif: pembayaran tepat waktu hanya jika waktu penerimaan provider benar-benar lebih awal dari deadline. Timestamp sama dengan deadline masuk jalur late-success/exception.
