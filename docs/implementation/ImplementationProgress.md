@@ -2956,3 +2956,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Test kini menggunakan non-null assertion pada indeks worker yang memang dibentuk dari array tetap berukuran delapan; tidak mengubah perilaku runtime maupun melonggarkan konfigurasi TypeScript.
 - Semua tahap sebelum typecheck pada exact head sebelumnya berhasil, termasuk lint, build, PostgreSQL assertions, browser E2E, serta backup/restore. Test suite penuh menunggu typecheck ulang.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.400 — Finance export storage key matches persisted job contract (2026-12-27)
+
+- Audit lintas storage adapter dan PostgreSQL lease function menemukan mismatch kontrak: adapter sebelumnya mengembalikan filename opaque saja, sedangkan constraint tabel dan fungsi `complete_finance_report_export_job` hanya menerima key dengan prefix `private/finance-report-exports/`. Worker kelak akan gagal menyelesaikan job walaupun artifact berhasil dienkripsi dan disimpan.
+- Storage adapter kini mengembalikan key ber-prefix sesuai kontrak DB, tetapi hanya menerima namespace tersebut saat read/delete. Prefix dipetakan ke satu filename tervalidasi di root privat; tidak membuat subdirectory tambahan dan tidak membuka traversal.
+- Test diperbarui untuk memverifikasi format key persisted, round-trip ciphertext, penolakan namespace asing/traversal, serta operasi filesystem pada filename di root privat.
+- Perubahan ini menutup mismatch kontrak sebelum worker diaktifkan. Worker, lifecycle maintenance, expiry/restore invalidation, dan integration tests role nyata tetap menjadi pekerjaan berikutnya.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

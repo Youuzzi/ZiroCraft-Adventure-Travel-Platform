@@ -12,6 +12,7 @@ const REPORT = /^[a-z][a-z0-9-]{1,63}$/;
 const MAX_BYTES = 20 * 1024 * 1024;
 const DIRECTORY_MODE = 0o700;
 const FILE_MODE = 0o600;
+const STORAGE_KEY_PREFIX = 'private/finance-report-exports/';
 
 interface Envelope {
   format: 'NUN_FINANCE_EXPORT';
@@ -75,7 +76,7 @@ export class FinanceExportArtifactStorage {
       ciphertext: ciphertext.toString('base64url'),
     };
     const bytes = Buffer.from(JSON.stringify(envelope));
-    const storageKey = randomBytes(24).toString('hex') + '.enc';
+    const storageKey = STORAGE_KEY_PREFIX + randomBytes(24).toString('hex') + '.enc';
     const destination = this.path(config.root, storageKey);
     const temporary = this.path(config.root, '.' + randomBytes(24).toString('hex') + '.tmp');
 
@@ -265,13 +266,17 @@ export class FinanceExportArtifactStorage {
   }
 
   private path(root: string, key: string): string {
-    const path = resolve(root, key);
+    const filename = key.startsWith(STORAGE_KEY_PREFIX) ? key.slice(STORAGE_KEY_PREFIX.length) : key;
+    if (!/^(?:[a-f0-9]{48}\\.enc|\\.[a-f0-9]{48}\\.tmp)$/.test(filename)) {
+      fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
+    }
+    const path = resolve(root, filename);
     if (!path.startsWith(root + sep)) fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
     return path;
   }
 
   private keyCheck(key: string): void {
-    if (typeof key !== 'string' || !/^[a-f0-9]{48}\.enc$/.test(key)) {
+    if (typeof key !== 'string' || !key.startsWith(STORAGE_KEY_PREFIX) || !/^[a-f0-9]{48}\.enc$/.test(key.slice(STORAGE_KEY_PREFIX.length))) {
       fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
     }
   }
