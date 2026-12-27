@@ -34,7 +34,7 @@ describe('ParticipantPaymentReminderService', () => {
     const tx = { $queryRawUnsafe: query, $executeRaw: execute };
     const prisma = { $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)) };
     const allocation = { getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
-      { participantId: candidates[0]!.participantId, amountMinor: 250000n },
+      { participantId: candidates[0]!.participantId, amountMinor: 2500n },
       { participantId: candidates[1]!.participantId, amountMinor: 0n },
     ]) };
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -51,7 +51,7 @@ describe('ParticipantPaymentReminderService', () => {
       participantReference: 'PAX-ONE',
       participantName: 'Peserta Satu',
       phone: '+628123456789',
-      remainingAmount: '2500.00',
+      remainingAmount: '2500',
       currency: 'IDR',
     });
     expect(result.meta).toMatchObject({ window: 'H-7..H-3', timezone: 'Asia/Jakarta', count: 1 });

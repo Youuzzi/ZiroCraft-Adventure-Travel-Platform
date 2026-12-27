@@ -18,7 +18,7 @@ describe('ParticipantReadService', () => {
     const tx = { $queryRawUnsafe: query };
     const prisma = { $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)) };
     const allocation = { getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
-      { participantId: rows[0]!.participantId, amountMinor: 250000n },
+      { participantId: rows[0]!.participantId, amountMinor: 2500n },
     ]) };
     const audit = { record: vi.fn() };
     const service = new ParticipantReadService(prisma as never, allocation as never, audit as never, { reveal: vi.fn().mockReturnValue('+628123456789') } as never);
@@ -31,7 +31,7 @@ describe('ParticipantReadService', () => {
       participantReference: 'PAX-ONE',
       participantName: null,
       phone: null,
-      remainingAmount: '2500.00',
+      remainingAmount: '2500',
       paymentStatus: 'BALANCE_DUE',
     });
     expect(query).toHaveBeenCalledTimes(2);

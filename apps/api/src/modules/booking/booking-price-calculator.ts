@@ -160,9 +160,9 @@ export class BookingPriceCalculator {
       lines,
       addOns: addOnSnapshots,
       subtotal,
-      discountTotal: '0.00',
-      feeTotal: '0.00',
-      taxTotal: '0.00',
+      discountTotal: '0',
+      feeTotal: '0',
+      taxTotal: '0',
       grandTotal: subtotal,
     };
   }

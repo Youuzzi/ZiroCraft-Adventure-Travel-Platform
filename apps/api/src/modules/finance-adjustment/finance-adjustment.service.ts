@@ -41,7 +41,8 @@ function cents(value: string): bigint {
 function money(value: bigint): string {
   const sign = value < 0n ? '-' : '';
   const n = value < 0n ? -value : value;
-  return `${sign}${n}`;
+  if (n % 100n !== 0n) throw new BadRequestException({ code: 'INVALID_ADJUSTMENT_AMOUNT' });
+  return `${sign}${n / 100n}`;
 }
 
 @Injectable()

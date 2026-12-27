@@ -80,7 +80,7 @@ export class PaymentObligationService {
   }
 
   private toMinorUnits(value: string): bigint {
-    const match = /^([0-9]+)$/.exec(value);
+    const match = /^([0-9]+)(?:\.00)?$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
     return BigInt(match[1]!) * 100n;
   }
