@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { formatIdr, parseIdr } from '@/lib/money';
 import { getDataRepositories } from '@/lib/data-provider';
 import { getPackageRepository } from '@/features/packages/package-provider';
 import type { PublicTravelProduct } from '@/modules/packages/public-travel-product-model';
@@ -76,14 +77,8 @@ function jakartaDaysBeforeDeparture(departureStartsAt: string): number {
   return Math.floor((departureDay - today) / 86_400_000);
 }
 
-function formatMoney(amount: string | number): string {
-  const value = Number(amount);
-  if (!Number.isFinite(value)) return String(amount);
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(value);
+function formatMoney(amount: string | number | bigint | null): string {
+  return amount === null ? 'Nominal tidak valid' : formatIdr(amount) ?? 'Nominal tidak valid';
 }
 
 function formatDate(value: string): string {
@@ -265,17 +260,32 @@ export function PublicCheckoutFlow({
     });
   }, [participantCount, selectedPackage]);
 
-  const addOnSubtotal = eligibleAddOns.reduce((sum, item) => {
+  const participantCountAmount = Number.isSafeInteger(participantCount) && participantCount > 0
+    ? BigInt(participantCount)
+    : null;
+  const addOnSubtotal = eligibleAddOns.reduce<bigint | null>((sum, item) => {
     const quantity = addOnQuantities[item.addOnId] ?? 0;
-    return sum + Number(item.unitAmount) * quantity;
-  }, 0);
-  const meetingPointFee = Number(selectedPackage?.meetingPoints.find(item => item.id === meetingPoint?.meetingPointId)?.additionalFeePerParticipant ?? '0');
-  const estimatedTotal = tier
-    ? (Number(tier.unitAmount) + meetingPointFee) * participantCount + addOnSubtotal
-    : 0;
+    if (quantity === 0) return sum;
+    if (sum === null || !Number.isSafeInteger(quantity) || quantity < 0) return null;
+    const unitAmount = parseIdr(item.unitAmount);
+    return unitAmount === null ? null : sum + unitAmount * BigInt(quantity);
+  }, 0n);
+  const meetingPointFee = parseIdr(
+    selectedPackage?.meetingPoints.find(item => item.id === meetingPoint?.meetingPointId)?.additionalFeePerParticipant ?? '0',
+  );
+  const tierUnitAmount = tier ? parseIdr(tier.unitAmount) : null;
+  const packageSubtotal = tierUnitAmount !== null && participantCountAmount !== null
+    ? tierUnitAmount * participantCountAmount
+    : null;
+  const meetingPointSubtotal = meetingPointFee !== null && participantCountAmount !== null
+    ? meetingPointFee * participantCountAmount
+    : null;
+  const estimatedTotal = packageSubtotal !== null && meetingPointSubtotal !== null && addOnSubtotal !== null
+    ? packageSubtotal + meetingPointSubtotal + addOnSubtotal
+    : null;
   const canContinue = Boolean(
     product && selectedPackage && selectedDeparture && departurePackage && meetingPoint && tier
-      && normalBookingAllowed && Number.isSafeInteger(participantCount) && capacityAvailable && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
+      && normalBookingAllowed && participantCountAmount !== null && capacityAvailable && estimatedTotal !== null && paymentPlan && !privacyNoticeLoading && privacyNoticeSlug,
   );
 
   function setAddOnQuantity(addOnId: string, quantity: number): void {
@@ -506,11 +516,11 @@ export function PublicCheckoutFlow({
           <aside className="h-fit border border-slate-200 bg-surface p-5">
             <h2 className="font-editorial text-xl text-ink">Ringkasan estimasi</h2>
             <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Harga paket</dt><dd className="font-medium text-ink">{tier ? formatMoney(Number(tier.unitAmount) * participantCount) : '—'}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointFee * participantCount)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Harga paket</dt><dd className="font-medium text-ink">{tier ? formatMoney(packageSubtotal) : '—'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointSubtotal)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal)}</dd></div>
             </dl>
-            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(Math.floor(estimatedTotal / 2 + 0.5))}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
+            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {estimatedTotal === null ? 'Nominal tidak valid' : formatMoney((estimatedTotal + 1n) / 2n)}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
               <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal) : '—'}</p>
@@ -539,7 +549,7 @@ export function PublicCheckoutFlow({
             </dl>
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total dari pilihan saat ini · nominal final dihitung backend</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{formatMoney(estimatedTotal.toString())}</p>
+              <p className="mt-1 text-lg font-semibold text-ink">{formatMoney(estimatedTotal)}</p>
             </div>
           </section>
 

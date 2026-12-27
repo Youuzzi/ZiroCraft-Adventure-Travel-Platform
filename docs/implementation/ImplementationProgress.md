@@ -3596,3 +3596,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - D7 masih menyebut Finance Overview/Reports/Export belum tersedia, Departure Manifest belum memiliki runtime, dan CrewProfile/CrewRoster belum memiliki workspace operasional. Audit branch mengonfirmasi route/workspace Finance, Manifest, CrewRoster backend/UI, dan browser E2E sudah tersedia.
 - D7 diperbarui untuk membedakan Finance read/report/export dari Expense workspace Owner, menegaskan Finance adjustment/reconciliation hanya tampil sebagai metrik di workspace Finance, serta membedakan TeamMemberProfile editorial dari CrewProfile/CrewRoster operasional.
+
+
+### 9.485 — Menghitung estimasi checkout dengan integer Rupiah eksak
+
+- Audit menemukan public checkout masih mengubah harga paket, Meeting Point, dan Add-on menjadi `Number`, lalu menghitung DP dengan `Math.floor`. Walau nominal UI saat ini dibatasi, pola ini tidak memberi jaminan presisi integer untuk seluruh kombinasi.
+- Menambahkan `parseIdr` berbasis `BigInt`; formatter bersama kini menerima `bigint`. Preview checkout menghitung subtotal/total secara eksak, DP 50% memakai half-up integer `(total + 1) / 2`, dan checkout dinonaktifkan bila nominal tidak valid/tidak aman.
+- Participant workspace kini memakai formatter bersama sehingga nilai nominal tidak melewati floating-point formatting.
+- Unit test mencakup parse nilai besar, representasi decimal nol, penolakan pecahan non-nol, dan numeric input yang tidak aman.
