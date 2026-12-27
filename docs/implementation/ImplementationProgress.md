@@ -3730,3 +3730,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Tidak mengubah logic, route, DTO contract, permission, transaksi, audit, atau perilaku test. Subresource `expense/category/` tetap terpisah karena memiliki controller/service dan tanggung jawab kategori sendiri.
 - Ini menjadi pola awal penamaan dalam folder domain; audit dan konsolidasi domain lain masih berjalan. Belum ada klaim bahwa implementasi Expense atau domain lain telah selesai diaudit secara menyeluruh.
 - Full CI ditunda sampai pekerjaan penamaan dan pemindahan file tahap ini selesai sesuai keputusan Owner.
+
+### 9.505 — Menyelaraskan referensi test setelah rename Expense
+
+- Audit CI #5279 pada exact head `9edbb4c91870468dab01f9994325596a9e5136ed` menemukan kegagalan typecheck API karena dua import pada `admin-mutation-csrf.http.integration.spec.ts` masih menunjuk nama file Expense lama.
+- Referensi test diperbarui ke `../../expense/controller.js` dan `../../expense/service.js`, mengikuti nama file yang sudah ada.
+- Perubahan terbatas pada referensi akibat rename; tidak mengubah implementasi, route, atau perilaku modul. Full CI tetap ditunda sampai penataan repository selesai.
