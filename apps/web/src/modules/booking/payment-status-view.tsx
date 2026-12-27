@@ -173,11 +173,20 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
 
   const attempt = instructions?.paymentAttempt ?? null;
   const attemptTerminal = ['FAILED', 'CANCELLED', 'DENIED', 'EXPIRED'].includes(attempt?.status ?? '');
+  const activeBalanceStatuses = ['CREATING', 'PENDING', 'UNKNOWN'];
+  const hasActiveBalanceAttempt = Boolean(
+    (attempt?.paymentStage === 'BALANCE' && activeBalanceStatuses.includes(attempt.status))
+    || instructions?.balanceParticipants.some(participant =>
+      participant.paymentAttempt?.paymentStage === 'BALANCE'
+      && activeBalanceStatuses.includes(participant.paymentAttempt.status),
+    ),
+  );
   const canCreateAttempt = Boolean(
     instructions?.paymentStage
       && !instructions.balanceDeadlinePassed
       && instructions.bookingStatus !== 'EXPIRED'
-      && (!attempt || attemptTerminal),
+      && (!attempt || attemptTerminal)
+      && !(instructions.paymentStage === 'BALANCE' && hasActiveBalanceAttempt),
   );
   const snapToken = attempt?.status === 'PENDING' ? attempt.snapToken : null;
   const snapConfigured = Boolean(clientKey && snapScriptUrl);
@@ -269,12 +278,13 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
               <div>
                 <p className="text-sm font-semibold text-ink">Pelunasan per peserta</p>
                 <p className="mt-1 text-xs leading-5 text-ink-secondary">Setiap peserta dapat melunasi sisa kewajibannya sendiri tanpa mewajibkan peserta lain membayar lebih awal. Tenggat mengikuti Departure aktif masing-masing.</p>
+                {hasActiveBalanceAttempt ? <p role="status" className="mt-3 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Satu pembayaran pelunasan sedang diproses atau direkonsiliasi. Selesaikan atau tunggu statusnya sebelum membuat pelunasan lain.</p> : null}
               </div>
               {instructions.balanceParticipants.map(participant => {
                 const participantAttempt = participant.paymentAttempt;
                 const terminal = ['FAILED', 'CANCELLED', 'DENIED', 'EXPIRED'].includes(participantAttempt?.status ?? '');
                 const canPay = !participant.deadlinePassed && instructions.bookingStatus !== 'EXPIRED'
-                  && (!participantAttempt || terminal);
+                  && (!participantAttempt || terminal) && !hasActiveBalanceAttempt;
                 const participantSnapToken = participantAttempt?.status === 'PENDING' ? participantAttempt.snapToken : null;
                 return (
                   <article key={participant.participantReference} className="border border-slate-200 p-4">
@@ -287,7 +297,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
                     </div>
                     <p className="mt-2 text-xs text-ink-muted">Tenggat pelunasan (WIB): {formatBalanceDeadline(participant.balanceDueAt)}</p>
                     {participant.deadlinePassed ? (
-                      <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Tenggat peserta ini telah terlewati. Hubungi Admin untuk tindak lanjut.</p>
+                      <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Tenggat peserta ini telah lewat. Pembayaran normal ditutup; peserta yang tidak melunasi akan dinyatakan gugur sesuai kebijakan dan tidak dapat diaktifkan kembali melalui pembayaran.</p>
                     ) : null}
                     {participantAttempt?.status === 'UNKNOWN' || participantAttempt?.status === 'CREATING' ? (
                       <p className="mt-3 text-xs text-amber-800">Status attempt sedang direkonsiliasi. Jangan membuat pembayaran kedua.</p>
@@ -317,7 +327,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
           )}
 
           {instructions.balanceDeadlinePassed && (
-            <div className="p-5"><p className="text-sm font-semibold text-ink">Tenggat pembayaran sisa telah terlewati.</p><p className="mt-1 text-xs text-ink-secondary">Silakan hubungi Admin untuk tindak lanjut operasional. Jangan membuat pembayaran baru dari halaman ini.</p></div>
+            <div className="p-5"><p className="text-sm font-semibold text-ink">Pelunasan gabungan telah ditutup.</p><p className="mt-1 text-xs text-ink-secondary">Tenggat peserta yang paling awal telah lewat. Periksa tenggat masing-masing di atas; peserta yang masih memenuhi batas waktu dapat melunasi sendiri. Setelah peserta dinyatakan gugur, tidak tersedia pembayaran ulang atau pengaktifan kembali.</p></div>
           )}
 
           {instructions.paymentStage && !instructions.balanceDeadlinePassed && instructions.bookingStatus !== 'EXPIRED' && (

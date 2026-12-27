@@ -3631,3 +3631,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Ditambahkan service test bahwa payment-instructions tetap mengembalikan sisa saldo dan attempt per peserta ketika Booking hanya memiliki satu active Departure cohort.
 - D5 mengubah deskripsi `balanceParticipants[]` dari hanya multi-cohort menjadi seluruh peserta ACTIVE yang masih memiliki sisa saldo. D10 menambahkan acceptance bahwa pembayaran satu peserta tidak mewajibkan peserta lain membayar lebih awal; opsi aggregate satu cohort harus berlabel jelas seluruh peserta.
+
+
+### 9.491 — Menjaga lock attempt BALANCE dan menegaskan batas forfeiture di UI
+
+- UI kini menghitung attempt BALANCE aktif dari scope aggregate maupun participant-scoped. Selama ada attempt CREATING/PENDING/UNKNOWN, aksi pembuatan attempt BALANCE lain dinonaktifkan agar tidak menawarkan aksi yang akan ditolak oleh lock PaymentObligation backend; attempt PENDING milik peserta tetap dapat dilanjutkan.
+- Copy deadline di halaman pembayaran diperjelas: pelunasan gabungan ditutup saat tenggat peserta paling awal lewat, peserta lain yang masih memenuhi tenggat tetap dapat membayar sendiri, dan tidak ada pembayaran ulang/pengaktifan kembali setelah peserta gugur.
