@@ -67,12 +67,12 @@ describe('FinanceOverviewService', () => {
         { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000003', allocation_scope: 'PARTICIPANT', line_total: '1.00' },
       ],
       [
-        { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000001', paid_amount: '33.34' },
+        { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000001', paid_amount: '34.00' },
         { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000002', paid_amount: '10.00' },
-        { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000003', paid_amount: '33.33' },
+        { booking_id: 'booking-1', participant_id: '00000000-0000-4000-8000-000000000003', paid_amount: '33.00' },
       ],
     );
-    expect(result).toEqual([{ currency: 'IDR', amount: '23.33', bookingCount: 1 }]);
+    expect(result).toEqual([{ currency: 'IDR', amount: '23', bookingCount: 1 }]);
   });
 
   it('fails closed for unknown participant lifecycle states or snapshot currency drift', () => {

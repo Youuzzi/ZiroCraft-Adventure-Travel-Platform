@@ -52,7 +52,7 @@ function addMoney(target: Map<string, bigint>, currency: string, amount: bigint)
 function formatAggregateMoney(value: bigint): string {
   const sign = value < 0n ? '-' : '';
   const absolute = value < 0n ? -value : value;
-  return `${sign}${absolute / 100n}.${(absolute % 100n).toString().padStart(2, '0')}`;
+  return `${sign}${absolute}`;
 }
 
 function moneyRows(target: Map<string, bigint>): Array<{ currency: string; amount: string }> {
