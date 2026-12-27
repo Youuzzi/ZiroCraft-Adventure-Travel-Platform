@@ -6,13 +6,13 @@ test('formats whole Rupiah using Indonesian grouping without decimal places', ()
   assert.equal(formatIdr('1000000'), 'Rp 1.000.000');
   assert.equal(formatIdr('1000000.00'), 'Rp 1.000.000');
   assert.equal(formatIdr(-125000), 'Rp -125.000');
-  assert.equal(formatIdr(123456789012345n), 'Rp 123.456.789.012.345');
+  assert.equal(formatIdr(BigInt('123456789012345')), 'Rp 123.456.789.012.345');
 });
 
 test('parses whole Rupiah exactly, including large decimal database strings', () => {
-  assert.equal(parseIdr('999999999999.00'), 999999999999n);
-  assert.equal(parseIdr('100000000000000000000'), 100000000000000000000n);
-  assert.equal(parseIdr(1000000), 1000000n);
+  assert.equal(parseIdr('999999999999.00'), BigInt('999999999999'));
+  assert.equal(parseIdr('100000000000000000000'), BigInt('100000000000000000000'));
+  assert.equal(parseIdr(1000000), BigInt('1000000'));
 });
 
 test('rejects fractional Rupiah instead of silently rounding or truncating', () => {

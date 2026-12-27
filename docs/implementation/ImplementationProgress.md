@@ -3655,3 +3655,8 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Audit katalog menemukan harga dasar Add-on masih diformat dengan `Number(item.baseAmount)`, sehingga nominal besar berisiko kehilangan presisi. Tampilan kini memakai formatter IDR bersama dan menandai nilai yang tidak valid.
 - Input harga master sudah memakai digit integer, pola maksimal 12 digit, dan `step=1`; kontrak input tidak berubah.
+
+
+### 9.495 — Menyesuaikan literal BigInt pada test frontend ES2017
+
+- Audit `apps/web/tsconfig.json` mengonfirmasi seluruh `src/**/*.ts`, termasuk unit test formatter, ikut typecheck dengan target ES2017. Literal BigInt pada test formatter diganti menjadi `BigInt(string)`; nilai yang diuji tetap sama dan tidak memakai floating-point.
