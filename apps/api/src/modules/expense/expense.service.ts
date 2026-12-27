@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import type { CreateExpenseDto, VoidExpenseDto } from './expense.dto.js';
+import type { CreateExpenseDto } from './expense.dto.js';
 
 interface IdempotencyRow { request_hash: string; response_reference: string; }
 interface ExpenseVoidIdempotencyRow { id: string; request_hash: string; response_reference: string; }
