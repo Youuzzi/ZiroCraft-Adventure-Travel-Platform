@@ -2929,3 +2929,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Koneksi export tetap nonaktif bila dedicated credentials belum dikonfigurasi. Belum ada polling/export worker, sehingga integrasi ini hanya menutup koneksi database khusus saat maintenance.
 - CI exact-head diperlukan untuk memastikan dependency injection/module graph dan seluruh Backup/Restore tests. Restore invalidation untuk job/artifact export tetap belum ada.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.397 — Finance export startup respects durable maintenance marker (2026-12-27)
+
+- Audit jalur restart Restore menemukan bahwa koneksi khusus Finance Export bisa terbuka saat aplikasi startup walaupun marker maintenance masih aktif dan Restore menunggu Owner sign-off.
+- `FinanceExportDatabaseConnections.onModuleInit` kini memeriksa marker durable melalui `isRuntimeMaintenanceActive()`. Jika aktif, kedua client tetap tidak dibuat/terhubung dan service ditandai paused.
+- Koneksi hanya dibuka kembali melalui `resumeAfterMaintenance()` yang dipanggil RuntimeWorkloadCoordinator ketika alur maintenance memasuki resume. Marker fase `RESUMING` tetap mengikuti semantik helper database yang sudah dipakai worker lain.
+- Unit tests mencakup startup saat maintenance aktif dan reconnect hanya melalui coordinator. Ini mencegah koneksi Finance reader/queue melintasi jendela Restore yang masih dikarantina.
+- Exact-head CI wajib memvalidasi perubahan ini beserta integrasi coordinator. Restore invalidation untuk job/artifact Finance export masih belum diimplementasikan.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

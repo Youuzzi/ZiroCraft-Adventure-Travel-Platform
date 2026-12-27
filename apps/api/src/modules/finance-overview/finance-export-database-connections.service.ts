@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { createDatabaseClient } from '@zirocraft/database';
+import { createDatabaseClient, isRuntimeMaintenanceActive } from '@zirocraft/database';
 
 type FinanceExportDatabaseClient = ReturnType<typeof createDatabaseClient>;
 
@@ -44,6 +44,11 @@ export class FinanceExportDatabaseConnections implements OnModuleInit, OnModuleD
       throw new Error('FINANCE_EXPORT_WORKER_DATABASE_URL_AND_READER_DATABASE_URL_REQUIRED');
     }
     this.configured = true;
+    if (await isRuntimeMaintenanceActive()) {
+      this.paused = true;
+      this.logger.warn('Finance export database connections remain paused while runtime maintenance is active');
+      return;
+    }
     await this.connect();
   }
 
