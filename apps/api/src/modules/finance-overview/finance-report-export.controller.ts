@@ -1,0 +1,47 @@
+import { Body, Controller, Get, Header, Headers, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import type { ApiRequest } from '../../common/request-context.js';
+import { auditRequestContext } from '../../common/request-context.js';
+import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
+import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
+import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
+import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
+import { CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
+import { FinanceReportExportService } from './finance-report-export.service.js';
+
+@Controller('admin/finance/report-exports')
+@UseGuards(SessionAuthGuard, PermissionsGuard)
+export class FinanceReportExportController {
+  constructor(private readonly exports: FinanceReportExportService) {}
+  @Post()
+  @UseGuards(CsrfGuard)
+  @Header('Cache-Control', 'private, no-store')
+  @RequirePermissions('finance.report.read')
+  async create(@Body() body: CreateFinanceReportExportDto, @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.exports.create(body, key, user.userId, auditRequestContext(request));
+    return { data, meta: { requestId: request.requestId } };
+  }
+  @Get(':id')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @RequirePermissions('finance.report.read')
+  async getStatus(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Req() request: ApiRequest) {
+    const data = await this.exports.getStatus(id, user.userId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+  @Get(':id/download')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @RequirePermissions('finance.report.read')
+  async download(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser, @Res() response: Response): Promise<void> {
+    const file = await this.exports.getDownload(id, user.userId);
+    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    response.setHeader('Content-Disposition', 'attachment; filename="' + file.filename + '"');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Content-Length', String(file.content.length));
+    response.status(200).send(file.content);
+  }
+}

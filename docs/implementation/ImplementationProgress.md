@@ -3201,3 +3201,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perbaikan final menutup sisa dua assertion RefundCreation yang masih mengharapkan `.00`. Tidak ada failed job/step pada run ini.
 - Single currency IDR dan whole-Rupiah amount kini diterapkan lintas input, perhitungan allocation, refund/payout, output UI, serta database guard. Kolom currency tetap dipertahankan internal sebagai IDR untuk snapshot dan validasi Midtrans; tidak ada pilihan mata uang atau pecahan Rupiah untuk Owner/Admin.
 - PR #177 tetap Draft/open; `main` tidak disentuh dan tidak ada merge/release action.
+
+### 9.430 — API Finance Report Export: request, requester-scoped status, dan download (2026-12-27)
+
+- Menambahkan endpoint authenticated POST /admin/finance/report-exports, GET /admin/finance/report-exports/:id, dan GET /admin/finance/report-exports/:id/download. Seluruh endpoint memakai permission finance.report.read; POST juga mewajibkan CSRF dan Idempotency-Key.
+- Export request hanya menerima report key allowlist dan rentang tanggal yang divalidasi melalui FinanceReportService. Rentang disimpan dalam bentuk tanggal hasil normalisasi snapshot, termasuk basis tanggal metrik; format hanya CSV dan currency scope awal kosong hingga worker menyelesaikan report.
+- Job terikat ke requested_by_user_id dan installation scope. Status/download selalu memfilter requester; ID job milik pengguna lain diperlakukan sebagai tidak ditemukan. Status tidak membocorkan storage key/checksum.
+- Pembuatan job dan idempotency record dilakukan dalam satu transaksi; key yang dipakai ulang untuk request berbeda ditolak. Request menghasilkan AuditEvent FINANCE_REPORT_EXPORT_REQUESTED.
+- Download hanya tersedia untuk job SUCCEEDED yang belum melewati expiry 24 jam, membaca artifact melalui AES-256-GCM storage/checksum yang sudah ada, dan mengirim CSV sebagai attachment dengan nosniff serta private/no-store.
+- Unit test service mencakup create + audit, idempotency key wajib, reuse key dengan request berbeda, dan requester isolation. UI export, expiry cleanup, restore invalidation/quarantine, serta integration test dengan restricted PostgreSQL login nyata masih menjadi pekerjaan berikutnya; belum ada klaim end-to-end selesai.
+- PR #177 tetap Draft/open; main tidak disentuh. Exact-head CI wajib setelah seluruh perubahan increment ini selesai.

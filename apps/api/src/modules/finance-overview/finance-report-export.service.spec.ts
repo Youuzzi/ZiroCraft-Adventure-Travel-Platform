@@ -1,0 +1,48 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FinanceReportExportService } from './finance-report-export.service.js';
+
+describe('FinanceReportExportService', () => {
+  const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn() };
+  const prisma = { $transaction: vi.fn(), $queryRawUnsafe: vi.fn() };
+  const reports = { getReport: vi.fn() }, storage = { read: vi.fn() }, audit = { record: vi.fn() };
+  let service: FinanceReportExportService;
+  beforeEach(() => {
+    vi.resetAllMocks();
+    process.env.FINANCE_EXPORT_INSTALLATION_ID = 'nun-ci';
+    prisma.$transaction.mockImplementation((callback: (client: typeof tx) => unknown) => callback(tx));
+    reports.getReport.mockResolvedValue({ reportKey: 'recorded-expenses',
+      dateFilters: { from: '2026-12-01T00:00:00.000Z', to: '2026-12-27T00:00:00.000Z' },
+      metricDateBase: 'Expense.occurred_at (RECORDED only)' });
+    tx.$queryRawUnsafe.mockImplementation((query: string) => {
+      if (query.includes('SELECT request_hash')) return [];
+      if (query.includes('INSERT INTO idempotency_records')) return [{ id: 'idem-id' }];
+      if (query.includes('SELECT id,report_key')) return [{ id: 'job-id', reportKey: 'recorded-expenses',
+        status: 'QUEUED', normalizedFilters: { from: '2026-12-01T00:00:00.000Z', to: '2026-12-27T00:00:00.000Z' },
+        rowCount: null, dataAsOf: null, createdAt: new Date('2026-12-27T00:00:00.000Z'),
+        completedAt: null, expiresAt: null, failureCode: null }];
+      return [];
+    });
+    service = new FinanceReportExportService(prisma as never, reports as never, storage as never, audit as never);
+  });
+  it('creates a requester-scoped job and records an audit event', async () => {
+    const result = await service.create({ reportKey: 'recorded-expenses', from: '2026-12-01', to: '2026-12-27' }, 'key-1', 'user-id', { requestId: 'request-1' });
+    expect(result.status).toBe('QUEUED');
+    expect(tx.$executeRawUnsafe).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO finance_report_export_jobs'),
+      expect.any(String), 'recorded-expenses', 'user-id', expect.any(String), expect.any(String), expect.any(String), expect.any(String), expect.any(String));
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'FINANCE_REPORT_EXPORT_REQUESTED' }));
+  });
+  it('requires an idempotency key before querying or writing', async () => {
+    await expect(service.create({ reportKey: 'recorded-expenses' }, undefined, 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(reports.getReport).not.toHaveBeenCalled();
+  });
+  it('rejects idempotency key reuse for a different request', async () => {
+    tx.$queryRawUnsafe.mockImplementation((query: string) => query.includes('SELECT request_hash')
+      ? [{ request_hash: 'different', response_reference: 'job-id' }] : []);
+    await expect(service.create({ reportKey: 'recorded-expenses' }, 'key-1', 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(ConflictException);
+  });
+  it('does not disclose jobs belonging to another requester', async () => {
+    prisma.$queryRawUnsafe.mockResolvedValue([]);
+    await expect(service.getStatus('job-id', 'other-user')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
