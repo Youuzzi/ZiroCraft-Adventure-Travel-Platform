@@ -3340,3 +3340,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditambahkan unit test untuk jalur SnapshotBuilder dengan PricePackageTier, Meeting Point, dan Add-on, yang memverifikasi bahwa query sumber mengeluarkan string integer Rupiah dan hasil snapshot tidak menyimpan suffix pecahan `.00` pada nominal baru.
 - Memperbaiki penutupan blok test DestinationPublicService setelah perubahan kalkulasi harga.
 - Exact-head CI masih wajib.
+
+
+### 9.449 — Kompatibilitas parser nominal historis Destination
+
+- Review source pasca-CI menemukan escape regex pada parser Destination terlalu ketat untuk representasi lama `.00`; nilai integer tetap terbaca, tetapi semua nominal legacy `.00` akan diabaikan bila tidak ada nilai integer lain. Escape diperbaiki dan test khusus ditambahkan agar parser menerima integer maupun legacy `.00`, tetapi tetap menolak pecahan nonnol.
+- Exact-head CI masih wajib.

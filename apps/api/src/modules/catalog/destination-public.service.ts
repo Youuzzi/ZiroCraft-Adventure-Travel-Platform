@@ -155,10 +155,10 @@ export class DestinationPublicService {
 
   private minimumAmount(values: unknown[]): string | null {
     const valid = values.filter((value): value is string =>
-      typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\\.00)?$/.test(value));
+      typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.test(value));
     if (!valid.length) return null;
     return valid
-      .map(value => BigInt(value.replace(/\\.00$/, '')))
+      .map(value => BigInt(value.replace(/\.00$/, '')))
       .reduce((minimum, amount) => amount < minimum ? amount : minimum)
       .toString();
   }

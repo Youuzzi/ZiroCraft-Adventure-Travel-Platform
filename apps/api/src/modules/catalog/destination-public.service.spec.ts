@@ -37,6 +37,7 @@ describe('DestinationPublicService public input and projection boundaries', () =
 
   it('calculates the minimum whole-Rupiah package tier price without floating-point arithmetic', () => {
     expect(invoke(service, 'minimumAmount', ['1750000.00', '400000', '1050000.00'])).toBe('400000');
+    expect(invoke(service, 'minimumAmount', ['1750000.00', '1050000.00'])).toBe('1050000');
     expect(invoke(service, 'minimumAmount', ['invalid', null, 123, '400000.50'])).toBeNull();
     expect(invoke(service, 'minimumAmount', [])).toBeNull();
   });
