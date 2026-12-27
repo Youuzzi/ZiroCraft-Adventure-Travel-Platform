@@ -3695,9 +3695,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit silang D8/D5 dengan runtime menemukan `notification.integration.manage` sudah ditetapkan Owner-only dan seluruh route WhatsApp settings memakai `OwnerOnlyGuard`, tetapi allowlist `isAdminDelegatablePermissionCode()` masih mengizinkan Owner memberikan permission tersebut kepada akun ADMIN. Permission catalog UI mengambil flag `grantable` dari fungsi backend, sehingga UI juga berpotensi menampilkan aksi grant.
 - Backend kini menolak delegasi `notification.integration.manage`; katalog permission otomatis menandainya tidak tersedia. Guard runtime tetap menjadi enforcement kedua dan tidak diubah.
 - Forward-only migration mencabut grant aktif `notification.integration.manage` pada akun ADMIN yang sudah ada dengan mengisi `revoked_at` dan mempertahankan row histori; tidak menghapus grant atau permission catalog. Owner bypass dan koneksi/automation WhatsApp tidak berubah.
-- SQL behavior assertion kini memastikan tidak ada grant aktif WhatsApp Owner-only pada ADMIN. Audit Finance delegation juga menyelaraskan allowlist SQL dengan runtime: `finance.report.export` dan `finance.report.download` memang capability Admin per-user yang disetujui, sedangkan source-record/write tetap dilarang.
+- SQL behavior assertion memastikan tidak ada grant aktif WhatsApp Owner-only pada ADMIN. Audit Finance delegation juga menyelaraskan allowlist SQL dengan runtime: `finance.report.export` dan `finance.report.download` memang capability Admin per-user yang disetujui, sedangkan source-record/write tetap dilarang.
 - Unit test menambahkan penolakan eksplisit permission WhatsApp Owner-only. D5 dan D8 sudah konsisten dengan perilaku yang benar sehingga tidak perlu mengubah keputusan/dokumen desain.
-- Exact-head CI penuh menunggu selesainya audit dan perubahan dalam tujuan pekerjaan ini.
+- CI #5276 pada exact head `c13dc7fc31b58e68613e4c9a8c02a80ff0f68400` **SUCCESS**; 70/70 langkah selesai, termasuk migrasi PostgreSQL, seluruh SQL behavior/permission assertions, lint, build API/web, browser E2E, Finance importer, backup/restore, typecheck, dan full Rush tests.
 
 
 ### 9.500 — Memperbaiki import integration test setelah konsolidasi Expense
@@ -3705,3 +3705,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5274 pada head `ccf6831e680a385812bec903d9954ca3d9884b14` lulus pada migrasi/schema/SQL assertions, lint, build API dan web, browser E2E Owner/Departure, Finance reconciliation importer, serta backup/restore.
 - Typecheck menemukan tiga import test yang masih menunjuk ke modul Expense Void lama. PostgreSQL concurrency test kini menggunakan `ExpenseService` gabungan dengan dependency `AuditService`; HTTP CSRF integration test kini mendaftarkan `ExpenseController` dan `ExpenseService` gabungan pada route yang sama.
 - Unit test dan PostgreSQL integration belum dijalankan karena typecheck menghentikan pipeline; menunggu exact-head CI setelah perbaikan.
+
+
+### 9.502 — Memastikan permission WhatsApp Owner-only tidak dapat diwariskan dari role ADMIN
+
+- Audit migration `20261222120000_per_user_permission_grants` mengonfirmasi seluruh `role_permissions` untuk role system ADMIN sudah dihapus saat model delegasi per-user diperkenalkan; ADMIN hanya memperoleh permission operasional melalui grant individual Owner.
+- Untuk mencegah regresi dari migration mendatang, SQL behavior assertion kini memeriksa dua jalur sekaligus: tidak ada grant aktif `notification.integration.manage` pada akun ADMIN dan tidak ada mapping `role_permissions` untuk role system ADMIN.
+- Tidak diperlukan perubahan runtime atau migration tambahan karena audit membuktikan jalur role-wide ADMIN memang sudah ditutup. CI penuh dijalankan setelah audit tujuan ini selesai.

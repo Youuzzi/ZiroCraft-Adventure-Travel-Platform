@@ -31,5 +31,17 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'ADMIN must not retain the Owner-only WhatsApp integration permission';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM role_permissions role_permission
+    INNER JOIN roles role ON role.id = role_permission.role_id
+    INNER JOIN permissions permission ON permission.id = role_permission.permission_id
+    WHERE role.code = 'ADMIN'
+      AND role.is_system = true
+      AND permission.code = 'notification.integration.manage'
+  ) THEN
+    RAISE EXCEPTION 'ADMIN role must not receive the Owner-only WhatsApp integration permission';
+  END IF;
 END;
 $admin_finance_delegation$;
