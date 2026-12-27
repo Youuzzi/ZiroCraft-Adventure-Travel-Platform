@@ -80,8 +80,6 @@ describe('TravelProductSnapshotBuilder', () => {
     )).rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_TITLE_INVALID' } });
     expect(executeRawUnsafe).not.toHaveBeenCalled();
   });
-});
-
 
   it('normalizes all newly snapshotted catalog money to integer Rupiah strings', async () => {
     const packageId = '00000000-0000-4000-8000-000000000030';
