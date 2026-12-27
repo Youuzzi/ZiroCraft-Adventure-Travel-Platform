@@ -45,6 +45,22 @@ describe('PaymentObligationService', () => {
     expect(query.mock.calls[0]?.[7]).toBe(null);
   });
 
+  it('accepts a half-up rounded deposit for an odd whole-Rupiah obligation', async () => {
+    const query = vi.fn().mockResolvedValue([{ id: '44444444-4444-4444-8444-444444444444' }]);
+    const service = new PaymentObligationService();
+
+    await expect(service.create({ $queryRawUnsafe: query } as never, {
+      bookingId: BOOKING_ID,
+      obligationCode: 'OBL-NUN-2026-0005',
+      currency: 'IDR',
+      amountDue: '3',
+      paymentPlan: 'DEPOSIT_AND_BALANCE',
+      depositAmount: '2',
+      balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
+    })).resolves.toEqual({ paymentObligationId: '44444444-4444-4444-8444-444444444444' });
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it('rejects a deposit that differs from the half-up 50 percent amount', async () => {
     const query = vi.fn();
     const service = new PaymentObligationService();
