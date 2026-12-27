@@ -35,7 +35,6 @@ type FinanceReport = {
   dataAsOf: string;
   dateFilters: { from: string | null; to: string | null };
   metricDateBase: string;
-  currencyPolicy: string;
   rows: ReportRow[];
 };
 
@@ -50,18 +49,18 @@ function jakartaBoundary(date: string, end: boolean): string {
   return date + 'T' + (end ? '23:59:59.999' : '00:00:00.000') + '+07:00';
 }
 
-function formatMoney(amount: string, currency: string): string {
+function formatMoney(amount: string): string {
   const match = /^(-?)([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(amount);
-  if (!match) return currency + ' ' + amount;
+  if (!match) return 'Rp ' + amount;
   const whole = BigInt(match[2]!).toLocaleString('id-ID');
   const fraction = (match[3] ?? '').padEnd(2, '0');
-  return currency + ' ' + match[1] + whole + ',' + fraction;
+  return 'Rp ' + match[1] + whole + ',' + fraction;
 }
 
 function rowLabel(row: ReportRow): string {
   if (row.bookingStatus) return row.bookingStatus;
   if (row.sourceType) return row.sourceType + ' · ' + (row.status ?? '—');
-  return row.status ?? row.currency;
+  return row.status ?? '—';
 }
 
 function rowCount(row: ReportRow): number | undefined {
@@ -141,7 +140,6 @@ export function FinanceReportsView() {
       {report ? (
         <div className="border border-slate-300 bg-white p-4">
           <p className="text-xs text-ink-secondary">Basis tanggal: <span className="font-medium text-ink">{report.metricDateBase}</span></p>
-          <p className="mt-1 text-xs text-ink-muted">{report.currencyPolicy}</p>
         </div>
       ) : null}
 
@@ -153,7 +151,6 @@ export function FinanceReportsView() {
             <table className="w-full min-w-[620px] border-collapse text-left">
               <thead className="bg-surface text-xs text-ink-secondary"><tr>
                 <th className="px-4 py-3 font-medium">Kelompok</th>
-                <th className="px-4 py-3 font-medium">Mata uang</th>
                 <th className="px-4 py-3 font-medium">Jumlah catatan</th>
                 <th className="px-4 py-3 text-right font-medium">Nominal</th>
               </tr></thead>
@@ -164,11 +161,10 @@ export function FinanceReportsView() {
                   return <tr key={row.currency + '-' + rowLabel(row) + '-' + index}>
                     <td className="px-4 py-3 text-sm font-medium text-ink">
                       {rowLabel(row)}
-                      {row.sourceAmount ? <span className="mt-1 block text-xs font-normal text-ink-muted">Nilai sumber {formatMoney(row.sourceAmount, row.currency)}</span> : null}
+                      {row.sourceAmount ? <span className="mt-1 block text-xs font-normal text-ink-muted">Nilai sumber {formatMoney(row.sourceAmount)}</span> : null}
                     </td>
-                    <td className="px-4 py-3 text-sm text-ink-secondary">{row.currency}</td>
                     <td className="px-4 py-3 text-sm tabular-nums text-ink-secondary">{count === undefined ? '—' : count.toLocaleString('id-ID')}</td>
-                    <td className="px-4 py-3 text-right text-sm font-medium tabular-nums text-ink">{formatMoney(amount, row.currency)}</td>
+                    <td className="px-4 py-3 text-right text-sm font-medium tabular-nums text-ink">{formatMoney(amount)}</td>
                   </tr>;
                 })}
               </tbody>

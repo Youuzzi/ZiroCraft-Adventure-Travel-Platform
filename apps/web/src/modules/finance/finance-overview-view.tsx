@@ -38,12 +38,12 @@ function localDateKey(date: Date): string {
 function jakartaBoundary(date: string, end: boolean): string {
   return `${date}T${end ? '23:59:59.999' : '00:00:00.000'}+07:00`;
 }
-function formatMoney(amount: string, currency: string): string {
+function formatMoney(amount: string): string {
   const match = /^(-?)([0-9]+)(?:\\.([0-9]{1,2}))?$/.exec(amount);
-  if (!match) return `${currency} ${amount}`;
+  if (!match) return `Rp ${amount}`;
   const whole = BigInt(match[2]!).toLocaleString('id-ID');
   const fraction = (match[3] ?? '').padEnd(2, '0');
-  return `${currency} ${match[1]}${whole},${fraction}`;
+  return `Rp ${match[1]}${whole},${fraction}`;
 }
 function MetricCard({ title, note, rows, empty = 'Tidak ada data pada rentang ini.' }: {
   title: string; note: string; rows: DisplayRow[]; empty?: string;
@@ -58,10 +58,9 @@ function MetricCard({ title, note, rows, empty = 'Tidak ada data pada rentang in
             <div key={`${row.currency}-${row.label ?? 'total'}-${index}`} className="flex items-center justify-between gap-3 py-3">
               <div>
                 <p className="text-sm font-medium text-ink">{row.label ?? 'IDR'}</p>
-                {row.label ? <p className="text-xs text-ink-muted">{row.currency}</p> : null}
                 {row.count !== undefined ? <p className="text-xs text-ink-muted">{row.count.toLocaleString('id-ID')} catatan</p> : null}
               </div>
-              <p className="text-sm font-semibold tabular-nums text-ink">{formatMoney(row.amount, row.currency)}</p>
+              <p className="text-sm font-semibold tabular-nums text-ink">{formatMoney(row.amount)}</p>
             </div>
           ))}
         </div>
@@ -112,7 +111,7 @@ export function FinanceOverviewView() {
   })) ?? [];
   const reconciliationRows: DisplayRow[] = metrics?.reconciliationStatus.map(row => ({
     currency: row.currency, amount: row.matchedAmount,
-    label: `${row.sourceType} · ${row.status} (sumber ${formatMoney(row.sourceAmount, row.currency)})`,
+    label: `${row.sourceType} · ${row.status} (sumber ${formatMoney(row.sourceAmount)})`,
     count: row.sourceCount,
   })) ?? [];
 

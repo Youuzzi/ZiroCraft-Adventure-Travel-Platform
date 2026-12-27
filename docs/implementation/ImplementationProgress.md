@@ -3101,3 +3101,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5131 (run ID `52093938509`) pada exact head `1fd4c87b41cc5d1e71c3c2b1b737aa0dd629ce64` gagal hanya pada lint API: import `Length` tidak digunakan di `create-finance-adjustment.dto.ts`. Migration/schema assertions PostgreSQL 18.7 dan pemeriksaan sebelumnya pada job yang sama telah berjalan; satu-satunya failed step yang dilaporkan adalah lint.
 - Import yang tidak terpakai dihapus tanpa mengubah validasi DTO. Currency adjustment tetap dibatasi ke literal `IDR` melalui `@IsIn(['IDR'])`.
 - Perubahan ini hanya memperbaiki lint; belum mengklaim CI lulus. Audit penyederhanaan mata uang tetap dilanjutkan pada API, CMS, tampilan publik/Admin, report/export, kontrak D3–D10, dan test. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.417 — Sederhanakan tampilan Finance ke Rupiah tanpa pilihan mata uang (2026-12-27)
+
+- Ringkasan Finance dan Laporan Finance tidak lagi menampilkan kode mata uang per baris, kolom Mata uang, atau teks kebijakan currency yang bersifat teknis. Seluruh nominal ditampilkan konsisten dengan awalan `Rp` dan pemformatan lokal Indonesia.
+- Data kontrak internal tetap membawa currency konstan `IDR` untuk konsistensi fakta transaksi, integrasi Midtrans, audit, dan database; tidak ada pilihan currency yang diberikan kepada Owner/Admin. API dan database tetap menolak nilai selain IDR.
+- Perubahan UI ini tidak mengubah nominal, perhitungan, tanggal basis metrik, atau hak akses Finance. Exact-head CI masih wajib.
