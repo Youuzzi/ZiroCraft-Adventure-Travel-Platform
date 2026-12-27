@@ -177,7 +177,7 @@ Booking V1 memiliki satu produk perjalanan utama, satu Departure asal saat check
 | PaymentTransactionParticipantAllocation | Ledger tidak dapat diubah yang mengalokasikan nominal setiap transaksi yang diakui kepada peserta berdasarkan snapshot harga/tahap; transaksi BALANCE scoped hanya dialokasikan kepada peserta yang dituju; tidak mengidentifikasi pengirim dana. |
 | PaymentAllocationAdjustment | Batch koreksi hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bernilai bersih nol yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
 | PaymentException | Receipt aktual yang belum dapat diakui sebagai PaymentTransaction karena underpayment, overpayment, pembayaran terlambat, duplikasi, atau mismatch |
-| PaymentExceptionApplication | Catatan tidak dapat diubah yang menghubungkan satu atau beberapa receipt exception ke PaymentTransaction tahap yang nominalnya tepat |
+| PaymentExceptionApplication (legacy/deferred) | Artefak schema historis untuk penerapan receipt secara manual; bukan aggregate/use case NUN V1 dan tidak boleh dipakai untuk membuat PaymentTransaction. Penghapusan fisik menunggu preflight data historis dan migrasi forward-only |
 | PaymentExceptionReturnPayoutAttempt | Percobaan transfer RETURN_FUNDS yang dimiliki PaymentException; status PENDING/UNKNOWN/SUCCEEDED/FAILED, UNKNOWN menahan percobaan ulang, dan SUCCEEDED harus terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; bukti REFUND_PROOF terikat ke attempt yang sama; attempt bukan sumber pencairan dana |
 | PaymentExceptionResolution | Catatan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; RETURN_FUNDS hanya setelah attempt sukses dan terhubung satu-ke-satu melalui FK; proof_media_asset_id menunjuk REFUND_PROOF yang terikat ke PaymentExceptionReturnPayoutAttempt yang sama, bukan hanya ke PaymentException |
 | PaymentVerification | Keputusan verifikasi aktor berizin pada ekstensi generik pembayaran manual; tidak digunakan pada alur Midtrans NUN V1 |
@@ -630,17 +630,17 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Grant tidak boleh digunakan untuk mengakses Booking lain atau PII lengkap peserta.
 - Masa berlaku mengikuti akhir Departure atau waktu Booking terminal ditambah retensi konfigurasi engineering.
 
-#### 2.29 PaymentException, PaymentExceptionApplication, dan PaymentExceptionResolution
+#### 2.29 PaymentException dan PaymentExceptionResolution (PaymentExceptionApplication legacy/deferred)
 
 `PaymentException.status` allowlist: `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `RETURNED`, `CLOSED`.
 - `OPEN` → `UNDER_REVIEW` ketika Admin memulai rekonsiliasi.
 - `UNDER_REVIEW` → `RESOLVED` ketika seluruh nominal receipt telah diperhitungkan melalui aplikasi ke PaymentTransaction dan/atau pengembalian kelebihan dana yang berhasil.
 - `UNDER_REVIEW` → `RETURNED` ketika seluruh nominal receipt dikembalikan; wajib payout reference dan bukti `REFUND_PROOF`.
 - `UNDER_REVIEW` → `CLOSED` untuk receipt duplikat/tidak valid dengan alasan dan bukti yang diwajibkan.
-- `RESOLVED`, `RETURNED`, dan `CLOSED` terminal. Aplikasi receipt dicatat pada `PaymentExceptionApplication`, bukan sebagai resolution code. Aplikasi/pengembalian sebagian tidak menutup exception selama masih ada nominal yang belum diperhitungkan.
+NUN V1 tidak memiliki use case aplikasi receipt. PaymentExceptionApplication hanya artefak historis/deferred dan tidak boleh dibuat atau diubah oleh runtime; row lama hanya boleh dibaca untuk audit/migrasi sampai preflight data historis selesai.
 - PaymentException hanya berasal dari provider event dengan signature valid atau rekonsiliasi bank/provider yang diverifikasi Admin. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
 - PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan percobaan ulang sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; percobaan ulang attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; REFUND_PROOF harus terikat ke exact attempt yang sama. Attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
-- `PaymentExceptionApplication` dan `PaymentExceptionResolution` merupakan ledger hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) tanpa status tersendiri. RETURN_FUNDS hanya difinalisasi setelah payout attempt SUCCEEDED dan bukti/reference/nominal/currency cocok.
+`PaymentExceptionResolution` merupakan ledger append-only untuk disposition exception dan RETURN_FUNDS. PaymentExceptionApplication tidak termasuk ledger aktif NUN V1; jangan menambah endpoint, permission, atau write path untuk aggregate tersebut.
 
 #### 2.30 PublicPrivateTripRequestAccessGrant (warisan/ditunda)
 
@@ -746,7 +746,7 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 14. PaymentSubmission (hanya generic ekstensi pembayaran manual).
 15. PaymentAttempt/provider-order claim, bila use case memvalidasi atau mengakui upaya transaksi provider.
 16. PaymentTransaction, urut UUID menaik bila lebih dari satu.
-17. PaymentExceptionApplication rows yang sudah ada bila operasi memeriksa/merekonsiliasi aplikasi receipt.
+PaymentExceptionApplication rows historis hanya diperiksa dalam read-only audit/preflight sebelum rencana migrasi penghapusan; runtime V1 tidak membuat atau mengaplikasikan row baru.
 18. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
 19. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
 20. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
@@ -1134,7 +1134,7 @@ Rekonsiliasi Finance adalah catatan pencocokan dan kontrol antara statement deng
 
 #### 13.1 Fakta keuangan kanonis
 
-- Kas masuk yang diakui hanya bersumber dari PaymentTransaction yang telah di-commit dan diterima. PaymentSubmission, callback/event provider, PaymentException, dan PaymentExceptionApplication bukan inflow tambahan. Jika receipt exception telah diaplikasikan, PaymentTransaction hasil aplikasi dihitung satu kali; receipt exception terkait hanya menjadi provenance/disposition dan tidak boleh dijumlahkan lagi.
+Tidak ada receipt exception yang dapat diaplikasikan pada NUN V1. Inflow hanya dihitung dari PaymentTransaction yang dibentuk melalui fakta Midtrans tervalidasi; row PaymentExceptionApplication historis tidak menjadi sumber dana atau inflow.
 - Kas refund keluar yang diakui hanya bersumber dari RefundPayout sukses yang telah di-commit (maksimal satu per Refund sesuai kontrak V1). RefundPayoutAttempt berstatus PENDING/FAILED bukan fakta kas keluar. Attempt SUCCEEDED direpresentasikan oleh RefundPayout yang terhubung; jangan menghitung kedua row.
 - ReconciliationRecord adalah snapshot/match tidak dapat diubah antara statement dan satu source. Record ini tidak membuat, mengakui, membalikkan, atau mengubah kas; tidak boleh mengubah state PaymentTransaction, RefundPayout, Refund, PaymentObligation, atau Booking. ReconciliationRecord tidak pernah ditambahkan ke total inflow/outflow yang diakui.
 - Model baca Finance harus menampilkan ukuran secara terpisah: nilai Booking, dana masuk PaymentTransaction yang diakui, RefundPayout berhasil, RefundPayoutException VERIFIED (pengeluaran dana refund pengecualian), PaymentException RETURN_FUNDS yang berhasil, bukti PaymentException yang belum terselesaikan, serta status/selisih rekonsiliasi. Exception-return outflow hanya bersumber dari resolution RETURN_FUNDS final setelah transfer sukses; exceptional refund cash-out hanya dari RefundPayoutException VERIFIED. Exception pending/rejected dan payout attempt pending/failed/unknown dikecualikan. Jangan menyimpulkan kas dari nilai Booking, submission, payout attempt, receipt exception yang sudah diaplikasikan, atau row rekonsiliasi.
