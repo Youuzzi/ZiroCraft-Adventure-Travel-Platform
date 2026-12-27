@@ -18,7 +18,7 @@ function setup(handler: (sql: string) => unknown[], sourceExists = true) {
     if (sql.includes('FROM bookings') && sourceExists) return [{ id: referenceId }];
     return handler(sql);
   });
-  const execute = vi.fn(async () => 1);
+  const execute = vi.fn(async (..._args: unknown[]) => 1);
   const tx = { $queryRawUnsafe: query, $executeRawUnsafe: execute };
   const prisma = { $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)) } as unknown as PrismaService;
   const audit = { record: vi.fn(async () => undefined) };
@@ -167,7 +167,7 @@ describe('FinanceAdjustmentService', () => {
       if (sql.includes('FROM finance_adjustments')) return [{ id: sourceId, reference_type: 'BOOKING', reference_id: referenceId, amount: '125000.00', currency: 'IDR', reason: body.reason, reversal_of_adjustment_id: null, idempotency_record_id: 'idempotency-id', created_at: new Date() }];
       return [];
     });
-    await service.create({ ...body, currency: 'USD' }, 'fixed-idr', actorId, context);
+    await service.create(body, 'fixed-idr', actorId, context);
     expect(execute.mock.calls[0]?.[5]).toBe('IDR');
   });
 

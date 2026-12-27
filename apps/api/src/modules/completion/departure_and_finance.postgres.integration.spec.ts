@@ -169,8 +169,7 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
     const source = await serviceA.create({
       referenceType: 'EXPENSE',
       referenceId: expenseId,
-      amount: '25000.00',
-      currency: 'IDR',
+      amount: '25000',
       reason: 'Create concurrency reversal source',
     }, `adjustment-source-${randomUUID()}`, userId, context());
 
