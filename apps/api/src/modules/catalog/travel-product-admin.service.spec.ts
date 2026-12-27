@@ -156,11 +156,31 @@ describe('TravelProductAdminService', () => {
     expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(3);
   });
 
-  it('replaces product media associations and refreshes the draft revision atomically', async () => {
+  it('previews only the exact current DRAFT revision and marks safe media variants', async () => {
+    const prisma = {
+      $queryRawUnsafe: vi.fn()
+        .mockResolvedValueOnce([{
+          id: revisionId, revision_number: 3, publication_state: 'DRAFT', content_snapshot: draft,
+        }])
+        .mockResolvedValueOnce([{
+          media_asset_id: '77777777-7777-4777-8777-777777777777', usage_role: 'COVER', sort_order: 0,
+          alt_text: 'Gunung', caption: null, visibility: 'PRIVATE', scan_status: 'CLEAN', safe_variant_ready: true,
+        }]),
+    };
+    const service = new TravelProductAdminService(
+      prisma as never, {} as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never,
+    );
+    const result = await service.preview(productId, { revisionId });
+    expect(prisma.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('product.current_draft_revision_id = revision.id');
+    expect(prisma.$queryRawUnsafe.mock.calls[0]?.[0]).toContain("revision.publication_state = 'DRAFT'");
+    expect(result.mediaAssociations[0]?.safeVariantReady).toBe(true);
+  });
+
+
     const mediaAssetId = '77777777-7777-4777-8777-777777777777';
     const tx = {
       $queryRawUnsafe: vi.fn()
-        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT' }])
+        .mockResolvedValueOnce([{ id: productId, status: 'DRAFT', current_draft_revision_id: revisionId, published_revision_id: null }])
         .mockResolvedValueOnce([{ id: mediaAssetId }]),
       $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
     };
@@ -175,7 +195,7 @@ describe('TravelProductAdminService', () => {
       mediaAssetId, usageRole: 'COVER' as const, sortOrder: 0, altText: 'Pemandangan gunung', caption: null,
     }];
 
-    await expect(service.replaceMedia(productId, { mediaAssociations }, actorId, requestContext))
+    await expect(service.replaceMedia(productId, { expectedRevisionId: revisionId, mediaAssociations }, actorId, requestContext))
       .resolves.toEqual({ productId, mediaAssociations, revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
     expect(tx.$executeRawUnsafe.mock.calls[0]?.[0]).toContain('DELETE FROM product_media');
@@ -186,7 +206,25 @@ describe('TravelProductAdminService', () => {
     }));
   });
 
-  it('replaces product destination/category links and refreshes revisions for the same product transaction', async () => {
+  it('rejects stale media replacement revision pointers before changing associations', async () => {
+    const tx = {
+      $queryRawUnsafe: vi.fn().mockResolvedValueOnce([{
+        id: productId, status: 'DRAFT', current_draft_revision_id: '66666666-6666-4666-8666-666666666666',
+        published_revision_id: null,
+      }]),
+      $executeRawUnsafe: vi.fn<(...args: unknown[]) => Promise<number>>(async () => 1),
+    };
+    const prisma = { $transaction: vi.fn(async (work: (value: typeof tx) => unknown) => work(tx)) };
+    const service = new TravelProductAdminService(
+      prisma as never, {} as never, new TravelProductSnapshotRegistry(), createSnapshotBuilder() as never,
+    );
+    await expect(service.replaceMedia(productId, { expectedRevisionId: revisionId, mediaAssociations: [] }, actorId, requestContext))
+      .rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_MEDIA_REVISION_STALE' } });
+    expect(tx.$queryRawUnsafe).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRawUnsafe).not.toHaveBeenCalled();
+  });
+
+
     const destinationId = '88888888-8888-4888-8888-888888888888';
     const categoryId = '99999999-9999-4999-8999-999999999999';
     const destinationTx = {

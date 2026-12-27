@@ -63,6 +63,9 @@ export class TravelProductMediaAssociationDto {
 }
 
 export class ReplaceTravelProductMediaDto {
+  @IsUUID()
+  expectedRevisionId!: string;
+
   @IsArray()
   @ArrayMaxSize(100)
   @ValidateNested({ each: true })

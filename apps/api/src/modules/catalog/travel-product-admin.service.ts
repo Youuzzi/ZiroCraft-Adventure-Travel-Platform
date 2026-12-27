@@ -242,6 +242,38 @@ export class TravelProductAdminService {
     });
   }
 
+  async listMediaAssociations(productId: string) {
+    const products = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+      'SELECT id FROM travel_products WHERE id = $1::uuid',
+      productId,
+    );
+    if (!products[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+    const rows = await this.prisma.$queryRawUnsafe<Array<{
+      media_asset_id: string; usage_role: string; sort_order: number; alt_text: string | null;
+      caption: string | null; original_filename: string; visibility: string; scan_status: string;
+      public_delivery_blocked_at: Date | null; storage_deleted_at: Date | null;
+    }>>(
+      `SELECT association.media_asset_id, association.usage_role, association.sort_order,
+              association.alt_text, association.caption, asset.original_filename, asset.visibility,
+              asset.scan_status, asset.public_delivery_blocked_at, asset.storage_deleted_at
+       FROM product_media association
+       INNER JOIN media_assets asset ON asset.id = association.media_asset_id
+       WHERE association.travel_product_id = $1::uuid
+       ORDER BY association.usage_role, association.sort_order, association.media_asset_id`,
+      productId,
+    );
+    return {
+      productId,
+      mediaAssociations: rows.map(row => ({
+        mediaAssetId: row.media_asset_id, usageRole: row.usage_role, sortOrder: row.sort_order,
+        altText: row.alt_text, caption: row.caption, originalFilename: row.original_filename,
+        visibility: row.visibility, scanStatus: row.scan_status,
+        publicDeliveryBlocked: row.public_delivery_blocked_at !== null,
+        deleted: row.storage_deleted_at !== null,
+      })),
+    };
+  }
+
   async get(productId: string) {
     const products = await this.prisma.$queryRawUnsafe<ProductRow[]>(
       `SELECT id, slug, participation_type, status, current_draft_revision_id, published_revision_id,
@@ -446,26 +478,38 @@ export class TravelProductAdminService {
     const revisions = await this.prisma.$queryRawUnsafe<Array<{
       id: string; revision_number: number; publication_state: string; content_snapshot: unknown;
     }>>(
-      'SELECT id, revision_number, publication_state, content_snapshot FROM travel_product_revisions WHERE id = $1::uuid AND travel_product_id = $2::uuid',
+      `SELECT revision.id, revision.revision_number, revision.publication_state, revision.content_snapshot
+       FROM travel_product_revisions revision
+       INNER JOIN travel_products product ON product.id = revision.travel_product_id
+       WHERE revision.id = $1::uuid AND revision.travel_product_id = $2::uuid
+         AND product.current_draft_revision_id = revision.id
+         AND product.status <> 'ARCHIVED' AND revision.publication_state = 'DRAFT'`,
       input.revisionId, productId,
     );
     const revision = revisions[0];
-    if (!revision) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_REVISION_NOT_FOUND' });
+    if (!revision) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_DRAFT_REVISION_NOT_FOUND' });
     try {
-      if (revision.publication_state === 'PUBLISHED' || revision.publication_state === 'SUPERSEDED') {
-        this.snapshots.validatePublished(revision.content_snapshot);
-      } else {
-        this.snapshots.validateDraft(this.extractDraftSnapshot(revision.content_snapshot));
-      }
+      this.snapshots.validateDraft(this.extractDraftSnapshot(revision.content_snapshot));
     } catch {
       throw new ConflictException({ code: 'INVALID_CONTENT_SCHEMA' });
     }
     const media = await this.prisma.$queryRawUnsafe<Array<{
       media_asset_id: string; usage_role: string; sort_order: number; alt_text: string | null;
-      caption: string | null; visibility: string; scan_status: string;
+      caption: string | null; visibility: string; scan_status: string; safe_variant_ready: boolean;
     }>>(
       `SELECT association.media_asset_id, association.usage_role, association.sort_order,
-              association.alt_text, association.caption, asset.visibility, asset.scan_status
+              association.alt_text, association.caption, asset.visibility, asset.scan_status,
+              EXISTS (
+                SELECT 1 FROM media_asset_variants variant
+                WHERE variant.media_asset_id = asset.id AND variant.profile = 'PUBLIC_DISPLAY'
+                  AND variant.source_object_version = asset.storage_object_version
+                  AND variant.source_checksum = asset.checksum
+                  AND variant.mime_type IN ('image/jpeg', 'image/png')
+                  AND asset.purpose = 'CATALOG_CONTENT' AND asset.scan_status = 'CLEAN'
+                  AND asset.storage_object_version IS NOT NULL AND asset.public_delivery_blocked_at IS NULL
+                  AND asset.storage_delete_reserved_at IS NULL
+                  AND asset.storage_delete_started_at IS NULL AND asset.storage_deleted_at IS NULL
+              ) AS safe_variant_ready
        FROM travel_product_revision_media association
        INNER JOIN media_assets asset ON asset.id = association.media_asset_id
        WHERE association.travel_product_revision_id = $1::uuid
@@ -478,6 +522,7 @@ export class TravelProductAdminService {
       mediaAssociations: media.map(item => ({
         mediaAssetId: item.media_asset_id, usageRole: item.usage_role, sortOrder: item.sort_order,
         altText: item.alt_text, caption: item.caption, visibility: item.visibility, scanStatus: item.scan_status,
+        safeVariantReady: item.safe_variant_ready,
       })),
     };
   }
@@ -848,12 +893,18 @@ export class TravelProductAdminService {
   async replaceMedia(productId: string, input: ReplaceTravelProductMediaDto, actor: string, ctx: AuditRequestContext) {
     const items = this.normalizeMediaAssociations(input.mediaAssociations);
     return this.prisma.$transaction(async tx => {
-      const products = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
-        'SELECT id, status FROM travel_products WHERE id = $1::uuid FOR UPDATE',
+      const products = await tx.$queryRawUnsafe<Array<{
+        id: string; status: string; current_draft_revision_id: string | null; published_revision_id: string | null;
+      }>>(
+        'SELECT id, status, current_draft_revision_id, published_revision_id FROM travel_products WHERE id = $1::uuid FOR UPDATE',
         productId,
       );
       if (!products[0]) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
       if (products[0].status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+      const expectedCurrentRevisionId = products[0].current_draft_revision_id ?? products[0].published_revision_id;
+      if (!expectedCurrentRevisionId || expectedCurrentRevisionId !== input.expectedRevisionId) {
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_MEDIA_REVISION_STALE' });
+      }
 
       const assets = items.length
         ? await tx.$queryRawUnsafe<Array<{ id: string }>>(
@@ -872,13 +923,12 @@ export class TravelProductAdminService {
           randomUUID(), productId, item.mediaAssetId, item.usageRole, item.sortOrder, item.altText, item.caption,
         );
       }
-
       const revisionUpdates = await this.revisions?.refreshDrafts(tx as never, [productId], actor, ctx) ?? [];
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_MEDIA_REPLACED',
         entityType: 'TRAVEL_PRODUCT', entityId: productId, outcome: 'SUCCESS',
         requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-        metadata: { mediaCount: items.length },
+        metadata: { mediaCount: items.length, expectedRevisionId: input.expectedRevisionId },
       });
       return { productId, mediaAssociations: items, revisionUpdates };
     });

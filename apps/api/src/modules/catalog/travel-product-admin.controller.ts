@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, StreamableFile, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -16,11 +16,12 @@ import {
   ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto, SetTravelProductAvailabilityDto,
 } from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
+import { TravelProductPreviewMediaService } from './travel-product-preview-media.service.js';
 
 @Controller('admin/catalog/travel-products')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class TravelProductAdminController {
-  constructor(private readonly products: TravelProductAdminService) {}
+  constructor(private readonly products: TravelProductAdminService, private readonly previewMedia: TravelProductPreviewMediaService) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -88,6 +89,34 @@ export class TravelProductAdminController {
     return { data, meta: { requestId: request.requestId } };
   }
 
+  @Get(':productId/media')
+  @Header('Cache-Control', 'no-store')
+  @RequirePermissions('catalog.product.read', 'catalog.product.media.read')
+  async listMediaAssociations(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Req() request: ApiRequest,
+  ) {
+    const data = await this.products.listMediaAssociations(productId);
+    return { data, meta: { requestId: request.requestId } };
+  }
+
+  @Get(':productId/preview-media/:mediaAssetId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @RequirePermissions('catalog.product.read', 'catalog.product.media.read')
+  async previewMedia(
+    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
+    @Query('revisionId', ParseUUIDPipe) revisionId: string,
+  ) {
+    const media = await this.previewMedia.streamPreviewMedia(productId, revisionId, mediaAssetId);
+    return new StreamableFile(media.body, {
+      type: media.mimeType,
+      disposition: 'inline',
+      ...(media.sizeBytes !== null ? { length: media.sizeBytes } : {}),
+    });
+  }
+
   @Get(':productId')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('catalog.product.read')
@@ -103,7 +132,7 @@ export class TravelProductAdminController {
   @Post(':productId/preview')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @RequirePermissions('catalog.product.read')
+  @RequirePermissions('catalog.product.read', 'catalog.product.media.read')
   async preview(
     @Param('productId', ParseUUIDPipe) productId: string,
     @Body() body: PreviewTravelProductRevisionDto,
