@@ -3590,3 +3590,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit menemukan D8 dan D10 masih menyebut runtime checkout capability belum tersedia, padahal checkout context dan Booking capability sudah aktif pada branch. Deskripsi diperbarui berdasarkan controller/service dan test yang ada.
 - D8 kini menjelaskan cookie context + token CSRF terikat cookie, verifikasi eksplisit pada `POST /public/bookings`, penerbitan PublicBookingAccessGrant, binding context/slot, dan batas `CsrfGuard` session-only.
 - D10 membedakan coverage service/HTTP yang sudah ada dari adversarial browser coverage yang masih perlu dilengkapi sebelum go-live. PrivateTripRequest/Offer tetap legacy/deferred.
+
+
+### 9.484 — Memperbarui gap frontend untuk Finance dan Operations
+
+- D7 masih menyebut Finance Overview/Reports/Export belum tersedia, Departure Manifest belum memiliki runtime, dan CrewProfile/CrewRoster belum memiliki workspace operasional. Audit branch mengonfirmasi route/workspace Finance, Manifest, CrewRoster backend/UI, dan browser E2E sudah tersedia.
+- D7 diperbarui untuk membedakan Finance read/report/export dari Expense workspace Owner, menegaskan Finance adjustment/reconciliation hanya tampil sebagai metrik di workspace Finance, serta membedakan TeamMemberProfile editorial dari CrewProfile/CrewRoster operasional.

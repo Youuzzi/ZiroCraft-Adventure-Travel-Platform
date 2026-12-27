@@ -568,7 +568,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/navigation` | Pages & Content | Header/Footer navigation |
 | `/dashboard/gallery` | Pages & Content | Sumber Gallery CMS |
 | `/dashboard/media` | Media Library | Aset media, scan, visibility, dan delivery |
-| `/dashboard/finance` | Finance | Saat ini hanya Expense workspace; Finance overview, adjustment/reconciliation UI, laporan, dan export belum lengkap |
+| `/dashboard/finance` | Finance | Finance Overview, Reports/Export, dan Expense workspace; Admin hanya melihat Overview/Reports/Export sesuai permission, sedangkan Expense write workspace hanya untuk Owner dengan kontrol MFA |
 | `/dashboard/access` | Settings | Akses Admin dan permission per akun |
 | `/dashboard/audit` | Settings | Audit Log read-only |
 | `/dashboard/system-backup` | Settings | Backup dan pemulihan; Owner-only |
@@ -579,10 +579,10 @@ Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips
 Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
 - Initial read-only Participants list/API sudah tersedia dengan pencarian, filter status, pagination, Departure terakhir, status peserta, dan remaining balance per peserta. `participant.read` menampilkan data operasional minimum; `participant.pii.read` menambahkan nama/kontak sesuai purpose dan setiap pembacaan dicatat AuditEvent. Detail profile/editing, filter Departure UI, NIK/full identity, alamat lengkap, data darurat, permit tracking, dan Manifest tetap tahap terpisah.
 - Permit workspace `/dashboard/permits` memakai read model per Departure dan mengelola hanya kode izin resmi peserta melalui permission khusus. Kode yang kosong ditampilkan sebagai belum dicatat, bukan sebagai izin tidak terpenuhi; UI tidak menentukan aturan destinasi/dokumen dan tidak memblokir Departure. Pembacaan/perubahan berada dalam scope Departure peserta aktif dan diaudit.
-- Departure Manifest belum memiliki controller/module/UI runtime walaupun kontrak baca manifest sudah tercantum di D5.
+- Departure Manifest sudah memiliki route `/dashboard/manifest`, workspace dan panel UI, serta API read model per Departure; CI menjalankan browser flow untuk Owner. Pertahankan permission gabungan scheduling departure, manifest, dan participant PII; jangan menyebutnya absensi.
 - TripExecution/checklist/DepartureHistory sudah memiliki sebagian model database tetapi belum memiliki workflow API/UI runtime.
-- CrewProfile/CrewRoster backend belum memiliki workspace operasional; `/dashboard/team` hanya mengelola TeamMemberProfile editorial.
-- Finance workspace belum menyediakan keseluruhan overview, adjustment, reconciliation, reports, dan export sesuai kontrak.
+- CrewProfile/CrewRoster sudah memiliki backend dan panel operasional CrewRoster yang terikat pada Departure; `/dashboard/team` tetap hanya mengelola TeamMemberProfile editorial. Jangan menyatukan profil kru operasional dengan profil tim publik.
+- Finance Overview, Reports, dan Export sudah tersedia. Expense workspace terpisah untuk Owner dengan kontrol MFA; Admin tidak memperoleh Expense write UI. Finance adjustments dan reconciliation ditampilkan sebagai metrik/laporan, bukan form write di Finance workspace. Alur sumber/operasional masing-masing tetap berada pada domain terkait.
 
 Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permission dan setiap operasi tetap diperiksa backend.
 
