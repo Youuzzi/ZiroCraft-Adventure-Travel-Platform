@@ -78,6 +78,18 @@ describe('FinanceReportExportService', () => {
       .rejects.toBeInstanceOf(GoneException);
     expect(storage.read).not.toHaveBeenCalled();
   });
+  it('keeps FAILED exports in NOT_READY rather than treating them as expired', async () => {
+    prisma.$queryRawUnsafe.mockResolvedValue([{
+      id: 'job-id', reportKey: 'recorded-expenses', status: 'FAILED',
+      normalizedFilters: {}, rowCount: null, dataAsOf: null,
+      createdAt: new Date('2026-12-27T00:00:00.000Z'), completedAt: new Date('2026-12-27T00:01:00.000Z'),
+      expiresAt: null, expired: false, failureCode: 'FINANCE_EXPORT_PROCESSING_FAILED',
+      storageKey: null, checksum: null,
+    }]);
+    await expect(service.getDownload('job-id', 'user-id', 'Monthly finance report download.', { requestId: 'download-failed' }))
+      .rejects.toBeInstanceOf(ConflictException);
+    expect(storage.read).not.toHaveBeenCalled();
+  });
   it('does not disclose jobs belonging to another requester', async () => {
     prisma.$queryRawUnsafe.mockResolvedValue([]);
     await expect(service.getStatus('job-id', 'other-user')).rejects.toBeInstanceOf(NotFoundException);

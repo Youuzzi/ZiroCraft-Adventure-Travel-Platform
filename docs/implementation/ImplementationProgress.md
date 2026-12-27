@@ -3531,3 +3531,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit endpoint download menemukan status job `EXPIRED` lebih dahulu jatuh ke `FINANCE_EXPORT_NOT_READY` karena pemeriksaan status dilakukan sebelum expiry. Ini tidak sesuai semantik 24 jam dan kontrak safe failure code.
 - Download kini mengembalikan `FINANCE_EXPORT_EXPIRED` / HTTP 410 untuk job EXPIRED atau timestamp expiry yang telah lewat; hanya job belum selesai yang tetap menghasilkan NOT_READY.
 - Ditambahkan unit test yang memastikan storage tidak dibaca untuk artefak EXPIRED.
+
+
+### 9.475 — Memisahkan status FAILED dari EXPIRED pada download export
+
+- Koreksi audit expiry: job FAILED memang tidak memiliki expires_at, tetapi bukan artefak yang kedaluwarsa. Download untuk FAILED kini mengembalikan NOT_READY; hanya status EXPIRED atau SUCCEEDED yang benar-benar lewat expiry yang mengembalikan 410 Gone.
+- Ditambahkan test agar FAILED tidak salah diklasifikasikan sebagai EXPIRED.
