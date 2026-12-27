@@ -3001,3 +3001,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Queue role tetap hanya EXECUTE fungsi; tidak diberi SELECT/INSERT/UPDATE/DELETE langsung pada job atau AuditEvent. Test PostgreSQL memverifikasi atomic success audit dan terminal failure audit setelah tiga attempts.
 - Worker runtime, heartbeat, retry orchestration, expiry/cleanup, restore invalidation, dan API/UI belum diaktifkan. Exact-head CI wajib memvalidasi migration dan assertion baru.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.405 — Tegaskan tidak ada privilege langsung AuditEvent untuk Finance queue role (2026-12-27)
+
+- Review test SQL pasca-implementasi audit atomik menambahkan assertion eksplisit bahwa `nun_finance_export_worker` tidak memiliki INSERT/UPDATE/DELETE pada `audit_events`. Audit hanya terjadi sebagai efek samping terkontrol dari fungsi lease SECURITY DEFINER.
+- Assertion melengkapi probe yang memverifikasi AuditEvent success dan terminal failure, sehingga CI akan menangkap regresi privilege langsung sekalipun fungsi audit tetap berjalan.
+- Perubahan test-only; validasi exact-head tetap menunggu. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

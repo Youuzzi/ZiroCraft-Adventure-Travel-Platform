@@ -15,6 +15,11 @@ BEGIN
     OR has_table_privilege('nun_finance_export_worker','finance_report_export_jobs','DELETE') THEN
    RAISE EXCEPTION 'Finance export worker must not have direct table privileges';
  END IF;
+ IF has_table_privilege('nun_finance_export_worker','audit_events','INSERT')
+    OR has_table_privilege('nun_finance_export_worker','audit_events','UPDATE')
+    OR has_table_privilege('nun_finance_export_worker','audit_events','DELETE') THEN
+   RAISE EXCEPTION 'Finance export worker must use the audited lease functions, not direct AuditEvent table privileges';
+ END IF;
  IF NOT has_function_privilege('nun_finance_export_worker','claim_finance_report_export_job(varchar,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','renew_finance_report_export_job_lease(uuid,varchar,uuid,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar)','EXECUTE')
