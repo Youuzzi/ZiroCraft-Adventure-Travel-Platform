@@ -81,7 +81,7 @@ function normalizeRow(
   if (!/^[A-Z0-9._-]{2,80}$/.test(statementProvider)
     || settlementAccountReference.length < 2 || statementLineReference.length < 2
     || amountMinor <= 0n
-    || !/^[A-Z]{3}$/.test(currency) || !Number.isFinite(reconciledAtDate.getTime())
+    || currency !== 'IDR' || !Number.isFinite(reconciledAtDate.getTime())
     || reconciledAtDate.getTime() > Date.now()) {
     throw new Error(`Invalid canonical fields for row ${rowReference}`);
   }

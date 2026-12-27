@@ -913,7 +913,7 @@ export class CatalogPricingService {
 
   private normalizeAddOnInput(input: CreateAddOnDto | UpdateAddOnDto) {
     if (!/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(input.baseAmount)
-      || !/^[A-Z]{3}$/.test(input.currency)
+      || input.currency !== 'IDR'
       || !['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'].includes(input.pricingUnit)) {
       throw new BadRequestException({ code: 'ADD_ON_CONFIGURATION_INVALID' });
     }
@@ -929,7 +929,7 @@ export class CatalogPricingService {
     const seen = new Set<string>();
     return items.map(item => {
       if (!item || !item.meetingPointId || !/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(item.additionalFeePerParticipant)
-        || !/^[A-Z]{3}$/.test(item.currency) || seen.has(item.meetingPointId)) {
+        || item.currency !== 'IDR' || seen.has(item.meetingPointId)) {
         throw new BadRequestException({ code: 'PACKAGE_MEETING_POINT_INVALID' });
       }
       seen.add(item.meetingPointId);
@@ -1008,7 +1008,7 @@ export class CatalogPricingService {
       || (input.maxParticipants !== undefined && input.maxParticipants !== null
         && (!Number.isSafeInteger(input.maxParticipants) || input.maxParticipants < input.minParticipants))
       || !/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(input.baseAmount)
-      || !/^[A-Z]{3}$/.test(input.currency)) {
+      || input.currency !== 'IDR') {
       throw new BadRequestException({ code: 'PRICE_PACKAGE_TIER_INVALID' });
     }
     return {

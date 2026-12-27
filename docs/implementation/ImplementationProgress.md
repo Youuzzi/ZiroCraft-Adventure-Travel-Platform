@@ -3085,3 +3085,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - PaymentAttempt, transaksi Midtrans, obligation, Refund normal, serta payout normal mewarisi currency dari Booking/obligation kanonis. Database constraint IDR melindungi persistensi; status Midtrans dibandingkan dengan currency attempt.
 - Audit lanjutan masih harus memeriksa seluruh CMS public/private offer flow, import rekonsiliasi tepercaya, tampilan seluruh nominal, dokumentasi D3–D10, serta test fixtures dan preflight existing database.
 - Exact-head CI setelah perubahan ini wajib. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.415 — Batasi importer rekonsiliasi dan validasi internal Catalog ke IDR (2026-12-27)
+
+- Trusted Finance Reconciliation Import command kini menolak row non-IDR saat normalisasi sebelum membuka koneksi database; tidak ada lagi importer tepercaya yang dapat memasukkan currency asing.
+- CatalogPricingService juga memvalidasi IDR pada jalur service internal untuk Add-on, Meeting Point pricing, dan Price Package Tier, selain pembatasan DTO. Ini melindungi pemanggilan service yang tidak melewati HTTP validation pipe.
+- Audit statis jalur pembayaran menunjukkan PaymentAttempt dibuat dari PaymentObligation/Booking, Refund normal dan payout mengikuti currency Refund, dan status Midtrans dibandingkan dengan currency attempt. Database migration IDR memberi invariant terakhir pada semua persistensi terkait.
+- Sisa audit: teks UI/format uang publik dan Admin, kontrak D3–D10, importer fixture/test negatif, CI exact-head migration, serta review potensi mismatch sebelum rollout database yang sudah berisi transaksi.
+- Exact-head CI masih berjalan pada branch head sebelumnya dan akan digantikan oleh run untuk commit ini. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
