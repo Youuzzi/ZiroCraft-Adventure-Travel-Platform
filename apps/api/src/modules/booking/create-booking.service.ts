@@ -458,7 +458,7 @@ export class CreateBookingService {
       'SELECT departure.id::text AS id, departure.travel_product_id::text AS travel_product_id, '
         + 'product.participation_type, departure.status AS departure_status, product.status AS product_status, product.availability_status, '
         + 'departure.capacity_unit, departure.starts_at, departure.ends_at, departure.booking_opens_at, '
-        + 'departure.booking_closes_at, departure.capacity_total, departure.capacity_allocated, '
+        + 'departure.booking_closes_at, departure.capacity_total, departure.capacity_allocated, clock_timestamp() AS server_now, '
         + 'revision.content_snapshot '
         + 'FROM departures departure '
         + 'JOIN travel_products product ON product.id = departure.travel_product_id '

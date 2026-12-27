@@ -3479,3 +3479,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menambahkan formatter display-only yang mengurangi 1 ms dari cutoff eksklusif. Backend/API tidak berubah; validasi tetap memakai timestamp H-2 00:00 WIB.
 - Status pembayaran dan pengingat WhatsApp/Admin sekarang menampilkan H-3 23.59 WIB secara konsisten. Ditambahkan unit test konversi batas display.
 - Exact-head CI diperlukan.
+
+
+### 9.468 — Koreksi assertion test waktu Checkout
+
+- Exact-head CI pada batch kalender Checkout menemukan dua masalah pada test, bukan pada validasi bisnis: assertion NestJS memeriksa pesan exception generik alih-alih `response.code`, dan proyeksi query Departure belum menyertakan `clock_timestamp() AS server_now` walaupun service sudah memakai field tersebut.
+- Assertion kini memeriksa kode error terstruktur dan query row-lock mengambil timestamp database secara eksplisit.
+- Menunggu exact-head CI ulang untuk seluruh Rush tests.

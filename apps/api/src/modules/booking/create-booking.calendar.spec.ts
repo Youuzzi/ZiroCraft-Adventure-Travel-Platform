@@ -5,6 +5,11 @@ const service = Object.create(CreateBookingService.prototype) as CreateBookingSe
 const assertParticipantEligibility = Reflect.get(service, 'assertParticipantEligibility') as (
   body: { participants: Array<{ dateOfBirth: string }> }, now: Date,
 ) => void;
+function thrownBy(run: () => void): unknown {
+  try { run(); } catch (error) { return error; }
+  return undefined;
+}
+
 const lockDeparture = Reflect.get(service, 'lockDeparture') as (
   tx: { $queryRawUnsafe: (sql: string, ...args: unknown[]) => Promise<unknown[]> }, id: string,
 ) => Promise<unknown>;
@@ -14,8 +19,8 @@ afterEach(() => vi.useRealTimers());
 describe('CreateBookingService Jakarta/database time boundaries', () => {
   it('uses the Jakarta calendar birthday for the minimum age of 17', () => {
     const participant = { participants: [{ dateOfBirth: '2009-12-25' }] };
-    expect(() => assertParticipantEligibility(participant, new Date('2026-12-24T16:59:59.999Z')))
-      .toThrowError('PARTICIPANT_MINIMUM_AGE_NOT_MET');
+    expect(thrownBy(() => assertParticipantEligibility(participant, new Date('2026-12-24T16:59:59.999Z'))))
+      .toMatchObject({ response: { code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' } });
     expect(() => assertParticipantEligibility(participant, new Date('2026-12-24T17:00:00.000Z')))
       .not.toThrow();
     expect(() => assertParticipantEligibility(participant, new Date('2026-12-24T17:00:00.000Z')))
