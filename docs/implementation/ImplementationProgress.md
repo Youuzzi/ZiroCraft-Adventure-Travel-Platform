@@ -3660,3 +3660,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.495 — Menyesuaikan literal BigInt pada test frontend ES2017
 
 - Audit `apps/web/tsconfig.json` mengonfirmasi seluruh `src/**/*.ts`, termasuk unit test formatter, ikut typecheck dengan target ES2017. Literal BigInt pada test formatter diganti menjadi `BigInt(string)`; nilai yang diuji tetap sama dan tidak memakai floating-point.
+
+
+### 9.496 — Menetapkan Midtrans sebagai satu-satunya sumber kebenaran pembayaran
+
+- Keputusan Owner setelah klarifikasi alur WhatsApp: peserta tetap membayar melalui Midtrans. Bila webhook terlambat atau provider terganggu, peserta menghubungi Admin melalui WhatsApp dan boleh mengirim screenshot/struk Midtrans hanya sebagai konteks penelusuran; tidak ada upload bukti di website, transfer langsung ke Owner, aplikasi receipt manual, atau tindakan Admin untuk menandai lunas.
+- Admin menelusuri Booking/PaymentAttempt melalui CMS dan memeriksa status Midtrans (Get Status). Status UNKNOWN/tidak tersedia tetap menjadi exception terbuka sampai provider dapat diverifikasi. PaymentTransaction hanya dibentuk dari fakta Midtrans tervalidasi. Provider timestamp transaksi (`settlement_time`, fallback `transaction_time`) menentukan apakah dana diterima sebelum cutoff H-3; keterlambatan webhook saja tidak boleh menyebabkan FORFEITED.
+- `PaymentExceptionApplication` dan route aplikasi receipt yang pernah didokumentasikan tidak sesuai dengan keputusan ini. D2/D3/D5/D6/D8/D10 diselaraskan: aplikasi receipt manual bukan capability NUN V1. Tabel fisik saat ini ditandai legacy/deferred; penghapusan runtime/schema menunggu audit dependensi dan read-only preflight data historis, lalu migrasi forward-only bila aman. Tidak ada destructive migration pada perubahan dokumentasi ini.
