@@ -191,6 +191,9 @@ export default function LoginPage() {
                 {isSubmitting ? 'Memeriksa akun...' : 'Masuk ke workspace'}
                 {!isSubmitting ? <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /> : null}
               </button>
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-xs font-semibold text-[#52705b] underline underline-offset-4">Lupa kata sandi?</Link>
+              </div>
             </form>
           ) : null}
 

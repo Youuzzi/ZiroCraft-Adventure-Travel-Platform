@@ -90,3 +90,18 @@ export async function logout(): Promise<void> {
     setCsrfToken(undefined);
   }
 }
+
+
+export async function requestPasswordReset(email: string): Promise<{ accepted: true }> {
+  return apiRequest<{ accepted: true }>('/auth/password/reset/request', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim() }),
+  });
+}
+
+export async function confirmPasswordReset(token: string, newPassword: string): Promise<{ reset: true }> {
+  return apiRequest<{ reset: true }>('/auth/password/reset/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  });
+}

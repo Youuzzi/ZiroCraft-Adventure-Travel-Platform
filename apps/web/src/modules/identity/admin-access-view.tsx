@@ -15,6 +15,7 @@ type UserPermission = {
 };
 type UserPermissionResponse = { userId: string; status: string; permissions: UserPermission[] };
 type PendingChange = { code: string; grant: boolean };
+type PendingInvitationAction = { userId: string; action: 'resend' | 'revoke' };
 
 export function AdminAccessView() {
   const [admins, setAdmins] = useState<AdminUser[]>([]);
@@ -30,6 +31,15 @@ export function AdminAccessView() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteDisplayName, setInviteDisplayName] = useState('');
+  const [inviteReason, setInviteReason] = useState('');
+  const [inviteStepUpCode, setInviteStepUpCode] = useState('');
+  const [inviteSaving, setInviteSaving] = useState(false);
+  const [pendingInvitationAction, setPendingInvitationAction] = useState<PendingInvitationAction | null>(null);
+  const [invitationActionReason, setInvitationActionReason] = useState('');
+  const [invitationActionStepUpCode, setInvitationActionStepUpCode] = useState('');
+  const [invitationActionSaving, setInvitationActionSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +106,61 @@ export function AdminAccessView() {
     }
   }
 
+  async function createInvitation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setInviteSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await verifyStepUp(inviteStepUpCode.trim());
+      await apiRequest('/admin/users/invitations', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({
+          email: inviteEmail.trim(),
+          ...(inviteDisplayName.trim() ? { displayName: inviteDisplayName.trim() } : {}),
+          reason: inviteReason.trim(),
+        }),
+      });
+      setNotice('Undangan staf berhasil dibuat dan masuk antrean pengiriman email.');
+      setInviteEmail('');
+      setInviteDisplayName('');
+      setInviteReason('');
+      setInviteStepUpCode('');
+      setRefresh(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : 'IDENTITY_INVITATION_CREATE_FAILED');
+    } finally {
+      setInviteSaving(false);
+    }
+  }
+
+  async function saveInvitationAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingInvitationAction) return;
+    setInvitationActionSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await verifyStepUp(invitationActionStepUpCode.trim());
+      const suffix = pendingInvitationAction.action === 'resend' ? 'resend' : 'revoke';
+      await apiRequest('/admin/users/' + pendingInvitationAction.userId + '/invitations/' + suffix, {
+        method: 'POST',
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ reason: invitationActionReason.trim() }),
+      });
+      setNotice(pendingInvitationAction.action === 'resend' ? 'Undangan baru masuk antrean pengiriman email.' : 'Undangan berhasil dibatalkan.');
+      setPendingInvitationAction(null);
+      setInvitationActionReason('');
+      setInvitationActionStepUpCode('');
+      setRefresh(value => value + 1);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : 'IDENTITY_INVITATION_ACTION_FAILED');
+    } finally {
+      setInvitationActionSaving(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <section className="border-b border-slate-300 pb-5">
@@ -111,6 +176,28 @@ export function AdminAccessView() {
       {loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat akun dan permission…</p> : null}
 
       {!loading ? (
+        <>
+        <section className="border border-slate-200 bg-white p-4 sm:p-5">
+          <h2 className="font-semibold text-ink">Undang anggota tim</h2>
+          <p className="mt-1 text-xs leading-5 text-ink-secondary">Buat akun Admin baru. Tautan aktivasi dikirim ke email; undangan hanya dapat digunakan satu kali.</p>
+          <form onSubmit={createInvitation} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-ink-secondary">Email
+              <input type="email" required maxLength={320} value={inviteEmail} onChange={event => setInviteEmail(event.target.value)} autoComplete="email" className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" placeholder="staf@contoh.com" />
+            </label>
+            <label className="block text-xs font-medium text-ink-secondary">Nama (opsional)
+              <input maxLength={160} value={inviteDisplayName} onChange={event => setInviteDisplayName(event.target.value)} autoComplete="name" className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" placeholder="Nama anggota tim" />
+            </label>
+            <label className="block text-xs font-medium text-ink-secondary sm:col-span-2">Alasan undangan (8–240 karakter)
+              <textarea required minLength={8} maxLength={240} rows={2} value={inviteReason} onChange={event => setInviteReason(event.target.value)} className="mt-1.5 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-ink" placeholder="Contoh: Penambahan staf operasional." />
+            </label>
+            <label className="block text-xs font-medium text-ink-secondary">Konfirmasi MFA Owner
+              <input required inputMode="numeric" autoComplete="one-time-code" value={inviteStepUpCode} onChange={event => setInviteStepUpCode(event.target.value)} className="mt-1.5 min-h-10 w-full border border-slate-300 bg-white px-3 text-sm text-ink" placeholder="Kode authenticator" />
+            </label>
+            <div className="flex items-end">
+              <button type="submit" disabled={inviteSaving || inviteReason.trim().length < 8 || !inviteStepUpCode.trim()} className="min-h-10 bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{inviteSaving ? 'Mengirim…' : 'Kirim undangan'}</button>
+            </div>
+          </form>
+        </section>
         <div className="grid gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
           <aside className="border-y border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-200 py-3">
@@ -127,10 +214,33 @@ export function AdminAccessView() {
                     <span className="block text-sm font-semibold text-ink">{admin.displayName}</span>
                     <span className="mt-1 block truncate text-xs text-ink-muted">{admin.email}</span>
                     <span className="mt-1 block text-[11px] text-ink-secondary">{admin.status} · {admin.activePermissionCount} permission aktif</span>
+                    {admin.status === 'INVITED' ? (
+                      <span className="mt-2 flex flex-wrap gap-2">
+                        <span role="group" aria-label="Tindakan undangan">
+                          <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'resend' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="mr-2 text-[11px] font-semibold text-forest underline underline-offset-2">Kirim ulang</button>
+                          <button type="button" onClick={() => { setPendingInvitationAction({ userId: admin.userId, action: 'revoke' }); setInvitationActionReason(''); setInvitationActionStepUpCode(''); setError(null); }} className="text-[11px] font-semibold text-red-700 underline underline-offset-2">Batalkan</button>
+                        </span>
+                      </span>
+                    ) : null}
                   </button>
                 </li>
               ))}
             </ul>
+            {pendingInvitationAction ? (
+              <form onSubmit={saveInvitationAction} className="space-y-3 border-t border-slate-200 p-3">
+                <h3 className="text-sm font-semibold text-ink">{pendingInvitationAction.action === 'resend' ? 'Kirim ulang undangan' : 'Batalkan undangan'}</h3>
+                <label className="block text-xs font-medium text-ink-secondary">Alasan (8–240 karakter)
+                  <textarea required minLength={8} maxLength={240} rows={2} value={invitationActionReason} onChange={event => setInvitationActionReason(event.target.value)} className="mt-1.5 w-full border border-slate-300 bg-white px-2 py-2 text-xs text-ink" />
+                </label>
+                <label className="block text-xs font-medium text-ink-secondary">Kode MFA Owner
+                  <input required inputMode="numeric" autoComplete="one-time-code" value={invitationActionStepUpCode} onChange={event => setInvitationActionStepUpCode(event.target.value)} className="mt-1.5 min-h-9 w-full border border-slate-300 bg-white px-2 text-xs text-ink" />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" disabled={invitationActionSaving || invitationActionReason.trim().length < 8 || !invitationActionStepUpCode.trim()} className="min-h-9 bg-brand-700 px-3 text-xs font-semibold text-white disabled:opacity-50">{invitationActionSaving ? 'Memproses…' : 'Konfirmasi'}</button>
+                  <button type="button" onClick={() => setPendingInvitationAction(null)} disabled={invitationActionSaving} className="min-h-9 border border-slate-300 px-3 text-xs text-ink">Batal</button>
+                </div>
+              </form>
+            ) : null}
           </aside>
 
           <section className="min-w-0">
@@ -190,6 +300,7 @@ export function AdminAccessView() {
             ) : <p className="py-8 text-sm text-ink-secondary">Pilih akun Admin untuk melihat permission.</p>}
           </section>
         </div>
+        </>
       ) : null}
     </div>
   );

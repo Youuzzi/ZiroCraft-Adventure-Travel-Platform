@@ -3300,3 +3300,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditambahkan SQL behavior assertion yang memastikan tidak ada grant Finance aktif pada akun ber-role ADMIN selain `finance.read` dan `finance.report.read` setelah seluruh migration diterapkan.
 - Assertion dijalankan eksplisit oleh workflow CI setelah migration dan Finance permission assertions. Dengan demikian, forward-only revocation migration memiliki pemeriksaan database yang gagal bila grant Finance tulis/sumber masih tertinggal.
 - Exact-head CI untuk commit ini masih wajib.
+
+
+### 9.444 — Workspace undangan staf dan pemulihan kata sandi
+
+- Halaman Hak Akses Admin kini menyediakan form undangan anggota tim dengan email, nama opsional, alasan wajib, dan konfirmasi MFA Owner. Akun berstatus INVITED menyediakan tindakan kirim ulang atau batalkan undangan; setiap tindakan memakai alasan, step-up MFA, dan Idempotency-Key sesuai kontrak backend.
+- Halaman login kini memiliki tautan Lupa kata sandi. Ditambahkan halaman permintaan reset dengan respons generik agar tidak membocorkan keberadaan akun, serta halaman penggantian kata sandi yang memvalidasi token, kecocokan konfirmasi, dan batas 12–128 karakter. Token dibuang dari address bar setelah halaman dimuat.
+- UI memakai endpoint reset password yang sudah tersedia; backend tetap mengendalikan rate limit, token sekali pakai/kedaluwarsa, dan pencabutan seluruh sesi setelah reset. Pengiriman email tetap bergantung pada konfigurasi layanan email deployment.
+- Exact-head lint/build/typecheck/test CI masih wajib.
