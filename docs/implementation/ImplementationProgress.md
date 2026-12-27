@@ -3544,3 +3544,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Exact-head CI setelah penegakan permission/MFA Finance export menemukan typecheck gagal pada PostgreSQL integration test yang masih memakai signature lama: body create belum menyertakan reason dan getDownload belum memberikan reason + audit context.
 - Fixture integration kini memakai reason eksplisit untuk create dan download sehingga tetap menguji worker/reader role sungguhan dengan kontrak API baru.
 - Menunggu exact-head CI ulang.
+
+
+### 9.477 — Memperbaiki struktur test integrasi Refund
+
+- CI menemukan test direct status update Refund tersisip di dalam test direct INSERT karena penempatan penutup blok test tidak tepat. Test runner menolak nested test collection.
+- Memisahkan kedua test menjadi sibling cases di dalam suite PostgreSQL integration. Tidak ada perubahan implementasi atau assertion bisnis.

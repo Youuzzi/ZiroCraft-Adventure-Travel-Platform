@@ -245,6 +245,8 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       'WHERE snapshot.booking_id = $2::uuid AND snapshot.booking_participant_id = $3::uuid LIMIT 1',
       randomUUID(), ids.booking, ids.participant, ids.obligation, ids.pendingCancellationRequest, ids.actor,
     )).rejects.toThrow(/refund requires approved customer cancellation and cancelled participant/i);
+  });
+
   it('blocks direct Refund approval status updates while allowing a rejection decision', async () => {
     const refunds = await db.$queryRawUnsafe<Array<{ id: string }>>(
       'SELECT id::text AS id FROM refunds WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
@@ -274,7 +276,5 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       refundId, ids.actor,
     );
     expect(rejected).toBe(1);
-  });
-
   });
 });
