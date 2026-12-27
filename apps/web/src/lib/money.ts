@@ -8,7 +8,7 @@ export function parseIdr(value: string | number | bigint): bigint | null {
   const raw = typeof value === 'number'
     ? (Number.isSafeInteger(value) ? String(value) : '')
     : value.trim();
-  const match = /^(-?)(0|[1-9][0-9]*)(?:\\.0+)?$/.exec(raw);
+  const match = /^(-?)(0|[1-9][0-9]*)(?:\.0+)?$/.exec(raw);
   if (!match) return null;
   return BigInt(`${match[1]}${match[2]}`);
 }

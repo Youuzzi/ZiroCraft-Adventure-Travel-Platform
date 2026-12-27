@@ -3604,3 +3604,8 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menambahkan `parseIdr` berbasis `BigInt`; formatter bersama kini menerima `bigint`. Preview checkout menghitung subtotal/total secara eksak, DP 50% memakai half-up integer `(total + 1) / 2`, dan checkout dinonaktifkan bila nominal tidak valid/tidak aman.
 - Participant workspace kini memakai formatter bersama sehingga nilai nominal tidak melewati floating-point formatting.
 - Unit test mencakup parse nilai besar, representasi decimal nol, penolakan pecahan non-nol, dan numeric input yang tidak aman.
+
+
+### 9.486 — Koreksi regex decimal nol pada parser IDR
+
+- Review source setelah penambahan `parseIdr` menemukan escape titik desimal berlipat pada regex, sehingga string database dengan akhiran `.00` tidak lolos parser. Escape diperbaiki agar hanya titik desimal literal yang diterima; pecahan non-nol tetap ditolak.
