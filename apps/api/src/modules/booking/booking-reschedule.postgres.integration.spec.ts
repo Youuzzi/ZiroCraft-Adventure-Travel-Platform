@@ -269,6 +269,6 @@ describe.skipIf(!enabled)('Booking reschedule PostgreSQL integration/concurrency
       'SELECT status FROM booking_reschedule_requests WHERE booking_id = $1::uuid',
       ids.booking,
     );
-    expect(requestRows).toEqual([{ status: 'EXECUTED' }]);
+    expect(requestRows.map(item => item.status)).toEqual(expect.arrayContaining(['REJECTED', 'EXECUTED']));
   });
 });

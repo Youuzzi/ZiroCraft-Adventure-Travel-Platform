@@ -3392,3 +3392,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - H-3 atau lebih dekat untuk Departure tujuan juga menggunakan tanggal kalender Asia/Jakarta, konsisten dengan deadline pembayaran peserta.
 - Ditambahkan uji unit batas H-14/H-7/H-6/H-0/H-15 serta uji PostgreSQL untuk penolakan permintaan lebih awal dari H-14. Forward-only migration memperluas request_window REJECTED dan memperbarui database trigger agar memvalidasi jendela kalender.
 - Exact-head CI diperlukan sebelum batch dinyatakan selesai.
+
+
+### 9.457 — Penyesuaian assertion integrasi reschedule
+
+- Integration fixture kini memverifikasi kedua hasil dalam satu skenario berurutan: request H-15 tetap REJECTED/BLOCKED, lalu request H-10 dapat dieksekusi. Assertion akhir memeriksa kedua riwayat tanpa menganggap hanya ada satu request.
+- Label peserta pada workspace Booking tetap membedakan peserta yang tidak eligible dari klasifikasi window yang dihitung berdasarkan tanggal WIB.
