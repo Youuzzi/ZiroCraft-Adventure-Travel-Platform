@@ -760,3 +760,8 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 - Sediakan panduan **Ganti Nomor WhatsApp**. Nomor baru harus diverifikasi/diaktifkan melalui Meta dan lulus uji sebelum menjadi nomor aktif; nomor lama tetap digunakan sampai pergantian berhasil. Jangan meminta Owner memasukkan token atau ID teknis.
 - Otomatisasi default OFF jika setting belum ada. ON hanya dapat disimpan jika konfigurasi Cloud API dasar tersedia dan template wajib siap. OFF menghentikan enqueue dan pengiriman otomatis baru, tetapi tidak memutus koneksi provider. Ketika ON kembali, hanya kejadian baru yang boleh dijadwalkan; antrean pengingat yang sudah kedaluwarsa selama OFF tidak boleh diputar ulang secara massal.
 - Endpoint pengaturan hanya dapat diakses Owner dengan MFA; perubahan ON/OFF memerlukan fresh MFA step-up (maksimal 300 detik), CSRF, dan AuditEvent. Admin lain tidak dapat mengubah sakelar melalui grant permission biasa.
+
+
+## Input dan tampilan nominal Rupiah (keputusan Owner 2026-12-27)
+
+Semua input nominal harga, biaya, pembayaran, dan Finance memakai digit integer saja (`inputMode=numeric`, tanpa pola pecahan). Jangan tampilkan pilihan atau field mata uang; label menjelaskan Rupiah. Harga dan seluruh nilai transaksi ditampilkan dengan format IDR tanpa digit pecahan. Estimasi DP 50% menggunakan pembulatan half-up ke Rupiah terdekat; nilai final server tetap otoritatif. Currency IDR yang masih ada dalam payload adalah nilai internal tetap, bukan kontrol pengguna.

@@ -1745,3 +1745,12 @@ PUT /api/v1/admin/catalog/travel-products/{productId}/draft menerima contentSnap
 - GET eligibility bersifat preview. POST create dan POST execute selalu menghitung ulang window, status peserta, rescheduleUsed, target compatibility, booking window, availability, capacity, outstanding, attempt/provider state, dan permission; tidak mempercayai nilai eligibility dari browser.
 - Booker tetap satu-satunya akses pembayaran publik melalui PublicBookingAccessGrant. BALANCE dapat ditujukan ke participantReference tertentu; jumlah dihitung dari snapshot dan alokasi backend. Tidak ada login/portal peserta atau endpoint pembayaran publik berbasis participantReference tanpa grant Booker.
 - POST execute mengunci seluruh Departure sumber/tujuan UUID menaik, Booking, peserta/assignment, PaymentObligation, dan cohort allocations/memberships. Capacity reserve/join target dan release source, assignment history, reschedule request, audit/outbox, dan idempotency commit atomik.
+
+
+## Kebijakan nominal API NUN V1 (keputusan Owner 2026-12-27)
+
+- Semua request nominal uang menerima string integer Rupiah positif/negatif sesuai semantik endpoint; titik/koma desimal ditolak. Tidak ada float JSON untuk nominal uang.
+- NUN V1 hanya menerima/menyimpan currency IDR. Field currency yang masih diwajibkan kontrak internal harus selalu bernilai IDR; field tersebut bukan pemilih mata uang dan tidak boleh ditampilkan sebagai input Owner/Admin. Kontrak DTO yang tidak memerlukan pilihan currency harus menetapkan IDR di server.
+- Response nominal uang dikirim sebagai integer string Rupiah dan frontend menampilkan format `Rp` tanpa digit pecahan. Verifikasi Midtrans tetap membandingkan amount dan currency secara exact terhadap fakta lokal.
+- Pembulatan half-up ke Rupiah terdekat diterapkan server untuk DP 50%, refund eligible amount, dan perhitungan persentase lain yang telah disetujui. Balance selalu dihitung dari total dikurangi DP rounded agar tidak ada selisih.
+- API menolak nominal pecahan meskipun pemanggil melewati validasi browser. Data historis pecahan tidak dikonversi otomatis.
