@@ -3146,3 +3146,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5160 pada exact head ee7edba290bc25ba06ce5c2a6664249d73d05f36 FAILED pada lint saja: tiga argumen formatter _currency dianggap unused di payment-status-view.tsx, public-checkout-flow.tsx, dan refund-management-view.tsx. Migration baru berhasil diterapkan pada PostgreSQL 18.7; seluruh schema catalog assertions dan SQL behavior/permission tests (termasuk allocation, PaymentException, RefundPayoutException, canonical Refund payout, reconciliation concurrency, Expense, FinanceAdjustment, Finance export, PaymentAttempt) berhasil. Build/test lanjutan di-skip karena lint gate.
 - Commit 3531b9bafad93555b10e562ca4e92d49c6461381 menghapus argumen currency yang tidak lagi diperlukan dari formatter dan seluruh pemanggil UI. CI exact-head untuk commit ini harus diperiksa sebelum menyatakan perbaikan lint valid.
 - Audit lanjutan masih wajib pada semua DTO nominal lain, service response formatting, Finance Overview/Report/Export contract, stale currency inputs/docs, serta seluruh full Rush test suite. PR tetap Draft dan main tidak disentuh.
+
+
+### 9.423 — Perbaikan type-check checkout dan validasi tier (2026-12-27)
+
+- CI #5164 pada exact head f06a5b09bdfe31c5d5e5ae7e19db823838e56e1f FAILED pada Build web application setelah lint, build API/database, migration PostgreSQL, dan seluruh SQL behavior/permission tests berhasil. Next.js compile berhasil, tetapi TypeScript menemukan satu pemanggilan lama `formatMoney(estimatedTotal, currency)` yang masih mengirim argumen kedua setelah formatter distandarkan ke satu argumen.
+- Commit 5dc21e836980e7b30b82f5e689202a49d5a574f0 menghapus argumen tersisa tersebut. Commit yang sama menghapus property currency sisa dari reset form Catalog Pricing yang sudah tidak menjadi state pengguna, dan memperketat validasi service tier agar menolak nominal pecahan sekalipun melewati DTO/browser.
+- CI exact-head untuk 5dc21e836980e7b30b82f5e689202a49d5a574f0 wajib diperiksa. Full typecheck/test belum dijalankan pada #5164 karena build web gagal lebih dahulu.
