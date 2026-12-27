@@ -14,9 +14,9 @@ describe('PaymentObligationService', () => {
       bookingId: BOOKING_ID,
       obligationCode: 'OBL-NUN-2026-0001',
       currency: 'IDR',
-      amountDue: '1000000.00',
+      amountDue: '1000000',
       paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '500000.00',
+      depositAmount: '500000',
       balanceDueAt,
     })).resolves.toEqual({ paymentObligationId: '22222222-2222-4222-8222-222222222222' });
 
@@ -34,7 +34,7 @@ describe('PaymentObligationService', () => {
       bookingId: BOOKING_ID,
       obligationCode: 'OBL-NUN-2026-0002',
       currency: 'IDR',
-      amountDue: '750000.00',
+      amountDue: '750000',
       paymentPlan: 'FULL',
       depositAmount: null,
       balanceDueAt: null,
@@ -45,7 +45,7 @@ describe('PaymentObligationService', () => {
     expect(query.mock.calls[0]?.[7]).toBe(null);
   });
 
-  it('rejects a deposit that is not exactly 50 percent before persistence', async () => {
+  it('rejects a deposit that differs from the half-up 50 percent amount', async () => {
     const query = vi.fn();
     const service = new PaymentObligationService();
 
@@ -55,7 +55,7 @@ describe('PaymentObligationService', () => {
       currency: 'IDR',
       amountDue: '1000000.00',
       paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '499999.00',
+      depositAmount: '499999',
       balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
@@ -71,7 +71,7 @@ describe('PaymentObligationService', () => {
       currency: 'IDR',
       amountDue: '1000000.00',
       paymentPlan: 'FULL',
-      depositAmount: '1000000.00',
+      depositAmount: '1000000',
       balanceDueAt: null,
     })).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();

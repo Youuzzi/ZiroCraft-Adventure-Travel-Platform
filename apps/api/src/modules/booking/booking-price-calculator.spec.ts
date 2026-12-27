@@ -32,11 +32,11 @@ describe('BookingPriceCalculator', () => {
     expect(result).toMatchObject({
       currency: 'IDR',
       participantCount: 2,
-      subtotal: '230000.00',
-      discountTotal: '0.00',
-      feeTotal: '0.00',
-      taxTotal: '0.00',
-      grandTotal: '230000.00',
+      subtotal: '230000',
+      discountTotal: '0',
+      feeTotal: '0',
+      taxTotal: '0',
+      grandTotal: '230000',
     });
     expect(result.lines).toHaveLength(4);
     expect(result.lines.every(line => line.allocationScope === 'PARTICIPANT' && line.participantId !== null))
@@ -96,7 +96,7 @@ describe('BookingPriceCalculator', () => {
       ],
     });
 
-    expect(result.grandTotal).toBe('335000.00');
+    expect(result.grandTotal).toBe('335000');
     expect(result.addOns).toHaveLength(4);
     expect(result.lines.filter(line => line.lineType === 'ADD_ON')).toHaveLength(4);
     expect(result.lines.filter(line => line.lineType === 'ADD_ON')
@@ -122,16 +122,16 @@ describe('BookingPriceCalculator', () => {
       }],
     });
 
-    expect(result.grandTotal).toBe('230000.00');
+    expect(result.grandTotal).toBe('230000');
     expect(result.addOns).toHaveLength(0);
     expect(result.lines.filter(line => line.lineType === 'ADD_ON')).toHaveLength(0);
   });
 
-  it('uses integer minor units without floating point rounding', () => {
+  it('calculates whole Rupiah amounts without fractional values', () => {
     const result = new BookingPriceCalculator().calculate({
       participants: PARTICIPANTS.slice(0, 1),
-      packageTier: { ...PACKAGE_TIER, unitAmount: '0.10' },
-      meetingPoint: { ...MEETING_POINT, feePerParticipant: '0.20' },
+      packageTier: { ...PACKAGE_TIER, unitAmount: '1' },
+      meetingPoint: { ...MEETING_POINT, feePerParticipant: '2' },
       addOns: [{
         addOnId: '55555555-5555-4555-8555-555555555555',
         productAddOnId: '66666666-6666-4666-8666-666666666666',
@@ -145,7 +145,7 @@ describe('BookingPriceCalculator', () => {
       }],
     });
 
-    expect(result.grandTotal).toBe('0.60');
+    expect(result.grandTotal).toBe('12');
   });
 
   it('allows unbounded PER_UNIT and PER_GUIDE quantities when maxQuantity is null', () => {
@@ -179,7 +179,7 @@ describe('BookingPriceCalculator', () => {
       ],
     });
 
-    expect(result.grandTotal).toBe('285000.00');
+    expect(result.grandTotal).toBe('285000');
     expect(result.addOns).toHaveLength(2);
   });
 
