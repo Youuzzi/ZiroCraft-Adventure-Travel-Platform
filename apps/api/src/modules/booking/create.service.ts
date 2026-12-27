@@ -18,7 +18,7 @@ import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
 import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload, assertParticipantAddressRequirement } from './create.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
-import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './payment-deadline.js';
+import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';

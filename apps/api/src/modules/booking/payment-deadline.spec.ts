@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { h3PaymentDeadlineJakarta, isPaymentReceivedBeforeJakartaDeadline, jakartaCalendarDaysBeforeDeparture } from './payment-deadline.js';
+import { h3PaymentDeadlineJakarta, isPaymentReceivedBeforeJakartaDeadline, jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
 
 describe('Jakarta payment deadline', () => {
   const departure = new Date('2027-01-10T03:00:00.000Z'); // 10 Jan 2027, 10:00 WIB

@@ -14,7 +14,7 @@ import type {
   BookingCancellationRequestFilters,
   CreateBookingCancellationRequestDto,
   ReviewBookingCancellationRequestDto,
-} from './booking-cancellation.dto.js';
+} from './cancellation.dto.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type IdempotencyRow = {

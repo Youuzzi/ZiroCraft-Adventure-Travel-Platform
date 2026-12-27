@@ -11,11 +11,11 @@ import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import { h3PaymentDeadlineJakarta } from './payment-deadline.js';
+import { h3PaymentDeadlineJakarta } from './calendar-policy.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
-import type { CreateBookingRescheduleDto } from './booking-reschedule.dto.js';
-import { classifyRescheduleRequestWindow, isRescheduleTargetAtOrWithinH3 } from './booking-reschedule.policy.js';
+import type { CreateBookingRescheduleDto } from './reschedule.dto.js';
+import { classifyRescheduleRequestWindow, isRescheduleTargetAtOrWithinH3 } from './calendar-policy.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type IdempotencyRow = { request_hash: string; response_reference: string; response_snapshot: Record<string, unknown> | null; expires_at: Date | null };
