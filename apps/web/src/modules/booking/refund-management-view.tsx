@@ -29,6 +29,7 @@ const primary = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-
 const secondary = 'inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50';
 
 function money(value: string | null) {
+  if (value === null) return '—';
   return formatIdr(value) ?? '—';
 }
 function date(value: string | null) {
