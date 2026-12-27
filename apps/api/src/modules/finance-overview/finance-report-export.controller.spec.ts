@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+import { describe, expect, it } from 'vitest';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { RequirePermissions, REQUIRED_PERMISSIONS } from '../identity-access/authorization/permissions.decorator.js';
 import { RequireStepUp, STEP_UP_MAX_AGE_SECONDS } from '../identity-access/authorization/step-up.decorator.js';

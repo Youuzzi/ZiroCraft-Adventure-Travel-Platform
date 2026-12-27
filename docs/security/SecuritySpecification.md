@@ -138,6 +138,7 @@ Operasi minimum yang mewajibkan step-up:
 - Rotasi kode pemulihan oleh pengguna yang sedang login mewajibkan step-up TOTP terbaru pada sesi yang sama. Pencabutan/penggantian kredensial MFA bukan operasi Admin V1; tindakan tersebut tetap diblokir sampai gerbang kebijakan terpisah pada §11.3 disetujui.
 - Verifikasi pembayaran.
 - Persetujuan refund dan pencairan dana.
+- Pembuatan Finance report export (`finance.report.export`) dan pengunduhan artefak (`finance.report.download`) mewajibkan TOTP step-up terbaru pada sesi yang sama (maksimum 300 detik) serta alasan 8–500 karakter yang dicatat dalam AuditEvent; pembacaan status job hanya memerlukan `finance.report.export`.
 - Akses penuh ke identitas peserta yang sensitif (`participant.identity.read_full`). Pemenuhan permintaan akses privasi yang mencakup identitas lengkap mewarisi izin dan step-up terbaru ini.
 - Peninjauan penghapusan data pribadi (`participant.privacy.erasure.review`) memerlukan step-up TOTP terbaru pada sesi yang sama, alasan, referensi permintaan yang telah diverifikasi, peninjauan dependensi sesuai cakupan/Legal Hold, dan AuditEvent; peninjauan tidak menjalankan penghapusan atau mengubah RetentionAssignment.
 - akses/pengungkapan Restricted Evidence hanya bila kapabilitas generik tersebut diaktifkan oleh kebijakan instalasi; tidak menjadi kebutuhan checkout NUN V1.
