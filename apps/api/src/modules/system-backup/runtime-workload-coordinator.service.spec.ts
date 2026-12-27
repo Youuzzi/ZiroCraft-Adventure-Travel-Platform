@@ -38,7 +38,7 @@ describe('RuntimeWorkloadCoordinator', () => {
     const coordinator = new RuntimeWorkloadCoordinator(
       prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
       workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
-      workers[7] as never, workers[8] as never,
+      workers[7] as never, workers[8] as never, { deleteAllArtifacts: vi.fn() } as never,
     );
     await coordinator.invalidateFinanceExportsAfterRestore();
     expect(order.indexOf('resume:finance-db')).toBeLessThan(order.indexOf('invalidate:finance-worker'));
@@ -80,7 +80,7 @@ describe('RuntimeWorkloadCoordinator', () => {
     const coordinator = new RuntimeWorkloadCoordinator(
       prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
       workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
-      workers[7] as never, workers[8] as never,
+      workers[7] as never, workers[8] as never, { deleteAllArtifacts: vi.fn() } as never,
     );
 
     await expect(coordinator.resumeWorkers()).rejects.toThrow('worker resume failed');
