@@ -5,11 +5,19 @@ import { FinanceOverviewService } from './finance-overview.service.js';
 import { FinanceReportController } from './finance-report.controller.js';
 import { FinanceReportService } from './finance-report.service.js';
 import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
+import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
+import { FinanceReportExportWorker } from './finance-report-export.worker.js';
 
 @Module({
   imports: [IdentityAccessModule],
   controllers: [FinanceOverviewController, FinanceReportController],
-  providers: [FinanceOverviewService, FinanceReportService, FinanceExportDatabaseConnections],
-  exports: [FinanceExportDatabaseConnections],
+  providers: [
+    FinanceOverviewService,
+    FinanceReportService,
+    FinanceExportDatabaseConnections,
+    FinanceExportArtifactStorage,
+    FinanceReportExportWorker,
+  ],
+  exports: [FinanceExportDatabaseConnections, FinanceReportExportWorker],
 })
 export class FinanceOverviewModule {}

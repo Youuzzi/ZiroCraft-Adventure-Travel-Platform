@@ -9,36 +9,36 @@ function worker(order?: string[], name?: string) {
 }
 
 describe('RuntimeWorkloadCoordinator', () => {
-  it('pauses and resumes Finance export database connections with the other workloads', async () => {
+  it('drains Finance export before disconnect and reconnects databases before resuming the worker', async () => {
     const order: string[] = [];
     const prisma = { $disconnect: vi.fn(), $connect: vi.fn() };
-    const workers = ['identity', 'scan', 'cleanup', 'variant', 'cache', 'payment', 'whatsapp', 'finance']
+    const workers = ['identity', 'scan', 'cleanup', 'variant', 'cache', 'payment', 'whatsapp', 'finance-worker', 'finance-db']
       .map(name => worker(order, name));
     const coordinator = new RuntimeWorkloadCoordinator(
       prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
       workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
-      workers[7] as never,
+      workers[7] as never, workers[8] as never,
     );
 
     await coordinator.pauseWorkers();
-    expect(order.indexOf('pause:finance')).toBeGreaterThan(order.indexOf('pause:whatsapp'));
+    expect(order.indexOf('pause:finance-worker')).toBeLessThan(order.indexOf('pause:finance-db'));
 
     order.length = 0;
     await coordinator.resumeWorkers();
-    expect(order.indexOf('resume:finance')).toBeGreaterThan(order.indexOf('resume:whatsapp'));
+    expect(order.indexOf('resume:finance-db')).toBeLessThan(order.indexOf('resume:finance-worker'));
   });
 
   it('re-pauses every workload if a later resume fails', async () => {
     const prisma = { $disconnect: vi.fn(), $connect: vi.fn() };
-    const workers = Array.from({ length: 8 }, () => worker());
-    workers[7]!.resumeAfterMaintenance.mockRejectedValue(new Error('reader unavailable'));
+    const workers = Array.from({ length: 9 }, () => worker());
+    workers[7]!.resumeAfterMaintenance.mockRejectedValue(new Error('worker resume failed'));
     const coordinator = new RuntimeWorkloadCoordinator(
       prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
       workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
-      workers[7] as never,
+      workers[7] as never, workers[8] as never,
     );
 
-    await expect(coordinator.resumeWorkers()).rejects.toThrow('reader unavailable');
+    await expect(coordinator.resumeWorkers()).rejects.toThrow('worker resume failed');
     for (const item of workers) expect(item.pauseForMaintenance).toHaveBeenCalledOnce();
   });
 });

@@ -8,6 +8,7 @@ import { MediaVariantWorker } from '../media/media-variant.worker.js';
 import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
 import { WhatsAppDeliveryWorker } from '../whatsapp/whatsapp-delivery.worker.js';
 import { FinanceExportDatabaseConnections } from '../finance-overview/finance-export-database-connections.service.js';
+import { FinanceReportExportWorker } from '../finance-overview/finance-report-export.worker.js';
 
 @Injectable()
 export class RuntimeWorkloadCoordinator {
@@ -22,9 +23,11 @@ export class RuntimeWorkloadCoordinator {
     mediaCache: MediaCacheInvalidationWorker,
     paymentH3: PaymentH3ForfeitureWorker,
     whatsapp: WhatsAppDeliveryWorker,
+    financeExportWorker: FinanceReportExportWorker,
     financeExportDatabases: FinanceExportDatabaseConnections,
   ) {
-    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp, financeExportDatabases];
+    // Pause in dependency order; resume in reverse so DB connections return before the worker.
+    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp, financeExportWorker, financeExportDatabases];
   }
 
   async pauseWorkers(): Promise<void> {
@@ -41,7 +44,7 @@ export class RuntimeWorkloadCoordinator {
 
   async resumeWorkers(): Promise<void> {
     try {
-      for (const worker of this.workers) await worker.resumeAfterMaintenance();
+      for (const worker of [...this.workers].reverse()) await worker.resumeAfterMaintenance();
     } catch (error) {
       for (const worker of [...this.workers].reverse()) {
         try { await worker.pauseForMaintenance(); } catch { /* Keep the maintenance fence closed on partial resume. */ }

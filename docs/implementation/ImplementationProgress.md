@@ -3025,3 +3025,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Validasi mencakup PostgreSQL 18.7 migration dan schema catalog, Finance export job persistence, provisioning queue-only worker role, lease/fencing dan role boundary, seluruh SQL assertions lain, Rush lint, API/database dependency build, web build, browser E2E Owner Backup/Restore + CrewRoster/Manifest/Permit, Finance reconciliation importer, encrypted backup runtime, isolated restore/rollback/finalization, typecheck, dan full Rush tests.
 - CI membuktikan migration `20261227060000_finance_report_export_currency_scope` dan kontrak grant/behavior berjalan pada pipeline; ini bukan bukti worker export sudah berjalan atau siap produksi.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.408 — Finance report export worker runtime and maintenance ordering (2026-12-27)
+
+- Implementasi awal `FinanceReportExportWorker` ditambahkan dengan polling 5 detik, concurrency satu job, claim via SECURITY DEFINER queue function, lease 120 detik, heartbeat 30 detik, UUID fencing, retry 30 detik lalu 2 menit, dan terminal failure pada attempt ketiga.
+- Worker mengambil report melalui reader-only connection dan `FinanceReportService.getReportFromReader`, membuat CSV dengan header stabil per report, maksimum 5.000 baris, validasi currency, UTF-8 BOM, CSV escaping, serta mitigasi spreadsheet formula injection. Artifact disimpan melalui AES-256-GCM private storage dan baru dipertahankan setelah fenced completion berhasil; artifact stale dihapus.
+- Storage adapter kini memiliki readiness check untuk installation storage root dan key aktif sebelum worker mulai polling. Tidak ada fallback ke DATABASE_URL atau akses DML langsung oleh queue role.
+- Worker diintegrasikan ke `FinanceOverviewModule` dan `RuntimeWorkloadCoordinator`. Audit menemukan coordinator sebelumnya resume dengan urutan sama seperti pause, yang berisiko menjalankan worker sebelum koneksi DB Finance siap. Urutan kini eksplisit: pause worker sebelum koneksi diputus, resume koneksi lebih dahulu dengan membalik urutan workload. Test coordinator diperbarui.
+- Unit test ditambahkan untuk header CSV, formula injection, empty export, dan validasi normalized date filter. Perubahan runtime ini belum mendapat exact-head CI.
+- Belum selesai: API create/status/download, expiry cleanup + artifact deletion, restore invalidation/quarantine, integration test dengan login queue/reader terbatas yang sesungguhnya, serta browser E2E Finance export. Worker tidak boleh dianggap production-ready.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

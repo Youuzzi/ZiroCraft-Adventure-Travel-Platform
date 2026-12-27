@@ -50,6 +50,12 @@ export class FinanceExportArtifactStorage {
     return { root, version: version as KeyVersion };
   }
 
+  async assertReady(): Promise<void> {
+    const config = this.config();
+    this.key(config.version);
+    await this.verifyRoot(config.root);
+  }
+
   async store(input: {
     installationId: string;
     jobId: string;

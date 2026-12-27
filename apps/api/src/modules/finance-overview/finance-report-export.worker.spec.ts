@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { buildFinanceExportCsv, parseFinanceExportFilters } from './finance-report-export.worker.js';
+
+describe('Finance report export CSV', () => {
+  it('uses stable report columns and protects spreadsheet formula cells', () => {
+    const csv = buildFinanceExportCsv('booking-value', [{ currency: 'IDR', bookingStatus: '=HYPERLINK("https://example.invalid","open")', amount: '-125000.00', bookingCount: 2 }]).toString('utf8');
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv).toContain('"currency","bookingStatus","amount","bookingCount"');
+    expect(csv).toContain("\"'=HYPERLINK(\"\"https://example.invalid\"\",\"\"open\"\")\"");
+    expect(csv).toContain('"-125000.00"');
+  });
+  it('emits a header-only CSV for an empty report', () => {
+    const csv = buildFinanceExportCsv('recognized-inflow', []).toString('utf8');
+    expect(csv).toContain('"currency","amount","recordCount"');
+    expect(csv.split('\r\n')).toHaveLength(3);
+  });
+});
+
+describe('Finance report export filter snapshot', () => {
+  it('accepts only normalized from/to date filters', () => {
+    expect(parseFinanceExportFilters({ from: '2026-01-01', to: '2026-01-31' })).toEqual({ from: '2026-01-01', to: '2026-01-31' });
+    expect(parseFinanceExportFilters({})).toEqual({});
+  });
+  it('rejects unexpected keys and non-string values', () => {
+    expect(() => parseFinanceExportFilters({ from: '2026-01-01', report: 'all' })).toThrow('FINANCE_EXPORT_FILTER_SNAPSHOT_INVALID');
+    expect(() => parseFinanceExportFilters({ to: 123 })).toThrow('FINANCE_EXPORT_FILTER_SNAPSHOT_INVALID');
+  });
+});
