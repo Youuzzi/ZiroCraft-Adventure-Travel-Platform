@@ -38,6 +38,7 @@ GRANT EXECUTE ON FUNCTION complete_finance_report_export_job(uuid,varchar,uuid,t
 GRANT EXECUTE ON FUNCTION fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer) TO nun_finance_export_worker;
 GRANT EXECUTE ON FUNCTION list_expired_finance_report_export_jobs(integer) TO nun_finance_export_worker;
 GRANT EXECUTE ON FUNCTION expire_finance_report_export_job(uuid,varchar,varchar,varchar) TO nun_finance_export_worker;
+GRANT EXECUTE ON FUNCTION invalidate_finance_report_export_jobs_after_restore(varchar) TO nun_finance_export_worker;
 
 REVOKE ALL PRIVILEGES ON TABLE
   bookings, booking_price_snapshots, payment_transactions, refund_payouts, refunds,

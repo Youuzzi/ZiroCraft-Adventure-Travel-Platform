@@ -3247,3 +3247,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Storage cleanup hanya menghapus nama file opaque sesuai pola yang diizinkan, membuka file dengan O_NOFOLLOW, memeriksa owner/mode, dan aman diulang jika file sudah tidak ada.
 - CI menambahkan integration test yang benar-benar membuka koneksi PostgreSQL memakai login nun_finance_export_worker dan nun_finance_export_reader, memverifikasi current_user, izin fungsi worker, penolakan direct table access, reader column allowlist, serta penolakan write.
 - SQL behavior test mencakup invalidasi job SUCCEEDED dan QUEUED serta AuditEvent. Exact-head CI wajib; PR tetap Draft/open dan main tidak disentuh.
+
+### 9.436 — SQL restore invalidation + actual restricted-login tests (2026-12-27)
+
+- Menambahkan SECURITY DEFINER function untuk invalidasi job export setelah restore. Job SUCCEEDED menjadi EXPIRED dengan artifact/checksum/currency scope dibersihkan; QUEUED/RUNNING menjadi FAILED dengan failure code INVALIDATED_BY_RESTORE. AuditEvent dicatat per job dan worker role hanya diberi EXECUTE.
+- SQL behavior test membuat job succeeded dan queued terisolasi, menjalankan invalidasi, lalu memeriksa status, metadata, dan dua AuditEvent.
+- Test storage memverifikasi penghapusan semua file ciphertext dan temporary artifact dengan pemeriksaan owner/mode serta O_NOFOLLOW.
+- CI mengaktifkan integration test yang mengubah password role secara acak pada database ephemeral, membuka dua koneksi nyata menggunakan login dedicated worker/reader, dan memverifikasi batas permission dari identitas PostgreSQL aktual.
+- Restore sign-off menjalankan invalidasi sebelum workload resume. Jika cleanup gagal, maintenance tetap quarantined dan sign-off dapat diulang.

@@ -2,9 +2,9 @@ DO $finance_export_worker_catalog$
 DECLARE v_count integer; v_currency_constraints integer;
 BEGIN
  SELECT count(*) INTO v_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
- WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job','list_expired_finance_report_export_jobs','expire_finance_report_export_job')
+ WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job','list_expired_finance_report_export_jobs','expire_finance_report_export_job','invalidate_finance_report_export_jobs_after_restore')
  AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig,ARRAY[]::text[])) cfg WHERE cfg='search_path=pg_catalog, public');
- IF v_count<>6 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
+ IF v_count<>7 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
  SELECT count(*) INTO v_currency_constraints FROM pg_constraint
  WHERE connamespace='public'::regnamespace AND convalidated
    AND conname IN (
@@ -46,7 +46,8 @@ BEGIN
     OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','list_expired_finance_report_export_jobs(integer)','EXECUTE')
-    OR NOT has_function_privilege('nun_finance_export_worker','expire_finance_report_export_job(uuid,varchar,varchar,varchar)','EXECUTE') THEN
+    OR NOT has_function_privilege('nun_finance_export_worker','expire_finance_report_export_job(uuid,varchar,varchar,varchar)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','invalidate_finance_report_export_jobs_after_restore(varchar)','EXECUTE') THEN
    RAISE EXCEPTION 'Finance export worker function grants are incomplete';
  END IF;
 END; $finance_export_worker_catalog$;
@@ -148,6 +149,66 @@ BEGIN
   DELETE FROM idempotency_records WHERE id=v_idem;
   DELETE FROM users WHERE id=v_user;
 END; $finance_export_expiry_probe$;
+
+
+DO $finance_export_restore_invalidation_probe$
+DECLARE
+  v_user uuid:=gen_random_uuid();
+  v_succeeded_job uuid:=gen_random_uuid();
+  v_queued_job uuid:=gen_random_uuid();
+  v_succeeded_idem uuid;
+  v_queued_idem uuid;
+  v_completed timestamptz:=clock_timestamp()-interval '1 hour';
+  v_count integer;
+BEGIN
+  INSERT INTO users(id,email,normalized_email,display_name,password_hash,status)
+  VALUES(v_user,v_user::text||'@restore-ci.invalid',v_user::text||'@restore-ci.invalid',
+    'CI Finance Export Restore','ci-placeholder-not-for-auth','ACTIVE');
+  INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference)
+  VALUES('ci.finance.export.restore',gen_random_uuid()::text,repeat('d',64),v_succeeded_job)
+  RETURNING id INTO v_succeeded_idem;
+  INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference)
+  VALUES('ci.finance.export.restore',gen_random_uuid()::text,repeat('e',64),v_queued_job)
+  RETURNING id INTO v_queued_idem;
+  INSERT INTO finance_report_export_jobs(
+    id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,
+    normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,
+    output_format,status,attempt_count,data_as_of,row_count,storage_key,checksum,
+    idempotency_record_id,started_at,completed_at,expires_at
+  ) VALUES (
+    v_succeeded_job,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{}','["IDR"]',
+    '{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','CSV','SUCCEEDED',1,
+    v_completed,1,'private/finance-report-exports/restore-ci-artifact',repeat('d',64),
+    v_succeeded_idem,v_completed,v_completed,v_completed+interval '24 hours'
+  );
+  INSERT INTO finance_report_export_jobs(
+    id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,
+    normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,
+    output_format,status,idempotency_record_id
+  ) VALUES (
+    v_queued_job,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{}','[]',
+    '{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','CSV','QUEUED',v_queued_idem
+  );
+  SELECT invalidate_finance_report_export_jobs_after_restore('ci-restore-worker') INTO v_count;
+  IF v_count<>2 THEN RAISE EXCEPTION 'Expected two Finance export jobs invalidated after restore, found %',v_count; END IF;
+  IF NOT EXISTS (SELECT 1 FROM finance_report_export_jobs
+    WHERE id=v_succeeded_job AND status='EXPIRED' AND storage_key IS NULL AND checksum IS NULL AND currency_scope='[]'::jsonb) THEN
+    RAISE EXCEPTION 'Previously completed Finance export was not invalidated after restore';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM finance_report_export_jobs
+    WHERE id=v_queued_job AND status='FAILED' AND failure_code='INVALIDATED_BY_RESTORE'
+      AND started_at IS NOT NULL AND completed_at IS NOT NULL AND expires_at IS NULL) THEN
+    RAISE EXCEPTION 'Queued Finance export was not failed after restore';
+  END IF;
+  IF (SELECT count(*) FROM audit_events WHERE entity_type='FINANCE_REPORT_EXPORT_JOB'
+    AND action='FINANCE_REPORT_EXPORT_INVALIDATED_BY_RESTORE'
+    AND actor_reference='ci-restore-worker' AND entity_id IN (v_succeeded_job,v_queued_job))<>2 THEN
+    RAISE EXCEPTION 'Restore invalidation AuditEvents were not recorded';
+  END IF;
+  DELETE FROM finance_report_export_jobs WHERE id IN (v_succeeded_job,v_queued_job);
+  DELETE FROM idempotency_records WHERE id IN (v_succeeded_idem,v_queued_idem);
+  DELETE FROM users WHERE id=v_user;
+END; $finance_export_restore_invalidation_probe$;
 
 
 DO $finance_export_reader_catalog$
