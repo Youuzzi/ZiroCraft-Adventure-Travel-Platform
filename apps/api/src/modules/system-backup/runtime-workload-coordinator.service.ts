@@ -7,6 +7,7 @@ import { MediaScanWorker } from '../media/media-scan.worker.js';
 import { MediaVariantWorker } from '../media/media-variant.worker.js';
 import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
 import { WhatsAppDeliveryWorker } from '../whatsapp/whatsapp-delivery.worker.js';
+import { FinanceExportDatabaseConnections } from '../finance-overview/finance-export-database-connections.service.js';
 
 @Injectable()
 export class RuntimeWorkloadCoordinator {
@@ -21,8 +22,9 @@ export class RuntimeWorkloadCoordinator {
     mediaCache: MediaCacheInvalidationWorker,
     paymentH3: PaymentH3ForfeitureWorker,
     whatsapp: WhatsAppDeliveryWorker,
+    financeExportDatabases: FinanceExportDatabaseConnections,
   ) {
-    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp];
+    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp, financeExportDatabases];
   }
 
   async pauseWorkers(): Promise<void> {

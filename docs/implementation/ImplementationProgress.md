@@ -2919,3 +2919,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Unit tests memverifikasi snapshot repeatable-read/read-only dapat dijalankan melalui client eksplisit dan report projection benar-benar memilih reader, bukan client API.
 - Ini belum mengaktifkan worker. Perlu integration test PostgreSQL dengan identitas reader terprovisi dan pengaitan worker ke RuntimeWorkloadCoordinator/maintenance fence sebelum CSV generation atau endpoint dibuat.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.396 — Finance export connections join Backup/Restore maintenance fence (2026-12-27)
+
+- `RuntimeWorkloadCoordinator` kini menerima `FinanceExportDatabaseConnections` dan memasukkannya ke siklus pause/resume worker yang sudah dipakai Backup/Restore.
+- `SystemBackupModule` mengimpor `FinanceOverviewModule` untuk menyediakan koneksi tersebut. Arah dependency tetap satu arah: FinanceOverviewModule tidak mengimpor SystemBackupModule, sehingga tidak membentuk module cycle.
+- Pause dilakukan setelah worker operasional lain dihentikan; koneksi queue dan reader kemudian diputus. Resume dilakukan setelah worker yang ada, dan bila salah satu resume gagal coordinator kembali mencoba pause seluruh workload agar maintenance fence tidak terbuka setengah jalan.
+- Koneksi export tetap nonaktif bila dedicated credentials belum dikonfigurasi. Belum ada polling/export worker, sehingga integrasi ini hanya menutup koneksi database khusus saat maintenance.
+- CI exact-head diperlukan untuk memastikan dependency injection/module graph dan seluruh Backup/Restore tests. Restore invalidation untuk job/artifact export tetap belum ada.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
