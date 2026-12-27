@@ -27,17 +27,17 @@ type AssetRow = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MONEY = /^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/;
+const MONEY = /^(?:0|[1-9][0-9]{0,11})(?:\.00)?$/;
 const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 
 function amountMinor(value: string): bigint {
   const normalized = value.trim();
   if (!MONEY.test(normalized)) throw new BadRequestException({ code: 'REFUND_PAYOUT_AMOUNT_INVALID' });
-  const [whole, fraction = ''] = normalized.split('.');
-  return BigInt(whole!) * 100n + BigInt(fraction.padEnd(2, '0'));
+  const [whole] = normalized.split('.');
+  return BigInt(whole!);
 }
 function amountText(value: bigint): string {
-  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
+  return value.toString();
 }
 function digest(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
