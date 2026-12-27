@@ -4031,3 +4031,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pemeriksaan import relatif terhadap seluruh 50 file di `apps/api/src/modules/booking/` menemukan dua referensi tambahan yang tertinggal dari rename/konsolidasi: `admin-read.controller.ts` masih mengimpor `booking-read.service.js`, dan `checkout-context.service.ts` masih mengimpor `payment-deadline.js`. Keduanya diperbaiki ke `admin-read.service.js` dan `calendar-policy.js`.
 - Import ganda dari `checkout-context.dto.js` di `checkout-context.service.ts` disatukan menjadi satu import yang mencakup value dan type.
 - Pemeriksaan ini menegaskan pentingnya memindai seluruh direktori, bukan hanya file pemanggil langsung yang terlihat saat rename. Reference scan final akan diulang setelah semua batch Booking selesai.
+
+### 9.527 — Verifikasi reference graph Booking setelah konsolidasi
+
+- Reference scan diulang terhadap seluruh 50 file dalam `apps/api/src/modules/booking/`, termasuk source dan test. Semua import relatif yang dipindai memiliki target file yang tersedia; tidak ditemukan lagi referensi ke nama lama `booking-cancellation.dto`, `booking-reschedule.dto`, `booking-reschedule.policy`, `payment-deadline.js`, `reschedule.policy.js`, `create-booking.*`, `booking-read.*`, `booking-price-calculator`, `booking-price-snapshot`, atau `booking.module.js`.
+- Registrasi lintas file yang diverifikasi: `AppModule` mengimpor `modules/booking/module.js`; `ParticipantPermitModule` mengimpor `./module.js`; `module.ts` mendaftarkan controller/service dengan path baru. Import service/controller/test dalam domain Booking sudah diarahkan ke nama baru.
+- Hasil ini merupakan static relative-import/reference check, bukan pengganti TypeScript build atau test run. Build, typecheck, dan test suite tetap menunggu tahap validasi akhir cleanup.
