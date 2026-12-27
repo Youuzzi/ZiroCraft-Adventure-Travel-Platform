@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Header, Put, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
@@ -16,6 +16,15 @@ export class WhatsAppSettingsController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async get() { return { data: await this.settings.getSettings() }; }
+
+  @Post('connection-test')
+  @UseGuards(CsrfGuard, StepUpGuard)
+  @RequireStepUp(300)
+  @Header('Cache-Control', 'private, no-store')
+  async testConnection(@Req() request: ApiRequest) {
+    if (!request.auth?.userId) throw new BadRequestException({ code: 'WHATSAPP_ACTOR_REQUIRED' });
+    return { data: await this.settings.testConnection(request.auth.userId, auditRequestContext(request)) };
+  }
 
   @Put('automation')
   @UseGuards(CsrfGuard, StepUpGuard)

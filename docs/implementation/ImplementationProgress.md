@@ -3438,3 +3438,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - FrontendSpecification dan APIContracts diselaraskan: Open Trip serta Private Trip katalog V1 memakai capacity unit PARTICIPANT; GROUP hanya legacy/deferred dan tidak diekspos di katalog publik.
 - CreateDepartureDto tetap memiliki tipe union untuk kompatibilitas test/service internal, tetapi class-validator hanya menerima PARTICIPANT pada request V1. Backend service tetap menjadi guard otoritatif.
 - CI perlu memverifikasi typecheck, build, dan browser E2E.
+
+
+### 9.463 — Uji koneksi WhatsApp yang ramah Owner
+
+- Menambahkan endpoint Owner-only dengan fresh MFA + CSRF untuk menguji koneksi akun WhatsApp Business secara langsung melalui pemeriksaan profil nomor pengirim.
+- Hasil hanya menampilkan nomor bisnis dan nama bisnis terverifikasi; phone number ID, access token, dan detail rahasia tidak dikembalikan atau dicatat. Hasil uji dicatat dalam AuditEvent.
+- Workspace WhatsApp menampilkan status Terhubung hanya setelah uji berhasil, memperlihatkan sumber nomor pengirim, menyediakan tombol Uji koneksi, dan mengganti instruksi teknis dengan langkah sederhana untuk Owner.
+- Sakelar otomatisasi tetap terpisah dari koneksi: OFF tidak menghapus atau memutus konfigurasi bisnis. Test send belum diaktifkan karena perlu template uji yang disetujui serta konfirmasi penerima agar tidak mengirim pesan/biaya tanpa sengaja.

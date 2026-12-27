@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
+import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
 
 type AppSettingRow = { id: string; setting_value: unknown };
 const SETTING_KEY = 'whatsapp.automation.enabled';
@@ -16,7 +17,11 @@ function providerConfigured(): boolean {
 
 @Injectable()
 export class WhatsAppAutomationSettingsService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly cloudApi: WhatsAppCloudApiClient,
+  ) {}
 
   async getSettings() {
     const rows = await this.prisma.$queryRaw<AppSettingRow[]>`
@@ -24,6 +29,23 @@ export class WhatsAppAutomationSettingsService {
     `;
     const configured = providerConfigured();
     return { automationEnabled: rows[0] ? readEnabled(rows[0].setting_value) : false, connectionConfigured: configured, connectionStatus: configured ? 'CONFIGURED' : 'NOT_CONFIGURED' };
+  }
+
+  async testConnection(actorUserId: string, context: AuditRequestContext) {
+    const profile = await this.cloudApi.getPhoneProfile();
+    await this.prisma.$transaction(async tx => {
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId, action: 'WHATSAPP_CONNECTION_TESTED',
+        entityType: 'INTEGRATION', entityId: 'WHATSAPP', outcome: 'SUCCESS',
+        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        metadata: { displayPhoneNumber: profile.displayPhoneNumber, verifiedName: profile.verifiedName },
+      });
+    });
+    return {
+      connected: true,
+      displayPhoneNumber: profile.displayPhoneNumber,
+      verifiedName: profile.verifiedName,
+    };
   }
 
   async setAutomationEnabled(enabled: boolean, actorUserId: string, context: AuditRequestContext) {
