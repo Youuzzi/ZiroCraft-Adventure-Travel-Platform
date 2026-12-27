@@ -3682,3 +3682,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Mempertahankan route, permission per operasi, CSRF pada operasi mutasi, StepUp 300 detik hanya pada endpoint Void, idempotency, transaksi, audit, serta optimistic concurrency kategori.
 - Test Create/Read/Void dipindahkan ke direktori domain yang sama; test kategori tetap terpisah sebagai subresource.
 - Perubahan struktur menunggu exact-head CI untuk build, lint, typecheck, unit tests, PostgreSQL integration, dan browser E2E.
+
+
+### 9.499 — Memperbaiki lint dan import integration test Expense setelah konsolidasi
+
+- CI #5273 pada head `78710682e4b842abde58bc7dd6e7ac0c22f1d97d` menjalankan seluruh PostgreSQL migration, schema catalog, serta SQL behavior/permission assertions dengan sukses; lint gagal hanya karena `VoidExpenseDto` tidak digunakan pada `ExpenseService` gabungan. Import yang tidak terpakai dihapus.
+- Audit path setelah pemindahan test menemukan import `ExpenseCategoryService` masih menunjuk ke path lama. Import diperbaiki menjadi relatif terhadap folder `expense/category` (`./category.service.js`). Build, typecheck, unit test, dan PostgreSQL integration tetap menunggu CI exact-head berikutnya.
