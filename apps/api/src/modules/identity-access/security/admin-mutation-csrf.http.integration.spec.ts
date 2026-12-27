@@ -9,8 +9,8 @@ import { PermissionsGuard } from '../authorization/permissions.guard.js';
 import { StepUpGuard } from '../authorization/step-up.guard.js';
 import { CsrfGuard } from './csrf.guard.js';
 import { CsrfTokenService } from './csrf-token.service.js';
-import { ExpenseVoidController } from '../../expense-void/expense-void.controller.js';
-import { ExpenseVoidService } from '../../expense-void/expense-void.service.js';
+import { ExpenseController } from '../../expense/expense.controller.js';
+import { ExpenseService } from '../../expense/expense.service.js';
 import { FinanceAdjustmentController } from '../../finance-adjustment/finance-adjustment.controller.js';
 import { FinanceAdjustmentService } from '../../finance-adjustment/finance-adjustment.service.js';
 import { PaymentExceptionsController } from '../../payment-exceptions/payment-exceptions.controller.js';
@@ -75,14 +75,14 @@ describe('Admin mutation CSRF HTTP authorization', () => {
 
     const moduleRef = await Test.createTestingModule({
       controllers: [
-        ExpenseVoidController,
+        ExpenseController,
         FinanceAdjustmentController,
         PaymentExceptionsController,
         CrewProfilesController,
         CrewRosterController,
       ],
       providers: [
-        { provide: ExpenseVoidService, useValue: services.expenses },
+        { provide: ExpenseService, useValue: services.expenses },
         { provide: FinanceAdjustmentService, useValue: services.adjustments },
         { provide: PaymentExceptionsService, useValue: services.paymentExceptions },
         { provide: CrewProfilesService, useValue: services.crewProfiles },

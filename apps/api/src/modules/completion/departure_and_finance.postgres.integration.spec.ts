@@ -4,7 +4,7 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CrewProfilesService } from '../operations/crew-profiles/crew-profiles.service.js';
 import { CrewRosterService } from '../operations/crew-roster/crew-roster.service.js';
-import { ExpenseVoidService } from '../expense-void/expense-void.service.js';
+import { ExpenseService } from '../expense/expense.service.js';
 import { FinanceAdjustmentService } from '../finance-adjustment/finance-adjustment.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -122,8 +122,8 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
       )
     `;
 
-    const serviceA = new ExpenseVoidService(dbA);
-    const serviceB = new ExpenseVoidService(dbB);
+    const serviceA = new ExpenseService(dbA, audit);
+    const serviceB = new ExpenseService(dbB, audit);
     const outcomes = await Promise.allSettled([
       serviceA.voidExpense(expenseId, 'Concurrent duplicate void request', `void-a-${randomUUID()}`, userId, context()),
       serviceB.voidExpense(expenseId, 'Concurrent duplicate void request', `void-b-${randomUUID()}`, userId, context()),

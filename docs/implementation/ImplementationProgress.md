@@ -3688,3 +3688,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI #5273 pada head `78710682e4b842abde58bc7dd6e7ac0c22f1d97d` menjalankan seluruh PostgreSQL migration, schema catalog, serta SQL behavior/permission assertions dengan sukses; lint gagal hanya karena `VoidExpenseDto` tidak digunakan pada `ExpenseService` gabungan. Import yang tidak terpakai dihapus.
 - Audit path setelah pemindahan test menemukan import `ExpenseCategoryService` masih menunjuk ke path lama. Import diperbaiki menjadi relatif terhadap folder `expense/category` (`./category.service.js`). Build, typecheck, unit test, dan PostgreSQL integration tetap menunggu CI exact-head berikutnya.
+
+
+### 9.500 — Memperbaiki import integration test setelah konsolidasi Expense
+
+- CI #5274 pada head `ccf6831e680a385812bec903d9954ca3d9884b14` lulus pada migrasi/schema/SQL assertions, lint, build API dan web, browser E2E Owner/Departure, Finance reconciliation importer, serta backup/restore.
+- Typecheck menemukan tiga import test yang masih menunjuk ke modul Expense Void lama. PostgreSQL concurrency test kini menggunakan `ExpenseService` gabungan dengan dependency `AuditService`; HTTP CSRF integration test kini mendaftarkan `ExpenseController` dan `ExpenseService` gabungan pada route yang sama.
+- Unit test dan PostgreSQL integration belum dijalankan karena typecheck menghentikan pipeline; menunggu exact-head CI setelah perbaikan.
