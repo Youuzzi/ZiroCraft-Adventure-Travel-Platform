@@ -3286,3 +3286,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditambahkan unit test untuk permission operasional, Finance read/export yang diizinkan, Finance source/write yang ditolak, serta namespace sensitif dan kode tidak valid.
 - Catatan: perubahan ini menutup jalur grant baru. Audit dan penanganan grant Finance lama yang mungkin sudah aktif pada akun Admin tetap perlu diverifikasi sebagai bagian dari batch lanjutan; belum ada klaim bahwa data grant historis telah dibersihkan.
 - Validasi exact-head CI masih wajib.
+
+
+### 9.442 — Penyelarasan permission Finance aktual dan pencabutan grant lama
+
+- Pemeriksaan controller Finance menunjukkan permission overview yang benar adalah `finance.read`; endpoint laporan dan ekspor saat ini memakai `finance.report.read`. Tidak ada permission terpisah `finance.overview.read`, `finance.report.export`, atau `finance.report.download` pada kontrak controller saat ini. Allowlist delegasi diperbaiki agar hanya memakai dua kode yang benar-benar digunakan.
+- Ditambahkan forward-only migration untuk mencabut grant Finance aktif pada akun ber-role ADMIN selain `finance.read` dan `finance.report.read`. Baris grant historis dipertahankan sebagai audit trail dengan `revoked_at` terisi dan tanpa mengarang aktor manusia untuk migrasi.
+- Migration tidak mengubah role Owner, permission role Owner, payment reconciliation, atau sumber transaksi Finance. Validasi CI exact-head masih wajib.

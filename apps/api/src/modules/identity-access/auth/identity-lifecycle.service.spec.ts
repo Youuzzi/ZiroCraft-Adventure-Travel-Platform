@@ -123,7 +123,7 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
 
 describe('Admin permission delegation policy', () => {
   it('allows operational permissions and the approved Finance read/export surface', () => {
-    for (const code of ['booking.read', 'departure.manage', 'finance.overview.read', 'finance.report.read', 'finance.report.export', 'finance.report.download']) {
+    for (const code of ['booking.read', 'departure.manage', 'finance.read', 'finance.report.read']) {
       expect(isAdminDelegatablePermissionCode(code)).toBe(true);
     }
   });

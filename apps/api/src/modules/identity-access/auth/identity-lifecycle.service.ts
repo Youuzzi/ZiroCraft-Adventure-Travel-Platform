@@ -47,10 +47,8 @@ function tokenDigest(token: string): string {
 }
 
 const ADMIN_FINANCE_READ_EXPORT_PERMISSIONS = new Set([
-  'finance.overview.read',
+  'finance.read',
   'finance.report.read',
-  'finance.report.export',
-  'finance.report.download',
 ]);
 
 export function isAdminDelegatablePermissionCode(permissionCode: string): boolean {
