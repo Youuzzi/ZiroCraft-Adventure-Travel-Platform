@@ -37,9 +37,9 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       bookingId,
       obligationCode: 'OBL-PAY-' + bookingId.slice(0, 8),
       currency: 'IDR',
-      amountDue: '1000000.00',
+      amountDue: '1000000',
       paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '500000.00',
+      depositAmount: '500000',
       balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
     }));
     paymentObligationId = obligation.paymentObligationId;

@@ -102,12 +102,12 @@ describe('RefundCreationService', () => {
       bookingReference: 'NUN-B-101',
       participantReference: 'NUN-P-101',
       status: 'REQUESTED',
-      requestedAmount: '1000000.00',
+      requestedAmount: '1000000',
       currency: 'IDR',
       policyTimezone: 'Asia/Jakarta',
       daysBeforeDeparture: 10,
       refundPercentage: '50.0000',
-      sourceAllocations: [{ paymentTransactionReference: 'PT-DP-101', sourceAmount: '1000000.00' }],
+      sourceAllocations: [{ paymentTransactionReference: 'PT-DP-101', sourceAmount: '1000000' }],
     });
     const refundInsert = harness.writes.find(item => item.sql.includes('INSERT INTO refunds'));
     const sourceInsert = harness.writes.find(item => item.sql.includes('INSERT INTO refund_payment_transaction_sources'));

@@ -11,8 +11,8 @@ describe('Refund FIFO source allocation', () => {
       { paymentTransactionId: balance, receivedAt: new Date('2026-12-10T03:00:00Z'), netAllocatedAmount: '1000000.00', reservedAmount: '0.00' },
       { paymentTransactionId: dp, receivedAt: new Date('2026-12-01T03:00:00Z'), netAllocatedAmount: '1000000.00', reservedAmount: '0.00' },
     ])).toEqual([
-      { paymentTransactionId: dp, sourceAmount: '1000000.00' },
-      { paymentTransactionId: balance, sourceAmount: '500000.00' },
+      { paymentTransactionId: dp, sourceAmount: '1000000' },
+      { paymentTransactionId: balance, sourceAmount: '500000' },
     ]);
   });
 
@@ -21,8 +21,8 @@ describe('Refund FIFO source allocation', () => {
       { paymentTransactionId: dp, receivedAt: new Date('2026-12-01T03:00:00Z'), netAllocatedAmount: '1000000.00', reservedAmount: '700000.00' },
       { paymentTransactionId: balance, receivedAt: new Date('2026-12-10T03:00:00Z'), netAllocatedAmount: '1000000.00', reservedAmount: '0.00' },
     ])).toEqual([
-      { paymentTransactionId: dp, sourceAmount: '300000.00' },
-      { paymentTransactionId: balance, sourceAmount: '200000.00' },
+      { paymentTransactionId: dp, sourceAmount: '300000' },
+      { paymentTransactionId: balance, sourceAmount: '200000' },
     ]);
   });
 
@@ -30,14 +30,14 @@ describe('Refund FIFO source allocation', () => {
     expect(allocateRefundSourcesFifo('100.00', [
       { paymentTransactionId: later, receivedAt: new Date('2026-12-01T03:00:00Z'), netAllocatedAmount: '100.00', reservedAmount: '0.00' },
       { paymentTransactionId: dp, receivedAt: new Date('2026-12-01T03:00:00Z'), netAllocatedAmount: '100.00', reservedAmount: '0.00' },
-    ])).toEqual([{ paymentTransactionId: dp, sourceAmount: '100.00' }]);
+    ])).toEqual([{ paymentTransactionId: dp, sourceAmount: '100' }]);
   });
 
   it('skips exhausted sources and requires exact source coverage', () => {
     expect(allocateRefundSourcesFifo('250.00', [
       { paymentTransactionId: dp, receivedAt: new Date('2026-12-01T03:00:00Z'), netAllocatedAmount: '100.00', reservedAmount: '100.00' },
       { paymentTransactionId: balance, receivedAt: new Date('2026-12-10T03:00:00Z'), netAllocatedAmount: '300.00', reservedAmount: '0.00' },
-    ])).toEqual([{ paymentTransactionId: balance, sourceAmount: '250.00' }]);
+    ])).toEqual([{ paymentTransactionId: balance, sourceAmount: '250' }]);
     expect(() => allocateRefundSourcesFifo('301.00', [
       { paymentTransactionId: balance, receivedAt: new Date('2026-12-10T03:00:00Z'), netAllocatedAmount: '300.00', reservedAmount: '0.00' },
     ])).toThrow('REFUND_SOURCE_BALANCE_INSUFFICIENT');

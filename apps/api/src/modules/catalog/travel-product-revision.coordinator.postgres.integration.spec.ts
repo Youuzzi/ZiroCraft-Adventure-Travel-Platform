@@ -506,7 +506,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       name: 'Package A',
       minParticipants: 1,
       maxParticipants: 4,
-      baseAmount: '250000.00',
+      baseAmount: '250000',
       currency: 'IDR',
       isPublic: true,
       validFrom: new Date().toISOString(),
@@ -626,7 +626,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       pricing.updateAddOn(masterAddOnId, {
         expectedUpdatedAt: currentMasters[0]!.addon_updated_at,
         name: 'Shared Add-on Concurrent', pricingUnit: 'PER_UNIT',
-        baseAmount: '12500.00', currency: 'IDR', isActive: true,
+        baseAmount: '12500', currency: 'IDR', isActive: true,
       }, userId, context()),
     ]);
     expect(concurrent[0].revisionUpdates.map(item => item.productId)).toEqual(productIds);

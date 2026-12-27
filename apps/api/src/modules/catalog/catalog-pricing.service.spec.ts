@@ -399,7 +399,7 @@ describe('CatalogPricingService', () => {
     }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: productAddOnRow.id, travelProductId: productId, addOnId,
       code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
-      baseAmount: '75000', currency: 'IDR', addOnIsActive: true,
+      baseAmount: '75000.00', currency: 'IDR', addOnIsActive: true,
       isAvailable: true, minQuantity: 0, maxQuantity: 2, hasLegacyPriceOverride: false,
     }], revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);

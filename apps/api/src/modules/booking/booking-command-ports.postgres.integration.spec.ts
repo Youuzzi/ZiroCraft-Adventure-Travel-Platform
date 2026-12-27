@@ -73,9 +73,9 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
         bookingId: dpBookingId,
         obligationCode: 'OBL-DP-' + dpBookingId.slice(0, 8),
         currency: 'IDR',
-        amountDue: '1000000.00',
+        amountDue: '1000000',
         paymentPlan: 'DEPOSIT_AND_BALANCE',
-        depositAmount: '500000.00',
+        depositAmount: '500000',
         balanceDueAt,
       });
       const event = await outbox.enqueue(tx, {
@@ -84,7 +84,7 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
         eventVersion: 1,
         aggregateType: 'BOOKING',
         aggregateId: dpBookingId,
-        payload: { bookingId: dpBookingId, currency: 'IDR', amountDue: '1000000.00' },
+        payload: { bookingId: dpBookingId, currency: 'IDR', amountDue: '1000000' },
       });
       return { obligation, event };
     });
@@ -114,7 +114,7 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
     expect(events[0]).toMatchObject({
       status: 'PENDING',
       event_type: 'BOOKING_CREATED',
-      payload: { bookingId: dpBookingId, currency: 'IDR', amountDue: '1000000.00' },
+      payload: { bookingId: dpBookingId, currency: 'IDR', amountDue: '1000000' },
     });
   });
 
@@ -123,7 +123,7 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
       bookingId: fullBookingId,
       obligationCode: 'OBL-FULL-' + fullBookingId.slice(0, 8),
       currency: 'IDR',
-      amountDue: '1000000.00',
+      amountDue: '1000000',
       paymentPlan: 'FULL',
       depositAmount: null,
       balanceDueAt: null,
@@ -148,7 +148,7 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
       bookingId: dpBookingId,
       obligationCode: 'OBL-DUP-' + dpBookingId.slice(0, 8),
       currency: 'IDR',
-      amountDue: '1000000.00',
+      amountDue: '1000000',
       paymentPlan: 'FULL',
       depositAmount: null,
       balanceDueAt: null,
@@ -171,7 +171,7 @@ describe.skipIf(!enabled)('Booking transaction command ports PostgreSQL integrat
         bookingId: rollbackBookingId,
         obligationCode: 'OBL-RB-' + rollbackBookingId.slice(0, 8),
         currency: 'IDR',
-        amountDue: '1000000.00',
+        amountDue: '1000000',
         paymentPlan: 'FULL',
         depositAmount: null,
         balanceDueAt: null,
