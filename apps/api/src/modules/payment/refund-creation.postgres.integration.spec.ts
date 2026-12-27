@@ -270,8 +270,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
     });
     await expect(db.$executeRawUnsafe(
-      "UPDATE refunds SET status = 'APPROVED', approved_amount = requested_amount WHERE id = $1::uuid",
-      refundId,
+      "UPDATE refunds SET status = 'APPROVED', approved_amount = requested_amount, " +
+        "decided_by_user_id = $2::uuid, decided_at = clock_timestamp(), decision_reason = 'Direct approval bypass attempt.' " +
+        "WHERE id = $1::uuid",
+      refundId, ids.actor,
     )).rejects.toThrow(/refund requires approved customer cancellation and cancelled participant/i);
     const rejected = await db.$executeRawUnsafe(
       "UPDATE refunds SET status = 'REJECTED', approved_amount = NULL, decided_by_user_id = $2::uuid, " +

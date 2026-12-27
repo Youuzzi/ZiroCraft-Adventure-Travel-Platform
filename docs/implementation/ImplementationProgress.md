@@ -3556,3 +3556,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI menemukan fixture integration Refund membuat dua cancellation request aktif untuk peserta yang sama; saat test memindahkan request APPROVED kembali ke SUBMITTED, partial unique index `booking_cancellation_requests_active_participant_uq` menolak setup test.
 - Test kini menghapus fixture pending yang sudah dipakai pada test direct INSERT sebelum memindahkan request approved ke SUBMITTED. Constraint production tetap utuh dan tetap diuji.
+
+
+### 9.480 — Melewati guard status Refund sebelumnya saat menguji direct approval
+
+- CI menunjukkan assertion direct APPROVED update lebih dahulu ditolak oleh constraint/trigger keputusan Refund karena fixture tidak mengisi actor, timestamp, dan decision reason; guard customer-cancellation belum sempat dieksekusi.
+- Test kini mengirim field keputusan lengkap agar melewati validasi status umum dan membuktikan trigger approval customer-cancellation yang baru benar-benar menolak direct UPDATE.
