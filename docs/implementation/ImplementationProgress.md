@@ -3293,3 +3293,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pemeriksaan controller Finance menunjukkan permission overview yang benar adalah `finance.read`; endpoint laporan dan ekspor saat ini memakai `finance.report.read`. Tidak ada permission terpisah `finance.overview.read`, `finance.report.export`, atau `finance.report.download` pada kontrak controller saat ini. Allowlist delegasi diperbaiki agar hanya memakai dua kode yang benar-benar digunakan.
 - Ditambahkan forward-only migration untuk mencabut grant Finance aktif pada akun ber-role ADMIN selain `finance.read` dan `finance.report.read`. Baris grant historis dipertahankan sebagai audit trail dengan `revoked_at` terisi dan tanpa mengarang aktor manusia untuk migrasi.
 - Migration tidak mengubah role Owner, permission role Owner, payment reconciliation, atau sumber transaksi Finance. Validasi CI exact-head masih wajib.
+
+
+### 9.443 — Assertion database untuk batas Finance Admin
+
+- Ditambahkan SQL behavior assertion yang memastikan tidak ada grant Finance aktif pada akun ber-role ADMIN selain `finance.read` dan `finance.report.read` setelah seluruh migration diterapkan.
+- Assertion dijalankan eksplisit oleh workflow CI setelah migration dan Finance permission assertions. Dengan demikian, forward-only revocation migration memiliki pemeriksaan database yang gagal bila grant Finance tulis/sumber masih tertinggal.
+- Exact-head CI untuk commit ini masih wajib.
