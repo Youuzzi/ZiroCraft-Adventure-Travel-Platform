@@ -6,7 +6,7 @@ export class CreateExpenseDto {
   expenseCategoryId!: string;
 
   @IsString()
-  @Matches(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/)
+  @Matches(/^[1-9]\d{0,11}$/)
   amount!: string;
 
   @IsString()

@@ -73,16 +73,16 @@ export class PaymentObligationService {
     if (
       input.depositAmount === null ||
       input.balanceDueAt === null ||
-      this.toMinorUnits(input.depositAmount) * 2n !== amountDue
+      this.toMinorUnits(input.depositAmount) !== ((amountDue / 100n + 1n) / 2n) * 100n
     ) {
       throw new BadRequestException({ code: 'PAYMENT_DEPOSIT_MUST_EQUAL_50_PERCENT' });
     }
   }
 
   private toMinorUnits(value: string): bigint {
-    const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(value);
+    const match = /^([0-9]+)$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
-    return BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+    return BigInt(match[1]!) * 100n;
   }
 
   private isValidDate(value: Date | null): boolean {

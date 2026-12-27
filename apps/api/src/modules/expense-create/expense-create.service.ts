@@ -19,11 +19,10 @@ export interface ExpenseResult {
 }
 
 function amountToCents(value: string): bigint {
-  if (!/^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$/.test(value)) {
+  if (!/^[1-9]\d{0,11}$/.test(value)) {
     throw new BadRequestException({ code: 'INVALID_EXPENSE_AMOUNT' });
   }
-  const [whole, fraction = ''] = value.split('.');
-  return BigInt(whole!) * 100n + BigInt(fraction.padEnd(2, '0'));
+  return BigInt(value) * 100n;
 }
 
 @Injectable()
