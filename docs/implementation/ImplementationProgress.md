@@ -3175,3 +3175,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5171 pada exact head 41f07194d3677a1146bf312bcbc7a54c271e1bf0: migration PostgreSQL, seluruh SQL assertions, dan validasi schema berhasil; lint gagal hanya karena rest parameter _args pada mock execute tidak digunakan. Typecheck/test belum dijalankan karena lint gate.
 - Commit b552098f9d0806122d602a40af2717442fad5156 mengganti mock menjadi typed Vitest mock dengan signature variadic dan mockResolvedValue, sehingga calls tetap bertipe menerima argumen tanpa parameter implementasi yang tidak digunakan. Assertion bahwa currency yang disimpan adalah IDR tetap dipertahankan.
 - CI exact-head commit ini harus memvalidasi lint, typecheck, dan seluruh Rush tests sebelum dianggap stabil.
+
+
+### 9.427 — Audit penuh hasil Rush test untuk nominal bulat (2026-12-27)
+
+- CI #5173 pada exact head e4a30829a61857651afe4d2aa1c9ec0ab12be61d melewati migration PostgreSQL, semua SQL/schema/permission assertions, lint, build API/database, build web, browser E2E, Finance reconciliation importer, backup/restore, dan typecheck. Test all Rush projects berjalan dan melaporkan 18 kegagalan terkait transisi whole-Rupiah; seluruh kegagalan dikelompokkan dan diperiksa, bukan hanya error pertama.
+- PaymentObligationService menerima numeric(14,2) hasil DB dengan suffix .00 sebagai representasi integer Rupiah internal, tetapi tetap menolak pecahan non-zero; API/service input yang berasal dari user tetap integer. BookingCommandPorts dan PaymentAttempt integration fixtures kini mengirim integer Rupiah dan tetap mengharapkan DB numeric(14,2) tersimpan dengan .00.
+- BookingPriceCalculator mengeluarkan discount/fee/tax zero sebagai "0", bukan "0.00". ParticipantRead/Reminder fixtures diubah dari cent-unit lama ke whole-Rupiah unit (Rp2.500), konsisten dengan PaymentAllocationService yang sekarang membagi nominal integer Rupiah.
+- FinanceAdjustment reversal serializer sebelumnya mengalikan sumber integer Rupiah dengan 100 lalu menulis hasil tanpa mengembalikan skala, sehingga trigger DB menolak reversal. Commit 2b79939a210f4611c87774a1bfc911ad17118661 memperbaiki serializer agar membagi skala internal 100 dan menolak hasil fractional unit.
+- Catalog Pricing integration fixtures yang masih mengirim baseAmount pecahan diubah menjadi integer. Response ProductAddOn yang berasal langsung dari numeric(14,2) DB tetap mengandung .00; ekspektasi test diselaraskan tanpa mengubah display UI.
+- RefundCreation dan Refund FIFO source-allocation response kini mengeluarkan nominal integer Rupiah; expected fixtures diubah dari string .00 menjadi integer. Commit 3607dffc5a53117134a7d5ecc005de38a6ebe953 memuat fixture/integration corrections tersebut.
+- CI exact-head untuk commit 3607dffc5a53117134a7d5ecc005de38a6ebe953 harus mengonfirmasi seluruh test suite. Jika masih ada kegagalan, audit semua failed test dan efek samping terkait sampai tuntas.
