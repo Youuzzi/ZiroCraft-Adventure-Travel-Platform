@@ -35,6 +35,7 @@ type DepartureRow = {
   capacity_unit: 'PARTICIPANT' | 'GROUP';
   starts_at: Date;
   ends_at: Date;
+  server_now: Date;
   booking_opens_at: Date;
   booking_closes_at: Date;
   capacity_total: number;
@@ -163,7 +164,7 @@ export class CreateBookingService {
       }
       const registeredAddressRequired = this.registeredAddressRequired(departure.content_snapshot);
       assertParticipantAddressRequirement(body, registeredAddressRequired);
-      this.assertParticipantEligibility(body);
+      this.assertParticipantEligibility(body, departure.server_now);
 
       const meetingPointRows = await this.loadMeetingPoint(
         tx, departure, packageTier, body.meetingPointId,
@@ -468,8 +469,12 @@ export class CreateBookingService {
     );
     const departure = rows[0];
     if (!departure) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
-    const now = Date.now();
-    const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(new Date(now), departure.starts_at);
+    const serverNow = departure.server_now;
+    if (!(serverNow instanceof Date) || !Number.isFinite(serverNow.getTime())) {
+      throw new ConflictException({ code: 'BOOKING_DATABASE_TIME_UNAVAILABLE' });
+    }
+    const now = serverNow.getTime();
+    const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(serverNow, departure.starts_at);
     if (
       daysBeforeDeparture < 3 ||
       departure.capacity_unit !== 'PARTICIPANT' ||
@@ -658,14 +663,20 @@ export class CreateBookingService {
     return (requirements as Record<string, unknown>)['registeredAddressRequired'] as boolean;
   }
 
-  private assertParticipantEligibility(body: CreateBookingDto): void {
-    const now = new Date();
+  private assertParticipantEligibility(body: CreateBookingDto, now: Date): void {
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+      throw new ConflictException({ code: 'BOOKING_DATABASE_TIME_UNAVAILABLE' });
+    }
+    const jakartaNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+    const cutoff = new Date(Date.UTC(
+      jakartaNow.getUTCFullYear() - 17, jakartaNow.getUTCMonth(), jakartaNow.getUTCDate(),
+    ));
     for (const participant of body.participants) {
       const dob = new Date(participant.dateOfBirth + 'T00:00:00.000Z');
-      if (!Number.isFinite(dob.getTime()) || dob.getTime() > now.getTime()) {
+      if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== participant.dateOfBirth
+        || dob.getTime() > now.getTime()) {
         throw new UnprocessableEntityException({ code: 'PARTICIPANT_DATE_OF_BIRTH_INVALID' });
       }
-      const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()));
       if (dob > cutoff) throw new UnprocessableEntityException({ code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' });
     }
   }

@@ -3462,3 +3462,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menyamakan batas menjadi eksklusif: pembayaran tepat waktu hanya jika waktu penerimaan provider benar-benar lebih awal dari deadline. Timestamp sama dengan deadline masuk jalur late-success/exception.
 - Menambahkan helper kalender WIB dan unit test untuk 1 ms sebelum, tepat pada, dan 1 ms sesudah deadline.
 - Exact-head CI diperlukan.
+
+
+### 9.466 — Menyamakan waktu Checkout dengan kalender WIB dan database
+
+- Validasi Departure pada CreateBooking sebelumnya memakai `Date.now()` dari aplikasi, sementara katalog/jadwal publik dan checkout context memakai waktu PostgreSQL. Perbedaan jam aplikasi/database dapat menghasilkan keputusan booking berbeda pada batas buka/tutup dan cutoff H-3.
+- CreateBooking sekarang mengambil `clock_timestamp()` bersama row Departure yang dikunci dan memakai timestamp database yang sama untuk seluruh kelayakan Departure serta tanggal kalender Jakarta.
+- Validasi usia minimum 17 tahun backend memakai tanggal kalender Asia/Jakarta dari waktu database. Frontend memakai tanggal kalender Asia/Jakarta lokal sebagai petunjuk; backend tetap otoritatif.
+- Menambahkan unit test untuk peralihan tanggal ulang tahun pada tengah malam WIB dan perbedaan jam aplikasi vs database.
+- Exact-head CI diperlukan.
