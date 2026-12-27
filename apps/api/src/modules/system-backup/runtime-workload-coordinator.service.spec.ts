@@ -31,7 +31,7 @@ describe('RuntimeWorkloadCoordinator', () => {
   it('re-pauses every workload if a later resume fails', async () => {
     const prisma = { $disconnect: vi.fn(), $connect: vi.fn() };
     const workers = Array.from({ length: 8 }, () => worker());
-    workers[7].resumeAfterMaintenance.mockRejectedValue(new Error('reader unavailable'));
+    workers[7]!.resumeAfterMaintenance.mockRejectedValue(new Error('reader unavailable'));
     const coordinator = new RuntimeWorkloadCoordinator(
       prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
       workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,

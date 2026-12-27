@@ -2948,3 +2948,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Kegagalan saat startup/validasi role juga hanya membersihkan referensi setelah kedua client berhasil ditutup. Maintenance coordinator akan menghentikan proses bila disconnect tidak dapat dipastikan, sehingga tidak melanjutkan restore dengan koneksi export yang mungkin masih aktif.
 - Unit test mencakup kegagalan disconnect, akses fail-closed, pencegahan reconnect sebelum cleanup terkonfirmasi, dan retry disconnect.
 - Exact-head CI masih diperlukan untuk validasi. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.399 — Fix TypeScript strict-index access in maintenance coordinator test (2026-12-27)
+
+- CI #5110 mengidentifikasi satu kegagalan typecheck: akses `workers[7]` dianggap mungkin `undefined` karena strict indexed access.
+- Test kini menggunakan non-null assertion pada indeks worker yang memang dibentuk dari array tetap berukuran delapan; tidak mengubah perilaku runtime maupun melonggarkan konfigurasi TypeScript.
+- Semua tahap sebelum typecheck pada exact head sebelumnya berhasil, termasuk lint, build, PostgreSQL assertions, browser E2E, serta backup/restore. Test suite penuh menunggu typecheck ulang.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
