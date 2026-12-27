@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
+import { paymentDeadlineDisplayInstant } from './payment-deadline-display';
 
 type Reminder = {
   participantId: string;
@@ -37,6 +38,11 @@ function date(value: string, withTime = false) {
       }).format(parsed)
     : '—';
 }
+
+function deadlineDate(value: string, withTime = false) {
+  const displayInstant = paymentDeadlineDisplayInstant(value);
+  return date(displayInstant?.toISOString() ?? value, withTime);
+}
 function whatsAppUrl(phone: string, item: Reminder) {
   const number = phone.replace(/\D/g, '');
   const message = [
@@ -45,7 +51,7 @@ function whatsAppUrl(phone: string, item: Reminder) {
     'Kami dari NUN ADVENTURE ingin mengingatkan bahwa sisa pembayaran perjalanan Anda masih ' + money(item.remainingAmount) + '.',
     'Booking: ' + item.bookingReference,
     'Keberangkatan: ' + item.departureReference + ' (' + date(item.departureStartsAt) + ')',
-    'Batas pelunasan: ' + date(item.balanceDueAt, true) + ' WIB (H-3, pukul 23.59 WIB).',
+    'Batas pelunasan: ' + deadlineDate(item.balanceDueAt, true) + ' WIB (H-3, pukul 23.59 WIB).',
     '',
     'Mohon lakukan pelunasan sebelum batas waktu tersebut. Terima kasih.',
   ].join('\n');
@@ -133,7 +139,7 @@ export function ParticipantPaymentReminderView() {
                     <p className="mt-1 text-xs text-slate-600">{item.departureReference} · {date(item.departureStartsAt)}</p>
                   </td>
                   <td className="px-4 py-4 font-semibold tabular-nums text-slate-900">{money(item.remainingAmount)}</td>
-                  <td className="px-4 py-4 text-slate-700">{date(item.balanceDueAt, true)} WIB</td>
+                  <td className="px-4 py-4 text-slate-700">{deadlineDate(item.balanceDueAt, true)} WIB</td>
                   <td className="px-4 py-4">
                     {item.phone ? (
                       <div className="space-y-2">

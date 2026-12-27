@@ -3471,3 +3471,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Validasi usia minimum 17 tahun backend memakai tanggal kalender Asia/Jakarta dari waktu database. Frontend memakai tanggal kalender Asia/Jakarta lokal sebagai petunjuk; backend tetap otoritatif.
 - Menambahkan unit test untuk peralihan tanggal ulang tahun pada tengah malam WIB dan perbedaan jam aplikasi vs database.
 - Exact-head CI diperlukan.
+
+
+### 9.467 — Tampilan deadline pelunasan H-3 untuk peserta
+
+- API menyimpan cutoff eksklusif pada H-2 00:00 WIB agar worker dan webhook menggunakan satu timestamp batas yang tegas. Dua UI peserta sebelumnya menampilkan timestamp cutoff tersebut sebagai tenggat, sehingga terlihat H-2 00:00 meskipun teks menyebut H-3 23.59.
+- Menambahkan formatter display-only yang mengurangi 1 ms dari cutoff eksklusif. Backend/API tidak berubah; validasi tetap memakai timestamp H-2 00:00 WIB.
+- Status pembayaran dan pengingat WhatsApp/Admin sekarang menampilkan H-3 23.59 WIB secara konsisten. Ditambahkan unit test konversi batas display.
+- Exact-head CI diperlukan.

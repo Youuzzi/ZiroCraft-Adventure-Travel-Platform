@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Script from 'next/script';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { paymentDeadlineDisplayInstant } from './payment-deadline-display';
 
 type PaymentAttempt = {
   id: string;
@@ -82,6 +83,11 @@ function formatDate(value: string | null): string {
     timeStyle: 'short',
     timeZone: 'Asia/Jakarta',
   }).format(date);
+}
+
+function formatBalanceDeadline(value: string | null): string {
+  const displayInstant = paymentDeadlineDisplayInstant(value);
+  return formatDate(displayInstant?.toISOString() ?? value);
 }
 
 function getErrorMessage(error: unknown): string {
@@ -284,7 +290,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
                       </div>
                       <p className="text-sm font-semibold text-ink">{formatMoney(participant.remainingAmount)}</p>
                     </div>
-                    <p className="mt-2 text-xs text-ink-muted">Tenggat pelunasan: {formatDate(participant.balanceDueAt)}</p>
+                    <p className="mt-2 text-xs text-ink-muted">Tenggat pelunasan (WIB): {formatBalanceDeadline(participant.balanceDueAt)}</p>
                     {participant.deadlinePassed ? (
                       <p className="mt-3 border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Tenggat peserta ini telah terlewati. Hubungi Admin untuk tindak lanjut.</p>
                     ) : null}
