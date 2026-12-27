@@ -8,8 +8,8 @@ const context = { requestId: '55555555-5555-4555-8555-555555555555', sourceIp: '
 const sourceId = '11111111-1111-4111-8111-111111111111';
 const referenceId = '33333333-3333-4333-8333-333333333333';
 const body = {
-  referenceType: 'BOOKING', referenceId, amount: '125000.00',
-  currency: 'IDR', reason: 'Correct an operational reporting discrepancy',
+  referenceType: 'BOOKING', referenceId, amount: '125000',
+  reason: 'Correct an operational reporting discrepancy',
 };
 
 function setup(handler: (sql: string) => unknown[], sourceExists = true) {
@@ -81,7 +81,7 @@ describe('FinanceAdjustmentService', () => {
     await expect(service.create({
       reason: 'Reverse incorrect reporting adjustment',
       reversalOfAdjustmentId: sourceId,
-      amount: '-100.00',
+      amount: '-100',
     }, 'partial-key', actorId, context)).rejects.toBeInstanceOf(BadRequestException);
     expect(execute).not.toHaveBeenCalled();
   });
@@ -119,7 +119,7 @@ describe('FinanceAdjustmentService', () => {
     const { createHash } = await import('node:crypto');
     const canonical = {
       referenceType: body.referenceType, referenceId: body.referenceId,
-      amount: body.amount, currency: body.currency, reason: body.reason,
+      amount: body.amount, currency: 'IDR', reason: body.reason,
       reversalOfAdjustmentId: null,
     };
     const requestHash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
@@ -160,11 +160,15 @@ describe('FinanceAdjustmentService', () => {
       .rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('rejects non-IDR adjustments before opening a database transaction', async () => {
-    const { service, prisma } = setup(() => []);
-    await expect(service.create({ ...body, currency: 'USD' }, 'foreign-currency', actorId, context))
-      .rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+  it('assigns IDR internally instead of accepting a caller currency', async () => {
+    const { service, execute } = setup(sql => {
+      if (sql.includes('FROM idempotency_records')) return [];
+      if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-id' }];
+      if (sql.includes('FROM finance_adjustments')) return [{ id: sourceId, reference_type: 'BOOKING', reference_id: referenceId, amount: '125000.00', currency: 'IDR', reason: body.reason, reversal_of_adjustment_id: null, idempotency_record_id: 'idempotency-id', created_at: new Date() }];
+      return [];
+    });
+    await service.create({ ...body, currency: 'USD' }, 'fixed-idr', actorId, context);
+    expect(execute.mock.calls[0]?.[5]).toBe('IDR');
   });
 
   it('rejects idempotency-key payload mismatch and missing keys', async () => {
