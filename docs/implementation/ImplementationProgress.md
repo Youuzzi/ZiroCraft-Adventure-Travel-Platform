@@ -3649,3 +3649,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - D5 kini menyatakan participant-scoped BALANCE tersedia untuk peserta pada single maupun multi-cohort. Aggregate BALANCE tetap opsional hanya untuk satu cohort; multi-cohort wajib participantReference.
 - D5 juga memperjelas invariant aktual bahwa satu attempt BALANCE non-terminal aktif per PaymentObligation pada satu waktu, lintas aggregate dan participant-scoped scope. UI mengikuti lock ini dengan menonaktifkan pembuatan attempt baru sampai attempt aktif selesai/direkonsiliasi.
+
+
+### 9.494 — Menyatukan format harga master Add-on
+
+- Audit katalog menemukan harga dasar Add-on masih diformat dengan `Number(item.baseAmount)`, sehingga nominal besar berisiko kehilangan presisi. Tampilan kini memakai formatter IDR bersama dan menandai nilai yang tidak valid.
+- Input harga master sudah memakai digit integer, pola maksimal 12 digit, dan `step=1`; kontrak input tidak berubah.

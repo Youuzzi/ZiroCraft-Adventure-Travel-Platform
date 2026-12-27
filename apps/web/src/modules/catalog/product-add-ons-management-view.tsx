@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Save } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { formatIdr } from '@/lib/money';
 import { ProductAddOnEligibilityManagementView } from '@/modules/catalog/product-add-on-eligibility-management-view';
 
 type AddOn = {
@@ -138,7 +139,7 @@ export function ProductAddOnsManagementView({ productId, canRead, canManageMaste
         {catalog.map(item => {
           const mapping=mappings.find(m=>m.addOnId===item.id);
           return <div key={item.id} className="space-y-3 border-b border-slate-100 py-3">
-            <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">Rp{new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(item.baseAmount))} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
+            <div className="min-w-0"><p className="text-sm font-semibold text-ink">{item.name} <span className="text-xs font-normal text-ink-muted">({item.code})</span></p><p className="mt-1 text-xs text-ink-muted">{formatIdr(item.baseAmount) ?? 'Nominal tidak valid'} · {units.find(u=>u.value===item.pricingUnit)?.label} · {item.isActive?'Master aktif':'Master nonaktif'}</p></div>
             <div className="flex items-center gap-3">
               {canManageProduct ? <div className="flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={saving || !canManageProduct || !item.isActive} checked={mapping?.isAvailable ?? false} onChange={e=>toggleMapping(item,e.target.checked)}/>Tersedia untuk Trip</label>
