@@ -1,4 +1,4 @@
-import { IsDateString, IsOptional, IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsDateString, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreateExpenseDto {
   @IsString()
@@ -8,10 +8,6 @@ export class CreateExpenseDto {
   @IsString()
   @Matches(/^[1-9]\d{0,11}$/)
   amount!: string;
-
-  @IsString()
-  @IsIn(['IDR'])
-  currency!: string;
 
   @IsDateString()
   occurredAt!: string;

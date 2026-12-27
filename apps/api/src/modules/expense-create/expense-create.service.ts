@@ -31,7 +31,7 @@ export class ExpenseCreateService {
 
   async create(body: CreateExpenseDto, key: string | undefined, actor: string, ctx: AuditRequestContext) {
     const description = body.description == null ? null : body.description.trim();
-    const currency = body.currency.trim().toUpperCase();
+    const currency = 'IDR';
     const amountCents = amountToCents(body.amount);
     const occurredAt = new Date(body.occurredAt);
     if (amountCents <= 0n) throw new BadRequestException({ code: 'INVALID_EXPENSE_AMOUNT' });

@@ -123,13 +123,10 @@ export class FinanceAdjustmentService {
       referenceType: body.referenceType?.trim().toUpperCase() ?? null,
       referenceId: body.referenceId ?? null,
       amount: body.amount?.trim() ?? null,
-      currency: body.currency?.trim().toUpperCase() ?? null,
+      currency: 'IDR',
       reason,
       reversalOfAdjustmentId: body.reversalOfAdjustmentId ?? null,
     };
-    if (request.currency !== null && request.currency !== 'IDR') {
-      throw new BadRequestException({ code: 'INVALID_FINANCE_ADJUSTMENT_CURRENCY' });
-    }
     const requestHash = digest(request);
     const scope = `finance.adjustment.create:${actor}`;
 
@@ -199,7 +196,7 @@ export class FinanceAdjustmentService {
           throw new BadRequestException({ code: 'REVERSAL_FIELDS_MUST_MATCH_SOURCE' });
         }
       } else {
-        if (!request.referenceType || !request.referenceId || !request.amount || !request.currency) {
+        if (!request.referenceType || !request.referenceId || !request.amount) {
           throw new BadRequestException({ code: 'ADJUSTMENT_FIELDS_REQUIRED' });
         }
         referenceType = request.referenceType;

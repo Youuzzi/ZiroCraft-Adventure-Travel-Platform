@@ -85,7 +85,7 @@ export class FinanceReconciliationService {
     const settlementAccountReference = input.settlementAccountReference.trim();
     const statementLineReference = input.statementLineReference.trim();
     const referenceNote = input.referenceNote.trim();
-    const currency = input.currency.trim().toUpperCase();
+    const currency = 'IDR';
     if (amount <= 0n || !Number.isFinite(reconciledAt.getTime()) || reconciledAt.getTime() > Date.now()
       || !/^[A-Z0-9._-]{2,80}$/.test(statementProvider)
       || settlementAccountReference.length < 2 || settlementAccountReference.length > 180

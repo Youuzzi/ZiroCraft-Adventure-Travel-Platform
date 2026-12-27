@@ -30,10 +30,6 @@ export class CreateReconciliationDto {
   @Matches(/^\d{1,12}$/)
   reconciledAmount!: string;
 
-  @IsString()
-  @IsIn(['IDR'])
-  currency!: string;
-
   @IsDateString()
   reconciledAt!: string;
 

@@ -26,11 +26,6 @@ export class CreateFinanceAdjustmentDto {
   @Matches(/^-?\d{1,12}$/)
   amount?: string;
 
-  @IsOptional()
-  @IsString()
-  @IsIn(['IDR'])
-  currency?: string;
-
   @IsString()
   @MinLength(8)
   @MaxLength(500)
