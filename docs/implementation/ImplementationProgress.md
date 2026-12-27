@@ -3711,4 +3711,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Audit migration `20261222120000_per_user_permission_grants` mengonfirmasi seluruh `role_permissions` untuk role system ADMIN sudah dihapus saat model delegasi per-user diperkenalkan; ADMIN hanya memperoleh permission operasional melalui grant individual Owner.
 - Untuk mencegah regresi dari migration mendatang, SQL behavior assertion kini memeriksa dua jalur sekaligus: tidak ada grant aktif `notification.integration.manage` pada akun ADMIN dan tidak ada mapping `role_permissions` untuk role system ADMIN.
-- Tidak diperlukan perubahan runtime atau migration tambahan karena audit membuktikan jalur role-wide ADMIN memang sudah ditutup. CI penuh dijalankan setelah audit tujuan ini selesai.
+- Tidak diperlukan perubahan runtime atau migration tambahan karena audit membuktikan jalur role-wide ADMIN memang sudah ditutup. CI #5277 pada exact head `d33cf7f31ccf803197e437f6860db36f5eb6cf0c` (run ID `52164165038`) **SUCCESS**; seluruh job dan langkah selesai, termasuk PostgreSQL migration/behavior assertions, lint, build API/web, browser E2E, Finance importer, backup/restore, typecheck, dan full Rush tests.
+
+
+### 9.503 — Menyelaraskan kontrak Finance dengan DTO, runtime, dan batas Owner/Admin
+
+- Audit D5 terhadap DTO/service/controller aktif menemukan request Expense, FinanceAdjustment, dan Reconciliation masih mendokumentasikan field `currency` yang tidak diterima klien. Runtime menetapkan currency IDR di server; seluruh input nominal berupa string digit Rupiah bulat, tanpa pecahan.
+- D5 kini membedakan akses source-record Owner-only (Expense, ExpenseCategory, FinanceAdjustment, ReconciliationRecord) dari Admin yang hanya dapat memperoleh Finance Overview serta report/export melalui grant per-user. Tidak ada akses Admin ke workspace atau mutasi source-record.
+- Kontrak Reconciliation diselaraskan ke nama field DTO aktual (`sourceId`, `statementProvider`, `settlementAccountReference`, `statementLineReference`, `reconciledAmount`, `reconciledAt`, `referenceNote`); tidak ada field currency pada request dan server menetapkan IDR.
+- Audit D8 Finance export menemukan tabel permission mencampur syarat create dengan GET status. Dokumentasi kini menyatakan create memerlukan fresh MFA step-up 300 detik, reason 8–500 karakter, dan Idempotency-Key; GET status hanya permission `finance.report.export` serta requester scope; download memerlukan permission terpisah, fresh MFA step-up 300 detik, reason 8–500 karakter, dan requester scope.
+- Tidak ada perubahan runtime atau keputusan kebijakan; dokumentasi dikoreksi agar mencerminkan DTO, guard, service, dan batas Finance V1 yang sudah berlaku. CI penuh menunggu exact-head commit setelah sinkronisasi dokumen.
