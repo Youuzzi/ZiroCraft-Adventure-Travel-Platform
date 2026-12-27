@@ -3504,3 +3504,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Alasan wajib 8–500 karakter untuk create dan download dicatat dalam AuditEvent. Resource scope snapshot menyimpan permission export yang sebenarnya. Masa kedaluwarsa artefak diperiksa menggunakan clock PostgreSQL.
 - UI menampilkan kontrol alasan dan kode authenticator, menjalankan step-up sebelum create/download, serta memakai route kontrak yang sama. Ditambahkan service tests dan permission allowlist tests.
 - Exact-head CI diperlukan.
+
+
+### 9.471 — Menambahkan permission catalog Finance export/download
+
+- Audit migration menemukan permission catalog hanya memiliki `finance.report.read`; permission `finance.report.export` dan `finance.report.download` belum di-seed sehingga Owner tidak dapat memberikan capability baru meskipun allowlist sudah mengizinkannya.
+- Menambahkan forward-only migration untuk memasukkan kedua permission ke catalog tanpa role-wide assignment. Owner dapat memberikannya per akun Admin bersama `finance.report.read` sesuai kebutuhan.
+- Admin tetap tidak mendapat Expense, FinanceAdjustment, atau FinanceReconciliation write permissions.
