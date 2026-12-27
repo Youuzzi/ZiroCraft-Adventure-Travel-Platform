@@ -41,7 +41,7 @@ export class TravelProductSnapshotBuilder {
     const packageSnapshots = await Promise.all(packages.map(async pkg => {
       const [tiers, inclusions, exclusions, meetingPoints, addOnRows, itineraryRows] = await Promise.all([
         tx.$queryRawUnsafe<Array<{ id: string; min_participants: number; max_participants: number | null; base_amount: string }>>(
-          `SELECT id, min_participants, max_participants, base_amount::text AS base_amount
+          `SELECT id, min_participants, max_participants, trunc(base_amount)::text AS base_amount
            FROM price_package_tiers WHERE price_package_id = $1::uuid ORDER BY min_participants, id`, pkg.id),
         tx.$queryRawUnsafe<Array<{ title: string; description: string | null; sort_order: number }>>(
           `SELECT title, description, sort_order FROM package_inclusions
@@ -50,7 +50,7 @@ export class TravelProductSnapshotBuilder {
           `SELECT title, description, sort_order FROM package_exclusions
            WHERE price_package_id = $1::uuid AND is_active = TRUE ORDER BY sort_order, id`, pkg.id),
         tx.$queryRawUnsafe<Array<{ id: string; code: string; name: string; address: string; amount: string; currency: string }>>(
-          `SELECT mp.id, mp.code, mp.name, mp.address, pmp.amount::text AS amount, trim(pmp.currency) AS currency
+          `SELECT mp.id, mp.code, mp.name, mp.address, trunc(pmp.amount)::text AS amount, trim(pmp.currency) AS currency
            FROM package_meeting_point_prices pmp JOIN meeting_points mp ON mp.id = pmp.meeting_point_id
            WHERE pmp.price_package_id = $1::uuid AND mp.is_active = TRUE ORDER BY mp.name, mp.id`, pkg.id),
         tx.$queryRawUnsafe<Array<{
@@ -58,7 +58,7 @@ export class TravelProductSnapshotBuilder {
           unit_amount: string; currency: string; min_quantity: number; max_quantity: number | null; eligible_departure_ids: string[];
         }>>(
           `SELECT pa.id AS product_add_on_id, a.id AS add_on_id, a.code, a.name, a.pricing_unit,
-                  COALESCE(pa.price_override, a.base_amount)::text AS unit_amount, trim(a.currency) AS currency,
+                  trunc(COALESCE(pa.price_override, a.base_amount))::text AS unit_amount, trim(a.currency) AS currency,
                   pa.min_quantity, pa.max_quantity,
                   COALESCE(array_agg(e.departure_id ORDER BY e.departure_id)
                     FILTER (WHERE e.departure_id IS NOT NULL AND e.is_available = TRUE), ARRAY[]::uuid[])::text[] AS eligible_departure_ids

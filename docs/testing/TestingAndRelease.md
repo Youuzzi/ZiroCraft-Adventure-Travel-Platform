@@ -645,6 +645,7 @@ Seluruh skenario pada bagian ini menetapkan kriteria penerimaan lintas API, otor
 - **Daftar dan detail destinasi/produk publik hanya membaca snapshot immutable yang telah dipublikasikan:** perubahan draft tidak mengubah keluaran publik sebelum proses publish.
 - **Public product relations include only eligible published relations and safe projections:** no mutable admin-only records, penyimpanan privat metadata, or unrelated tenant data.
 - **Public product response computes starting price only from valid active published package facts:** missing configuration never becomes zero/sample price.
+- **Published TravelProduct snapshot enforces IDR-only and whole-Rupiah amounts:** package, tier, Meeting Point, and Add-on currency must be IDR; monetary strings accept integer Rupiah or legacy `.00` representation only, rejecting any nonzero fractional value. New snapshots normalize numeric database values to integer strings, and public `startingPrice` is returned as an integer string without decimals.
 - **Unpublish removes public exposure and invalidates cache while preserving revisi yang telah diterbitkan/history and historical Booking snapshots.:**
 
 ### Media Katalog

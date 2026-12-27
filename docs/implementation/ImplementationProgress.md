@@ -3316,3 +3316,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - PostgreSQL integration test kini memverifikasi akun undangan langsung memiliki role ADMIN dan muncul pada daftar Admin sebelum token aktivasi digunakan.
 - Koreksi UI menghapus nested button pada daftar akun: pemilihan akun dan tindakan kirim ulang/batalkan menjadi kontrol saudara yang terpisah. Input MFA undangan dibatasi enam digit.
 - Exact-head CI masih wajib.
+
+
+### 9.446 — Penegakan IDR dan Rupiah bulat pada snapshot katalog publik
+
+- Audit Catalog menemukan validator `TravelProductSnapshotRegistry` masih menerima kode mata uang ISO apa pun dan nominal dengan pecahan nonnol, walaupun database telah membatasi currency ke IDR dan seluruh kolom uang numerik memiliki CHECK Rupiah bulat. Endpoint katalog publik juga mengembalikan `startingPrice` dengan format desimal `.00`.
+- Validator snapshot kini mensyaratkan currency `IDR` untuk package dan seluruh child komersial. Nilai nominal menerima integer Rupiah; representasi lama dengan akhiran `.00` tetap diterima untuk kompatibilitas snapshot terbit, tetapi pecahan nonnol ditolak.
+- Snapshot baru menormalisasi tier, biaya Meeting Point, dan Add-on dari `numeric(14,2)` menjadi string integer melalui SQL `trunc(... )::text`. Public catalog membandingkan nominal sebagai BigInt Rupiah dan mengembalikan `startingPrice` integer string, dengan currency tetap IDR.
+- Unit test mencakup penolakan USD dan nominal pecahan, kompatibilitas `.00`, serta perbandingan nominal besar tanpa floating point. API contract dan acceptance D10 diperbarui.
+- Exact-head CI masih wajib.

@@ -115,6 +115,12 @@ describe('TravelProductSnapshotRegistry', () => {
     expect(() => registry.validatePublished({
       ...base, packages: [{ ...pkg, tiers: [{ ...pkg.tiers[0], unitAmount: '1e6' }] }],
     })).toThrow('TRAVEL_PRODUCT_TIER_INVALID');
+    expect(() => registry.validatePublished({
+      ...base, packages: [{ ...pkg, currency: 'USD' }],
+    })).toThrow('TRAVEL_PRODUCT_PACKAGE_INVALID');
+    expect(() => registry.validatePublished({
+      ...base, packages: [{ ...pkg, tiers: [{ ...pkg.tiers[0], unitAmount: '250000.01' }] }],
+    })).toThrow('TRAVEL_PRODUCT_TIER_INVALID');
   });
   it('validates every published package child against the V1 contract', () => {
     const pkg = {
@@ -134,6 +140,9 @@ describe('TravelProductSnapshotRegistry', () => {
     expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
       { ...pkg, meetingPoints: [{ ...pkg.meetingPoints[0], currency: 'USD' }] },
     ] })).toThrow('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+    expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
+      { ...pkg, addOns: [{ ...pkg.addOns[0], unitAmount: '100000.50' }] },
+    ] })).toThrow('TRAVEL_PRODUCT_ADD_ON_INVALID');
     expect(() => registry.validatePublished({ ...validDraft, destinations: [], experienceCategories: [], packages: [
       { ...pkg, addOns: [{ ...pkg.addOns[0], unitAmount: '1e6' }] },
     ] })).toThrow('TRAVEL_PRODUCT_ADD_ON_INVALID');

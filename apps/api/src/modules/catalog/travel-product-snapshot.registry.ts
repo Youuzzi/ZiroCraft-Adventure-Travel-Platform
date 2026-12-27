@@ -15,7 +15,7 @@ export type TravelProductDraftSnapshot = {
 };
 
 type RecordValue = Record<string, unknown>;
-const DECIMAL = /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/;
+const WHOLE_IDR = /^(0|[1-9][0-9]{0,11})(?:\.00)?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export class TravelProductSnapshotRegistry {
@@ -120,7 +120,7 @@ export class TravelProductSnapshotRegistry {
       this.text(item.name, 180, 'TRAVEL_PRODUCT_PACKAGE_INVALID', true);
       this.nullableText(item.description, 5000, 'TRAVEL_PRODUCT_PACKAGE_INVALID');
       this.nullableText(item.terms, 10000, 'TRAVEL_PRODUCT_PACKAGE_INVALID');
-      if (item.pricingUnit !== 'PER_PARTICIPANT' || !/^[A-Z]{3}$/.test(String(item.currency))) {
+      if (item.pricingUnit !== 'PER_PARTICIPANT' || item.currency !== 'IDR') {
         throw new Error('TRAVEL_PRODUCT_PACKAGE_INVALID');
       }
       if (!Array.isArray(item.tiers) || item.tiers.length < 1) throw new Error('TRAVEL_PRODUCT_TIERS_INVALID');
@@ -130,7 +130,7 @@ export class TravelProductSnapshotRegistry {
         if (!UUID.test(String(tier.id)) || !Number.isSafeInteger(tier.minParticipants) || Number(tier.minParticipants) < 1
           || tier.maxParticipants !== null && tier.maxParticipants !== undefined
             && (!Number.isSafeInteger(tier.maxParticipants) || Number(tier.maxParticipants) < Number(tier.minParticipants))
-          || typeof tier.unitAmount !== 'string' || !DECIMAL.test(tier.unitAmount)) {
+          || typeof tier.unitAmount !== 'string' || !WHOLE_IDR.test(tier.unitAmount)) {
           throw new Error('TRAVEL_PRODUCT_TIER_INVALID');
         }
       }
@@ -169,8 +169,8 @@ export class TravelProductSnapshotRegistry {
       this.text(item.code, 64, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
       this.text(item.name, 180, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
       this.text(item.address, 5000, 'TRAVEL_PRODUCT_MEETING_POINT_INVALID', true);
-      if (typeof item.additionalFeePerParticipant !== 'string' || !DECIMAL.test(item.additionalFeePerParticipant)
-        || item.currency !== pkg.currency) throw new Error('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
+      if (typeof item.additionalFeePerParticipant !== 'string' || !WHOLE_IDR.test(item.additionalFeePerParticipant)
+        || item.currency !== 'IDR' || item.currency !== pkg.currency) throw new Error('TRAVEL_PRODUCT_MEETING_POINT_INVALID');
     }
 
     const addOns = pkg.addOns;
@@ -185,7 +185,7 @@ export class TravelProductSnapshotRegistry {
       this.text(item.code, 64, 'TRAVEL_PRODUCT_ADD_ON_INVALID', true);
       this.text(item.name, 180, 'TRAVEL_PRODUCT_ADD_ON_INVALID', true);
       if (!['PER_PARTICIPANT', 'PER_BOOKING', 'PER_UNIT', 'PER_GUIDE'].includes(String(item.pricingUnit))
-        || typeof item.unitAmount !== 'string' || !DECIMAL.test(item.unitAmount) || item.currency !== pkg.currency
+        || typeof item.unitAmount !== 'string' || !WHOLE_IDR.test(item.unitAmount) || item.currency !== 'IDR' || item.currency !== pkg.currency
         || !Number.isSafeInteger(item.minQuantity) || Number(item.minQuantity) < 0
         || item.maxQuantity !== null && item.maxQuantity !== undefined
           && (!Number.isSafeInteger(item.maxQuantity) || Number(item.maxQuantity) < Number(item.minQuantity))

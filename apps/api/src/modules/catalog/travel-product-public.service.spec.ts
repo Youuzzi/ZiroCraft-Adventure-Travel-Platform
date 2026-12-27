@@ -16,18 +16,18 @@ describe('TravelProductPublicService', () => {
   it('lists only published revisions and derives display price from the frozen snapshot', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
       revision_number: 3, content_snapshot: snapshot, published_at: new Date() }]);
-    await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', destinations: [], experienceCategories: [], startingPrice: '250000.00', currency: 'IDR' }], total: 1 });
+    await expect(service.list({})).resolves.toMatchObject({ items: [{ id: uuid, slug: 'gunung-a', title: 'Gunung A', destinations: [], experienceCategories: [], startingPrice: '250000', currency: 'IDR' }], total: 1 });
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
   });
-  it('compares high-value decimal prices without floating-point rounding', async () => {
+  it('compares high-value whole Rupiah prices without floating-point rounding', async () => {
     const large = { ...snapshot, packages: [{ ...snapshot.packages[0], tiers: [
-      { ...snapshot.packages[0]!.tiers[0]!, unitAmount: '999999999999.99' },
-      { ...snapshot.packages[0]!.tiers[0]!, id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999999.98' },
+      { ...snapshot.packages[0]!.tiers[0]!, unitAmount: '999999999999.00' },
+      { ...snapshot.packages[0]!.tiers[0]!, id: '123e4567-e89b-42d3-a456-426614174001', unitAmount: '999999999998.00' },
     ] }] };
     prisma.$queryRaw.mockResolvedValueOnce([{ total: 1n }]).mockResolvedValueOnce([{ id: uuid, slug: 'gunung-a', participation_type: 'OPEN_TRIP', revision_id: uuid,
       revision_number: 3, content_snapshot: large, published_at: new Date() }]);
     await expect(service.list({})).resolves.toMatchObject({
-      items: [{ startingPrice: '999999999999.98' }],
+      items: [{ startingPrice: '999999999998' }],
     });
   });
 

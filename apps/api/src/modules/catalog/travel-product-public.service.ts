@@ -53,7 +53,7 @@ export class TravelProductPublicService {
       return { id: row.id, slug: row.slug, participationType: row.participation_type,
         revisionId: row.revision_id, revisionNumber: row.revision_number, title: content.title,
         shortDescription: content.shortDescription ?? null, destinations, experienceCategories,
-        startingPrice, currency: packages[0]?.currency ?? null };
+        startingPrice, currency: packages.length > 0 ? 'IDR' : null };
     });
     return { items, page, pageSize, total: Number(totalRows[0]?.total ?? 0n) };
   }
@@ -90,15 +90,11 @@ export class TravelProductPublicService {
   }
 
   private minimumAmount(values: unknown[]): string | null {
-    const parsed = values.filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(value))
-      .map(value => {
-        const [wholePart, fractionPart = ''] = value.split('.');
-        const whole = wholePart ?? '0';
-        return { minor: BigInt(whole) * 100n + BigInt(fractionPart.padEnd(2, '0')), value };
-      });
+    const parsed = values
+      .filter((value): value is string => typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.test(value))
+      .map(value => BigInt(value.replace(/\.00$/, '')));
     if (!parsed.length) return null;
-    const min = parsed.reduce((best, item) => item.minor < best.minor ? item : best);
-    return (min.minor / 100n).toString() + '.' + (min.minor % 100n).toString().padStart(2, '0');
+    return parsed.reduce((best, amount) => amount < best ? amount : best).toString();
   }
 
   private validatePublished(value: unknown): Record<string, unknown> {
