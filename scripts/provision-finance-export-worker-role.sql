@@ -34,7 +34,7 @@ END; $membership$;
 GRANT USAGE ON SCHEMA public TO nun_finance_export_worker, nun_finance_export_reader;
 GRANT EXECUTE ON FUNCTION claim_finance_report_export_job(varchar,integer) TO nun_finance_export_worker;
 GRANT EXECUTE ON FUNCTION renew_finance_report_export_job_lease(uuid,varchar,uuid,integer) TO nun_finance_export_worker;
-GRANT EXECUTE ON FUNCTION complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar) TO nun_finance_export_worker;
+GRANT EXECUTE ON FUNCTION complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb) TO nun_finance_export_worker;
 GRANT EXECUTE ON FUNCTION fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer) TO nun_finance_export_worker;
 
 REVOKE ALL PRIVILEGES ON TABLE

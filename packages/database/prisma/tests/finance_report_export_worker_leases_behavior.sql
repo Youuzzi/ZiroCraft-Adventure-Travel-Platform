@@ -22,7 +22,7 @@ BEGIN
  END IF;
  IF NOT has_function_privilege('nun_finance_export_worker','claim_finance_report_export_job(varchar,integer)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','renew_finance_report_export_job_lease(uuid,varchar,uuid,integer)','EXECUTE')
-    OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar)','EXECUTE')
+    OR NOT has_function_privilege('nun_finance_export_worker','complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb)','EXECUTE')
     OR NOT has_function_privilege('nun_finance_export_worker','fail_finance_report_export_job(uuid,varchar,uuid,varchar,integer)','EXECUTE') THEN
    RAISE EXCEPTION 'Finance export worker function grants are incomplete';
  END IF;
@@ -38,6 +38,12 @@ BEGIN
  VALUES('ci.finance.export.worker',gen_random_uuid()::text,repeat('b',64),v_job) RETURNING id INTO v_idem;
  INSERT INTO finance_report_export_jobs(id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,status,idempotency_record_id)
  VALUES(v_job,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{"from":null,"to":null}','[]','{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','QUEUED',v_idem);
+ BEGIN
+   UPDATE finance_report_export_jobs SET currency_scope='["USD"]'::jsonb WHERE id=v_job;
+   RAISE EXCEPTION 'Queued currency scope mutation unexpectedly succeeded';
+ EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM='Queued currency scope mutation unexpectedly succeeded' THEN RAISE; END IF;
+ END;
  SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-a',120);
  IF v_claim.id<>v_job OR v_claim.status<>'RUNNING' OR v_claim.lease_token IS NULL THEN RAISE EXCEPTION 'Atomic Finance export job claim failed'; END IF;
  IF renew_finance_report_export_job_lease(v_job,'ci-worker-a',gen_random_uuid(),120) THEN RAISE EXCEPTION 'Stale Finance export lease unexpectedly renewed'; END IF;
@@ -47,13 +53,14 @@ BEGIN
  SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-b',120);
  IF v_claim.id<>v_job OR v_claim.lease_token IS NULL THEN RAISE EXCEPTION 'Finance export retry could not be reclaimed'; END IF;
  IF renew_finance_report_export_job_lease(v_job,'ci-worker-a',v_claim.lease_token,120) THEN RAISE EXCEPTION 'Previous Finance export worker unexpectedly renewed new lease'; END IF;
- IF NOT complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64)) THEN
+ IF NOT complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64),'["IDR"]'::jsonb) THEN
    RAISE EXCEPTION 'Current Finance export lease could not complete';
  END IF;
  SELECT * INTO v_claim FROM finance_report_export_jobs WHERE id=v_job;
  IF v_claim.status<>'SUCCEEDED' OR v_claim.lease_token IS NOT NULL
     OR v_claim.expires_at IS DISTINCT FROM v_claim.completed_at+interval '24 hours'
-    OR v_claim.storage_key<>'private/finance-report-exports/ci-artifact' THEN
+    OR v_claim.storage_key<>'private/finance-report-exports/ci-artifact'
+    OR v_claim.currency_scope IS DISTINCT FROM '["IDR"]'::jsonb THEN
    RAISE EXCEPTION 'Finance export completion lifecycle snapshot is inconsistent';
  END IF;
  IF NOT EXISTS (

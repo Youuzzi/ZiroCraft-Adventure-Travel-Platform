@@ -3008,3 +3008,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Review test SQL pasca-implementasi audit atomik menambahkan assertion eksplisit bahwa `nun_finance_export_worker` tidak memiliki INSERT/UPDATE/DELETE pada `audit_events`. Audit hanya terjadi sebagai efek samping terkontrol dari fungsi lease SECURITY DEFINER.
 - Assertion melengkapi probe yang memverifikasi AuditEvent success dan terminal failure, sehingga CI akan menangkap regresi privilege langsung sekalipun fungsi audit tetap berjalan.
 - Perubahan test-only; validasi exact-head tetap menunggu. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.406 — Finance export currency scope follows completed report snapshot (2026-12-27)
+
+- Audit lifecycle menemukan `currency_scope` sebelumnya diperlakukan sebagai immutable request snapshot oleh trigger, padahal kontrak D9 menyatakan nilainya harus mencatat currency yang benar-benar muncul pada hasil export. Completion function lama juga tidak menerima nilai tersebut, sehingga field akan selalu kosong/default dan tidak sesuai isi CSV.
+- Migration forward-only `20261227060000_finance_report_export_currency_scope` mengizinkan perubahan field ini hanya pada transisi `RUNNING → SUCCEEDED`; seluruh request snapshot lain tetap immutable. Nilai wajib JSON array unik kode ISO-4217 uppercase tiga huruf, maksimum 20 item.
+- Fungsi completion lama dihapus dan diganti signature baru yang menerima `p_currency_scope` secara eksplisit, memvalidasi daftar, dan menyimpan bersama completion/audit atomik. Provisioning EXECUTE grant dan PostgreSQL behavior assertion diselaraskan; test memastikan nilai `IDR` tersimpan dan perubahan saat QUEUED ditolak.
+- Ini memperbaiki konsistensi output snapshot tanpa memberi hak DML langsung pada worker. Worker runtime, expiry/cleanup, restore invalidation, integration test menggunakan login terbatas yang sesungguhnya, dan API/UI tetap belum diimplementasikan.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
