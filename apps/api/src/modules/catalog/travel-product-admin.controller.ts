@@ -21,7 +21,7 @@ import { TravelProductPreviewMediaService } from './travel-product-preview-media
 @Controller('admin/catalog/travel-products')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class TravelProductAdminController {
-  constructor(private readonly products: TravelProductAdminService, private readonly previewMedia: TravelProductPreviewMediaService) {}
+  constructor(private readonly products: TravelProductAdminService, private readonly previewMediaService: TravelProductPreviewMediaService) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -109,7 +109,7 @@ export class TravelProductAdminController {
     @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
     @Query('revisionId', ParseUUIDPipe) revisionId: string,
   ) {
-    const media = await this.previewMedia.streamPreviewMedia(productId, revisionId, mediaAssetId);
+    const media = await this.previewMediaService.streamPreviewMedia(productId, revisionId, mediaAssetId);
     return new StreamableFile(media.body, {
       type: media.mimeType,
       disposition: 'inline',

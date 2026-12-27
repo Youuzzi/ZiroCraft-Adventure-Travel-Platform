@@ -261,6 +261,9 @@ Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, 
 - Hubungkan ke entity/revision Catalog dan usage role yang tepat.
 - Ketersediaan publik bergantung pada CLEAN + PUBLIC + revision publikasi aktif dan usage role yang diizinkan.
 
+- Trip Management menyediakan panel Media Produk untuk membaca/mengunggah Catalog Media, memilih satu COVER dan beberapa GALLERY, mengisi alt text/caption/urutan, dan menyimpan asosiasi dengan `expectedRevisionId`. Aksi public delivery memerlukan `catalog.product.media.manage` dan MFA; upload memerlukan permission upload tersendiri.
+- Preview Trip hanya menerima current DRAFT revision. Gambar draft ditampilkan melalui authenticated private stream safe display variant; UI membuat object URL sementara dan mencabutnya saat Preview berubah/ditutup. Draft tidak pernah menggunakan URL publik atau storage key.
+
 ### 7.3 Lampiran Payment, Refund, dan Finance
 
 - Alur ini merupakan domain terpisah, bukan bagian pustaka media CMS.

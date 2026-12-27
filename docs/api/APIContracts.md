@@ -1139,7 +1139,7 @@ One Day Trip adalah satu-satunya nama resmi untuk format pengalaman perjalanan s
 | POST `/admin/catalog/travel-products` | `catalog.product.create` | `slug`, `participationType`, `contentSnapshot` | Product + initial draft revision | No publication by creation |
 | GET `/admin/catalog/travel-products/{productId}` | `catalog.product.read` | — | Product identity, relations and revision metadata | Draft access requires authenticated OWNER/ADMIN Catalog permission |
 | PUT `/admin/catalog/travel-products/{productId}/draft` | `catalog.product.update` | `expectedRevisionId`, `contentSnapshot` | New draft revision | Optimistic concurrency |
-| POST `/admin/catalog/travel-products/{productId}/preview` | `catalog.product.read` | `revisionId` | Preview privat dari revision yang diminta | No-store; hanya revision milik produk; draft terbaru untuk Review |
+| POST `/admin/catalog/travel-products/{productId}/preview` | `catalog.product.read` + `catalog.product.media.read` | `revisionId` | Preview privat dari current DRAFT revision saja | No-store; hanya current draft milik produk; media safeVariantReady ditandai; revision terbit/lama ditolak |
 | POST `/admin/catalog/travel-products/{productId}/review` | `catalog.product.review` | `revisionId` + `Idempotency-Key` | Bukti Review revision | Hanya current saved draft; explicit confirmation setelah full-page Preview diperiksa; no-store; AuditEvent atomik |
 | POST `/admin/catalog/travel-products/{productId}/publish` | `catalog.product.publish` | `expectedRevisionId` | Published revision | Wajib memiliki bukti Review untuk revision yang sama dan tetap current; validasi seluruh relasi/media serta snapshot immutable |
 | POST `/admin/catalog/travel-products/{productId}/unpublish` | `catalog.product.publish` | `reason` | Status UNPUBLISHED | Last published revision retained |
@@ -1194,7 +1194,7 @@ Record sumber berikut dikelola melalui endpoint Admin yang dibatasi pada produk 
 | Facilities | PUT `/admin/catalog/travel-products/{id}/facilities` | `catalog.product.update` | `name`, `description?`, `isIncluded`, `sortOrder` |
 | Requirements | PUT `/admin/catalog/travel-products/{id}/requirements` | `catalog.product.update` | `title`, `description?`, `isMandatory`, `sortOrder` |
 | Safety notices | PUT `/admin/catalog/travel-products/{id}/safety-notices` | `catalog.product.update` | `title`, `content`, `severity`, `sortOrder` |
-| Product media | PUT `/admin/catalog/travel-products/{id}/media` | `catalog.product.media.manage` | ordered `mediaAssociations[]`: `mediaAssetId`, `usageRole`, `sortOrder`, `altText?`, `caption?` |
+| Product media | GET/PUT `/admin/catalog/travel-products/{id}/media` | GET: `catalog.product.read` + `catalog.product.media.read`; PUT: `catalog.product.media.manage` | GET asosiasi/status asset; PUT `expectedRevisionId` + ordered `mediaAssociations[]`: `mediaAssetId`, `usageRole`, `sortOrder`, `altText?`, `caption?` |
 
 Setiap media asset yang dirujuk harus berasal dari instalasi yang sama dan memiliki purpose CATALOG_CONTENT; asset yang sudah dihapus atau sedang dalam deletion reservation tidak dapat diasosiasikan. Asosiasi sumber boleh dibuat saat asset masih PRIVATE/PENDING_SCAN agar alur upload dan scan tidak terhambat. Penggunaan publik tetap mensyaratkan CLEAN/PUBLIC dan asosiasi ke TravelProductRevision yang dipublikasikan. Relasi divalidasi terhadap pemilik produk dan tidak dapat dipasang lintas produk tanpa permission eksplisit.
 
@@ -1755,4 +1755,5 @@ PUT /api/v1/admin/catalog/travel-products/{productId}/draft menerima contentSnap
 - NUN V1 hanya menerima/menyimpan currency IDR. Field currency yang masih diwajibkan kontrak internal harus selalu bernilai IDR; field tersebut bukan pemilih mata uang dan tidak boleh ditampilkan sebagai input Owner/Admin. Kontrak DTO yang tidak memerlukan pilihan currency harus menetapkan IDR di server.
 - Response nominal uang dikirim sebagai integer string Rupiah dan frontend menampilkan format `Rp` tanpa digit pecahan. Verifikasi Midtrans tetap membandingkan amount dan currency secara exact terhadap fakta lokal.
 - Pembulatan half-up ke Rupiah terdekat diterapkan server untuk DP 50%, refund eligible amount, dan perhitungan persentase lain yang telah disetujui. Balance selalu dihitung dari total dikurangi DP rounded agar tidak ada selisih.
-- API menolak nominal pecahan meskipun pemanggil melewati validasi browser. Data historis pecahan tidak dikonversi otomatis.
+- API menolak nominal pecahan meskipun pemanggil melewati validasi browser. Data historis pecahan tidak dikonversi otomatis.| Product preview media | GET `/admin/catalog/travel-products/{productId}/preview-media/{mediaAssetId}?revisionId=...` | `catalog.product.read` + `catalog.product.media.read` | — | Private/no-store stream untuk safe display variant asset CATALOG_CONTENT pada current DRAFT revision; tidak pernah menghasilkan URL publik |
+

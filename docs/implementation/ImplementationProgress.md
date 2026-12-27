@@ -3353,3 +3353,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Integration test koordinasi update Meeting Point/Add-on sebelumnya masih mengharapkan `unitAmount='12500.00'`. Setelah SnapshotBuilder menormalisasi nominal baru, assertion diperbarui untuk memeriksa seluruh tiga jenis nominal snapshot: tier `100000`, Meeting Point `0`, dan Add-on `12500` sebagai string integer.
 - Ini mengunci perilaku normalisasi di jalur update master bersama, bukan hanya pada unit test builder.
 - Exact-head CI masih wajib.
+
+
+### 9.452 — Kontrak Product Media dan akses Preview private
+
+- Menyelaraskan D5/D7/D10 dengan endpoint GET asosiasi Product Media, PUT replacement berbasis `expectedRevisionId`, serta private stream untuk safe display variant pada current DRAFT revision.
+- Preview hanya menerima current DRAFT revision dan menandai `safeVariantReady`; controller memerlukan product.read + media.read. Private stream memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
+- Penggantian asosiasi menolak stale revision sebelum mengubah relasi. Test service mencakup stale pointer, current-draft preview, dan safe stream. Perbaikan UI Product Media dan renderer Preview akan menyusul dalam batch berikutnya.
+- Exact-head CI masih wajib.
