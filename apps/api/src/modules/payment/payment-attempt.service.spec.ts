@@ -270,6 +270,90 @@ describe('PaymentAttemptService Midtrans notification boundary', () => {
   );
 
 
+  it('recognizes a BALANCE settlement by provider timestamp when the webhook arrives after H-3', async () => {
+    const deadline = new Date('2026-12-24T12:00:00+07:00');
+    const queries: Array<{ sql: string; args: unknown[] }> = [];
+    const attemptId = '00000000-0000-4000-8000-000000000011';
+    const bookingId = '00000000-0000-4000-8000-000000000012';
+    const obligationId = '00000000-0000-4000-8000-000000000013';
+    const paymentTransactionId = '00000000-0000-4000-8000-000000000014';
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        queries.push({ sql, args });
+        if (sql.includes('pg_advisory_xact_lock')) return [{ locked: 1 }];
+        if (sql.includes('WHERE attempt.provider_order_reference = $1 LIMIT 1')) {
+          return [{
+            id: attemptId, payment_obligation_id: obligationId, booking_id: bookingId,
+            booking_participant_id: null, departure_id: '00000000-0000-4000-8000-000000000015',
+            balance_due_at: deadline,
+          }];
+        }
+        if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: bookingId, status: 'CONFIRMED', departure_id: '00000000-0000-4000-8000-000000000015' }];
+        }
+        if (sql.includes('FROM payment_obligations WHERE id = $1::uuid FOR UPDATE')) {
+          return [{ id: obligationId, amount_due: '1000000.00', status: 'PARTIALLY_PAID', balance_due_at: deadline }];
+        }
+        if (sql.includes('FROM payment_attempts WHERE id = $1::uuid FOR UPDATE')) {
+          return [{
+            id: attemptId, booking_id: bookingId, booking_participant_id: null,
+            payment_stage: 'BALANCE', amount: '500000.00', currency: 'IDR',
+            status: 'PENDING', provider_transaction_reference: null,
+            provider_display_data: null, provider_expires_at: null,
+          }];
+        }
+        if (sql.includes('provider_transaction_reference = $1 AND id <>')) return [];
+        if (sql.includes('FROM payment_transactions WHERE payment_obligation_id = $1::uuid AND payment_stage = $2')) return [];
+        if (sql.includes('INSERT INTO payment_transactions')) return [{ id: paymentTransactionId }];
+        if (sql.includes('COALESCE(SUM(amount), 0)::numeric(14,2)::text AS paid_amount')) {
+          return [{ paid_amount: '1000000.00' }];
+        }
+        return [];
+      }),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    };
+    const allocation = { allocate: vi.fn().mockResolvedValue(undefined) };
+    const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-1' }) };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const provider = {
+      verifyNotificationSignature: vi.fn().mockReturnValue(true),
+      getTransactionStatus: vi.fn().mockResolvedValue({
+        order_id: 'NUN-BALANCE-BEFORE-CUTOFF',
+        transaction_id: 'MIDTRANS-BALANCE-BEFORE-CUTOFF',
+        transaction_status: 'settlement',
+        status_code: '200',
+        gross_amount: '500000.00',
+        currency: 'IDR',
+        transaction_time: '2026-12-24 11:58:00',
+        settlement_time: '2026-12-24 11:59:00',
+      }),
+    };
+    const paymentService = new PaymentAttemptService(
+      prisma as unknown as PrismaService,
+      provider as unknown as MidtransService,
+      allocation as unknown as PaymentAllocationService,
+      {} as PublicAccessGrantService,
+      audit as unknown as AuditService,
+      outbox as unknown as OutboxService,
+      {} as CapacityAllocationService,
+    );
+
+    const result = await paymentService.handleNotification(
+      { order_id: 'NUN-BALANCE-BEFORE-CUTOFF' } as never,
+      'request-delayed-webhook-before-cutoff',
+    );
+
+    expect(result).toMatchObject({ outcome: 'PAYMENT_TRANSACTION_RECOGNIZED', status: 'SETTLED' });
+    expect(queries.some(query => query.sql.includes('INSERT INTO payment_transactions'))).toBe(true);
+    expect(queries.some(query => query.sql.includes('INSERT INTO payment_exceptions'))).toBe(false);
+    expect(allocation.allocate).toHaveBeenCalledWith(tx, expect.objectContaining({
+      paymentTransactionId, bookingId, paymentStage: 'BALANCE', amount: '500000.00', currency: 'IDR',
+    }));
+    expect(queries.some(query => query.sql.includes("UPDATE payment_attempts SET status = 'SETTLED'"))).toBe(true);
+  });
+
   it('routes a BALANCE settlement received after the H-3 deadline to PaymentException', async () => {
     const deadline = new Date('2026-12-24T12:00:00+07:00');
     const queries: Array<{ sql: string; args: unknown[] }> = [];
