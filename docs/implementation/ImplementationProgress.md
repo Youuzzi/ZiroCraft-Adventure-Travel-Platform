@@ -3995,3 +3995,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File lain yang memuat `finance-report-export` atau `finance-export` dipertahankan karena masing-masing membedakan report projection, export lifecycle, artifact storage, database connection, controller, service, dan worker. Tidak dilakukan penggabungan file atau pemindahan lintas domain.
 - **Status:** satu kandidat filename redundan Finance Overview **selesai** setelah reference graph lokal diperiksa. Sisa nama Finance yang panjang tidak otomatis dianggap redundan; perlu dinilai menurut tanggung jawab dan batas lifecycle.
 - Tidak ada CI/test dijalankan pada rename-only batch ini; validasi penuh tetap ditunda sampai seluruh audit/cleanup selesai.
+
+### 9.523 — Penamaan acceptance browser lintas Operations
+
+- Reference scan seluruh dokumentasi Markdown, konfigurasi, script, dan workflow pada tree branch menemukan satu referensi operasional aktif ke `.github/scripts/test-system-backup-browser.mjs`, yaitu pemanggilan Node pada `.github/workflows/ci.yml`. Referensi historis lain berada di `ImplementationProgress.md` dan sengaja dipertahankan sebagai catatan kejadian saat nama lama masih berlaku.
+- Script tersebut menguji browser acceptance Backup/Restore, Crew Profile dan Crew Roster, Departure Manifest, serta Participant Permit. Nama `test-system-backup-browser.mjs` terlalu mengesankan cakupan hanya System Backup; nama baru `.github/scripts/test-operations-browser.mjs` lebih mewakili acceptance lintas workspace operasional.
+- File di-rename tanpa mengubah isi script. Workflow CI diperbarui agar memanggil path baru. `.github/scripts/test-backup-restore.sh` tetap terpisah karena menjalankan acceptance runtime/database, bukan browser.
+- Catatan tracker historis yang menyebut nama lama tidak ditulis ulang agar rekam jejak audit tetap akurat. Referensi aktif harus memakai nama baru.
+- **Status:** penamaan browser acceptance script **selesai** pada tree dan workflow aktif. Tidak ada perubahan skenario, selector, assertion, browser setup, atau behavior CI.
+- CI tidak dijalankan untuk rename-only. Validasi penuh tetap menunggu seluruh batch audit/cleanup.

@@ -242,7 +242,7 @@ jobs:
           google-chrome --version
 
       - name: Exercise Owner backup, restore, CrewRoster, Departure Manifest, and Permit browser flows
-        run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-system-backup-browser.mjs'
+        run: npx --yes --package=playwright@1.58.2 -c 'PLAYWRIGHT_CLI_PATH="$(command -v playwright)" node .github/scripts/test-operations-browser.mjs'
 
       - name: Prepare trusted Finance reconciliation importer fixture
         run: |
