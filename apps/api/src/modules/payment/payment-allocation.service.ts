@@ -11,19 +11,19 @@ export type PaymentStage = 'FULL' | 'DEPOSIT' | 'BALANCE';
 export type ParticipantMinorShare = { participantId: string; amountMinor: bigint };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_MINOR_UNITS = 99_999_999_999_999n;
+const MAX_MINOR_UNITS = 999_999_999_999n;
 
 export function moneyToMinorUnits(value: string): bigint {
-  const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(value);
+  const match = /^([0-9]+)(?:\.00)?$/.exec(value);
   if (!match) throw new Error('PAYMENT_ALLOCATION_MONEY_INVALID');
-  const amount = BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+  const amount = BigInt(match[1]!);
   if (amount > MAX_MINOR_UNITS) throw new Error('PAYMENT_ALLOCATION_MONEY_INVALID');
   return amount;
 }
 
 export function minorUnitsToMoney(value: bigint): string {
   if (value < 0n || value > MAX_MINOR_UNITS) throw new Error('PAYMENT_ALLOCATION_MONEY_INVALID');
-  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
+  return value.toString();
 }
 
 /** Deterministic largest-remainder split; ties are resolved by stable participant ID. */

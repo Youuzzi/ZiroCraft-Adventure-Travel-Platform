@@ -41,8 +41,9 @@ describe('PaymentAllocationService largest-remainder algorithm', () => {
   });
 
   it('converts IDR decimal values to and from exact minor units', () => {
-    expect(moneyToMinorUnits('12345.67')).toBe(1_234_567n);
-    expect(minorUnitsToMoney(1_234_567n)).toBe('12345.67');
+    expect(moneyToMinorUnits('12345.00')).toBe(12_345n);
+    expect(minorUnitsToMoney(12_345n)).toBe('12345');
+    expect(() => moneyToMinorUnits('12345.67')).toThrowError();
     expect(() => moneyToMinorUnits('12.345')).toThrowError();
   });
 });
@@ -88,7 +89,7 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     expect(inserts).toHaveLength(1);
     expect(inserts[0]?.[1]).toBe(transactionId);
     expect(inserts[0]?.[3]).toBe(participantOne);
-    expect(inserts[0]?.[5]).toBe('400.00');
+    expect(inserts[0]?.[5]).toBe('400');
   });
 
   it('rejects a scoped BALANCE amount that differs from the participant remaining share', async () => {
