@@ -23,6 +23,7 @@ const ids = {
   balanceTransaction: randomUUID(),
   policy: randomUUID(),
   cancellationRequest: randomUUID(),
+  pendingCancellationRequest: randomUUID(),
 };
 const reference = (prefix: string) => prefix + '-' + ids.booking.replaceAll('-', '').slice(0, 12);
 const idempotencyKeys = ['refund-fifo-concurrency-001', 'refund-fifo-concurrency-002'];
@@ -64,7 +65,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         ids.booking, reference('NUN-B'), ids.booker, ids.product, ids.departure, randomUUID(), randomUUID(),
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Refund Fixture Participant', 'ACTIVE')",
+        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Refund Fixture Participant', 'CANCELLED')",
         ids.participant, reference('NUN-P'), ids.booking,
       );
       await tx.$executeRawUnsafe(
@@ -110,9 +111,15 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         ]),
       );
       await tx.$executeRawUnsafe(
+        "INSERT INTO booking_cancellation_requests (id, booking_id, scope_type, participant_id, requested_by_type, reason, status, requested_at, reviewed_by_user_id, reviewed_at, decision_reason, policy_evaluation_snapshot) " +
+          "VALUES ($1::uuid, $2::uuid, 'PARTICIPANT', $3::uuid, 'CUSTOMER', 'Customer cancellation fixture', 'APPROVED', '2027-01-10T02:00:00Z', $4::uuid, '2027-01-10T03:00:00Z', 'Approved integration fixture.', $5::jsonb)",
+        ids.cancellationRequest, ids.booking, ids.participant, ids.actor,
+        JSON.stringify({ version: 1, state: 'APPROVED', decision: 'APPROVED' }),
+      );
+      await tx.$executeRawUnsafe(
         "INSERT INTO booking_cancellation_requests (id, booking_id, scope_type, participant_id, requested_by_type, reason, status, requested_at, policy_evaluation_snapshot) " +
-          "VALUES ($1::uuid, $2::uuid, 'PARTICIPANT', $3::uuid, 'CUSTOMER', 'Customer cancellation fixture', 'SUBMITTED', '2027-01-10T02:00:00Z', $4::jsonb)",
-        ids.cancellationRequest, ids.booking, ids.participant,
+          "VALUES ($1::uuid, $2::uuid, 'PARTICIPANT', $3::uuid, 'CUSTOMER', 'Pending cancellation guard fixture', 'SUBMITTED', '2027-01-10T02:00:00Z', $4::jsonb)",
+        ids.pendingCancellationRequest, ids.booking, ids.participant,
         JSON.stringify({ version: 1, state: 'PENDING_REVIEW' }),
       );
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'origin'");
@@ -221,5 +228,22 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       refunds[0]!.id,
     );
     expect(approvedRows[0]).toMatchObject({ status: 'APPROVED', approved_amount: '1000000.00' });
+  });
+
+  it('rejects direct Refund insertion for a cancellation request that is still pending', async () => {
+    const refunds = await db.$queryRawUnsafe<Array<{ id: string }>>(
+      'SELECT id::text AS id FROM refunds WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
+      ids.booking, ids.participant,
+    );
+    expect(refunds).toHaveLength(1);
+    await expect(db.$executeRawUnsafe(
+      'INSERT INTO refunds (id, booking_id, booking_participant_id, payment_obligation_id, refund_policy_snapshot_id, ' +
+        'booking_cancellation_request_id, requested_by_type, requested_by_user_id, requested_amount, currency, reason, status, requested_at) ' +
+      'SELECT $1::uuid, $2::uuid, $3::uuid, $4::uuid, snapshot.id, $5::uuid, \'ADMIN\', $6::uuid, 1.00, \'IDR\', ' +
+        '\'Direct insert must not bypass cancellation approval.\', \'REQUESTED\', clock_timestamp() ' +
+      'FROM refund_policy_calculation_snapshots snapshot ' +
+      'WHERE snapshot.booking_id = $2::uuid AND snapshot.booking_participant_id = $3::uuid LIMIT 1',
+      randomUUID(), ids.booking, ids.participant, ids.obligation, ids.pendingCancellationRequest, ids.actor,
+    )).rejects.toThrow(/refund requires approved customer cancellation and cancelled participant/i);
   });
 });

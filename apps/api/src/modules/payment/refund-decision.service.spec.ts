@@ -6,7 +6,7 @@ const refundId = '00000000-0000-4000-8000-000000000201';
 const bookingId = '00000000-0000-4000-8000-000000000202';
 const actorId = '00000000-0000-4000-8000-000000000203';
 
-function harness(status = 'REQUESTED') {
+function harness(status = 'REQUESTED', cancellationStatus = 'APPROVED', participantStatus = 'CANCELLED') {
   const writes: Array<{ sql: string; args: unknown[] }> = [];
   const tx = {
     $queryRawUnsafe: vi.fn(async (sql: string) => {
@@ -18,9 +18,15 @@ function harness(status = 'REQUESTED') {
       if (sql.includes('FROM refunds refund JOIN bookings')) {
         return [{
           id: refundId, booking_id: bookingId, booking_reference: 'NUN-B-201',
-          participant_reference: 'NUN-P-201', status, requested_amount: '500000.00', currency: 'IDR',
+          participant_reference: 'NUN-P-201', booking_participant_id: '00000000-0000-4000-8000-000000000204',
+          booking_cancellation_request_id: '00000000-0000-4000-8000-000000000205',
+          status, requested_amount: '500000.00', currency: 'IDR',
         }];
       }
+      if (sql.includes('FROM booking_cancellation_requests cancellation')) return [{
+        status: cancellationStatus, requested_by_type: 'CUSTOMER', scope_type: 'PARTICIPANT',
+        participant_id: '00000000-0000-4000-8000-000000000204', participant_status: participantStatus,
+      }];
       if (sql.includes('UPDATE refunds SET status')) return [{ decided_at: new Date('2026-12-25T08:00:00.000Z') }];
       return [];
     }),
@@ -61,6 +67,17 @@ describe('RefundDecisionService', () => {
     );
     expect(h.audit.record).toHaveBeenCalledOnce();
     expect(h.outbox.enqueue).toHaveBeenCalledOnce();
+  });
+
+  it('does not approve a customer Refund while its cancellation is pending', async () => {
+    const h = harness('REQUESTED', 'SUBMITTED', 'ACTIVE');
+    await expect(h.service.decide(
+      refundId, { decision: 'APPROVED', decisionReason: 'Policy verified but cancellation is still pending.' },
+      'refund-decision-pending-0001', actorId, { requestId: 'refund-decision-pending-001' },
+    )).rejects.toMatchObject({ response: { code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' } });
+    expect(h.writes.some(item => item.sql.includes('UPDATE refunds SET status'))).toBe(false);
+    expect(h.audit.record).not.toHaveBeenCalled();
+    expect(h.outbox.enqueue).not.toHaveBeenCalled();
   });
 
   it('rejects without creating an approved amount', async () => {

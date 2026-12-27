@@ -12,6 +12,7 @@ import { MediaStorageGateway } from '../media/media-storage.gateway.js';
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type RefundRow = {
   id: string; booking_id: string; booking_reference: string; participant_reference: string | null;
+  booking_participant_id: string | null; booking_cancellation_request_id: string | null;
   status: string; requested_amount: string; approved_amount: string | null; currency: string;
 };
 type AttemptRow = {
@@ -176,6 +177,7 @@ export class RefundPayoutService {
       if (refund.status !== 'APPROVED' || !refund.approved_amount || amountMinor(refund.approved_amount) !== amount) {
         throw new ConflictException({ code: 'REFUND_NOT_READY_FOR_PAYOUT' });
       }
+      await this.assertCustomerCancellationApproved(tx, refund);
       const payouts = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id FROM refund_payouts WHERE refund_id = $1::uuid FOR UPDATE', refundId,
       );
@@ -413,6 +415,7 @@ export class RefundPayoutService {
       if (replay) return replay;
       const refund = await this.lockRefund(tx, refundId);
       if (refund.status !== 'PROCESSING' || !refund.approved_amount) throw new ConflictException({ code: 'REFUND_NOT_PROCESSING' });
+      if (input.decision === 'SUCCEEDED') await this.assertCustomerCancellationApproved(tx, refund);
       const attempts = await tx.$queryRawUnsafe<AttemptRow[]>(
         'SELECT id, refund_id, attempt_number, intended_amount::text AS intended_amount, currency, status, external_reference, attempted_at, payout_id FROM refund_payout_attempts WHERE id = $1::uuid AND refund_id = $2::uuid FOR UPDATE',
         attemptId, refundId,
@@ -607,6 +610,32 @@ export class RefundPayoutService {
     return { url: target.url, expiresAt: target.expiresAt, purpose: 'REFUND_PROOF' as const };
   }
 
+  private async assertCustomerCancellationApproved(tx: Tx, refund: RefundRow): Promise<void> {
+    if (refund.booking_cancellation_request_id === null) return;
+    if (refund.booking_participant_id === null) {
+      throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
+    }
+    const rows = await tx.$queryRawUnsafe<Array<{
+      status: string; requested_by_type: string; scope_type: string;
+      participant_id: string | null; participant_status: string;
+    }>>(
+      'SELECT cancellation.status, cancellation.requested_by_type, cancellation.scope_type, ' +
+        'cancellation.participant_id::text AS participant_id, participant.status AS participant_status ' +
+      'FROM booking_cancellation_requests cancellation ' +
+      'JOIN booking_participants participant ON participant.id = $2::uuid AND participant.booking_id = cancellation.booking_id ' +
+      'WHERE cancellation.id = $1::uuid AND cancellation.booking_id = $3::uuid ' +
+      'FOR UPDATE OF cancellation, participant',
+      refund.booking_cancellation_request_id, refund.booking_participant_id, refund.booking_id,
+    );
+    const cancellation = rows[0];
+    if (!cancellation || cancellation.status !== 'APPROVED' || cancellation.requested_by_type !== 'CUSTOMER'
+      || cancellation.participant_status !== 'CANCELLED'
+      || !['BOOKING', 'PARTICIPANT'].includes(cancellation.scope_type)
+      || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== refund.booking_participant_id)) {
+      throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
+    }
+  }
+
   private async lockRefund(tx: Tx, refundId: string): Promise<RefundRow> {
     const refs = await tx.$queryRawUnsafe<Array<{ booking_id: string }>>(
       'SELECT booking_id::text AS booking_id FROM refunds WHERE id = $1::uuid', refundId,
@@ -619,6 +648,8 @@ export class RefundPayoutService {
     const rows = await tx.$queryRawUnsafe<RefundRow[]>(
       `SELECT refund.id::text AS id, refund.booking_id::text AS booking_id,
               booking.booking_reference, participant.participant_reference,
+              refund.booking_participant_id::text AS booking_participant_id,
+              refund.booking_cancellation_request_id::text AS booking_cancellation_request_id,
               refund.status, refund.requested_amount::text AS requested_amount,
               refund.approved_amount::text AS approved_amount, refund.currency
        FROM refunds refund

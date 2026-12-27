@@ -1062,6 +1062,14 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 - **booking window remains authoritative:** kapasitas yang dikembalikan tidak mengubah status Departure, availability ON/OFF, booking_opens_at, atau booking_closes_at. Booking baru pada H-7 sampai H-3 (inklusif) hanya dapat memilih FULL 100%; mulai H-2 pukul 00.00 WIB booking window normal tertutup.
 - **provider expiry vs H-3:** expiry instruksi BALANCE mengikuti expiry provider yang dikonfigurasi/terverifikasi; tidak ada TTL 15 menit yang diwariskan. H-3 adalah deadline pelunasan peserta dan tidak boleh diperlakukan sebagai provider transaction expiry.
 
+### Refund dan pembatalan peserta — approval boundary
+
+- Refund customer-cancellation tidak dapat dibuat dari request SUBMITTED, UNDER_REVIEW, atau REJECTED; request harus APPROVED dan participant harus CANCELLED.
+- RefundDecision APPROVED wajib mengunci ulang dan memvalidasi status cancellation request + participant; request yang pending/berubah tidak boleh menghasilkan approved_amount.
+- Direct SQL INSERT/UPDATE pada Refund dengan booking_cancellation_request_id harus ditolak oleh trigger database jika request belum APPROVED, bukan CUSTOMER, scope tidak cocok, atau participant belum CANCELLED. INSERT/UPDATE payout attempt dan payout juga harus ditolak jika relasi Refund customer-cancellation tidak lagi memenuhi approval boundary.
+- Refund REJECTED tetap dapat diproses sebagai keputusan penolakan untuk Refund REQUESTED tanpa memenuhi guard approval.
+- Unit/integration test membuktikan pending cancellation tidak dapat membuat atau menyetujui Refund, membuat payout attempt, atau mencatat payout; source reservation/payout tidak terbentuk.
+
 ### 15.3 Penjadwalan ulang peserta lintas Departure
 
 - **Jakarta calendar boundaries:** uji H-14 dan H-7 sebagai NORMAL; H-6 dan H-0 sebagai ADMIN_EXCEPTION; H-15 dan setelah Departure dimulai sebagai REJECTED. Uji pergantian tanggal WIB yang berbeda dari batas elapsed 24 jam.

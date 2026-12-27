@@ -152,9 +152,7 @@ export class RefundCreationService {
         bookingId, participantReference,
       );
       const participant = participants[0];
-      if (!participant || participant.status !== 'ACTIVE') {
-        throw new UnprocessableEntityException({ code: 'REFUND_PARTICIPANT_NOT_ACTIVE' });
-      }
+      if (!participant) throw new UnprocessableEntityException({ code: 'REFUND_PARTICIPANT_NOT_FOUND' });
 
       const cancellationRows = await tx.$queryRawUnsafe<CancellationRow[]>(
         'SELECT id::text AS id, scope_type, participant_id::text AS participant_id, status, requested_by_type, requested_at ' +
@@ -163,11 +161,13 @@ export class RefundCreationService {
       );
       const cancellation = cancellationRows[0];
       if (!cancellation) throw new NotFoundException({ code: 'CANCELLATION_REQUEST_NOT_FOUND' });
-      if (cancellation.requested_by_type !== 'CUSTOMER'
-        || !['SUBMITTED', 'UNDER_REVIEW'].includes(cancellation.status)
+      if (cancellation.requested_by_type !== 'CUSTOMER' || cancellation.status !== 'APPROVED'
         || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== participant.id)
         || !['PARTICIPANT', 'BOOKING'].includes(cancellation.scope_type)) {
-        throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE' });
+        throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
+      }
+      if (participant.status !== 'CANCELLED') {
+        throw new UnprocessableEntityException({ code: 'REFUND_PARTICIPANT_NOT_CANCELLED' });
       }
 
       const assignments = await tx.$queryRawUnsafe<AssignmentRow[]>(

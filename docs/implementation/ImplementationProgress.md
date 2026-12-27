@@ -3398,3 +3398,21 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Integration fixture kini memverifikasi kedua hasil dalam satu skenario berurutan: request H-15 tetap REJECTED/BLOCKED, lalu request H-10 dapat dieksekusi. Assertion akhir memeriksa kedua riwayat tanpa menganggap hanya ada satu request.
 - Label peserta pada workspace Booking tetap membedakan peserta yang tidak eligible dari klasifikasi window yang dihitung berdasarkan tanggal WIB.
+
+
+### 9.458 — Guard Refund terhadap pembatalan peserta yang belum disetujui
+
+- Menutup bypass pada Refund: customer-cancellation Refund hanya dapat dibuat bila cancellation request sudah APPROVED dan participant berstatus CANCELLED. SUBMITTED/UNDER_REVIEW/REJECTED tidak dapat membuat source reservation atau Refund.
+- RefundDecision APPROVED mengunci ulang dan memvalidasi cancellation request + participant; keputusan REJECTED tetap dapat menolak Refund REQUESTED tanpa memenuhi guard approval.
+- Forward-only database trigger menolak INSERT/UPDATE Refund customer-cancellation yang tidak memiliki request CUSTOMER APPROVED, scope yang sesuai, dan participant CANCELLED. Jalur operator cancellation yang memakai DepartureCancellationResolution tetap terpisah.
+- Cancellation approval tetap fail-closed di workspace sampai lifecycle approval/Refund terintegrasi; guard ini memastikan endpoint Refund yang sudah ada tidak melewati batas tersebut.
+- Ditambahkan unit tests dan PostgreSQL integration assertion untuk pending cancellation, serta dokumentasi API/schema/acceptance yang disinkronkan.
+- Exact-head CI diperlukan.
+
+
+### 9.459 — Mempertahankan approval boundary hingga tahap payout
+
+- Payout attempt dan RefundPayout juga memvalidasi ulang customer-cancellation approval; Refund lama yang pernah berstatus APPROVED tetapi request pembatalannya tidak sah tidak dapat diteruskan ke transfer/pencatatan payout.
+- RefundPayoutService mengunci request dan participant sebelum membuat attempt serta sebelum finalisasi SUCCEEDED. Jalur FAILED/UNKNOWN tetap dapat direkonsiliasi tanpa membuat payout.
+- Trigger database menutup direct INSERT/UPDATE pada refund_payout_attempts dan refund_payouts; operator-cancellation yang memakai DepartureCancellationResolution tidak ikut diblokir.
+- Unit tests menutup jalur createAttempt dan completeAttempt saat approval tidak valid.

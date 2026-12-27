@@ -10,11 +10,12 @@ const uploadIntentId = '00000000-0000-4000-8000-000000000305';
 const mediaAssetId = '00000000-0000-4000-8000-000000000306';
 const attemptedAt = new Date(Date.now() - 60_000);
 
-function harness(options: { refundStatus?: string; attemptStatus?: string; approvedAmount?: string } = {}) {
+function harness(options: { refundStatus?: string; attemptStatus?: string; approvedAmount?: string; cancellationRequestId?: string | null; cancellationStatus?: string; participantStatus?: string } = {}) {
   const writes: Array<{ sql: string; args: unknown[] }> = [];
   const refund = {
     id: refundId, booking_id: bookingId, booking_reference: 'NUN-B-301',
-    participant_reference: 'NUN-P-301', status: options.refundStatus ?? 'APPROVED',
+    participant_reference: 'NUN-P-301', booking_participant_id: '00000000-0000-4000-8000-000000000307',
+    booking_cancellation_request_id: options.cancellationRequestId ?? null, status: options.refundStatus ?? 'APPROVED',
     requested_amount: '500000', approved_amount: options.approvedAmount ?? '500000.00', currency: 'IDR',
   };
   const attempt = {
@@ -28,6 +29,10 @@ function harness(options: { refundStatus?: string; attemptStatus?: string; appro
       if (sql.includes('SELECT booking_id::text AS booking_id FROM refunds')) return [{ booking_id: bookingId }];
       if (sql.includes('FROM bookings WHERE id = $1::uuid FOR UPDATE')) return [{ id: bookingId }];
       if (sql.includes('FROM refunds refund')) return [refund];
+      if (sql.includes('FROM booking_cancellation_requests cancellation')) return [{
+        status: options.cancellationStatus ?? 'APPROVED', requested_by_type: 'CUSTOMER', scope_type: 'PARTICIPANT',
+        participant_id: '00000000-0000-4000-8000-000000000307', participant_status: options.participantStatus ?? 'CANCELLED',
+      }];
       if (sql.includes('FROM refund_payout_attempts WHERE id = $1::uuid')) return [attempt];
       if (sql.includes('FROM refund_payout_attempts WHERE refund_id = $1::uuid AND status')) return [];
       if (sql.includes('FROM refund_payouts WHERE refund_id = $1::uuid')) return [];
@@ -97,6 +102,15 @@ describe('RefundPayoutService', () => {
     expect(h.outbox.enqueue).toHaveBeenCalledOnce();
   });
 
+  it('blocks payout attempt creation when the customer cancellation is not approved', async () => {
+    const h = harness({ cancellationRequestId: '00000000-0000-4000-8000-000000000308', cancellationStatus: 'SUBMITTED', participantStatus: 'ACTIVE' });
+    await expect(h.service.createAttempt(
+      refundId, { intendedAmount: '500000', externalReference: 'BANK-REF-301' },
+      'refund-payout-pending-guard-01', actorId, { requestId: 'refund-payout-pending-guard' },
+    )).rejects.toMatchObject({ response: { code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' } });
+    expect(h.writes.some(write => write.sql.includes('INSERT INTO refund_payout_attempts'))).toBe(false);
+  });
+
   it('rejects an attempt amount that differs from the immutable approved amount', async () => {
     const h = harness();
     await expect(h.service.createAttempt(
@@ -143,6 +157,22 @@ describe('RefundPayoutService', () => {
     expect(result).toMatchObject({ refundId, attemptId, status: 'UNKNOWN' });
     expect(h.writes.some(write => write.sql.includes("SET status = 'UNKNOWN'"))).toBe(true);
     expect(h.writes.some(write => write.sql.includes("UPDATE refunds SET status = 'APPROVED'"))).toBe(false);
+  });
+
+  it('blocks successful payout completion if cancellation approval is no longer valid', async () => {
+    const h = harness({
+      refundStatus: 'PROCESSING', cancellationRequestId: '00000000-0000-4000-8000-000000000308',
+      cancellationStatus: 'SUBMITTED', participantStatus: 'ACTIVE',
+    });
+    await expect(h.service.completeAttempt(
+      refundId, attemptId,
+      {
+        decision: 'SUCCEEDED', amount: '500000', payoutReference: 'BANK-PAID-301',
+        proofUploadIntentId: uploadIntentId, paidAt: new Date().toISOString(),
+      },
+      'refund-payout-pending-complete-01', actorId, { requestId: 'refund-payout-pending-complete' },
+    )).rejects.toMatchObject({ response: { code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' } });
+    expect(h.writes.some(write => write.sql.includes('INSERT INTO refund_payouts'))).toBe(false);
   });
 
   it('records success only with the exact approved amount and a clean restricted proof', async () => {

@@ -9,7 +9,7 @@ const actorId = '00000000-0000-4000-8000-000000000104';
 const dpId = '00000000-0000-4000-8000-000000000105';
 const balanceId = '00000000-0000-4000-8000-000000000106';
 
-function createService(options: { paidShare?: string; sourceBalance?: string; requesterType?: string } = {}) {
+function createService(options: { paidShare?: string; sourceBalance?: string; requesterType?: string; cancellationStatus?: string; participantStatus?: string } = {}) {
   const queries: Array<{ sql: string; args: unknown[] }> = [];
   const writes: Array<{ sql: string; args: unknown[] }> = [];
   const tx = {
@@ -25,12 +25,12 @@ function createService(options: { paidShare?: string; sourceBalance?: string; re
         return [{ id: bookingId, booking_reference: 'NUN-B-101', status: 'CONFIRMED', currency: 'IDR' }];
       }
       if (sql.includes('FROM booking_participants') && sql.includes('participant_reference = $2')) {
-        return [{ id: participantId, participant_reference: 'NUN-P-101', status: 'ACTIVE' }];
+        return [{ id: participantId, participant_reference: 'NUN-P-101', status: options.participantStatus ?? 'CANCELLED' }];
       }
       if (sql.includes('FROM booking_cancellation_requests')) {
         return [{
           id: requestId, scope_type: 'PARTICIPANT', participant_id: participantId,
-          status: 'SUBMITTED', requested_by_type: options.requesterType ?? 'CUSTOMER',
+          status: options.cancellationStatus ?? 'APPROVED', requested_by_type: options.requesterType ?? 'CUSTOMER',
           requested_at: new Date('2027-01-10T02:00:00.000Z'),
         }];
       }
@@ -148,7 +148,7 @@ describe('RefundCreationService', () => {
       'refund-create-key-0003',
       actorId,
       { requestId: 'request-103' },
-    )).rejects.toMatchObject({ response: { code: 'REFUND_CANCELLATION_REQUEST_NOT_ELIGIBLE' } });
+    )).rejects.toMatchObject({ response: { code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' } });
     expect(harness.writes.some(item => item.sql.includes('INSERT INTO refunds'))).toBe(false);
   });
 });

@@ -9,6 +9,7 @@ import { OutboxService } from '../outbox/outbox.service.js';
 type IdempotencyRow = { request_hash: string; response_snapshot: Record<string, unknown> | null; expires_at: Date | null };
 type RefundRow = {
   id: string; booking_id: string; booking_reference: string; participant_reference: string;
+  booking_participant_id: string; booking_cancellation_request_id: string | null;
   status: string; requested_amount: string; currency: string;
 };
 
@@ -76,7 +77,9 @@ export class RefundDecisionService {
 
       const refunds = await tx.$queryRawUnsafe<RefundRow[]>(
         'SELECT refund.id::text AS id, refund.booking_id::text AS booking_id, booking.booking_reference, ' +
-          'participant.participant_reference, refund.status, refund.requested_amount::text AS requested_amount, refund.currency ' +
+          'participant.participant_reference, refund.booking_participant_id::text AS booking_participant_id, ' +
+          'refund.booking_cancellation_request_id::text AS booking_cancellation_request_id, ' +
+          'refund.status, refund.requested_amount::text AS requested_amount, refund.currency ' +
           'FROM refunds refund JOIN bookings booking ON booking.id = refund.booking_id ' +
           'JOIN booking_participants participant ON participant.id = refund.booking_participant_id ' +
           'AND participant.booking_id = refund.booking_id WHERE refund.id = $1::uuid AND refund.booking_id = $2::uuid FOR UPDATE OF refund',
@@ -86,6 +89,27 @@ export class RefundDecisionService {
       if (!refund) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
       if (refund.status !== 'REQUESTED') {
         throw new ConflictException({ code: 'REFUND_NOT_DECISION_PENDING' });
+      }
+      if (input.decision === 'APPROVED' && refund.booking_cancellation_request_id !== null) {
+        const cancellationRows = await tx.$queryRawUnsafe<Array<{
+          status: string; requested_by_type: string; scope_type: string;
+          participant_id: string | null; participant_status: string;
+        }>>(
+          'SELECT cancellation.status, cancellation.requested_by_type, cancellation.scope_type, ' +
+            'cancellation.participant_id::text AS participant_id, participant.status AS participant_status ' +
+          'FROM booking_cancellation_requests cancellation ' +
+          'JOIN booking_participants participant ON participant.id = $2::uuid AND participant.booking_id = cancellation.booking_id ' +
+          'WHERE cancellation.id = $1::uuid AND cancellation.booking_id = $3::uuid ' +
+          'FOR UPDATE OF cancellation, participant',
+          refund.booking_cancellation_request_id, refund.booking_participant_id, booking.id,
+        );
+        const cancellation = cancellationRows[0];
+        if (!cancellation || cancellation.status !== 'APPROVED' || cancellation.requested_by_type !== 'CUSTOMER'
+          || cancellation.participant_status !== 'CANCELLED'
+          || !['BOOKING', 'PARTICIPANT'].includes(cancellation.scope_type)
+          || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== refund.booking_participant_id)) {
+          throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
+        }
       }
 
       const updated = await tx.$queryRawUnsafe<Array<{ decided_at: Date }>>(
