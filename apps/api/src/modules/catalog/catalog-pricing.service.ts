@@ -1007,7 +1007,7 @@ export class CatalogPricingService {
     if (!Number.isSafeInteger(input.minParticipants) || input.minParticipants < 1
       || (input.maxParticipants !== undefined && input.maxParticipants !== null
         && (!Number.isSafeInteger(input.maxParticipants) || input.maxParticipants < input.minParticipants))
-      || !/^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$/.test(input.baseAmount)
+      || !/^(0|[1-9][0-9]{0,11})$/.test(input.baseAmount)
       || input.currency !== 'IDR') {
       throw new BadRequestException({ code: 'PRICE_PACKAGE_TIER_INVALID' });
     }

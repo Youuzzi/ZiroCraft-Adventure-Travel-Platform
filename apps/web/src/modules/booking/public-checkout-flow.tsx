@@ -514,7 +514,7 @@ export function PublicCheckoutFlow({
             {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(Math.floor(estimatedTotal / 2 + 0.5))}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
-              <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal, currency) : '—'}</p>
+              <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal) : '—'}</p>
             </div>
             <button type="button" onClick={() => void beginParticipantDetails()} disabled={!canContinue || submitting} className="mt-5 min-h-11 w-full bg-forest px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {submitting ? 'Menyiapkan checkout…' : 'Lanjut isi data peserta'}

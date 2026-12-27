@@ -164,7 +164,7 @@ export function CatalogPricingManagementView() {
   function startCreate() {
     setCreateForm({
       code: nextCode(), name: '', description: '', terms: '', minParticipants: '1', maxParticipants: '',
-      baseAmount: '', currency: 'IDR', validFrom: localDate(), validUntil: '', isPublic: false,
+      baseAmount: '', validFrom: localDate(), validUntil: '', isPublic: false,
     });
     setCreating(true);
     setError('');
