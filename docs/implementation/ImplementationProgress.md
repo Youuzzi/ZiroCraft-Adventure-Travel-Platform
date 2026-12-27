@@ -2965,3 +2965,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Test diperbarui untuk memverifikasi format key persisted, round-trip ciphertext, penolakan namespace asing/traversal, serta operasi filesystem pada filename di root privat.
 - Perubahan ini menutup mismatch kontrak sebelum worker diaktifkan. Worker, lifecycle maintenance, expiry/restore invalidation, dan integration tests role nyata tetap menjadi pekerjaan berikutnya.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.401 — Koreksi validasi filename pada namespace Finance export (2026-12-27)
+
+- Review pasca-commit menemukan pola regex pada helper path menerima escape berlebih setelah pembentukan patch. Pola tersebut tidak merepresentasikan ekstensi `.enc` / `.tmp` yang dimaksud dan berpotensi menolak penulisan artifact.
+- Regex diperbaiki dan test symlink diselaraskan dengan format storage key ber-prefix (filesystem tetap menyimpan basename di root privat).
+- Validasi CI exact-head setelah koreksi ini wajib sebelum melanjutkan worker.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

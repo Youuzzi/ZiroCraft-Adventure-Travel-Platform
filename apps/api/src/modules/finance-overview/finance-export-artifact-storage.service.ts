@@ -267,7 +267,7 @@ export class FinanceExportArtifactStorage {
 
   private path(root: string, key: string): string {
     const filename = key.startsWith(STORAGE_KEY_PREFIX) ? key.slice(STORAGE_KEY_PREFIX.length) : key;
-    if (!/^(?:[a-f0-9]{48}\\.enc|\\.[a-f0-9]{48}\\.tmp)$/.test(filename)) {
+    if (!/^(?:[a-f0-9]{48}\.enc|\.[a-f0-9]{48}\.tmp)$/.test(filename)) {
       fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
     }
     const path = resolve(root, filename);
