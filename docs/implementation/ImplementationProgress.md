@@ -2973,3 +2973,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Regex diperbaiki dan test symlink diselaraskan dengan format storage key ber-prefix (filesystem tetap menyimpan basename di root privat).
 - Validasi CI exact-head setelah koreksi ini wajib sebelum melanjutkan worker.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.402 — Finance export completion timestamp must satisfy exact retention invariant (2026-12-27)
+
+- CI #5113 gagal pada PostgreSQL lifecycle constraint setelah fungsi completion mengisi `completed_at` dan `expires_at` menggunakan dua pemanggilan `clock_timestamp()`. Perbedaan mikrodetik membuat `expires_at` tidak persis sama dengan `completed_at + 24 hours`, sehingga status `SUCCEEDED` ditolak oleh constraint.
+- Fungsi kini mengambil satu timestamp completion dan menggunakannya untuk kedua kolom. Ini mempertahankan retensi 24 jam secara deterministik tanpa melonggarkan constraint.
+- Behavior test worker ditambah pemeriksaan status, pelepasan lease, key artifact, dan persamaan expiry yang persis setelah completion.
+- CI #5113 hanya gagal pada step assertion worker lease/fencing; langkah berikutnya dilewati karena fail-fast. Log PostgreSQL reconciliation exception yang terlihat di teardown berasal dari negative/concurrency assertion sebelumnya dan bukan penyebab job gagal.
+- Exact-head CI setelah perubahan ini wajib. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.

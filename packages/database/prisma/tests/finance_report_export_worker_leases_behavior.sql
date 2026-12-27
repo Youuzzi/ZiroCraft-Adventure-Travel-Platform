@@ -45,6 +45,12 @@ BEGIN
  IF NOT complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64)) THEN
    RAISE EXCEPTION 'Current Finance export lease could not complete';
  END IF;
+ SELECT * INTO v_claim FROM finance_report_export_jobs WHERE id=v_job;
+ IF v_claim.status<>'SUCCEEDED' OR v_claim.lease_token IS NOT NULL
+    OR v_claim.expires_at IS DISTINCT FROM v_claim.completed_at+interval '24 hours'
+    OR v_claim.storage_key<>'private/finance-report-exports/ci-artifact' THEN
+   RAISE EXCEPTION 'Finance export completion lifecycle snapshot is inconsistent';
+ END IF;
  DELETE FROM finance_report_export_jobs WHERE id=v_job;
  DELETE FROM idempotency_records WHERE id=v_idem;
  DELETE FROM users WHERE id=v_user;
