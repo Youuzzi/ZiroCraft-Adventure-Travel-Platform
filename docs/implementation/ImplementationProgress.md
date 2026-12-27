@@ -3721,3 +3721,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Kontrak Reconciliation diselaraskan ke nama field DTO aktual (`sourceId`, `statementProvider`, `settlementAccountReference`, `statementLineReference`, `reconciledAmount`, `reconciledAt`, `referenceNote`); tidak ada field currency pada request dan server menetapkan IDR.
 - Audit D8 Finance export menemukan tabel permission mencampur syarat create dengan GET status. Dokumentasi kini menyatakan create memerlukan fresh MFA step-up 300 detik, reason 8–500 karakter, dan Idempotency-Key; GET status hanya permission `finance.report.export` serta requester scope; download memerlukan permission terpisah, fresh MFA step-up 300 detik, reason 8–500 karakter, dan requester scope.
 - Tidak ada perubahan runtime atau keputusan kebijakan; dokumentasi dikoreksi agar mencerminkan DTO, guard, service, dan batas Finance V1 yang sudah berlaku. CI penuh menunggu exact-head commit setelah sinkronisasi dokumen.
+
+
+### 9.504 — Menyederhanakan nama file pada domain Expense
+
+- Menghapus pengulangan nama domain pada file yang sudah berada di folder `expense/`: `expense.controller.ts`, `expense.dto.ts`, `expense.module.ts`, dan `expense.service.ts` menjadi `controller.ts`, `dto.ts`, `module.ts), dan `service.ts`.
+- Memperbarui seluruh import yang ditemukan pada controller, service, module, unit test Create/Read/Void, root API module, dan PostgreSQL integration test Finance.
+- Tidak mengubah logic, route, DTO contract, permission, transaksi, audit, atau perilaku test. Subresource `expense/category/` tetap terpisah karena memiliki controller/service dan tanggung jawab kategori sendiri.
+- Ini menjadi pola awal penamaan dalam folder domain; audit dan konsolidasi domain lain masih berjalan. Belum ada klaim bahwa implementasi Expense atau domain lain telah selesai diaudit secara menyeluruh.
+- Full CI ditunda sampai pekerjaan penamaan dan pemindahan file tahap ini selesai sesuai keputusan Owner.

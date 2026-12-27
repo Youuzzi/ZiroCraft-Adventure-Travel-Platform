@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExpenseService } from './expense.service.js';
+import { ExpenseService } from './service.js';
 
 describe('ExpenseService', () => {
   const prisma = { $queryRawUnsafe: vi.fn() };
