@@ -3422,3 +3422,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - PaymentObligationService kini menegakkan IDR-only dan batas maksimum bilangan Rupiah bulat yang sesuai numeric(14,2) + CHECK whole-Rupiah sebelum query database. Nilai di luar rentang atau pecahan tidak lagi bergantung pada kegagalan overflow/constraint di PostgreSQL.
 - Ditambahkan unit test untuk mata uang selain IDR, nominal di atas batas, dan pecahan Rupiah.
+
+
+### 9.461 — Menutup paparan Departure GROUP legacy di katalog publik
+
+- CreateDepartureDto sekarang hanya menerima capacityUnit PARTICIPANT; service sebelumnya sudah menolak GROUP untuk OPEN_TRIP dan PRIVATE_TRIP.
+- DeparturePublicService.list/get dan participant-count eligibility kini mengecualikan GROUP legacy, sehingga jadwal yang tidak dapat dipesan V1 tidak tampil di katalog/checkout. Dukungan GROUP pada CapacityAllocation tetap dipertahankan untuk kompatibilitas data legacy dan bukan jalur Departure baru.
+- Ditambahkan unit assertion dan PostgreSQL integration fixture untuk memastikan GROUP legacy tidak dapat dibaca publik, tidak muncul di list, dan tidak lolos participant-count preflight.

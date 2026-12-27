@@ -20,8 +20,8 @@ export class CreateDepartureDto {
   @IsDateString()
   bookingClosesAt!: string;
 
-  @IsIn(['PARTICIPANT', 'GROUP'])
-  capacityUnit!: 'PARTICIPANT' | 'GROUP';
+  @IsIn(['PARTICIPANT'])
+  capacityUnit!: 'PARTICIPANT';
 
   @IsInt()
   @Min(1)

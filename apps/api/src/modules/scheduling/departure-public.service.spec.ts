@@ -28,6 +28,7 @@ describe('DeparturePublicService', () => {
     expect(query).toContain('departure.booking_opens_at <= statement_timestamp()');
     expect(query).toContain('departure.booking_closes_at > statement_timestamp()');
     expect(query).toContain('departure.capacity_total > departure.capacity_allocated');
+    expect(query).toContain("departure.capacity_unit = 'PARTICIPANT'");
     expect(query).toContain("departure.status = 'PUBLISHED'");
     expect(query).not.toContain('booking_participants');
     expect(query).not.toContain('identity_reference_ciphertext');
@@ -47,6 +48,7 @@ describe('DeparturePublicService', () => {
     expect(String(sql)).toContain("published_tier.value->>'unitAmount'");
     expect(String(sql)).toContain("published_package.value->>'currency'");
     expect(String(sql)).toContain('capacity_total > departure.capacity_allocated');
+    expect(String(sql)).toContain("departure.capacity_unit = 'PARTICIPANT'");
     expect(String(sql)).toContain("product.availability_status = 'ON'");
     expect([actualDepartureId, packageIds, participantCount]).toEqual([departureId, [packageId], 3]);
   });

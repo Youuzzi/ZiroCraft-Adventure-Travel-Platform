@@ -12,6 +12,8 @@ const meetingPointId = randomUUID();
 const itineraryId = randomUUID();
 const departureId = randomUUID();
 const mappingId = randomUUID();
+const legacyGroupDepartureId = randomUUID();
+const legacyGroupMappingId = randomUUID();
 const slug = 'public-departure-' + productId;
 const reference = 'PUB-' + productId.replaceAll('-', '').slice(0, 20);
 const snapshot = {
@@ -102,6 +104,11 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
           clock_timestamp() + INTERVAL '10 days', clock_timestamp() + INTERVAL '11 days',
           clock_timestamp() - INTERVAL '1 day', clock_timestamp() + INTERVAL '1 day',
           'PUBLISHED', 'PARTICIPANT', 10, 2
+        ), (
+          ${legacyGroupDepartureId}::uuid, ${'LEG-GRP-' + productId.replaceAll('-', '').slice(0, 12)}, ${productId}::uuid, NULL,
+          clock_timestamp() + INTERVAL '10 days', clock_timestamp() + INTERVAL '11 days',
+          clock_timestamp() - INTERVAL '1 day', clock_timestamp() + INTERVAL '1 day',
+          'PUBLISHED', 'GROUP', 10, 0
         )
       `;
       await tx.$executeRaw`
@@ -111,6 +118,9 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
         ) VALUES (
           ${mappingId}::uuid, ${departureId}::uuid, ${meetingPointId}::uuid,
           ${productId}::uuid, ${packageId}::uuid, ${itineraryId}::uuid, 0, 'IDR'
+        ), (
+          ${legacyGroupMappingId}::uuid, ${legacyGroupDepartureId}::uuid, ${meetingPointId}::uuid,
+          ${productId}::uuid, ${packageId}::uuid, ${itineraryId}::uuid, 0, 'IDR'
         )
       `;
     });
@@ -119,8 +129,8 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
   afterAll(async () => {
     await db.$transaction(async tx => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
-      await tx.$executeRaw`DELETE FROM departure_meeting_points WHERE id = ${mappingId}::uuid`;
-      await tx.$executeRaw`DELETE FROM departures WHERE id = ${departureId}::uuid`;
+      await tx.$executeRaw`DELETE FROM departure_meeting_points WHERE id = ANY(ARRAY[${mappingId}::uuid, ${legacyGroupMappingId}::uuid])`;
+      await tx.$executeRaw`DELETE FROM departures WHERE id = ANY(ARRAY[${departureId}::uuid, ${legacyGroupDepartureId}::uuid])`;
       await tx.$executeRaw`DELETE FROM itinerary_variants WHERE id = ${itineraryId}::uuid`;
       await tx.$executeRaw`DELETE FROM package_meeting_point_prices WHERE price_package_id = ${packageId}::uuid`;
       await tx.$executeRaw`DELETE FROM price_package_tiers WHERE id = ${tierId}::uuid`;
@@ -156,6 +166,16 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
     expect(JSON.stringify(result)).not.toContain('capacity_allocations');
     expect(JSON.stringify(result)).not.toContain('identity_reference_ciphertext');
     expect(JSON.stringify(result)).not.toContain('participant_id');
+  });
+
+  it('does not expose legacy GROUP Departure to public listing, detail, or participant-count checks', async () => {
+    await expect(service.get(legacyGroupDepartureId)).rejects.toMatchObject({
+      response: { code: 'DEPARTURE_NOT_FOUND' },
+    });
+    await expect(service.hasEligibleParticipantCount(legacyGroupDepartureId, [packageId], 2)).resolves.toBe(false);
+    const listed = await service.list({ travelProductId: productId });
+    expect(listed.data.map(item => item.departureId)).toContain(departureId);
+    expect(listed.data.map(item => item.departureId)).not.toContain(legacyGroupDepartureId);
   });
 
   it('applies product/package/date filters to public list', async () => {

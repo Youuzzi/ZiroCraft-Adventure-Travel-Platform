@@ -87,6 +87,7 @@ export class DeparturePublicService {
         + '   AS published_tier(value) '
         + '   ON published_tier.value->>\'id\' = tier.id::text '
         + ' WHERE departure.id = $1::uuid '
+        + '   AND departure.capacity_unit = \'PARTICIPANT\' '
         + '   AND departure.status = \'PUBLISHED\' '
         + '   AND product.status = \'PUBLISHED\' '
         + '   AND product.availability_status = \'ON\' '
@@ -217,7 +218,8 @@ export class DeparturePublicService {
            AND mapping.travel_product_id = product.id
            AND mapping.price_package_id = package.id
        ) options ON jsonb_array_length(options.meeting_points) > 0
-       WHERE departure.status = 'PUBLISHED'
+       WHERE departure.capacity_unit = 'PARTICIPANT'
+         AND departure.status = 'PUBLISHED'
          AND product.status = 'PUBLISHED' AND product.availability_status = 'ON'
          AND departure.booking_opens_at <= statement_timestamp()
          AND departure.booking_closes_at > statement_timestamp()
