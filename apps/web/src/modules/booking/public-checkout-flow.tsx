@@ -76,13 +76,13 @@ function jakartaDaysBeforeDeparture(departureStartsAt: string): number {
   return Math.floor((departureDay - today) / 86_400_000);
 }
 
-function formatMoney(amount: string | number, currency: string): string {
+function formatMoney(amount: string | number, _currency: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return String(amount);
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency,
-    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
+    currency: 'IDR',
+    maximumFractionDigits: 0,
   }).format(value);
 }
 
@@ -511,7 +511,7 @@ export function PublicCheckoutFlow({
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointFee * participantCount, currency)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal, currency)}</dd></div>
             </dl>
-            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(estimatedTotal / 2, currency)}</p><p>Pelunasan: {formatMoney(estimatedTotal, currency)}</p></div>}
+            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(Math.floor(estimatedTotal / 2 + 0.5), 'IDR')}</p><p>Pelunasan: {formatMoney(estimatedTotal, currency)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
               <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal, currency) : '—'}</p>

@@ -63,13 +63,13 @@ declare global {
   }
 }
 
-function formatMoney(amount: string, currency: string): string {
+function formatMoney(amount: string, _currency: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
-    currency,
-    maximumFractionDigits: currency === 'IDR' ? 0 : 2,
+    currency: 'IDR',
+    maximumFractionDigits: 0,
   }).format(value);
 }
 

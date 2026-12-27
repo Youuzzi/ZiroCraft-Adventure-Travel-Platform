@@ -27,11 +27,11 @@ const field = 'mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white 
 const primary = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50';
 
-function money(value: string | null, currency: string) {
+function money(value: string | null, _currency: string) {
   if (value === null) return '—';
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount)
+    ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount)
     : value;
 }
 function date(value: string | null) {
