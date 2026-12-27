@@ -3192,3 +3192,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI #5176 pada exact head dc76cd5be0defe930858f2a5a08cc6700bd5130b melewati migration, seluruh SQL assertions, lint, API/database build, web build, browser E2E, trusted Finance reconciliation importer, backup/restore, dan typecheck. Test all Rush projects hanya gagal pada dua assertion dalam satu RefundCreationService unit test: SQL insert arguments sekarang benar berupa integer Rupiah, tetapi ekspektasi test masih memakai string .00.
 - Commit dadbcd7deba82c77f877d5c3b163b661ab690f7f memperbarui kedua assertion tersebut menjadi integer Rupiah. Tidak ditemukan kegagalan lain pada run tersebut; CI exact-head commit ini harus mengonfirmasi full suite hijau.
+
+
+### 9.429 — Whole-Rupiah CI terkonfirmasi hijau (2026-12-27)
+
+- CI #5178, run `52101632902`, pada exact head `381b54cb20b6f5bbfbbeaeff9c7f44647ef37173` **SUCCESS**. Seluruh 68 langkah berhasil.
+- Terverifikasi: Prisma schema, migration PostgreSQL 18.7, schema catalog assertions, seluruh SQL lifecycle/permission/concurrency assertions, AuditEvent append-only, PaymentAllocation, PaymentException, RefundPayoutException, canonical Refund payout, Finance reconciliation concurrency, Expense, FinanceAdjustment reversal, Finance export worker boundary, PaymentAttempt constraints, lint semua Rush projects, build API/database, build web, Owner/Departure browser E2E, trusted Finance reconciliation importer, encrypted backup, isolated restore/rollback/finalization, typecheck semua Rush projects, dan seluruh Rush test suite.
+- Perbaikan final menutup sisa dua assertion RefundCreation yang masih mengharapkan `.00`. Tidak ada failed job/step pada run ini.
+- Single currency IDR dan whole-Rupiah amount kini diterapkan lintas input, perhitungan allocation, refund/payout, output UI, serta database guard. Kolom currency tetap dipertahankan internal sebagai IDR untuk snapshot dan validasi Midtrans; tidak ada pilihan mata uang atau pecahan Rupiah untuk Owner/Admin.
+- PR #177 tetap Draft/open; `main` tidak disentuh dan tidak ada merge/release action.
