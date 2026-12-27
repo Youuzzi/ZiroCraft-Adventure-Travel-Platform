@@ -106,18 +106,33 @@ END; $finance_export_worker_probe$;
 
 DO $finance_export_expiry_probe$
 DECLARE
+  v_user uuid:=gen_random_uuid();
+  v_idem uuid;
+  v_job_id uuid:=gen_random_uuid();
   v_completed timestamptz:=clock_timestamp()-interval '25 hours';
   v_expired record;
-  v_job_id uuid;
 BEGIN
-  UPDATE finance_report_export_jobs
-  SET completed_at=v_completed,expires_at=v_completed+interval '24 hours'
-  WHERE report_key='recorded-expenses' AND status='SUCCEEDED'
-    AND storage_key='private/finance-report-exports/ci-artifact'
-  RETURNING id INTO v_job_id;
-  IF v_job_id IS NULL THEN RAISE EXCEPTION 'Finance export expiry probe could not locate completed job'; END IF;
+  INSERT INTO users(id,email,normalized_email,display_name,password_hash,status)
+  VALUES(v_user,v_user::text||'@expiry-ci.invalid',v_user::text||'@expiry-ci.invalid',
+    'CI Finance Export Expiry','ci-placeholder-not-for-auth','ACTIVE');
+  INSERT INTO idempotency_records(scope,idempotency_key,request_hash,response_reference)
+  VALUES('ci.finance.export.expiry',gen_random_uuid()::text,repeat('c',64),v_job_id)
+  RETURNING id INTO v_idem;
+  INSERT INTO finance_report_export_jobs(
+    id,report_key,requested_by_user_id,tenant_scope_snapshot,resource_scope_snapshot,
+    normalized_filters,currency_scope,date_basis_snapshot,metric_definition_version,
+    output_format,status,attempt_count,data_as_of,row_count,storage_key,checksum,
+    idempotency_record_id,started_at,completed_at,expires_at
+  ) VALUES (
+    v_job_id,'recorded-expenses',v_user,'{"installation":"ci"}','{}','{}','["IDR"]',
+    '{"occurred_at":"Expense.occurred_at"}','FINANCE_METRICS_V1','CSV','SUCCEEDED',1,
+    v_completed,1,'private/finance-report-exports/expiry-ci-artifact',repeat('c',64),
+    v_idem,v_completed,v_completed,v_completed+interval '24 hours'
+  );
   SELECT * INTO v_expired FROM list_expired_finance_report_export_jobs(50) WHERE job_id=v_job_id;
-  IF v_expired.job_id IS DISTINCT FROM v_job_id THEN RAISE EXCEPTION 'Expired Finance export artifact was not listed'; END IF;
+  IF v_expired.job_id IS DISTINCT FROM v_job_id THEN
+    RAISE EXCEPTION 'Expired Finance export artifact was not listed';
+  END IF;
   IF NOT expire_finance_report_export_job(v_job_id,'ci-expiry-worker',v_expired.storage_key,v_expired.checksum) THEN
     RAISE EXCEPTION 'Expired Finance export artifact could not be finalized';
   END IF;
@@ -129,6 +144,9 @@ BEGIN
     AND action='FINANCE_REPORT_EXPORT_EXPIRED' AND actor_reference='ci-expiry-worker' AND outcome='SUCCESS') THEN
     RAISE EXCEPTION 'Finance export expiry AuditEvent was not recorded';
   END IF;
+  DELETE FROM finance_report_export_jobs WHERE id=v_job_id;
+  DELETE FROM idempotency_records WHERE id=v_idem;
+  DELETE FROM users WHERE id=v_user;
 END; $finance_export_expiry_probe$;
 
 
