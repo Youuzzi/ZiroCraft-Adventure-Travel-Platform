@@ -68,8 +68,8 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     await exportConnections.onModuleInit();
     exportStorage = new FinanceExportArtifactStorage();
     await exportStorage.assertReady();
-    const reports = new FinanceReportService(new FinanceOverviewService(admin));
-    exportService = new FinanceReportExportService(admin, reports, exportStorage, { record: vi.fn() } as never, exportConnections);
+    const reports = new FinanceReportService(new FinanceOverviewService(admin!));
+    exportService = new FinanceReportExportService(admin!, reports, exportStorage, { record: vi.fn() } as never, exportConnections);
     exportWorker = new FinanceReportExportWorker(exportConnections, reports, exportStorage);
   }, 30_000);
 
@@ -92,7 +92,7 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
-  });
+  }, 30_000);
 
   it('creates, processes and downloads a CSV through real restricted worker and reader logins', async () => {
     exportUserId = randomUUID();
@@ -111,6 +111,7 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     expect(created.status).toBe('QUEUED');
     const replay = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
     expect(replay.id).toBe(created.id);
+    await expect(exportService!.getStatus(created.id, randomUUID())).rejects.toMatchObject({ response: { code: 'FINANCE_EXPORT_JOB_NOT_FOUND' } });
 
     await exportWorker!.processBatch();
     const completed = await exportService!.getStatus(created.id, exportUserId);
@@ -121,7 +122,7 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     expect(file.content.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(true);
     expect(csv).toContain('recordCount');
     expect(csv).not.toContain('.00');
-  });
+  }, 30_000);
 
   it('connects as the exact dedicated worker and reader PostgreSQL roles', async () => {
     const [workerIdentity, readerIdentity] = await Promise.all([
