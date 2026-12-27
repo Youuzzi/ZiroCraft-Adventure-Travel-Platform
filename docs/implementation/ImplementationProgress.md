@@ -2982,3 +2982,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Behavior test worker ditambah pemeriksaan status, pelepasan lease, key artifact, dan persamaan expiry yang persis setelah completion.
 - CI #5113 hanya gagal pada step assertion worker lease/fencing; langkah berikutnya dilewati karena fail-fast. Log PostgreSQL reconciliation exception yang terlihat di teardown berasal dari negative/concurrency assertion sebelumnya dan bukan penyebab job gagal.
 - Exact-head CI setelah perubahan ini wajib. PR #177 tetap OPEN/DRAFT/UNMERGED; main tidak disentuh.
+
+
+### 9.403 — Audit keselarasan Finance Export worker identity dan runtime contract (2026-12-27)
+
+- Setelah CI #5115 pada exact head `7ce090d235fdc0e3c082e3ea0b3745da09bb493b` SUCCESS, audit silang D9 dengan migration dan provisioning menemukan kontrak runtime lama masih menyebut satu login `FINANCE_REPORT_EXPORT_DATABASE_URL` dengan akses SELECT/UPDATE job dan INSERT AuditEvent.
+- Implementasi fondasi yang benar-benar ada menggunakan dua identitas terpisah: `nun_finance_export_worker` hanya EXECUTE empat SECURITY DEFINER lease functions; `nun_finance_export_reader` hanya column-level SELECT pada proyeksi laporan. Keduanya diverifikasi melalui `current_user`; tidak ada akses langsung tabel job/source atau AuditEvent dari queue role.
+- D9 §6.3 diselaraskan dengan dua URL dedicated, installation ID untuk AAD, storage root, dan encryption key. Jalur AuditEvent untuk outcome worker dicatat sebagai blocker aktivasi yang harus diselesaikan tanpa memperluas privilege role secara langsung.
+- Ini adalah sinkronisasi dokumentasi berdasarkan migration/provisioning yang sudah ada; belum mengaktifkan worker dan belum menambah runtime behavior. Berikutnya implementasikan worker bounded dan selesaikan jalur audit, expiry/cleanup, restore invalidation, serta PostgreSQL integration tests sebelum endpoint/UI.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

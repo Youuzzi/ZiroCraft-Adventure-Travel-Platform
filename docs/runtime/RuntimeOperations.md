@@ -1864,31 +1864,18 @@ FinanceReportExportJob hanya mengekspor sepuluh reportKey allowlisted dari D5/D3
 - expires_at diisi pada completion sebagai completed_at + 24 jam; QUEUED/RUNNING/FAILED tidak memiliki expiry artifact. Setelah expiry, download ditolak segera berdasarkan database time walaupun cleanup belum berjalan.
 
 **Worker identity dan privilege:**
-- Worker memakai principal in-process SYSTEM_WORKER dan dedicated database login melalui FINANCE_REPORT_EXPORT_DATABASE_URL, anggota capability role finance_report_export_worker. Role hanya boleh SELECT source tables yang dipakai FinanceOverviewService, SELECT/UPDATE job rows yang eligible, dan INSERT AuditEvent untuk worker outcome; tidak boleh menulis source finance facts, grant permission, atau mengakses instalasi lain.
+- Worker menggunakan dua koneksi PostgreSQL independen dan dua login khusus yang diverifikasi melalui `SELECT current_user`: `FINANCE_EXPORT_WORKER_DATABASE_URL` harus menjadi `nun_finance_export_worker`, sedangkan `FINANCE_EXPORT_READER_DATABASE_URL` harus menjadi `nun_finance_export_reader`.
+- Queue role hanya memiliki EXECUTE pada empat fungsi SECURITY DEFINER untuk claim, renew lease, complete, dan fail/retry. Ia tidak mendapat SELECT/INSERT/UPDATE/DELETE langsung pada tabel job atau tabel Finance.
+- Reader role hanya memiliki column-level SELECT pada proyeksi minimum untuk sepuluh laporan allowlisted. Tidak ada table-wide SELECT, DML, akses PII peserta, membership ke role lain, atau BYPASSRLS.
+- Kredensial kedua role diprovisikan terpisah melalui secret manager/operator dan tidak disimpan di repo. Provisioning aktual ada pada `scripts/provision-finance-export-worker-role.sql`; capability SQL dibentuk oleh migration.
+- Outcome worker wajib menghasilkan AuditEvent melalui jalur yang secara eksplisit dibatasi dan diuji. Jangan memberi queue/reader role akses langsung ke `audit_events`; mekanisme audit worker harus diselesaikan sebelum worker diaktifkan.
 
-Provisioning database role per instalasi (login credential dibuat oleh operator/secret manager, tidak disimpan di repo):
-```sql
--- Capability group finance_report_export_worker dibuat oleh migration; provisioning hanya membuat login secret.
-CREATE ROLE finance_report_export_worker_login LOGIN;
-GRANT finance_report_export_worker TO finance_report_export_worker_login;
-GRANT USAGE ON SCHEMA public TO finance_report_export_worker;
-GRANT SELECT ON bookings, booking_price_snapshots, payment_transactions,
-  refund_payouts, refunds, refund_payout_exceptions, payment_exception_resolutions,
-  payment_exceptions, payment_exception_return_payout_attempts, expenses,
-  finance_adjustments, reconciliation_records, reconciliation_reversals,
-  payment_obligations, booking_participants, booking_participant_departure_assignments,
-  booking_price_snapshot_lines, payment_transaction_participant_allocations,
-  payment_allocation_adjustments TO finance_report_export_worker;
-GRANT SELECT, UPDATE ON finance_report_export_jobs TO finance_report_export_worker;
-GRANT INSERT ON audit_events TO finance_report_export_worker;
-```
-
-- API requester membuat job menggunakan application DB identity. Worker memakai database client tersendiri; credential tidak dibagikan dengan Media Runtime, importer, Outbox, atau HTTP session.
-- Aktivasi fail-closed: FINANCE_REPORT_EXPORT_DATABASE_URL, FINANCE_REPORT_EXPORT_STORAGE_ROOT, dan FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1 harus tersedia bersama. Partial configuration, key invalid, atau database capability yang tidak sesuai menahan worker OFF dan menghasilkan sanitized readiness failure.
+- API requester membuat job menggunakan application DB identity. Worker tidak memakai koneksi API untuk claim/lease dan tidak memakai reader untuk mutasi job. Queue dan reader tidak boleh berbagi credential.
+- Aktivasi fail-closed: `FINANCE_EXPORT_WORKER_DATABASE_URL`, `FINANCE_EXPORT_READER_DATABASE_URL`, `FINANCE_EXPORT_INSTALLATION_ID`, `FINANCE_EXPORT_STORAGE_ROOT`, dan `FINANCE_EXPORT_ENCRYPTION_KEY_V1` harus tersedia bersama. Role mismatch, partial configuration, key invalid, atau maintenance marker menahan worker OFF. `FINANCE_EXPORT_ENCRYPTION_ACTIVE_KEY_VERSION` memilih key version aktif dan default ke `v1`.
 
 **Private artifact storage dan cryptography:**
 - Artefak disimpan pada persistent local filesystem khusus FINANCE_REPORT_EXPORT_STORAGE_ROOT, di luar app release, MEDIA_STORAGE_ROOT, dan BACKUP_STORAGE_ROOT; directory 0700, file 0600, no public ACL, no symlink traversal, opaque storage key, atomic temp-write/rename.
-- Setiap artifact dienkripsi AES-256-GCM dengan key 32-byte dari secret store FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1; envelope menyimpan format/version/key-version, nonce, authentication tag, dan metadata AAD (job ID, reportKey, CSV, dataAsOf). Plaintext hanya berada di memory; temp file juga terenkripsi. Checksum SHA-256 disimpan untuk encrypted artifact bytes dan diverifikasi sebelum decrypt.
+- Setiap artifact dienkripsi AES-256-GCM dengan key 32-byte dari secret store FINANCE_REPORT_EXPORT_ENCRYPTION_KEY_V1; envelope menyimpan format/version/key-version, nonce, authentication tag, dan metadata AAD (installation ID, job ID, reportKey). Plaintext hanya berada di memory; temp file juga terenkripsi. Checksum SHA-256 disimpan untuk encrypted artifact bytes dan diverifikasi sebelum decrypt.
 - Key tidak pernah disimpan di PostgreSQL, artifact metadata, AuditEvent, Outbox, log, atau response. Rotasi menambah key version baru; key lama tetap tersedia hanya sampai seluruh artifact yang memakai versi itu expired dan terhapus, lalu dicabut melalui runbook.
 - Penyimpanan ini bukan MediaAsset, bukan FinanceEvidenceArchive, tidak melalui media malware scan, dan tidak memiliki URL permanen/bertanda tangan. Finance report export artifacts bersifat ephemeral dan sengaja tidak masuk backup set. Restore wajib menginvalidasi seluruh export job dan menghapus semua file artifact sebelum worker resume.
 
