@@ -3186,3 +3186,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Catalog Pricing integration fixtures yang masih mengirim baseAmount pecahan diubah menjadi integer. Response ProductAddOn yang berasal langsung dari numeric(14,2) DB tetap mengandung .00; ekspektasi test diselaraskan tanpa mengubah display UI.
 - RefundCreation dan Refund FIFO source-allocation response kini mengeluarkan nominal integer Rupiah; expected fixtures diubah dari string .00 menjadi integer. Commit 3607dffc5a53117134a7d5ecc005de38a6ebe953 memuat fixture/integration corrections tersebut.
 - CI exact-head untuk commit 3607dffc5a53117134a7d5ecc005de38a6ebe953 harus mengonfirmasi seluruh test suite. Jika masih ada kegagalan, audit semua failed test dan efek samping terkait sampai tuntas.
+
+
+### 9.428 — Sisa assertion RefundCreation (2026-12-27)
+
+- CI #5176 pada exact head dc76cd5be0defe930858f2a5a08cc6700bd5130b melewati migration, seluruh SQL assertions, lint, API/database build, web build, browser E2E, trusted Finance reconciliation importer, backup/restore, dan typecheck. Test all Rush projects hanya gagal pada dua assertion dalam satu RefundCreationService unit test: SQL insert arguments sekarang benar berupa integer Rupiah, tetapi ekspektasi test masih memakai string .00.
+- Commit dadbcd7deba82c77f877d5c3b163b661ab690f7f memperbarui kedua assertion tersebut menjadi integer Rupiah. Tidak ditemukan kegagalan lain pada run tersebut; CI exact-head commit ini harus mengonfirmasi full suite hijau.
