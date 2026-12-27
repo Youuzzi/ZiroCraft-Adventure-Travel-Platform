@@ -3674,3 +3674,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Audit runtime mengonfirmasi `PaymentExceptionsController` tidak menyediakan endpoint aplikasi receipt. `PaymentExceptionsService` masih membaca row aplikasi historis untuk detail, batas nominal RETURN_FUNDS, dan mencegah exception historis ditutup tanpa disposition; pembacaan tersebut dipertahankan sampai preflight data historis membuktikan aman untuk penghapusan. Tidak ada write path aplikasi receipt baru pada controller/service aktif.
 - H-3 worker memanggil rekonsiliasi Get Status untuk attempt BALANCE CREATING/PENDING/UNKNOWN sebelum evaluasi forfeiture; status provider yang tidak tersedia/exception jaringan fail-closed dan unresolved attempt menahan forfeiture. Ditambahkan unit test PaymentAttempt bahwa webhook terlambat tetap diakui sebagai PaymentTransaction jika `settlement_time` provider membuktikan penerimaan sebelum H-3 23.59 WIB. Test belum dijalankan pada environment lokal; menunggu CI exact-head.
 - Belum ada destructive migration. Penghapusan tabel/status legacy hanya boleh dilakukan setelah audit seluruh dependensi dan read-only preflight row/FK/constraint, dengan migrasi forward-only serta pelestarian fakta historis bila diperlukan.
+
+
+### 9.498 — Mengonsolidasikan modul Expense berdasarkan domain
+
+- Menggabungkan Create, Read, dan Void ke satu `ExpenseModule`, satu controller, satu service, dan satu DTO. Kategori tetap subresource dengan controller/service tersendiri di `expense/category`.
+- Mempertahankan route, permission per operasi, CSRF pada operasi mutasi, StepUp 300 detik hanya pada endpoint Void, idempotency, transaksi, audit, serta optimistic concurrency kategori.
+- Test Create/Read/Void dipindahkan ke direktori domain yang sama; test kategori tetap terpisah sebagai subresource.
+- Perubahan struktur menunggu exact-head CI untuk build, lint, typecheck, unit tests, PostgreSQL integration, dan browser E2E.
