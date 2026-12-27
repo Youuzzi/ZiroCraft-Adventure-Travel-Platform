@@ -90,7 +90,6 @@ export function CatalogProductMediaManager({
       setAssociations(associationResult.data.mediaAssociations);
       setLibrary(mediaResult.items);
       setDirty(false);
-      setNotice('');
     } catch (loadError) {
       setError(errorMessage(loadError));
     } finally {
@@ -178,7 +177,7 @@ export function CatalogProductMediaManager({
   }
 
   async function uploadCatalogMedia() {
-    if (!canUploadMedia || !uploadFile) return;
+    if (!canUploadMedia || !uploadFile || dirty) return;
     if (!['image/jpeg', 'image/png'].includes(uploadFile.type) || uploadFile.size < 1 || uploadFile.size > 10 * 1024 * 1024) {
       setError('Pilih gambar JPEG atau PNG maksimal 10 MiB.');
       return;
@@ -269,7 +268,7 @@ export function CatalogProductMediaManager({
             Pilih satu gambar COVER dan beberapa GALLERY. Gambar harus berstatus CLEAN sebelum dapat dipasangkan.
           </p>
         </div>
-        <button type="button" onClick={() => void load()} disabled={loading || busy} className="min-h-9 rounded-md border border-slate-300 px-3 text-xs font-semibold text-ink hover:border-forest disabled:opacity-50">
+        <button type="button" onClick={() => void load()} disabled={loading || busy || dirty} className="min-h-9 rounded-md border border-slate-300 px-3 text-xs font-semibold text-ink hover:border-forest disabled:opacity-50">
           Muat ulang media
         </button>
       </div>
@@ -281,9 +280,10 @@ export function CatalogProductMediaManager({
         <div className="grid gap-3 rounded-lg border border-dashed border-slate-300 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <label className="grid gap-1.5 text-xs font-medium text-ink-muted">
             Unggah gambar katalog (JPEG/PNG, maks. 10 MiB)
-            <input type="file" accept="image/jpeg,image/png" onChange={handleFileChange} disabled={busy} className="block w-full text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink" />
+            <input type="file" accept="image/jpeg,image/png" onChange={handleFileChange} disabled={busy || dirty} className="block w-full text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink" />
           </label>
-          <button type="button" onClick={() => void uploadCatalogMedia()} disabled={!uploadFile || busy} className="min-h-10 rounded-md bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {uploadFile ? <p className="text-xs text-ink-muted sm:col-span-2">{uploadFile.name} · {fileSize(uploadFile.size)}</p> : null}
+          <button type="button" onClick={() => void uploadCatalogMedia()} disabled={!uploadFile || busy || dirty} className="min-h-10 rounded-md bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">
             Unggah media
           </button>
         </div>
@@ -365,7 +365,7 @@ export function CatalogProductMediaManager({
 
       {canManageMedia && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-          <p className="text-xs text-ink-muted">{dirty ? 'Ada perubahan asosiasi yang belum disimpan.' : 'Perubahan media disimpan sebagai revisi draft tersendiri.'}</p>
+          <div className="flex flex-wrap gap-3"><p className="text-xs text-ink-muted">{dirty ? 'Ada perubahan asosiasi yang belum disimpan.' : 'Perubahan media disimpan sebagai revisi draft tersendiri.'}</p>{dirty ? <button type="button" onClick={() => { void load().then(() => onDirtyChange(false)); }} disabled={busy || loading} className="text-xs font-semibold text-ink underline underline-offset-4">Batalkan perubahan</button> : null}</div>
           <button type="button" onClick={() => void saveAssociations()} disabled={!dirty || busy || !expectedRevisionId} className="min-h-10 rounded-md bg-forest px-4 text-sm font-semibold text-white disabled:opacity-50">
             Simpan asosiasi media
           </button>

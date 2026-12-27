@@ -3367,3 +3367,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI lint mengidentifikasi dua deklarasi `it(...)` yang hilang setelah penambahan test preview dan stale revision; isi test lama tertinggal di luar suite. Deklarasi suite dipulihkan tanpa mengubah assertion atau perilaku runtime.
 - Semua PostgreSQL behavior assertions pada run sebelumnya tetap lulus; exact-head CI baru diperlukan untuk lint/build/typecheck/test penuh.
+
+
+### 9.454 — UI Product Media dan gambar Preview privat
+
+- Ditambahkan panel Media Produk pada Trip Workspace: baca asosiasi dan pustaka Catalog Media, upload JPEG/PNG, pilih COVER/GALLERY, edit alt text/caption/urutan, simpan dengan expected revision, batalkan perubahan lokal, dan setujui public delivery dengan MFA.
+- Perubahan asosiasi memblokir Save Draft/Preview/Review/Publish sampai disimpan atau dibatalkan; editor konten dinonaktifkan saat media masih dirty agar tidak terjadi kehilangan perubahan akibat refresh revision.
+- Preview mengambil safe variant melalui authenticated private stream, membuat object URL sementara, mencabutnya saat preview berubah/ditutup, dan menampilkan gambar serta metadata. Harga preview katalog diformat sebagai Rupiah bulat, bukan angka mentah/kode currency.
+- Exact-head CI dan browser coverage untuk interaksi media masih wajib.
