@@ -632,11 +632,11 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 
 #### 2.29 PaymentException dan PaymentExceptionResolution (PaymentExceptionApplication legacy/deferred)
 
-`PaymentException.status` allowlist: `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `RETURNED`, `CLOSED`.
-- `OPEN` → `UNDER_REVIEW` ketika Admin memulai rekonsiliasi.
-- `UNDER_REVIEW` → `RESOLVED` hanya setelah fakta Midtrans diverifikasi dan exception direkonsiliasi terhadap transaksi provider kanonis; bukan melalui aplikasi receipt manual.
-- `UNDER_REVIEW` → `RETURNED` ketika seluruh nominal receipt dikembalikan; wajib payout reference dan bukti `REFUND_PROOF`.
-- `UNDER_REVIEW` → `CLOSED` untuk receipt duplikat/tidak valid dengan alasan dan bukti yang diwajibkan.
+`PaymentException.status` pada schema historis mencakup `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `RETURNED`, `CLOSED`; `RESOLVED` hanya status legacy dari desain aplikasi receipt dan tidak dihasilkan oleh runtime NUN V1.
+- `OPEN` dibuat saat event/status Midtrans yang terverifikasi tidak dapat diakui sebagai PaymentTransaction; tidak ada endpoint Admin untuk membuat receipt atau menandai lunas.
+- `UNDER_REVIEW` dapat mencerminkan pengembalian dana exception yang masih parsial; `RETURNED` hanya setelah seluruh nominal exception dikembalikan melalui RETURN_FUNDS yang berhasil. Status `RESOLVED` tidak menjadi jalur runtime V1.
+- `CLOSED` hanya untuk disposition CLOSE_DUPLICATE/CLOSE_INVALID dengan alasan dan audit; tidak membuat atau mengakui transaksi pembayaran.
+- PaymentExceptionReturnPayoutAttempt mengelola percobaan pengembalian dana exception; payout yang berhasil harus diverifikasi dan ditautkan ke PaymentExceptionResolution RETURN_FUNDS.
 NUN V1 tidak memiliki use case aplikasi receipt. PaymentExceptionApplication hanya artefak historis/deferred dan tidak boleh dibuat atau diubah oleh runtime; row lama hanya boleh dibaca untuk audit/migrasi sampai preflight data historis selesai.
 - PaymentException hanya berasal dari webhook/event Midtrans dengan signature valid atau hasil Get Status Midtrans yang diverifikasi server. Screenshot/struk peserta melalui WhatsApp hanya konteks penelusuran; tidak ada rekonsiliasi bank/manual receipt atau transfer langsung ke Owner pada NUN V1. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
 - PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan percobaan ulang sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; percobaan ulang attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; REFUND_PROOF harus terikat ke exact attempt yang sama. Attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
