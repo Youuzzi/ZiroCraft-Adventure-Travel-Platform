@@ -22,3 +22,9 @@ export function h3PaymentDeadlineJakarta(departureStartsAt: Date): Date {
     -7,
   ));
 }
+
+/** A balance is timely only when Midtrans confirms receipt strictly before H-2 00:00 WIB. */
+export function isPaymentReceivedBeforeJakartaDeadline(receivedAt: Date, deadline: Date): boolean {
+  return Number.isFinite(receivedAt.getTime()) && Number.isFinite(deadline.getTime())
+    && receivedAt.getTime() < deadline.getTime();
+}

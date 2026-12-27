@@ -3454,3 +3454,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Mengaktifkan otomatisasi melakukan pemeriksaan profil nomor bisnis di backend terlebih dahulu. UI juga mewajibkan Uji koneksi berhasil pada sesi saat ini sebelum tombol ON aktif; backend tetap menjadi guard otoritatif.
 - Mematikan otomatisasi tidak memanggil pemeriksaan/pemutusan koneksi dan tetap hanya mengubah sakelar pengiriman.
 - D7 diselaraskan dengan jendela reschedule H-14..H-7/H-6..H-0 dan cutoff H-3 berbasis kalender Asia/Jakarta.
+
+
+### 9.460 — Cutoff pembayaran H-3 pada detik batas WIB
+
+- Audit Payment menemukan perbandingan webhook balance memakai `receivedAt > deadline`, sementara worker forfeiture mengeksekusi pada `deadline <= clock_timestamp()`. Pada timestamp tepat H-2 00:00:00.000 WIB, webhook sebelumnya masih dianggap tepat waktu, padahal kebijakan hanya menerima pembayaran sampai H-3 23:59:59.999 WIB.
+- Menyamakan batas menjadi eksklusif: pembayaran tepat waktu hanya jika waktu penerimaan provider benar-benar lebih awal dari deadline. Timestamp sama dengan deadline masuk jalur late-success/exception.
+- Menambahkan helper kalender WIB dan unit test untuk 1 ms sebelum, tepat pada, dan 1 ms sesudah deadline.
+- Exact-head CI diperlukan.

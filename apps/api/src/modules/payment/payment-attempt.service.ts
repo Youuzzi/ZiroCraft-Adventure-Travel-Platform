@@ -15,6 +15,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
+import { isPaymentReceivedBeforeJakartaDeadline } from '../booking/payment-deadline.js';
 import type { MidtransNotification, MidtransTransactionStatus } from './midtrans.service.js';
 import { MidtransService } from './midtrans.service.js';
 import { PaymentAllocationService, type PaymentStage, minorUnitsToMoney, moneyToMinorUnits } from './payment-allocation.service.js';
@@ -1080,7 +1081,7 @@ export class PaymentAttemptService {
           nextStatus = 'EXCEPTION';
           outcome = 'PAYMENT_EXCEPTION_OPENED';
         } else if (attempt.payment_stage === 'BALANCE'
-          && (!context.balance_due_at || providerReceivedAt.getTime() > context.balance_due_at.getTime())) {
+          && (!context.balance_due_at || !isPaymentReceivedBeforeJakartaDeadline(providerReceivedAt, context.balance_due_at))) {
           await this.createPaymentException(tx, {
             context, attempt, status, eventReference, requestHash,
             providerOccurredAt: providerReceivedAt, receivedAmount,
