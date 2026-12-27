@@ -74,8 +74,8 @@ describe('FinanceReconciliationService', () => {
     const result = await service.create({
       sourceType: 'PAYMENT_TRANSACTION', sourceId,
       statementProvider: 'bank_x', settlementAccountReference: 'SETTLEMENT-1',
-      statementLineReference: 'LINE-0001', reconciledAmount: '100.00',
-      currency: 'IDR', reconciledAt: '2026-12-12T10:00:00.000Z',
+      statementLineReference: 'LINE-0001', reconciledAmount: '100',
+      reconciledAt: '2026-12-12T10:00:00.000Z',
       referenceNote: 'Bank statement line 1',
     }, 'm3c-create-1', actor, context);
 
@@ -87,8 +87,8 @@ describe('FinanceReconciliationService', () => {
   });
 
   it('replays the first result for the same idempotency key and canonical payload', async () => {
-    const input = { sourceType: 'PAYMENT_TRANSACTION' as const, sourceId, statementProvider: 'bank_x', settlementAccountReference: 'SETTLEMENT-1', statementLineReference: 'LINE-0001', reconciledAmount: '100.00', currency: 'IDR', reconciledAt: '2026-12-12T10:00:00.000Z', referenceNote: 'Bank statement line 1' };
-    const canonical = { sourceType: input.sourceType, sourceId, statementProvider: 'BANK_X', settlementAccountReference: input.settlementAccountReference, statementLineReference: input.statementLineReference, reconciledAmount: '100.00', currency: 'IDR', reconciledAt: new Date(input.reconciledAt).toISOString(), referenceNote: input.referenceNote };
+    const input = { sourceType: 'PAYMENT_TRANSACTION' as const, sourceId, statementProvider: 'bank_x', settlementAccountReference: 'SETTLEMENT-1', statementLineReference: 'LINE-0001', reconciledAmount: '100', reconciledAt: '2026-12-12T10:00:00.000Z', referenceNote: 'Bank statement line 1' };
+    const canonical = { sourceType: input.sourceType, sourceId, statementProvider: 'BANK_X', settlementAccountReference: input.settlementAccountReference, statementLineReference: input.statementLineReference, reconciledAmount: '100', currency: 'IDR', reconciledAt: new Date(input.reconciledAt).toISOString(), referenceNote: input.referenceNote };
     const requestHash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
     const { service, execute, audit } = setup(sql => sql.includes('SELECT id, request_hash, response_reference') ? [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', request_hash: requestHash, response_reference: recordId }] : sql.includes('SELECT * FROM reconciliation_records') ? [record] : []);
     await expect(service.create(input, 'm3c-replay-1', actor, context)).resolves.toEqual(record);
@@ -96,10 +96,10 @@ describe('FinanceReconciliationService', () => {
   });
 
   it('rejects reuse of an idempotency key with a different canonical payload', async () => {
-    const original = { sourceType: 'PAYMENT_TRANSACTION' as const, sourceId, statementProvider: 'BANK_X', settlementAccountReference: 'SETTLEMENT-1', statementLineReference: 'LINE-0001', reconciledAmount: '100.00', currency: 'IDR', reconciledAt: '2026-12-12T10:00:00.000Z', referenceNote: 'Bank statement line 1' };
+    const original = { sourceType: 'PAYMENT_TRANSACTION' as const, sourceId, statementProvider: 'BANK_X', settlementAccountReference: 'SETTLEMENT-1', statementLineReference: 'LINE-0001', reconciledAmount: '100', currency: 'IDR', reconciledAt: '2026-12-12T10:00:00.000Z', referenceNote: 'Bank statement line 1' };
     const requestHash = createHash('sha256').update(JSON.stringify(original)).digest('hex');
     const { service, execute } = setup(sql => sql.includes('SELECT id, request_hash, response_reference') ? [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', request_hash: requestHash, response_reference: recordId }] : []);
-    await expect(service.create({ ...original, reconciledAmount: '99.00' }, 'm3c-replay-2', actor, context)).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_CONFLICT' } });
+    await expect(service.create({ ...original, reconciledAmount: '99' }, 'm3c-replay-2', actor, context)).rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_CONFLICT' } });
     expect(execute).not.toHaveBeenCalled();
   });
   it('locks the canonical source before the original match and records one full reversal', async () => {
@@ -182,8 +182,8 @@ describe('FinanceReconciliationService', () => {
     await expect(service.create({
       sourceType: 'PAYMENT_TRANSACTION', sourceId,
       statementProvider: 'BANK_X', settlementAccountReference: 'SETTLEMENT-1',
-      statementLineReference: 'LINE-0001', reconciledAmount: '0.00',
-      currency: 'IDR', reconciledAt: '2026-12-12T10:00:00.000Z',
+      statementLineReference: 'LINE-0001', reconciledAmount: '0',
+      reconciledAt: '2026-12-12T10:00:00.000Z',
       referenceNote: 'Bank statement line 1',
     }, 'm3c-create-zero', actor, context)).rejects.toMatchObject({ response: { code: 'INVALID_RECONCILIATION_FACTS' } });
     expect(execute).not.toHaveBeenCalled();
