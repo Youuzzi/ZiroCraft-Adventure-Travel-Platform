@@ -3486,3 +3486,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Exact-head CI pada batch kalender Checkout menemukan dua masalah pada test, bukan pada validasi bisnis: assertion NestJS memeriksa pesan exception generik alih-alih `response.code`, dan proyeksi query Departure belum menyertakan `clock_timestamp() AS server_now` walaupun service sudah memakai field tersebut.
 - Assertion kini memeriksa kode error terstruktur dan query row-lock mengambil timestamp database secara eksplisit.
 - Menunggu exact-head CI ulang untuk seluruh Rush tests.
+
+
+### 9.469 — Menutup bypass direct UPDATE status Refund
+
+- Audit lanjutan menemukan trigger Refund sebelumnya hanya berjalan saat INSERT atau perubahan relasi cancellation/participant. Direct SQL UPDATE `status='APPROVED'` pada Refund yang sudah ada dapat melewati validasi approval customer-cancellation.
+- Forward-only migration memperluas trigger ke perubahan `status` dan `approved_amount`. Transisi REQUESTED→REJECTED tetap diizinkan meskipun cancellation belum disetujui, agar keputusan penolakan tidak terhambat.
+- PostgreSQL integration test menurunkan fixture Refund ke REQUESTED dan cancellation ke SUBMITTED, membuktikan direct APPROVED ditolak, lalu membuktikan REJECTED tetap berhasil.
+- Exact-head CI diperlukan.

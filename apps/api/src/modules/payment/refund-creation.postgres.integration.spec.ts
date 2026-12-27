@@ -245,5 +245,36 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       'WHERE snapshot.booking_id = $2::uuid AND snapshot.booking_participant_id = $3::uuid LIMIT 1',
       randomUUID(), ids.booking, ids.participant, ids.obligation, ids.pendingCancellationRequest, ids.actor,
     )).rejects.toThrow(/refund requires approved customer cancellation and cancelled participant/i);
+  it('blocks direct Refund approval status updates while allowing a rejection decision', async () => {
+    const refunds = await db.$queryRawUnsafe<Array<{ id: string }>>(
+      'SELECT id::text AS id FROM refunds WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
+      ids.booking, ids.participant,
+    );
+    expect(refunds).toHaveLength(1);
+    const refundId = refunds[0]!.id;
+    await db.$transaction(async tx => {
+      await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
+      await tx.$executeRawUnsafe(
+        "UPDATE booking_cancellation_requests SET status = 'SUBMITTED', reviewed_by_user_id = NULL, reviewed_at = NULL, decision_reason = NULL WHERE id = $1::uuid",
+        ids.cancellationRequest,
+      );
+      await tx.$executeRawUnsafe(
+        "UPDATE refunds SET status = 'REQUESTED', approved_amount = NULL, decided_by_user_id = NULL, decided_at = NULL, decision_reason = NULL WHERE id = $1::uuid",
+        refundId,
+      );
+    });
+    await expect(db.$executeRawUnsafe(
+      "UPDATE refunds SET status = 'APPROVED', approved_amount = requested_amount WHERE id = $1::uuid",
+      refundId,
+    )).rejects.toThrow(/refund requires approved customer cancellation and cancelled participant/i);
+    const rejected = await db.$executeRawUnsafe(
+      "UPDATE refunds SET status = 'REJECTED', approved_amount = NULL, decided_by_user_id = $2::uuid, " +
+        "decided_at = clock_timestamp(), decision_reason = 'Rejected while cancellation approval is pending.' " +
+        "WHERE id = $1::uuid AND status = 'REQUESTED'",
+      refundId, ids.actor,
+    );
+    expect(rejected).toBe(1);
+  });
+
   });
 });

@@ -1066,7 +1066,7 @@ Pengujian penerimaan keamanan harus menjalankan mutasi melalui setiap route Crew
 
 - Refund customer-cancellation tidak dapat dibuat dari request SUBMITTED, UNDER_REVIEW, atau REJECTED; request harus APPROVED dan participant harus CANCELLED.
 - RefundDecision APPROVED wajib mengunci ulang dan memvalidasi status cancellation request + participant; request yang pending/berubah tidak boleh menghasilkan approved_amount.
-- Direct SQL INSERT/UPDATE pada Refund dengan booking_cancellation_request_id harus ditolak oleh trigger database jika request belum APPROVED, bukan CUSTOMER, scope tidak cocok, atau participant belum CANCELLED. INSERT/UPDATE payout attempt dan payout juga harus ditolak jika relasi Refund customer-cancellation tidak lagi memenuhi approval boundary.
+- Direct SQL INSERT/UPDATE pada Refund dengan booking_cancellation_request_id harus ditolak oleh trigger database jika request belum APPROVED, bukan CUSTOMER, scope tidak cocok, atau participant belum CANCELLED. Direct UPDATE status menjadi APPROVED juga harus ditolak; transisi REQUESTED→REJECTED tetap boleh dilakukan. INSERT/UPDATE payout attempt dan payout juga harus ditolak jika relasi Refund customer-cancellation tidak lagi memenuhi approval boundary.
 - Refund REJECTED tetap dapat diproses sebagai keputusan penolakan untuk Refund REQUESTED tanpa memenuhi guard approval.
 - Unit/integration test membuktikan pending cancellation tidak dapat membuat atau menyetujui Refund, membuat payout attempt, atau mencatat payout; source reservation/payout tidak terbentuk.
 
