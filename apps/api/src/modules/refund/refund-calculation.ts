@@ -50,7 +50,7 @@ export function calculateDaysBeforeDeparture(
 }
 
 export function moneyToMinorUnits(value: string): bigint {
-  const match = /^(0|[1-9][0-9]{0,11})$/.exec(value);
+  const match = /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.exec(value);
   if (!match) throw new Error('REFUND_MONEY_INVALID');
   const amount = BigInt(match[1]!) * 100n;
   if (amount > MAX_MINOR_UNITS) throw new Error('REFUND_MONEY_INVALID');

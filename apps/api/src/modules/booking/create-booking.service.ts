@@ -701,8 +701,9 @@ export class CreateBookingService {
 
   private halfAmount(value: string): string {
     const minor = this.toMinorUnits(value);
-    if (minor % 2n !== 0n) throw new UnprocessableEntityException({ code: 'DEPOSIT_AMOUNT_NOT_EXACTLY_DIVISIBLE' });
-    return this.formatMoney(minor / 2n);
+    const wholeRupiah = minor / 100n;
+    const roundedHalf = ((wholeRupiah + 1n) / 2n) * 100n;
+    return this.formatMoney(roundedHalf);
   }
 
   private subtractMoney(left: string, right: string): string {
@@ -710,13 +711,14 @@ export class CreateBookingService {
   }
 
   private toMinorUnits(value: string): bigint {
-    const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(value);
+    const match = /^([0-9]+)(?:\.00)?$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'BOOKING_AMOUNT_INVALID' });
-    return BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+    return BigInt(match[1]!) * 100n;
   }
 
   private formatMoney(value: bigint): string {
-    return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
+    if (value % 100n !== 0n) throw new BadRequestException({ code: 'BOOKING_AMOUNT_NOT_WHOLE_RUPIAH' });
+    return (value / 100n).toString();
   }
 
   private normalizePhone(value: string): string {

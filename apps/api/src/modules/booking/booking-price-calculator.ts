@@ -233,9 +233,9 @@ export class BookingPriceCalculator {
   }
 
   private toMinorUnits(value: string): bigint {
-    const match = /^([0-9]+)(?:\.([0-9]{1,2}))?$/.exec(value);
+    const match = /^([0-9]+)(?:\.00)?$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'BOOKING_PRICE_AMOUNT_INVALID' });
-    const amount = BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+    const amount = BigInt(match[1]!) * 100n;
     if (amount > MAX_MINOR_UNITS) {
       throw new BadRequestException({ code: 'BOOKING_PRICE_AMOUNT_EXCEEDS_LIMIT' });
     }
@@ -243,6 +243,7 @@ export class BookingPriceCalculator {
   }
 
   private formatMoney(value: bigint): string {
-    return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0');
+    if (value % 100n !== 0n) throw new BadRequestException({ code: 'BOOKING_PRICE_AMOUNT_NOT_WHOLE_RUPIAH' });
+    return (value / 100n).toString();
   }
 }
