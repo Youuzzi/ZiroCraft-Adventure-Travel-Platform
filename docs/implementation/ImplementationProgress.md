@@ -3643,3 +3643,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - Acceptance participant-scoped BALANCE sebelumnya terappend di akhir D10 dengan heading subsection 4.2.8, padahal isinya milik Section 16 Payment. Dipindahkan ke bawah `Kewajiban pembayaran` pada Section 16 dan dirapikan menjadi subbagian `Pelunasan BALANCE per peserta`.
 - Acceptance mencakup single/multi Departure cohort, aggregate seluruh peserta yang eksplisit, serialisasi attempt BALANCE aktif, deadline per peserta, dan larangan reaktivasi setelah forfeiture.
+
+
+### 9.493 — Menyelaraskan kontrak scope dan serialisasi BALANCE
+
+- D5 kini menyatakan participant-scoped BALANCE tersedia untuk peserta pada single maupun multi-cohort. Aggregate BALANCE tetap opsional hanya untuk satu cohort; multi-cohort wajib participantReference.
+- D5 juga memperjelas invariant aktual bahwa satu attempt BALANCE non-terminal aktif per PaymentObligation pada satu waktu, lintas aggregate dan participant-scoped scope. UI mengikuti lock ini dengan menonaktifkan pembuatan attempt baru sampai attempt aktif selesai/direkonsiliasi.
