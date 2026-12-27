@@ -63,7 +63,7 @@ declare global {
   }
 }
 
-function formatMoney(amount: string, _currency: string): string {
+function formatMoney(amount: string): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return amount;
   return new Intl.NumberFormat('id-ID', {
@@ -238,8 +238,8 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
           <div className="grid gap-4 border-b border-slate-200 p-5 sm:grid-cols-2">
             <div><p className="text-xs text-ink-muted">Status Booking</p><p className="mt-1 text-sm font-semibold text-ink">{bookingLabel}</p></div>
             <div><p className="text-xs text-ink-muted">Status pembayaran</p><p className="mt-1 text-sm font-semibold text-ink">{paymentLabel}</p></div>
-            <div><p className="text-xs text-ink-muted">Total kewajiban</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.amountDue, instructions.currency)}</p></div>
-            <div><p className="text-xs text-ink-muted">Sudah dibayar dan diverifikasi</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.paidAmount, instructions.currency)}</p></div>
+            <div><p className="text-xs text-ink-muted">Total kewajiban</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.amountDue)}</p></div>
+            <div><p className="text-xs text-ink-muted">Sudah dibayar dan diverifikasi</p><p className="mt-1 text-sm font-semibold text-ink">{formatMoney(instructions.paidAmount)}</p></div>
           </div>
 
           {instructions.departureCohorts.length > 0 ? (
@@ -282,7 +282,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
                         <p className="text-sm font-semibold text-ink">Peserta {participant.participantReference}</p>
                         <p className="mt-1 text-xs text-ink-secondary">{participant.departureReference} · {formatDate(participant.departureStartsAt)}</p>
                       </div>
-                      <p className="text-sm font-semibold text-ink">{formatMoney(participant.remainingAmount, instructions.currency)}</p>
+                      <p className="text-sm font-semibold text-ink">{formatMoney(participant.remainingAmount)}</p>
                     </div>
                     <p className="mt-2 text-xs text-ink-muted">Tenggat pelunasan: {formatDate(participant.balanceDueAt)}</p>
                     {participant.deadlinePassed ? (
@@ -323,7 +323,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
             <div className="p-5">
               <p className="text-xs text-ink-muted">Tahap pembayaran berikutnya</p>
               <p className="mt-1 font-editorial text-2xl text-ink">{instructions.paymentStage === 'FULL' ? 'Pembayaran penuh' : instructions.paymentStage === 'DEPOSIT' ? 'DP 50%' : 'Pelunasan'}</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{instructions.amount ? formatMoney(instructions.amount, instructions.currency) : 'Nominal akan dihitung server'}</p>
+              <p className="mt-1 text-lg font-semibold text-ink">{instructions.amount ? formatMoney(instructions.amount) : 'Nominal akan dihitung server'}</p>
               {attempt && (
                 <p className="mt-2 text-xs text-ink-muted">Status attempt: {attemptLabel}{attempt.providerExpiresAt ? ` · Berlaku sampai ${formatDate(attempt.providerExpiresAt)}` : ''}</p>
               )}

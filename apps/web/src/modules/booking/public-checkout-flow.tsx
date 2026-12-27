@@ -76,7 +76,7 @@ function jakartaDaysBeforeDeparture(departureStartsAt: string): number {
   return Math.floor((departureDay - today) / 86_400_000);
 }
 
-function formatMoney(amount: string | number, _currency: string): string {
+function formatMoney(amount: string | number): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return String(amount);
   return new Intl.NumberFormat('id-ID', {
@@ -478,7 +478,7 @@ export function PublicCheckoutFlow({
                       <div key={item.productAddOnId} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <label className="flex min-w-0 flex-1 items-start gap-3">
                           <input type="checkbox" checked={quantity > 0} onChange={event => chooseAddOn(item, event.target.checked)} className="mt-1" />
-                          <span><strong className="block text-sm text-ink">{item.name}</strong><span className="mt-1 block text-xs text-ink-muted">{formatMoney(item.unitAmount, item.currency)} · {item.pricingUnit.replaceAll('_', ' ').toLowerCase()}</span></span>
+                          <span><strong className="block text-sm text-ink">{item.name}</strong><span className="mt-1 block text-xs text-ink-muted">{formatMoney(item.unitAmount)} · {item.pricingUnit.replaceAll('_', ' ').toLowerCase()}</span></span>
                         </label>
                         {(item.pricingUnit === 'PER_PARTICIPANT' || item.pricingUnit === 'PER_UNIT' || item.pricingUnit === 'PER_GUIDE') && quantity > 0 && (
                           <input
@@ -507,11 +507,11 @@ export function PublicCheckoutFlow({
           <aside className="h-fit border border-slate-200 bg-surface p-5">
             <h2 className="font-editorial text-xl text-ink">Ringkasan estimasi</h2>
             <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Harga paket</dt><dd className="font-medium text-ink">{tier ? formatMoney(Number(tier.unitAmount) * participantCount, currency) : '—'}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointFee * participantCount, currency)}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal, currency)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Harga paket</dt><dd className="font-medium text-ink">{tier ? formatMoney(Number(tier.unitAmount) * participantCount) : '—'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointFee * participantCount)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal)}</dd></div>
             </dl>
-            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(Math.floor(estimatedTotal / 2 + 0.5), 'IDR')}</p><p>Pelunasan: {formatMoney(estimatedTotal, currency)}</p></div>}
+            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {formatMoney(Math.floor(estimatedTotal / 2 + 0.5))}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
               <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal, currency) : '—'}</p>
@@ -540,7 +540,7 @@ export function PublicCheckoutFlow({
             </dl>
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total dari pilihan saat ini · nominal final dihitung backend</p>
-              <p className="mt-1 text-lg font-semibold text-ink">{formatMoney(estimatedTotal.toString(), currency)}</p>
+              <p className="mt-1 text-lg font-semibold text-ink">{formatMoney(estimatedTotal.toString())}</p>
             </div>
           </section>
 

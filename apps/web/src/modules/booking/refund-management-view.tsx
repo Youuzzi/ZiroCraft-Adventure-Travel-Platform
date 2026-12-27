@@ -27,7 +27,7 @@ const field = 'mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white 
 const primary = 'inline-flex min-h-10 items-center justify-center rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 disabled:opacity-50';
 
-function money(value: string | null, _currency: string) {
+function money(value: string | null) {
   if (value === null) return '—';
   const amount = Number(value);
   return Number.isFinite(amount)
@@ -286,8 +286,8 @@ export function RefundManagementView() {
             <tbody className="divide-y divide-slate-100">
               {items.map(item => <tr key={item.refundId} className={selectedId === item.refundId ? 'bg-forest/5' : ''}>
                 <td className="py-3 pr-3"><p className="font-semibold text-ink">{item.bookingReference}</p><p className="text-xs text-ink-secondary">{item.participantReference ?? '—'}</p></td>
-                <td className="py-3 pr-3 tabular-nums">{money(item.requestedAmount, item.currency)}</td>
-                <td className="py-3 pr-3 tabular-nums">{money(item.approvedAmount, item.currency)}</td>
+                <td className="py-3 pr-3 tabular-nums">{money(item.requestedAmount)}</td>
+                <td className="py-3 pr-3 tabular-nums">{money(item.approvedAmount)}</td>
                 <td className="py-3 pr-3"><span className={statusClass(item.status)}>{item.status}</span></td>
                 <td className="py-3 pr-3 text-xs text-ink-secondary">{date(item.requestedAt)}</td>
                 <td className="py-3"><button type="button" className={secondary} onClick={() => setSelectedId(selectedId === item.refundId ? '' : item.refundId)}>{selectedId === item.refundId ? 'Tutup' : 'Detail'}</button></td>
@@ -299,7 +299,7 @@ export function RefundManagementView() {
 
       {selected ? <section className="space-y-5 border border-slate-300 bg-white p-4 sm:p-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="text-xs font-semibold uppercase tracking-wide text-forest">Detail Refund</p><h2 className="mt-1 font-editorial text-2xl text-ink">{selected.bookingReference} · {selected.participantReference ?? 'Peserta'}</h2><p className="mt-1 text-sm text-ink-secondary">Nominal approved: {money(selected.approvedAmount, selected.currency)}</p></div>
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-forest">Detail Refund</p><h2 className="mt-1 font-editorial text-2xl text-ink">{selected.bookingReference} · {selected.participantReference ?? 'Peserta'}</h2><p className="mt-1 text-sm text-ink-secondary">Nominal approved: {money(selected.approvedAmount)}</p></div>
           <span className={statusClass(selected.status)}>{selected.status}</span>
         </header>
         {proofUrl ? <a className="inline-flex text-sm font-semibold text-forest underline underline-offset-4" href={proofUrl} target="_blank" rel="noreferrer">Buka bukti payout (tautan sementara)</a> : null}
@@ -325,7 +325,7 @@ export function RefundManagementView() {
           <div className="mt-3 space-y-3">
             {attempts.map(attempt => <article key={attempt.attemptId} className="space-y-3 border border-slate-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div><p className="font-semibold text-ink">Attempt #{attempt.attemptNumber}</p><p className="text-xs text-ink-secondary">{attempt.externalReference} · {date(attempt.attemptedAt)}</p><p className="mt-1 text-sm tabular-nums">{money(attempt.intendedAmount, attempt.currency)}</p></div>
+                <div><p className="font-semibold text-ink">Attempt #{attempt.attemptNumber}</p><p className="text-xs text-ink-secondary">{attempt.externalReference} · {date(attempt.attemptedAt)}</p><p className="mt-1 text-sm tabular-nums">{money(attempt.intendedAmount)}</p></div>
                 <span className={statusClass(attempt.status)}>{attempt.status}</span>
               </div>
               {attempt.failureReason ? <p className="text-sm text-ink-secondary">{attempt.failureCode}: {attempt.failureReason}</p> : null}
