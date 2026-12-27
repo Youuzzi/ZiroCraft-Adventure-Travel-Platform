@@ -3361,3 +3361,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Preview hanya menerima current DRAFT revision dan menandai `safeVariantReady`; controller memerlukan product.read + media.read. Private stream memakai `Cache-Control: private, no-store` dan `X-Content-Type-Options: nosniff`.
 - Penggantian asosiasi menolak stale revision sebelum mengubah relasi. Test service mencakup stale pointer, current-draft preview, dan safe stream. Perbaikan UI Product Media dan renderer Preview akan menyusul dalam batch berikutnya.
 - Exact-head CI masih wajib.
+
+
+### 9.453 — Koreksi struktur suite test Product Media
+
+- CI lint mengidentifikasi dua deklarasi `it(...)` yang hilang setelah penambahan test preview dan stale revision; isi test lama tertinggal di luar suite. Deklarasi suite dipulihkan tanpa mengubah assertion atau perilaku runtime.
+- Semua PostgreSQL behavior assertions pada run sebelumnya tetap lulus; exact-head CI baru diperlukan untuk lint/build/typecheck/test penuh.

@@ -177,6 +177,7 @@ describe('TravelProductAdminService', () => {
   });
 
 
+  it('replaces product media associations and refreshes the draft revision atomically', async () => {
     const mediaAssetId = '77777777-7777-4777-8777-777777777777';
     const tx = {
       $queryRawUnsafe: vi.fn()
@@ -225,6 +226,7 @@ describe('TravelProductAdminService', () => {
   });
 
 
+  it('replaces product destination/category links and refreshes revisions for the same product transaction', async () => {
     const destinationId = '88888888-8888-4888-8888-888888888888';
     const categoryId = '99999999-9999-4999-8999-999999999999';
     const destinationTx = {
