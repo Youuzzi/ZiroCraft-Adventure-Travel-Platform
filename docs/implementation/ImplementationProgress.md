@@ -3153,3 +3153,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5164 pada exact head f06a5b09bdfe31c5d5e5ae7e19db823838e56e1f FAILED pada Build web application setelah lint, build API/database, migration PostgreSQL, dan seluruh SQL behavior/permission tests berhasil. Next.js compile berhasil, tetapi TypeScript menemukan satu pemanggilan lama `formatMoney(estimatedTotal, currency)` yang masih mengirim argumen kedua setelah formatter distandarkan ke satu argumen.
 - Commit 5dc21e836980e7b30b82f5e689202a49d5a574f0 menghapus argumen tersisa tersebut. Commit yang sama menghapus property currency sisa dari reset form Catalog Pricing yang sudah tidak menjadi state pengguna, dan memperketat validasi service tier agar menolak nominal pecahan sekalipun melewati DTO/browser.
 - CI exact-head untuk 5dc21e836980e7b30b82f5e689202a49d5a574f0 wajib diperiksa. Full typecheck/test belum dijalankan pada #5164 karena build web gagal lebih dahulu.
+
+
+### 9.424 — Perbaikan lint dan sisa fixture nominal katalog (2026-12-27)
+
+- CI #5166 pada exact head 23600a1a50f2383d3447b4ded546f5f28b395aee FAILED pada lint saja: variabel currency di public-checkout-flow.tsx sudah tidak digunakan setelah formatter disederhanakan. Migration, seluruh SQL schema/behavior/permission tests, API lint, dan database lint berhasil; build/typecheck/test lanjutan di-skip karena lint gate.
+- Commit ab1fdde32ffb66347f8db8c6d9546f913d2e5acb menghapus variabel tersebut, memperbarui fixture booking price calculator dan PaymentObligation agar memakai Rupiah bulat, serta memperbarui test Catalog Pricing untuk menolak pecahan dan memakai integer pada seluruh request input. Commit ini juga mempertahankan .00 hanya pada mock row DB yang merepresentasikan numeric(14,2) integer-valued.
+- Commit 9d05cd2443604c04a8d106e24ce3e996b08906c1 menyelaraskan D4/D5/D9: currency internal tetap char(3) bernilai IDR; Finance Export currency_scope hanya array kosong atau tunggal IDR; contoh kontrak katalog memakai IDR, bukan ISO currency bebas.
+- CI exact-head untuk commit dokumentasi ini masih harus diperiksa. Setelah lint/build lolos, audit test suite penuh untuk seluruh perubahan nominal tetap wajib.
