@@ -91,7 +91,7 @@ export class FinanceReconciliationService {
       || settlementAccountReference.length < 2 || settlementAccountReference.length > 180
       || statementLineReference.length < 2 || statementLineReference.length > 180
       || referenceNote.length < 8 || referenceNote.length > 500
-      || !/^[A-Z]{3}$/.test(currency)) {
+      || currency !== 'IDR') {
       throw new BadRequestException({ code: 'INVALID_RECONCILIATION_FACTS' });
     }
     const canonical = {

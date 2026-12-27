@@ -1,4 +1,4 @@
-import { IsDateString, IsString, Length, Matches, MaxLength, MinLength, IsUUID } from 'class-validator';
+import { IsDateString, IsIn, IsString, Length, Matches, MaxLength, MinLength, IsUUID } from 'class-validator';
 
 export class CreateRefundPayoutExceptionDto {
   @IsUUID()
@@ -24,8 +24,7 @@ export class CreateRefundPayoutExceptionDto {
   amount!: string;
 
   @IsString()
-  @Length(3, 3)
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 
   @IsDateString()

@@ -101,7 +101,7 @@ export class RefundPayoutExceptionsService {
     if (!externalProvider || externalProvider.length > 80 || !/^[A-Z0-9._-]+$/.test(externalProvider)
       || settlementAccountReference.length < 2 || settlementAccountReference.length > 180
       || externalTransferReference.length < 2 || externalTransferReference.length > 180
-      || amount <= 0n || input.currency.length !== 3 || !/^[A-Z]{3}$/.test(input.currency)
+      || amount <= 0n || input.currency !== 'IDR'
       || !Number.isFinite(transferredAt.getTime()) || transferredAt.getTime() > Date.now()) {
       throw new BadRequestException({ code: 'INVALID_REFUND_PAYOUT_EXCEPTION_FACTS' });
     }

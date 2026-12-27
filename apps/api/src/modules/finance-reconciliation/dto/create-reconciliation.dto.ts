@@ -31,8 +31,7 @@ export class CreateReconciliationDto {
   reconciledAmount!: string;
 
   @IsString()
-  @Length(3, 3)
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(['IDR'])
   currency!: string;
 
   @IsDateString()

@@ -160,6 +160,13 @@ describe('FinanceAdjustmentService', () => {
       .rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('rejects non-IDR adjustments before opening a database transaction', async () => {
+    const { service, prisma } = setup(() => []);
+    await expect(service.create({ ...body, currency: 'USD' }, 'foreign-currency', actorId, context))
+      .rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects idempotency-key payload mismatch and missing keys', async () => {
     const { service } = setup(sql => sql.includes('FROM idempotency_records')
       ? [{ request_hash: 'different', response_reference: sourceId }]
@@ -171,13 +178,14 @@ describe('FinanceAdjustmentService', () => {
   it('lists adjustments with validated filters and records an audit event', async () => {
     const rows = [{ id: sourceId, reference_type: 'BOOKING', reference_id: referenceId, amount: '10.00', currency: 'IDR', reason: 'Reporting correction', reversal_of_adjustment_id: null, idempotency_record_id: null, created_at: new Date() }];
     const { service, audit } = setup(sql => sql.includes('FROM finance_adjustments') ? rows : []);
-    await expect(service.list({ referenceType: 'booking', currency: 'idr', limit: '25', offset: '0' }, actorId, context)).resolves.toEqual(rows);
+    await expect(service.list({ referenceType: 'booking', currency: 'IDR', limit: '25', offset: '0' }, actorId, context)).resolves.toEqual(rows);
     expect(audit.record).toHaveBeenCalledOnce();
   });
 
   it('rejects invalid adjustment list filters and pagination', async () => {
     const { service, prisma } = setup(() => []);
     await expect(service.list({ referenceType: 'UNKNOWN' }, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.list({ currency: 'USD' }, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.list({ limit: '101' }, actorId, context)).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
