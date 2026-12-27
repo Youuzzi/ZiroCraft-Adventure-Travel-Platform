@@ -277,6 +277,12 @@ export class FinanceOverviewService {
         this.loadOutstanding(tx, range),
       ]);
 
+      for (const row of [
+        ...bookingValue, ...recognizedInflow, ...refundOutflow, ...exceptionalRefundOutflow,
+        ...exceptionReturnOutflow, ...expenseOutflow, ...adjustments, ...exceptionQueue,
+        ...reconciliation, ...outstanding,
+      ]) assertCurrency(row.currency);
+
       return {
         dataAsOf,
         dateFilters: {

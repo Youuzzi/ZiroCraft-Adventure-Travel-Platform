@@ -3075,3 +3075,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Migration forward-only berikutnya akan menambahkan constraint IDR pada seluruh kolom currency operasional dan menolak instalasi yang sudah memiliki data non-IDR; nominal historis tidak boleh dikonversi otomatis. Audit input DTO/service untuk seluruh jalur harga, Payment, Refund, Expense, Adjustment, dan Reconciliation serta sinkronisasi D3–D10 masih harus diselesaikan.
 - CI #5126 pada exact head sebelumnya `cd7e9a92091a68f9965a785be71f6f119f2e57a9` **SUCCESS**, 68/68 langkah selesai tanpa failed/skipped. Perubahan IDR yang dicatat pada bagian ini belum mendapat exact-head CI.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.414 — Finance input validation and database constraint coverage for IDR (2026-12-27)
+
+- Price Package, Price Package Tier, Add-on, Meeting Point price, Expense, FinanceAdjustment, Reconciliation, dan RefundPayoutException DTO/service kini menolak kode selain IDR. FinanceAdjustment filter non-IDR juga ditolak; test mencakup create dan filter.
+- Finance Overview memeriksa currency semua hasil query metrik agar data non-IDR tidak lolos pada saat database belum menjalankan migration IDR.
+- PostgreSQL behavior test memverifikasi 26 constraint IDR tervalidasi dan completion Finance Export dengan scope USD ditolak oleh database; completion IDR tetap menjadi jalur sukses.
+- PaymentAttempt, transaksi Midtrans, obligation, Refund normal, serta payout normal mewarisi currency dari Booking/obligation kanonis. Database constraint IDR melindungi persistensi; status Midtrans dibandingkan dengan currency attempt.
+- Audit lanjutan masih harus memeriksa seluruh CMS public/private offer flow, import rekonsiliasi tepercaya, tampilan seluruh nominal, dokumentasi D3–D10, serta test fixtures dan preflight existing database.
+- Exact-head CI setelah perubahan ini wajib. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

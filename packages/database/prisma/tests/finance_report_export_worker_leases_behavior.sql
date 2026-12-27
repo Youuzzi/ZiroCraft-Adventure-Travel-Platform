@@ -1,10 +1,31 @@
 DO $finance_export_worker_catalog$
-DECLARE v_count integer;
+DECLARE v_count integer; v_currency_constraints integer;
 BEGIN
  SELECT count(*) INTO v_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname='public' AND p.proname IN ('claim_finance_report_export_job','renew_finance_report_export_job_lease','complete_finance_report_export_job','fail_finance_report_export_job')
  AND p.prosecdef AND EXISTS (SELECT 1 FROM unnest(COALESCE(p.proconfig,ARRAY[]::text[])) cfg WHERE cfg='search_path=pg_catalog, public');
  IF v_count<>4 THEN RAISE EXCEPTION 'Finance export worker SECURITY DEFINER functions are missing or unsafe'; END IF;
+ SELECT count(*) INTO v_currency_constraints FROM pg_constraint
+ WHERE connamespace='public'::regnamespace AND convalidated
+   AND conname IN (
+     'price_packages_currency_idr_ck','price_package_tiers_currency_idr_ck',
+     'package_meeting_point_prices_currency_idr_ck','add_ons_currency_idr_ck',
+     'departure_meeting_points_currency_idr_ck','private_trip_offers_currency_idr_ck',
+     'bookings_currency_idr_ck','booking_add_ons_currency_idr_ck',
+     'booking_price_snapshots_currency_idr_ck','payment_obligations_currency_idr_ck',
+     'payment_attempts_currency_idr_ck','payment_transactions_currency_idr_ck',
+     'refunds_currency_idr_ck','payment_transaction_participant_allocations_currency_idr_ck',
+     'payment_allocation_adjustments_currency_idr_ck','refund_policy_calculation_snapshots_currency_idr_ck',
+     'refund_payment_transaction_sources_currency_idr_ck','refund_payouts_currency_idr_ck',
+     'refund_payout_attempts_currency_idr_ck','refund_payout_exceptions_currency_idr_ck',
+     'expenses_currency_idr_ck','finance_adjustments_currency_idr_ck',
+     'reconciliation_records_currency_idr_ck','payment_exceptions_currency_idr_ck',
+     'payment_exception_applications_currency_idr_ck',
+     'payment_exception_return_payout_attempts_currency_idr_ck'
+   );
+ IF v_currency_constraints<>26 THEN
+   RAISE EXCEPTION 'Expected 26 validated IDR-only currency constraints, found %',v_currency_constraints;
+ END IF;
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='nun_finance_export_worker'
    AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolinherit) THEN
    RAISE EXCEPTION 'Finance export worker login role is missing or has unsafe attributes';
@@ -53,6 +74,12 @@ BEGIN
  SELECT * INTO v_claim FROM claim_finance_report_export_job('ci-worker-b',120);
  IF v_claim.id<>v_job OR v_claim.lease_token IS NULL THEN RAISE EXCEPTION 'Finance export retry could not be reclaimed'; END IF;
  IF renew_finance_report_export_job_lease(v_job,'ci-worker-a',v_claim.lease_token,120) THEN RAISE EXCEPTION 'Previous Finance export worker unexpectedly renewed new lease'; END IF;
+ BEGIN
+   PERFORM complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64),'["USD"]'::jsonb);
+   RAISE EXCEPTION 'Non-IDR Finance export completion unexpectedly succeeded';
+ EXCEPTION WHEN check_violation THEN
+   NULL;
+ END;
  IF NOT complete_finance_report_export_job(v_job,'ci-worker-b',v_claim.lease_token,clock_timestamp(),1,'private/finance-report-exports/ci-artifact',repeat('a',64),'["IDR"]'::jsonb) THEN
    RAISE EXCEPTION 'Current Finance export lease could not complete';
  END IF;
