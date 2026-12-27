@@ -150,12 +150,12 @@ describe('RefundPayoutService', () => {
     const result = await h.service.completeAttempt(
       refundId, attemptId,
       {
-        decision: 'SUCCEEDED', amount: '500000.00', payoutReference: 'BANK-PAID-301',
+        decision: 'SUCCEEDED', amount: '500000', payoutReference: 'BANK-PAID-301',
         proofUploadIntentId: uploadIntentId, paidAt: new Date().toISOString(),
       },
       'refund-payout-complete-key-0001', actorId, { requestId: 'refund-payout-304' },
     );
-    expect(result).toMatchObject({ refundId, attemptId, status: 'SUCCEEDED', amount: '500000.00', proofMediaAssetId: mediaAssetId });
+    expect(result).toMatchObject({ refundId, attemptId, status: 'SUCCEEDED', amount: '500000', proofMediaAssetId: mediaAssetId });
     expect(h.writes.some(write => write.sql.includes('INSERT INTO refund_payouts'))).toBe(true);
     expect(h.writes.some(write => write.sql.includes("SET status = 'SUCCEEDED'"))).toBe(true);
     expect(h.writes.some(write => write.sql.includes("UPDATE refunds SET status = 'PAID'"))).toBe(true);
@@ -171,13 +171,13 @@ describe('RefundPayoutService', () => {
     const result = await h.service.completeAttempt(
       refundId, attemptId,
       {
-        decision: 'SUCCEEDED', amount: '500000.00', payoutReference: 'BANK-PAID-UNKNOWN-301',
+        decision: 'SUCCEEDED', amount: '500000', payoutReference: 'BANK-PAID-UNKNOWN-301',
         proofUploadIntentId: uploadIntentId, paidAt: new Date().toISOString(),
         verificationReference: 'BANK-STATUS-VERIFIED-301',
       },
       'refund-payout-complete-key-unknown-01', actorId, { requestId: 'refund-payout-unknown-301' },
     );
-    expect(result).toMatchObject({ refundId, attemptId, status: 'SUCCEEDED', amount: '500000.00' });
+    expect(result).toMatchObject({ refundId, attemptId, status: 'SUCCEEDED', amount: '500000' });
     expect(h.writes.some(write => write.sql.includes("external_reference = COALESCE($4::varchar, external_reference)"))).toBe(true);
   });
 
