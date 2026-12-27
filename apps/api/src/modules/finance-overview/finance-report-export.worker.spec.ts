@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFinanceExportCsv, parseFinanceExportFilters } from './finance-report-export.worker.js';
+import { buildFinanceExportCsv, normalizeFinanceExportCurrencyScope, parseFinanceExportFilters } from './finance-report-export.worker.js';
 
 describe('Finance report export CSV', () => {
   it('uses stable report columns and protects spreadsheet formula cells', () => {
@@ -29,5 +29,25 @@ describe('Finance report export filter snapshot', () => {
   it('rejects unexpected keys and non-string values', () => {
     expect(() => parseFinanceExportFilters({ from: '2026-01-01', report: 'all' })).toThrow('FINANCE_EXPORT_FILTER_SNAPSHOT_INVALID');
     expect(() => parseFinanceExportFilters({ to: 123 })).toThrow('FINANCE_EXPORT_FILTER_SNAPSHOT_INVALID');
+  });
+});
+
+
+describe('Finance report export currency scope', () => {
+  it('returns unique sorted ISO currency codes from report rows', () => {
+    expect(normalizeFinanceExportCurrencyScope([
+      { currency: 'USD' }, { currency: 'IDR' }, { currency: 'USD' },
+    ])).toEqual(['IDR', 'USD']);
+  });
+  it('rejects malformed currencies and more than twenty distinct currencies', () => {
+    expect(() => normalizeFinanceExportCurrencyScope([{ currency: 'idr' }]))
+      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+    expect(() => normalizeFinanceExportCurrencyScope([{ currency: null }]))
+      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+    const rows = Array.from({ length: 21 }, (_, index) => ({
+      currency: String(index + 100).padStart(3, '0'),
+    }));
+    expect(() => normalizeFinanceExportCurrencyScope(rows))
+      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
   });
 });

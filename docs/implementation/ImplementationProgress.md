@@ -3057,3 +3057,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Satu kegagalan test: `finance-report-export.worker.spec.ts` mengharapkan hasil `split('\r\n')` memiliki 3 elemen untuk CSV header-only. Implementasi yang benar menghasilkan header diikuti satu CRLF terminal; hasil split memiliki 2 elemen (header dan string kosong terminal).
 - Assertion diperketat menjadi exact string BOM + header + CRLF dan pemeriksaan CRLF terminal. Format CSV tidak diubah.
 - Menunggu CI exact-head setelah koreksi. PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.411 — Validasi batas currency scope sebelum penyimpanan Finance export (2026-12-27)
+
+- Audit worker terhadap kontrak migration `20261227060000_finance_report_export_currency_scope` menemukan batas maksimum 20 currency hanya ditegakkan saat completion di PostgreSQL. Jika report berisi lebih dari 20 currency unik, worker sebelumnya sudah menulis artifact terenkripsi lalu completion ditolak; job akan diulang tanpa dapat berhasil dan artifact dapat tertinggal jika penghapusan gagal.
+- Worker kini memvalidasi seluruh nilai currency, membentuk daftar unik terurut, dan menolak scope di atas 20 sebelum CSV/artifact dibuat. Ini menyamakan validasi aplikasi dengan constraint/function DB dan menghindari retry yang pasti gagal.
+- Unit test mencakup deduplikasi/pengurutan, kode invalid, nilai kosong, dan batas 21 currency. Exact-head CI wajib memvalidasi perubahan ini.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

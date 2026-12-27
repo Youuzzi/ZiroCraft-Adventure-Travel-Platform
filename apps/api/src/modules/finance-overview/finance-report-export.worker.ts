@@ -56,6 +56,18 @@ function csvValue(value: unknown, column: string): string {
   return '"' + raw.replaceAll('"', '""') + '"';
 }
 
+export function normalizeFinanceExportCurrencyScope(rows: ReportRow[]): string[] {
+  const currencies = new Set<string>();
+  for (const row of rows) {
+    if (typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency)) {
+      throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+    }
+    currencies.add(row.currency);
+    if (currencies.size > 20) throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+  }
+  return [...currencies].sort();
+}
+
 export function buildFinanceExportCsv(reportKey: FinanceReportKey, rows: ReportRow[]): Buffer {
   const columns = COLUMNS[reportKey];
   const lines = [
@@ -179,12 +191,7 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
       if (!Array.isArray(report.rows) || report.rows.length > MAX_ROWS) throw new Error('FINANCE_EXPORT_ROW_LIMIT_EXCEEDED');
       if (leaseLost) throw new Error('FINANCE_EXPORT_LEASE_LOST');
       const rows = report.rows as ReportRow[];
-      const currencies = [...new Set(rows.map(row => row.currency).filter(
-        (currency): currency is string => typeof currency === 'string' && /^[A-Z]{3}$/.test(currency),
-      ))].sort();
-      if (rows.some(row => typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency))) {
-        throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
-      }
+      const currencies = normalizeFinanceExportCurrencyScope(rows);
       const plaintext = buildFinanceExportCsv(reportKey, rows);
       const stored = await this.storage.store({ installationId, jobId: job.id, reportKey, plaintext });
       artifactKey = stored.storageKey;
