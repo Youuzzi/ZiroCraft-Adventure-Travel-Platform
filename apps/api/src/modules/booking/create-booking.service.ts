@@ -668,16 +668,19 @@ export class CreateBookingService {
       throw new ConflictException({ code: 'BOOKING_DATABASE_TIME_UNAVAILABLE' });
     }
     const jakartaNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const cutoff = new Date(Date.UTC(
+    const jakartaToday = Date.UTC(
+      jakartaNow.getUTCFullYear(), jakartaNow.getUTCMonth(), jakartaNow.getUTCDate(),
+    );
+    const ageCutoff = Date.UTC(
       jakartaNow.getUTCFullYear() - 17, jakartaNow.getUTCMonth(), jakartaNow.getUTCDate(),
-    ));
+    );
     for (const participant of body.participants) {
       const dob = new Date(participant.dateOfBirth + 'T00:00:00.000Z');
       if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== participant.dateOfBirth
-        || dob.getTime() > now.getTime()) {
+        || dob.getTime() > jakartaToday) {
         throw new UnprocessableEntityException({ code: 'PARTICIPANT_DATE_OF_BIRTH_INVALID' });
       }
-      if (dob > cutoff) throw new UnprocessableEntityException({ code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' });
+      if (dob.getTime() > ageCutoff) throw new UnprocessableEntityException({ code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' });
     }
   }
 

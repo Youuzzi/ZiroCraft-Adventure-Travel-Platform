@@ -18,6 +18,8 @@ describe('CreateBookingService Jakarta/database time boundaries', () => {
       .toThrowError('PARTICIPANT_MINIMUM_AGE_NOT_MET');
     expect(() => assertParticipantEligibility(participant, new Date('2026-12-24T17:00:00.000Z')))
       .not.toThrow();
+    expect(() => assertParticipantEligibility(participant, new Date('2026-12-24T17:00:00.000Z')))
+      .not.toThrow();
   });
 
   it('uses PostgreSQL time, not a skewed application clock, for Departure eligibility', async () => {
