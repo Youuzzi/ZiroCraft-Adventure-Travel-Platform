@@ -3276,3 +3276,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Menambahkan integration test end-to-end yang membuat job melalui FinanceReportExportService, menguji replay Idempotency-Key, memproses job melalui FinanceReportExportWorker dengan dedicated queue/reader login, menyelesaikan artifact AES-256-GCM, membaca status SUCCEEDED, dan mengunduh CSV dengan checksum verification.
 - Test menggunakan temporary isolated storage root dan membersihkan job, idempotency record, user fixture, artifact, serta dedicated DB connections setelah selesai.
 - Jalur report query kini diuji penuh di bawah reader login, bukan hanya representative SQL LIMIT 0 projections.
+
+
+### 9.441 — Batas delegasi permission Admin untuk Finance V1
+
+- Audit Identity & Access menemukan bahwa Owner dapat memberikan hampir semua permission kepada akun Admin; pembatasan sebelumnya hanya mengecualikan permission `identity.*` dan `system.backup.*`. Ini memungkinkan Admin memperoleh akses Finance yang bertentangan dengan keputusan Owner bahwa Finance V1 untuk Admin hanya mencakup melihat ringkasan/laporan dan ekspor.
+- Ditambahkan satu kebijakan delegasi terpusat pada Identity Lifecycle Service. Permission Finance yang dapat diberikan kepada Admin dibatasi secara eksplisit ke `finance.overview.read`, `finance.report.read`, `finance.report.export`, dan `finance.report.download`. Permission Finance lain (termasuk Expense, Expense Category, FinanceAdjustment, dan FinanceReconciliation) tidak dapat diberikan melalui endpoint grant.
+- API katalog dan assignment menampilkan status `grantable`; UI Hak Akses Admin menonaktifkan pemberian permission yang dilarang, tetapi tetap menyediakan pencabutan untuk grant yang sudah ada. Validasi server tetap otoritatif sehingga pemanggilan API langsung tidak dapat melewati batas UI.
+- Ditambahkan unit test untuk permission operasional, Finance read/export yang diizinkan, Finance source/write yang ditolak, serta namespace sensitif dan kode tidak valid.
+- Catatan: perubahan ini menutup jalur grant baru. Audit dan penanganan grant Finance lama yang mungkin sudah aktif pada akun Admin tetap perlu diverifikasi sebagai bagian dari batch lanjutan; belum ada klaim bahwa data grant historis telah dibersihkan.
+- Validasi exact-head CI masih wajib.

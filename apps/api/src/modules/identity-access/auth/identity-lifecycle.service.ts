@@ -45,6 +45,21 @@ function digest(value: unknown): string {
 function tokenDigest(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
+
+const ADMIN_FINANCE_READ_EXPORT_PERMISSIONS = new Set([
+  'finance.overview.read',
+  'finance.report.read',
+  'finance.report.export',
+  'finance.report.download',
+]);
+
+export function isAdminDelegatablePermissionCode(permissionCode: string): boolean {
+  const code = permissionCode.trim();
+  if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code)) return false;
+  if (code.startsWith('identity.') || code.startsWith('system.backup.')) return false;
+  if (code.startsWith('finance.')) return ADMIN_FINANCE_READ_EXPORT_PERMISSIONS.has(code);
+  return true;
+}
 function invitationTtlHours(): number {
   const value = Number(process.env.IDENTITY_INVITATION_TTL_HOURS ?? 72);
   if (!Number.isSafeInteger(value) || value < 1 || value > 168) {
@@ -212,9 +227,13 @@ export class IdentityLifecycleService {
   }
 
   async getPermissionCatalog() {
-    return this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
+    const permissions = await this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
       "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code"
     );
+    return permissions.map(permission => ({
+      ...permission,
+      grantable: isAdminDelegatablePermissionCode(permission.code),
+    }));
   }
 
   async getUserPermissionAssignments(userId: string) {
@@ -234,7 +253,9 @@ export class IdentityLifecycleService {
       userId,
       status: users[0].status,
       permissions: permissions.map(row => ({
-        code: row.code, description: row.description, granted: row.grant_id !== null,
+        code: row.code, description: row.description,
+        grantable: isAdminDelegatablePermissionCode(row.code),
+        granted: row.grant_id !== null,
         ...(row.grant_id ? { grantId: row.grant_id, grantedAt: row.granted_at, grantedByUserId: row.granted_by_user_id } : {}),
       })),
     };
@@ -243,7 +264,7 @@ export class IdentityLifecycleService {
   async grantUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (!isAdminDelegatablePermissionCode(code)) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
     if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
     if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);

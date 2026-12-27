@@ -8,9 +8,9 @@ type AdminUser = {
   userId: string; email: string; displayName: string; status: string;
   createdAt: string; activePermissionCount: number;
 };
-type PermissionDefinition = { code: string; description: string | null };
+type PermissionDefinition = { code: string; description: string | null; grantable: boolean };
 type UserPermission = {
-  code: string; description: string | null; granted: boolean;
+  code: string; description: string | null; grantable: boolean; granted: boolean;
   grantId?: string; grantedAt?: string; grantedByUserId?: string;
 };
 type UserPermissionResponse = { userId: string; status: string; permissions: UserPermission[] };
@@ -102,7 +102,7 @@ export function AdminAccessView() {
         <p className="text-sm font-medium text-forest">Identitas · Otorisasi</p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">Hak akses Admin</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
-          Setiap akun Admin memiliki permission sendiri. Perubahan hanya dapat dilakukan Owner dan tercatat di Audit Log.
+          Setiap akun Admin memiliki permission sendiri. Owner dapat memberikan akses operasional sesuai kebutuhan. Akses Finance dibatasi pada ringkasan, laporan, dan ekspor; perubahan hanya dilakukan Owner dan tercatat di Audit Log.
         </p>
       </section>
 
@@ -154,9 +154,11 @@ export function AdminAccessView() {
                           <p className="font-mono text-xs font-semibold text-ink">{permission.code}</p>
                           <p className="mt-1 text-xs leading-5 text-ink-secondary">{permission.description ?? 'Permission operasional.'}</p>
                         </div>
-                        <button type="button" onClick={() => { setPending({ code: permission.code, grant: !granted }); setReason(''); setStepUpCode(''); setError(null); }}
-                          className={'min-h-9 min-w-24 border px-3 text-xs font-semibold ' + (granted ? 'border-forest bg-forest/5 text-forest' : 'border-slate-300 text-ink-secondary')}>
-                          {granted ? 'Aktif · Cabut' : 'Tidak aktif · Beri'}
+                        <button type="button" disabled={!granted && !permission.grantable}
+                          onClick={() => { setPending({ code: permission.code, grant: !granted }); setReason(''); setStepUpCode(''); setError(null); }}
+                          title={!granted && !permission.grantable ? 'Tidak dapat diberikan kepada Admin berdasarkan kebijakan akses.' : undefined}
+                          className={'min-h-9 min-w-24 border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ' + (granted ? 'border-forest bg-forest/5 text-forest' : 'border-slate-300 text-ink-secondary')}>
+                          {granted ? 'Aktif · Cabut' : permission.grantable ? 'Tidak aktif · Beri' : 'Tidak tersedia'}
                         </button>
                       </div>
                     );

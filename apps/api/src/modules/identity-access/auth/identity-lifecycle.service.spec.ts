@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
-import { IdentityLifecycleService } from './identity-lifecycle.service.js';
+import { IdentityLifecycleService, isAdminDelegatablePermissionCode } from './identity-lifecycle.service.js';
 
 describe('IdentityLifecycleService first Owner bootstrap', () => {
   const tx = { $queryRaw: vi.fn(), $executeRaw: vi.fn() };
@@ -117,5 +117,26 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
     await expect(service.bootstrapFirstOwner(input)).rejects.toBeInstanceOf(ConflictException);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Admin permission delegation policy', () => {
+  it('allows operational permissions and the approved Finance read/export surface', () => {
+    for (const code of ['booking.read', 'departure.manage', 'finance.overview.read', 'finance.report.read', 'finance.report.export', 'finance.report.download']) {
+      expect(isAdminDelegatablePermissionCode(code)).toBe(true);
+    }
+  });
+
+  it('denies Finance workspace write and source-record permissions', () => {
+    for (const code of ['finance.expense.read', 'finance.expense.create', 'finance.expense.void', 'finance.expense.category.manage', 'finance.adjustment.create', 'finance.reconciliation.create', 'finance.reconciliation.reverse']) {
+      expect(isAdminDelegatablePermissionCode(code)).toBe(false);
+    }
+  });
+
+  it('denies identity, backup, malformed, and unknown Finance permissions', () => {
+    for (const code of ['identity.permission.manage', 'system.backup.restore', 'finance.future.superpower', 'Bad Code']) {
+      expect(isAdminDelegatablePermissionCode(code)).toBe(false);
+    }
   });
 });
