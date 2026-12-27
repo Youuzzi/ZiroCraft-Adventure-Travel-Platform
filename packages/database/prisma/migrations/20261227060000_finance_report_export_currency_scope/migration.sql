@@ -17,7 +17,8 @@ BEGIN
     RAISE EXCEPTION 'Finance report export request snapshots are immutable';
   END IF;
   IF NEW.currency_scope IS DISTINCT FROM OLD.currency_scope
-     AND NOT (OLD.status='RUNNING' AND NEW.status='SUCCEEDED') THEN
+     AND NOT ((OLD.status='RUNNING' AND NEW.status='SUCCEEDED')
+       OR (OLD.status='SUCCEEDED' AND NEW.status='EXPIRED' AND NEW.currency_scope='[]'::jsonb)) THEN
     RAISE EXCEPTION 'Finance report export currency scope is writable only on successful completion';
   END IF;
   IF jsonb_typeof(NEW.currency_scope) IS DISTINCT FROM 'array' THEN
@@ -88,4 +89,3 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.complete_finance_report_export_job(uuid,varchar,uuid,timestamptz,bigint,varchar,varchar,jsonb) TO nun_finance_export_worker;
