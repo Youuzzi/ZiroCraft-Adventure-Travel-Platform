@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, open, unlink, link } from 'node:fs/promises';
+import { lstat, open, unlink, link, readdir } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { isAbsolute, parse, resolve, sep } from 'node:path';
 
@@ -211,6 +211,41 @@ export class FinanceExportArtifactStorage {
       fail('FINANCE_EXPORT_ARTIFACT_DELETE_FAILED');
     } finally {
       await file?.close().catch(() => undefined);
+    }
+  }
+
+  async deleteAllArtifacts(): Promise<void> {
+    const config = this.config();
+    await this.verifyRoot(config.root);
+    let entries;
+    try {
+      entries = await readdir(config.root, { withFileTypes: true });
+    } catch {
+      fail('FINANCE_EXPORT_ARTIFACT_DELETE_FAILED');
+    }
+    for (const entry of entries) {
+      const encrypted = /^[a-f0-9]{48}\.enc$/.test(entry.name);
+      const temporary = /^\.[a-f0-9]{48}\.tmp$/.test(entry.name);
+      if (!encrypted && !temporary) continue;
+      if (!entry.isFile()) fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+      if (encrypted) {
+        await this.delete(STORAGE_KEY_PREFIX + entry.name);
+        continue;
+      }
+      const path = this.path(config.root, STORAGE_KEY_PREFIX + entry.name);
+      let file: FileHandle | undefined;
+      try {
+        file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        this.assertPrivateFile(await file.stat());
+        await unlink(path);
+      } catch (error) {
+        if (error instanceof ServiceUnavailableException) throw error;
+        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') continue;
+        if ((error as NodeJS.ErrnoException)?.code === 'ELOOP') fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+        fail('FINANCE_EXPORT_ARTIFACT_DELETE_FAILED');
+      } finally {
+        await file?.close().catch(() => undefined);
+      }
     }
   }
 

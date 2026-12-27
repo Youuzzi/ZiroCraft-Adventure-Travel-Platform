@@ -474,8 +474,9 @@ export class SystemBackupRestoreService implements OnModuleInit {
     try {
       await this.writeJob({ ...job, status: 'RUNNING', checklist, updatedAt: new Date().toISOString() });
       await this.maintenance.updatePhase('RESUMING');
-      await this.workloads.resumeWorkers();
       await this.runRuntime(() => finalizeRestore(id));
+      await this.workloads.invalidateFinanceExportsAfterRestore();
+      await this.workloads.resumeWorkers();
       const released: RestoreJob = {
         ...job, status: 'RELEASED', checklist, signedOffAt: new Date().toISOString(),
         recoveryTokenHash: undefined, recoveryTokenExpiresAt: undefined, updatedAt: new Date().toISOString(),

@@ -204,6 +204,9 @@ jobs:
       - name: Provision Finance export queue-only worker role for CI
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f scripts/provision-finance-export-worker-role.sql
 
+      - name: Enable Finance export restricted-login integration test
+        run: echo "FINANCE_EXPORT_ROLE_INTEGRATION=1" >> "$GITHUB_ENV"
+
       - name: Assert Finance export worker role boundary and lease fencing
         run: psql "postgresql://ci:ci@localhost:5432/zirocraft_travel" -v ON_ERROR_STOP=1 -f packages/database/prisma/tests/finance_report_export_worker_leases_behavior.sql
 

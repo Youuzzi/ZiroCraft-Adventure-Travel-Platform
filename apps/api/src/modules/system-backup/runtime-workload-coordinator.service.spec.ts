@@ -5,6 +5,7 @@ function worker(order?: string[], name?: string) {
   return {
     pauseForMaintenance: vi.fn().mockImplementation(async () => { if (order && name) order.push('pause:' + name); }),
     resumeAfterMaintenance: vi.fn().mockImplementation(async () => { if (order && name) order.push('resume:' + name); }),
+    invalidateAfterRestore: vi.fn().mockImplementation(async () => { if (order && name) order.push('invalidate:' + name); }),
   };
 }
 
@@ -26,6 +27,20 @@ describe('RuntimeWorkloadCoordinator', () => {
     order.length = 0;
     await coordinator.resumeWorkers();
     expect(order.indexOf('resume:finance-db')).toBeLessThan(order.indexOf('resume:finance-worker'));
+  });
+
+  it('reconnects the dedicated Finance database and invalidates artifacts before the worker resumes', async () => {
+    const order: string[] = [];
+    const prisma = { $disconnect: vi.fn(), $connect: vi.fn() };
+    const workers = ['identity', 'scan', 'cleanup', 'variant', 'cache', 'payment', 'whatsapp', 'finance-worker', 'finance-db']
+      .map(name => worker(order, name));
+    const coordinator = new RuntimeWorkloadCoordinator(
+      prisma as never, workers[0] as never, workers[1] as never, workers[2] as never,
+      workers[3] as never, workers[4] as never, workers[5] as never, workers[6] as never,
+      workers[7] as never, workers[8] as never,
+    );
+    await coordinator.invalidateFinanceExportsAfterRestore();
+    expect(order.indexOf('resume:finance-db')).toBeLessThan(order.indexOf('invalidate:finance-worker'));
   });
 
   it('re-pauses every workload if a later resume fails', async () => {

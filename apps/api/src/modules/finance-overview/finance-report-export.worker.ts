@@ -140,6 +140,17 @@ export class FinanceReportExportWorker implements OnModuleInit, OnModuleDestroy 
     void this.processBatch().catch(() => this.logger.error('Finance export worker resume batch failed'));
   }
 
+  async invalidateAfterRestore(): Promise<void> {
+    if (!this.databases.isConfigured) return;
+    if (!this.paused || this.running) throw new Error('FINANCE_EXPORT_WORKER_MUST_BE_PAUSED_FOR_RESTORE');
+    if (!this.databases.isConnected) throw new Error('FINANCE_EXPORT_DATABASE_CONNECTIONS_UNAVAILABLE');
+    await this.storage.deleteAllArtifacts();
+    await this.databases.queue.$queryRawUnsafe(
+      'SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar) AS invalidated',
+      this.workerId,
+    );
+  }
+
   async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
 
   async processBatch(): Promise<void> {

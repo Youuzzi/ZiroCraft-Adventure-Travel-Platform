@@ -23,8 +23,8 @@ export class RuntimeWorkloadCoordinator {
     mediaCache: MediaCacheInvalidationWorker,
     paymentH3: PaymentH3ForfeitureWorker,
     whatsapp: WhatsAppDeliveryWorker,
-    financeExportWorker: FinanceReportExportWorker,
-    financeExportDatabases: FinanceExportDatabaseConnections,
+    private readonly financeExportWorker: FinanceReportExportWorker,
+    private readonly financeExportDatabases: FinanceExportDatabaseConnections,
   ) {
     // Pause in dependency order; resume in reverse so DB connections return before the worker.
     this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp, financeExportWorker, financeExportDatabases];
@@ -40,6 +40,12 @@ export class RuntimeWorkloadCoordinator {
 
   async reconnectDatabase(): Promise<void> {
     await this.prisma.$connect();
+  }
+
+  async invalidateFinanceExportsAfterRestore(): Promise<void> {
+    if (!this.financeExportDatabases.isConfigured) return;
+    await this.financeExportDatabases.resumeAfterMaintenance();
+    await this.financeExportWorker.invalidateAfterRestore();
   }
 
   async resumeWorkers(): Promise<void> {

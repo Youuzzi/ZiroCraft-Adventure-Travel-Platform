@@ -3239,3 +3239,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Fungsi list hanya mengembalikan job yang benar-benar expired dan memiliki storage key/checksum. Finalisasi mencocokkan ID, storage key, checksum, status, dan expiry; pengulangan aman jika file sudah tidak ada. AuditEvent FINANCE_REPORT_EXPORT_EXPIRED dicatat atomik bersama perubahan status.
 - Worker role hanya memperoleh EXECUTE untuk dua fungsi cleanup tambahan; tidak ada hak SELECT/UPDATE langsung pada tabel job atau AuditEvent. Trigger mengizinkan transisi QUEUED ke FAILED hanya untuk jalur pemulihan berikutnya.
 - SQL behavior test memverifikasi SECURITY DEFINER/search_path, grants worker, listing expired artifact, finalisasi status, penghapusan metadata artifact, dan AuditEvent. Exact-head CI masih wajib.
+
+### 9.435 — Invalidate Finance Export setelah database restore + login DB terisolasi (2026-12-27)
+
+- Owner restore sign-off kini menyelesaikan restore journal, menghubungkan kembali dedicated Finance DB connections, menghapus seluruh encrypted export artifact dan temporary file yang tertinggal, lalu menginvalidasi job sebelum worker lain dilanjutkan. Kegagalan cleanup/invalidation mempertahankan maintenance quarantine dan sign-off dapat dicoba ulang.
+- Job QUEUED/RUNNING menjadi FAILED dengan INVALIDATED_BY_RESTORE; job SUCCEEDED menjadi EXPIRED dan storage/checksum/currency scope dibersihkan. Fungsi SECURITY DEFINER mencatat AuditEvent per job; worker tetap tidak memperoleh hak tabel langsung.
+- Storage cleanup hanya menghapus nama file opaque sesuai pola yang diizinkan, membuka file dengan O_NOFOLLOW, memeriksa owner/mode, dan aman diulang jika file sudah tidak ada.
+- CI menambahkan integration test yang benar-benar membuka koneksi PostgreSQL memakai login nun_finance_export_worker dan nun_finance_export_reader, memverifikasi current_user, izin fungsi worker, penolakan direct table access, reader column allowlist, serta penolakan write.
+- SQL behavior test mencakup invalidasi job SUCCEEDED dan QUEUED serta AuditEvent. Exact-head CI wajib; PR tetap Draft/open dan main tidak disentuh.
