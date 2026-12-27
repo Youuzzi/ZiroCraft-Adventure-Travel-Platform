@@ -268,7 +268,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
             <div className="space-y-4 border-b border-slate-200 p-5">
               <div>
                 <p className="text-sm font-semibold text-ink">Pelunasan per peserta</p>
-                <p className="mt-1 text-xs leading-5 text-ink-secondary">Setiap peserta menyelesaikan sisa kewajibannya sendiri. Tenggat mengikuti Departure aktif peserta tersebut.</p>
+                <p className="mt-1 text-xs leading-5 text-ink-secondary">Setiap peserta dapat melunasi sisa kewajibannya sendiri tanpa mewajibkan peserta lain membayar lebih awal. Tenggat mengikuti Departure aktif masing-masing.</p>
               </div>
               {instructions.balanceParticipants.map(participant => {
                 const participantAttempt = participant.paymentAttempt;
@@ -323,7 +323,8 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
           {instructions.paymentStage && !instructions.balanceDeadlinePassed && instructions.bookingStatus !== 'EXPIRED' && (
             <div className="p-5">
               <p className="text-xs text-ink-muted">Tahap pembayaran berikutnya</p>
-              <p className="mt-1 font-editorial text-2xl text-ink">{instructions.paymentStage === 'FULL' ? 'Pembayaran penuh' : instructions.paymentStage === 'DEPOSIT' ? 'DP 50%' : 'Pelunasan'}</p>
+              <p className="mt-1 font-editorial text-2xl text-ink">{instructions.paymentStage === 'FULL' ? 'Pembayaran penuh' : instructions.paymentStage === 'DEPOSIT' ? 'DP 50%' : 'Pelunasan seluruh peserta'}</p>
+              {instructions.paymentStage === 'BALANCE' ? <p className="mt-1 text-xs leading-5 text-ink-secondary">Opsi ini melunasi seluruh sisa kewajiban peserta aktif pada Departure yang sama. Untuk membayar satu peserta saja, gunakan bagian Pelunasan per peserta.</p> : null}
               <p className="mt-1 text-lg font-semibold text-ink">{instructions.amount ? formatMoney(instructions.amount) : 'Nominal akan dihitung server'}</p>
               {attempt && (
                 <p className="mt-2 text-xs text-ink-muted">Status attempt: {attemptLabel}{attempt.providerExpiresAt ? ` · Berlaku sampai ${formatDate(attempt.providerExpiresAt)}` : ''}</p>
@@ -348,7 +349,7 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
 
               {canCreateAttempt && (
                 <button type="button" onClick={() => void createAttempt()} disabled={busy || !snapConfigured || !snapReady} className="mt-5 min-h-11 w-full bg-forest px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                  {busy ? 'Menyiapkan pembayaran…' : attempt ? 'Coba pembayaran kembali' : 'Buat pembayaran'}
+                  {busy ? 'Menyiapkan pembayaran…' : attempt ? 'Coba pembayaran kembali' : instructions.paymentStage === 'BALANCE' ? 'Bayar sisa seluruh peserta' : 'Buat pembayaran'}
                 </button>
               )}
               {!snapConfigured && (canCreateAttempt || snapToken) && (

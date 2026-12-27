@@ -800,7 +800,7 @@ export class PaymentAttemptService {
         'GROUP BY departure.id ORDER BY departure.starts_at, departure.id',
         booking.id,
       );
-      if (departureCohorts.length > 1) {
+      if (departureCohorts.length > 0) {
         const shares = await this.allocation.getRemainingActiveParticipantShares(this.prisma, booking.id);
         const participants = await this.prisma.$queryRawUnsafe<Array<{
           id: string; participant_reference: string; departure_reference: string;
@@ -857,7 +857,8 @@ export class PaymentAttemptService {
           }];
         });
         balanceDeadlinePassed = balanceParticipants.length > 0 && balanceParticipants.every(item => item['deadlinePassed'] === true);
-      } else {
+      }
+      if (departureCohorts.length <= 1) {
         const deadlines = await this.prisma.$queryRawUnsafe<Array<{ balance_due_at: Date | null }>>(
           'SELECT min(assignment.balance_due_at) AS balance_due_at FROM booking_participant_departure_assignments assignment ' +
             'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
