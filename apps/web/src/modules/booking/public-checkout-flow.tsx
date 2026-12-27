@@ -269,7 +269,7 @@ export function PublicCheckoutFlow({
     if (sum === null || !Number.isSafeInteger(quantity) || quantity < 0) return null;
     const unitAmount = parseIdr(item.unitAmount);
     return unitAmount === null ? null : sum + unitAmount * BigInt(quantity);
-  }, 0n);
+  }, BigInt(0));
   const meetingPointFee = parseIdr(
     selectedPackage?.meetingPoints.find(item => item.id === meetingPoint?.meetingPointId)?.additionalFeePerParticipant ?? '0',
   );
@@ -519,7 +519,7 @@ export function PublicCheckoutFlow({
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Meeting Point</dt><dd className="font-medium text-ink">{formatMoney(meetingPointSubtotal)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-ink-secondary">Add-on</dt><dd className="font-medium text-ink">{formatMoney(addOnSubtotal)}</dd></div>
             </dl>
-            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {estimatedTotal === null ? 'Nominal tidak valid' : formatMoney((estimatedTotal + 1n) / 2n)}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
+            {tier && <div className="mt-3 space-y-1 text-xs text-ink-muted"><p>DP 50%: {estimatedTotal === null ? 'Nominal tidak valid' : formatMoney((estimatedTotal + BigInt(1)) / BigInt(2))}</p><p>Pelunasan: {formatMoney(estimatedTotal)}</p></div>}
             <div className="mt-4 border-t border-slate-200 pt-4">
               <p className="text-xs text-ink-muted">Estimasi total · dikonfirmasi ulang oleh server</p>
               <p className="mt-1 text-xl font-semibold text-ink">{tier ? formatMoney(estimatedTotal) : '—'}</p>

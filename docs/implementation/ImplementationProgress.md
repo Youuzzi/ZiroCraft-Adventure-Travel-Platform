@@ -3620,3 +3620,8 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #5240 pada exact head `0d33f2d11dff17bbbeddf1bcfbb2cdad77a80a5a` berhenti pada build web karena `ParticipantManagementView` memanggil `formatIdr` tanpa mengimpor fungsi tersebut.
 - Menambahkan import dari utilitas uang kanonis `@/lib/money`; tidak mengubah parsing, aturan Rupiah bulat, atau perilaku nominal.
 - PostgreSQL migration/assertions, lint, dan build API/database lulus sebelum kegagalan build web. Build web, browser E2E, typecheck workspace, dan Rush tests harus diverifikasi ulang pada exact head perbaikan.
+
+
+### 9.489 — Menyesuaikan literal BigInt dengan target build frontend
+
+- CI #5241 menemukan Next.js typecheck menolak literal `0n` dan `1n` karena target TypeScript frontend berada di bawah ES2020. Perhitungan integer tetap memakai BigInt, tetapi literal diganti menjadi pemanggilan `BigInt(0)`/`BigInt(1)` agar kompatibel dengan target build saat ini.
