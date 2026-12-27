@@ -19,7 +19,7 @@ describe.skipIf(!enabled)('FinanceOverviewService PostgreSQL integration', () =>
   it('executes every Finance source projection from one read-only database snapshot', async () => {
     const result = await service.getOverview({});
     expect(result.dataAsOf).toBeInstanceOf(Date);
-    expect(result.currencyPolicy).toContain('tidak ada penjumlahan');
+    expect(result.currencyPolicy).toContain('IDR (Rupiah Indonesia)');
     expect(result.metricDateBases).toMatchObject({
       bookingValue: 'Booking.created_at',
       recognizedInflow: 'PaymentTransaction.received_at',

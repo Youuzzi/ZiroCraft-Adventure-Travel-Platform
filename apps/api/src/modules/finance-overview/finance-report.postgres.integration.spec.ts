@@ -18,7 +18,7 @@ describe.skipIf(!enabled)('FinanceReportService PostgreSQL integration', () => {
     expect(report.reportKey).toBe('recorded-expenses');
     expect(report.dataAsOf).toBeInstanceOf(Date);
     expect(report.metricDateBase).toBe('Expense.occurred_at (RECORDED only)');
-    expect(report.currencyPolicy).toContain('tidak ada penjumlahan');
+    expect(report.currencyPolicy).toContain('IDR (Rupiah Indonesia)');
     expect(Array.isArray(report.rows)).toBe(true);
   });
 });

@@ -3108,3 +3108,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ringkasan Finance dan Laporan Finance tidak lagi menampilkan kode mata uang per baris, kolom Mata uang, atau teks kebijakan currency yang bersifat teknis. Seluruh nominal ditampilkan konsisten dengan awalan `Rp` dan pemformatan lokal Indonesia.
 - Data kontrak internal tetap membawa currency konstan `IDR` untuk konsistensi fakta transaksi, integrasi Midtrans, audit, dan database; tidak ada pilihan currency yang diberikan kepada Owner/Admin. API dan database tetap menolak nilai selain IDR.
 - Perubahan UI ini tidak mengubah nominal, perhitungan, tanggal basis metrik, atau hak akses Finance. Exact-head CI masih wajib.
+
+
+### 9.418 — Selaraskan integration test Finance dengan kebijakan IDR tunggal (2026-12-27)
+
+- CI #5133 (run ID `52094538040`) pada exact head `60289012f0e65803a7f0d5b20184eda1135f285d` gagal pada satu langkah `Test all Rush projects`, dengan dua assertion integration PostgreSQL Finance yang masih mencari frasa kebijakan multi-currency lama `tidak ada penjumlahan`.
+- Implementasi service telah mengembalikan kebijakan baru `Seluruh transaksi dan laporan keuangan NUN ADVENTURE menggunakan IDR (Rupiah Indonesia).`; kedua test kini mengunci kontrak IDR tersebut. Tidak ada perubahan perhitungan, query, skema, atau perilaku runtime.
+- Audit log job #5133 tidak menunjukkan failed step lain; migrasi `20261227070000_nun_single_currency_idr` berhasil diterapkan. Baris log importer yang mencatat idempotency conflict adalah skenario negatif yang memang menguji penolakan payload berbeda, bukan failed step workflow.
+- Exact-head CI setelah koreksi wajib; belum menyatakan CI lulus. Perubahan dibatasi pada kontrak test agar sederhana dan sesuai keputusan bisnis.
