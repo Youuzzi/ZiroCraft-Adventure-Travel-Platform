@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
-import { ExpenseCategoryService } from '../expense/category/category.service.js';
+import { ExpenseCategoryService } from './category.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 
