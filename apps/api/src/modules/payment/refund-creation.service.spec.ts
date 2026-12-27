@@ -112,9 +112,9 @@ describe('RefundCreationService', () => {
     const refundInsert = harness.writes.find(item => item.sql.includes('INSERT INTO refunds'));
     const sourceInsert = harness.writes.find(item => item.sql.includes('INSERT INTO refund_payment_transaction_sources'));
     expect(refundInsert?.args[2]).toBe(participantId);
-    expect(refundInsert?.args[7]).toBe('1000000.00');
+    expect(refundInsert?.args[7]).toBe('1000000');
     expect(sourceInsert?.args[1]).toBe(dpId);
-    expect(sourceInsert?.args[2]).toBe('1000000.00');
+    expect(sourceInsert?.args[2]).toBe('1000000');
     expect(harness.audit.record).toHaveBeenCalledOnce();
     expect(harness.outbox.enqueue).toHaveBeenCalledOnce();
   });
