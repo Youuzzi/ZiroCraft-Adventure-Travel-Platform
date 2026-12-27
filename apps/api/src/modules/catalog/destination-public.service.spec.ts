@@ -39,4 +39,5 @@ describe('DestinationPublicService public input and projection boundaries', () =
     expect(invoke(service, 'minimumAmount', ['1750000.00', '400000', '1050000.00'])).toBe('400000');
     expect(invoke(service, 'minimumAmount', ['invalid', null, 123, '400000.50'])).toBeNull();
     expect(invoke(service, 'minimumAmount', [])).toBeNull();
-  });});
+  });
+});

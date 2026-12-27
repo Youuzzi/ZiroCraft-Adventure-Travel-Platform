@@ -3333,3 +3333,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Kalkulasi Destination kini membandingkan BigInt Rupiah integer, menerima integer atau representasi historis `.00`, menolak pecahan nonnol, dan mengembalikan harga integer string. Currency ringkasan selalu IDR bila paket tersedia.
 - Kontrak D5 diperbaiki agar catatan format harga berada di luar tabel endpoint, dan aturan integer diperluas ke ringkasan Destination. D10 mendapat acceptance test khusus.
 - Exact-head CI masih wajib.
+
+
+### 9.448 — Pengujian normalisasi nominal pada pembentukan snapshot
+
+- Ditambahkan unit test untuk jalur SnapshotBuilder dengan PricePackageTier, Meeting Point, dan Add-on, yang memverifikasi bahwa query sumber mengeluarkan string integer Rupiah dan hasil snapshot tidak menyimpan suffix pecahan `.00` pada nominal baru.
+- Memperbaiki penutupan blok test DestinationPublicService setelah perubahan kalkulasi harga.
+- Exact-head CI masih wajib.
