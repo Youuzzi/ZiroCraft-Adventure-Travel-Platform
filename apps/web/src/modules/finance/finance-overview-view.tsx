@@ -57,7 +57,7 @@ function MetricCard({ title, note, rows, empty = 'Tidak ada data pada rentang in
           {rows.map((row, index) => (
             <div key={`${row.currency}-${row.label ?? 'total'}-${index}`} className="flex items-center justify-between gap-3 py-3">
               <div>
-                <p className="text-sm font-medium text-ink">{row.label ?? row.currency}</p>
+                <p className="text-sm font-medium text-ink">{row.label ?? 'IDR'}</p>
                 {row.label ? <p className="text-xs text-ink-muted">{row.currency}</p> : null}
                 {row.count !== undefined ? <p className="text-xs text-ink-muted">{row.count.toLocaleString('id-ID')} catatan</p> : null}
               </div>
@@ -122,7 +122,7 @@ export function FinanceOverviewView() {
         <p className="text-sm font-medium text-forest">Ringkasan · FINANCE</p>
         <h2 className="mt-2 font-editorial text-3xl text-ink">Ringkasan keuangan</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
-          Setiap angka adalah metrik terpisah berdasarkan sumber dan tanggalnya. Nilai lintas mata uang tidak dijumlahkan.
+          Setiap angka adalah metrik terpisah berdasarkan sumber dan tanggalnya. Seluruh nominal menggunakan IDR (Rupiah Indonesia).
           Ini bukan laporan laba-rugi atau buku besar akuntansi.
         </p>
       </header>

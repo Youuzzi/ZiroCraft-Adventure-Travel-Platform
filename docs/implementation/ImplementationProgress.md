@@ -3065,3 +3065,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Worker kini memvalidasi seluruh nilai currency, membentuk daftar unik terurut, dan menolak scope di atas 20 sebelum CSV/artifact dibuat. Ini menyamakan validasi aplikasi dengan constraint/function DB dan menghindari retry yang pasti gagal.
 - Unit test mencakup deduplikasi/pengurutan, kode invalid, nilai kosong, dan batas 21 currency. Exact-head CI wajib memvalidasi perubahan ini.
 - PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.
+
+
+### 9.412 — Kebijakan satu mata uang IDR untuk NUN ADVENTURE V1 (2026-12-27)
+
+- Keputusan bisnis Owner: NUN ADVENTURE V1 adalah operasional UMKM Indonesia dan seluruh transaksi, harga, pembayaran DP/pelunasan, refund, expense, adjustment, reconciliation, Finance Overview, laporan, serta export hanya menggunakan IDR (Rupiah Indonesia). Tidak ada multi-currency, mata uang asing, konversi kurs, atau pilihan mata uang pada CMS.
+- Audit awal menemukan model database menyimpan kode currency pada 26 entitas harga/Booking/payment/refund/expense/reconciliation, Finance Overview mengelompokkan metrik per currency, dan Finance Export menerima hingga 20 kode currency. Batas 20 adalah fleksibilitas teknis, bukan kebutuhan bisnis NUN.
+- Finance Overview kini fail-closed bila menemukan currency selain IDR. Finance Export worker hanya menerima IDR dan menyimpan scope tetap ["IDR"], termasuk untuk laporan kosong; unit test menolak USD/SGD/kode invalid dan memastikan scope tunggal.
+- Migration forward-only berikutnya akan menambahkan constraint IDR pada seluruh kolom currency operasional dan menolak instalasi yang sudah memiliki data non-IDR; nominal historis tidak boleh dikonversi otomatis. Audit input DTO/service untuk seluruh jalur harga, Payment, Refund, Expense, Adjustment, dan Reconciliation serta sinkronisasi D3–D10 masih harus diselesaikan.
+- CI #5126 pada exact head sebelumnya `cd7e9a92091a68f9965a785be71f6f119f2e57a9` **SUCCESS**, 68/68 langkah selesai tanpa failed/skipped. Perubahan IDR yang dicatat pada bagian ini belum mendapat exact-head CI.
+- PR #177 tetap OPEN/DRAFT/UNMERGED; `main` tidak disentuh.

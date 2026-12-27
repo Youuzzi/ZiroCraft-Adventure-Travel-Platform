@@ -34,20 +34,16 @@ describe('Finance report export filter snapshot', () => {
 
 
 describe('Finance report export currency scope', () => {
-  it('returns unique sorted ISO currency codes from report rows', () => {
+  it('uses IDR as the only currency scope, including for empty reports', () => {
     expect(normalizeFinanceExportCurrencyScope([
-      { currency: 'USD' }, { currency: 'IDR' }, { currency: 'USD' },
-    ])).toEqual(['IDR', 'USD']);
+      { currency: 'IDR' }, { currency: 'IDR' },
+    ])).toEqual(['IDR']);
+    expect(normalizeFinanceExportCurrencyScope([])).toEqual(['IDR']);
   });
-  it('rejects malformed currencies and more than twenty distinct currencies', () => {
-    expect(() => normalizeFinanceExportCurrencyScope([{ currency: 'idr' }]))
-      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
-    expect(() => normalizeFinanceExportCurrencyScope([{ currency: null }]))
-      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
-    const rows = Array.from({ length: 21 }, (_, index) => ({
-      currency: String(index + 100).padStart(3, '0'),
-    }));
-    expect(() => normalizeFinanceExportCurrencyScope(rows))
-      .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+  it('rejects every non-IDR or missing currency before artifact creation', () => {
+    for (const currency of ['USD', 'SGD', 'idr', null, undefined]) {
+      expect(() => normalizeFinanceExportCurrencyScope([{ currency }]))
+        .toThrow('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+    }
   });
 });

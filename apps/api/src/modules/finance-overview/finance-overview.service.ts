@@ -62,7 +62,7 @@ function moneyRows(target: Map<string, bigint>): Array<{ currency: string; amoun
 }
 
 function assertCurrency(value: string): void {
-  if (!/^[A-Z]{3}$/.test(value)) throw new InternalServerErrorException({ code: 'FINANCE_SOURCE_CURRENCY_INVALID' });
+  if (value !== 'IDR') throw new InternalServerErrorException({ code: 'FINANCE_SOURCE_CURRENCY_INVALID' });
 }
 
 export function calculateOutstanding(
@@ -317,7 +317,7 @@ export class FinanceOverviewService {
           paymentExceptionQueue: 'PaymentException.received_at',
           reconciliationStatus: 'ReconciliationRecord.reconciled_at',
         },
-        currencyPolicy: 'Setiap metrik dipisahkan per currency; tidak ada penjumlahan atau konversi lintas currency.',
+        currencyPolicy: 'Seluruh transaksi dan laporan keuangan NUN ADVENTURE menggunakan IDR (Rupiah Indonesia).',
       };
     }, { maxWait: 5000, timeout: 15000 });
   }

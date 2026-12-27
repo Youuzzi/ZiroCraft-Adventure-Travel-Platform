@@ -116,7 +116,7 @@ export function FinanceReportsView() {
         <p className="text-sm font-medium text-forest">Laporan · FINANCE</p>
         <h2 className="mt-2 font-editorial text-3xl text-ink">Laporan keuangan operasional</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
-          Laporan mengikuti metrik dan tanggal sumber yang sama dengan ringkasan Finance. Mata uang tetap terpisah; laporan ini bukan buku besar atau laporan laba-rugi.
+          Laporan mengikuti metrik dan tanggal sumber yang sama dengan ringkasan Finance. Seluruh nominal menggunakan IDR (Rupiah Indonesia); laporan ini bukan buku besar atau laporan laba-rugi.
         </p>
       </header>
 

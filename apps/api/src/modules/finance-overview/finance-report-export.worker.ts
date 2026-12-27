@@ -57,15 +57,10 @@ function csvValue(value: unknown, column: string): string {
 }
 
 export function normalizeFinanceExportCurrencyScope(rows: ReportRow[]): string[] {
-  const currencies = new Set<string>();
-  for (const row of rows) {
-    if (typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency)) {
-      throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
-    }
-    currencies.add(row.currency);
-    if (currencies.size > 20) throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
+  if (rows.some(row => row.currency !== 'IDR')) {
+    throw new Error('FINANCE_EXPORT_CURRENCY_SCOPE_INVALID');
   }
-  return [...currencies].sort();
+  return ['IDR'];
 }
 
 export function buildFinanceExportCsv(reportKey: FinanceReportKey, rows: ReportRow[]): Buffer {
