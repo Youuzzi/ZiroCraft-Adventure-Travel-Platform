@@ -6,13 +6,13 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
 import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
 import { FinanceReportService } from './finance-report.service.js';
-import type { CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
+import { FINANCE_REPORT_EXPORT_KEYS, type CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
 
 interface IdempotencyRow { request_hash: string; response_reference: string; }
 interface ExportJobRow {
   id: string; reportKey: string; status: string; normalizedFilters: { from?: string; to?: string };
   rowCount: string | null; dataAsOf: Date | null; createdAt: Date; completedAt: Date | null;
-  expiresAt: Date | null; failureCode: string | null; storageKey?: string | null; checksum?: string | null;
+  expiresAt: Date | null; failureCode: string | null; storageKey?: string | null; checksum?: string | null; expired?: boolean;
 }
 export interface FinanceReportExportSummary {
   id: string; reportKey: string; status: string; filters: { from?: string; to?: string };
@@ -36,10 +36,12 @@ export class FinanceReportExportService {
     private readonly storage: FinanceExportArtifactStorage, private readonly audit: AuditService,
     private readonly databases: FinanceExportDatabaseConnections) {}
 
-  async create(body: CreateFinanceReportExportDto, idempotencyKey: string | undefined, actor: string,
+  async create(body: CreateFinanceReportExportDto & { reportKey: typeof FINANCE_REPORT_EXPORT_KEYS[number] }, idempotencyKey: string | undefined, actor: string,
     ctx: AuditRequestContext): Promise<FinanceReportExportSummary> {
     const key = idempotencyKey?.trim();
     if (!key || key.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    const reason = body.reason.trim();
+    if (reason.length < 8 || reason.length > 500) throw new BadRequestException({ code: 'FINANCE_EXPORT_REASON_INVALID' });
     if (!this.databases.isConfigured || !this.databases.isConnected) {
       throw new ServiceUnavailableException({ code: 'FINANCE_EXPORT_WORKER_UNAVAILABLE' });
     }
@@ -51,7 +53,7 @@ export class FinanceReportExportService {
       ...(report.dateFilters.to ? { to: report.dateFilters.to } : {}),
     };
     const requestHash = createHash('sha256').update(JSON.stringify({
-      reportKey: body.reportKey, normalizedFilters, outputFormat: 'CSV',
+      reportKey: body.reportKey, normalizedFilters, outputFormat: 'CSV', reason,
     })).digest('hex');
     const scope = 'finance.report.export.create:' + actor;
     const jobId = randomUUID(), idempotencyId = randomUUID();
@@ -84,7 +86,7 @@ export class FinanceReportExportService {
           output_format,status,idempotency_record_id
         ) VALUES ($1::uuid,$2,$3::uuid,$4::jsonb,$5::jsonb,$6::jsonb,'[]'::jsonb,$7::jsonb,'FINANCE_METRICS_V1','CSV','QUEUED',$8::uuid)`,
         jobId, body.reportKey, actor, JSON.stringify({ installationId: installationId() }),
-        JSON.stringify({ permission: 'finance.report.read', requesterUserId: actor }),
+        JSON.stringify({ permission: 'finance.report.export', requesterUserId: actor }),
         JSON.stringify(normalizedFilters), JSON.stringify({ metricDateBase: report.metricDateBase }), idempotencyId);
       await tx.$queryRawUnsafe(
         `SELECT set_config('app.request_id',$1,true),set_config('app.source_ip',$2,true),set_config('app.user_agent',$3,true)`,
@@ -92,7 +94,7 @@ export class FinanceReportExportService {
       await this.audit.record(tx, {
         actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_REPORT_EXPORT_REQUESTED',
         entityType: 'FINANCE_REPORT_EXPORT_JOB', entityId: jobId, outcome: 'SUCCESS', requestId: ctx.requestId,
-        sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason: 'Requested a private Finance report CSV export',
+        sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason,
         metadata: { reportKey: body.reportKey, filters: normalizedFilters, outputFormat: 'CSV' },
       });
       const created = await this.readSummary(tx, jobId, actor);
@@ -107,19 +109,31 @@ export class FinanceReportExportService {
     return row;
   }
 
-  async getDownload(id: string, actor: string): Promise<{ content: Buffer; filename: string }> {
+  async getDownload(id: string, actor: string, rawReason: string | undefined,
+    ctx: AuditRequestContext): Promise<{ content: Buffer; filename: string }> {
+    const reason = rawReason?.trim() ?? '';
+    if (reason.length < 8 || reason.length > 500) throw new BadRequestException({ code: 'FINANCE_EXPORT_REASON_INVALID' });
     const rows = await this.prisma.$queryRawUnsafe<ExportJobRow[]>(
       `SELECT id,report_key AS "reportKey",status,normalized_filters AS "normalizedFilters",
         row_count::text AS "rowCount",data_as_of AS "dataAsOf",created_at AS "createdAt",
-        completed_at AS "completedAt",expires_at AS "expiresAt",failure_code AS "failureCode",
-        storage_key AS "storageKey",checksum FROM finance_report_export_jobs
+        completed_at AS "completedAt",expires_at AS "expiresAt",expires_at <= clock_timestamp() AS expired,
+        failure_code AS "failureCode",storage_key AS "storageKey",checksum
+       FROM finance_report_export_jobs
        WHERE id=$1::uuid AND requested_by_user_id=$2::uuid`, id, actor);
     const job = rows[0];
     if (!job) throw new NotFoundException({ code: 'FINANCE_EXPORT_JOB_NOT_FOUND' });
     if (job.status !== 'SUCCEEDED' || !job.storageKey || !job.checksum) throw new ConflictException({ code: 'FINANCE_EXPORT_NOT_READY' });
-    if (!job.expiresAt || job.expiresAt.getTime() <= Date.now()) throw new GoneException({ code: 'FINANCE_EXPORT_EXPIRED' });
+    if (job.expired === true || !job.expiresAt) throw new GoneException({ code: 'FINANCE_EXPORT_EXPIRED' });
     const content = await this.storage.read({ installationId: installationId(), jobId: job.id,
       reportKey: job.reportKey, storageKey: job.storageKey, checksumSha256: job.checksum });
+    await this.prisma.$transaction(async tx => {
+      await this.audit.record(tx, {
+        actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_REPORT_DOWNLOADED',
+        entityType: 'FINANCE_REPORT_EXPORT_JOB', entityId: job.id, outcome: 'SUCCESS',
+        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent, reason,
+        metadata: { reportKey: job.reportKey, outputFormat: 'CSV' },
+      });
+    });
     return { content, filename: 'nun-finance-' + job.reportKey + '-' + job.id + '.csv' };
   }
 

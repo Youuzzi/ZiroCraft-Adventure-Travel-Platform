@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiCsvDownloadRequest, apiRequest } from '@/lib/api/client';
+import { verifyStepUp } from '@/modules/identity/auth';
+import { useAuthSession } from '@/features/identity/auth-gate';
 
 const reports = [
   { key: 'booking-value', label: 'Nilai Booking' },
@@ -79,6 +81,13 @@ function rowCount(row: ReportRow): number | undefined {
 }
 
 export function FinanceReportsView() {
+  const session = useAuthSession();
+  const ownerBypass = session.isOwner && session.mfaEnabled;
+  const canCreateExport = ownerBypass || session.permissions.includes('finance.report.export');
+  const canDownloadExport = ownerBypass || session.permissions.includes('finance.report.download');
+  const [mfaCode, setMfaCode] = useState('');
+  const [exportReason, setExportReason] = useState('');
+  const [downloadReason, setDownloadReason] = useState('');
   const [reportKey, setReportKey] = useState<ReportKey>('booking-value');
   const [from, setFrom] = useState(() => {
     const date = new Date();
@@ -128,22 +137,28 @@ export function FinanceReportsView() {
     if (!exportJob || (exportJob.status !== 'QUEUED' && exportJob.status !== 'RUNNING')) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void apiRequest<{ data: FinanceExportJob }>('/admin/finance/report-exports/' + exportJob.id)
+      void apiRequest<{ data: FinanceExportJob }>('/admin/finance/reports/exports/' + exportJob.id)
         .then(result => { if (!cancelled) setExportJob(result.data); })
         .catch((cause: unknown) => { if (!cancelled) setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_STATUS_READ_FAILED'); });
     }, 2500);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [exportJob]);
+  }, [exportJob, downloadReason, mfaCode]);
 
   const requestExport = useCallback(async () => {
     if (!from || !to || from > to) return;
     setCreatingExport(true);
     setExportError('');
     try {
-      const result = await apiRequest<{ data: FinanceExportJob }>('/admin/finance/report-exports', {
+      if (exportReason.trim().length < 8 || exportReason.trim().length > 500 || !mfaCode.trim()) {
+        setExportError('Alasan export dan kode authenticator wajib diisi.');
+        return;
+      }
+      await verifyStepUp(mfaCode.trim());
+      setMfaCode('');
+      const result = await apiRequest<{ data: FinanceExportJob }>('/admin/finance/reports/' + reportKey + '/exports', {
         method: 'POST',
         headers: { 'Idempotency-Key': window.crypto.randomUUID() },
-        body: JSON.stringify({ reportKey, from: jakartaBoundary(from, false), to: jakartaBoundary(to, true) }),
+        body: JSON.stringify({ from: jakartaBoundary(from, false), to: jakartaBoundary(to, true), reason: exportReason.trim() }),
       });
       setExportJob(result.data);
     } catch (cause: unknown) {
@@ -151,14 +166,21 @@ export function FinanceReportsView() {
     } finally {
       setCreatingExport(false);
     }
-  }, [reportKey, from, to]);
+  }, [reportKey, from, to, exportReason, mfaCode]);
 
   const downloadExport = useCallback(async () => {
     if (!exportJob || exportJob.status !== 'SUCCEEDED') return;
     setDownloadingExport(true);
     setExportError('');
     try {
-      const blob = await apiCsvDownloadRequest('/admin/finance/report-exports/' + exportJob.id + '/download');
+      if (downloadReason.trim().length < 8 || downloadReason.trim().length > 500 || !mfaCode.trim()) {
+        setExportError('Alasan unduh dan kode authenticator wajib diisi.');
+        return;
+      }
+      await verifyStepUp(mfaCode.trim());
+      setMfaCode('');
+      const query = new URLSearchParams({ reason: downloadReason.trim() });
+      const blob = await apiCsvDownloadRequest('/admin/finance/reports/exports/' + exportJob.id + '/download?' + query.toString());
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -203,18 +225,42 @@ export function FinanceReportsView() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border border-slate-300 bg-white p-4">
-        <button type="button" disabled={!report || loading || creatingExport} onClick={() => void requestExport()}
-          className="bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-          {creatingExport ? 'Membuat permintaan…' : 'Buat file CSV'}
-        </button>
+        {canCreateExport ? (
+          <div className="grid w-full gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs text-ink-secondary">
+              Alasan export (8–500 karakter)
+              <input value={exportReason} onChange={event => setExportReason(event.target.value)} maxLength={500}
+                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+            </label>
+            <label className="grid gap-1 text-xs text-ink-secondary">
+              Kode authenticator
+              <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+            </label>
+            <button type="button" disabled={!report || loading || creatingExport || exportReason.trim().length < 8 || !mfaCode.trim()} onClick={() => void requestExport()}
+              className="bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+              {creatingExport ? 'Membuat permintaan…' : 'Buat file CSV'}
+            </button>
+          </div>
+        ) : null}
         {exportJob ? <div className="min-w-0 text-sm text-ink-secondary">
           <p>Status export: <span className="font-semibold text-ink">{{ QUEUED: 'Dalam antrean', RUNNING: 'Sedang dibuat', SUCCEEDED: 'Siap diunduh', FAILED: 'Gagal', EXPIRED: 'Kedaluwarsa' }[exportJob.status]}</span></p>
           <p className="text-xs">Berlaku 24 jam setelah selesai. Job: {exportJob.id.slice(0, 8)}</p>
         </div> : <p className="text-xs text-ink-muted">File CSV privat, tersedia 24 jam setelah selesai.</p>}
-        {exportJob?.status === 'SUCCEEDED' ? <button type="button" disabled={downloadingExport} onClick={() => void downloadExport()}
-          className="border border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
-          {downloadingExport ? 'Mengunduh…' : 'Unduh CSV'}
-        </button> : null}
+        {exportJob?.status === 'SUCCEEDED' && canDownloadExport ? (
+          <div className="grid w-full gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs text-ink-secondary">
+              Alasan unduh (8–500 karakter)
+              <input value={downloadReason} onChange={event => setDownloadReason(event.target.value)} maxLength={500}
+                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+            </label>
+            <button type="button" disabled={downloadingExport || downloadReason.trim().length < 8 || !mfaCode.trim()} onClick={() => void downloadExport()}
+              className="border border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
+              {downloadingExport ? 'Mengunduh…' : 'Unduh CSV'}
+            </button>
+          </div>
+        ) : null}
         {exportError ? <p role="alert" className="w-full text-xs text-red-800">Export: {exportError}</p> : null}
       </div>
 

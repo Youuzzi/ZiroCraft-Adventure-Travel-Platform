@@ -123,13 +123,13 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
 
 describe('Admin permission delegation policy', () => {
   it('allows operational permissions and the approved Finance read/export surface', () => {
-    for (const code of ['booking.read', 'departure.manage', 'finance.read', 'finance.report.read']) {
+    for (const code of ['booking.read', 'departure.manage', 'finance.read', 'finance.report.read', 'finance.report.export', 'finance.report.download']) {
       expect(isAdminDelegatablePermissionCode(code)).toBe(true);
     }
   });
 
   it('denies Finance workspace write and source-record permissions', () => {
-    for (const code of ['finance.expense.read', 'finance.expense.create', 'finance.expense.void', 'finance.expense.category.manage', 'finance.adjustment.create', 'finance.reconciliation.create', 'finance.reconciliation.reverse']) {
+    for (const code of ['finance.expense.read', 'finance.expense.create', 'finance.expense.void', 'finance.expense.category.manage', 'finance.adjustment.create', 'finance.reconciliation.create', 'finance.reconciliation.reverse', 'finance.report.export.delete']) {
       expect(isAdminDelegatablePermissionCode(code)).toBe(false);
     }
   });

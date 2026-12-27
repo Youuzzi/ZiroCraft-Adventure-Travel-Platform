@@ -3494,3 +3494,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Forward-only migration memperluas trigger ke perubahan `status` dan `approved_amount`. Transisi REQUESTED→REJECTED tetap diizinkan meskipun cancellation belum disetujui, agar keputusan penolakan tidak terhambat.
 - PostgreSQL integration test menurunkan fixture Refund ke REQUESTED dan cancellation ke SUBMITTED, membuktikan direct APPROVED ditolak, lalu membuktikan REJECTED tetap berhasil.
 - Exact-head CI diperlukan.
+
+
+### 9.470 — Menyelaraskan Finance export dengan kontrak permission dan MFA
+
+- Finance export sebelumnya menggunakan `finance.report.read` untuk membuat/status/mengunduh job, tidak mewajibkan fresh MFA, dan memakai route `/admin/finance/report-exports`; ini tidak sesuai D5 API contract.
+- API sekarang memakai `POST /admin/finance/reports/:reportKey/exports`, `GET /admin/finance/reports/exports/:id`, dan `GET /admin/finance/reports/exports/:id/download`. Create memakai `finance.report.export` + step-up 300 detik; status memakai `finance.report.export`; download memakai `finance.report.download` + step-up 300 detik.
+- Admin dapat diberi izin export/download melalui allowlist Finance read/export, tanpa membuka permission Expense, Adjustment, atau Reconciliation write. Owner tetap melalui bypass izin yang sudah ada tetapi tetap wajib MFA step-up pada tindakan export/download.
+- Alasan wajib 8–500 karakter untuk create dan download dicatat dalam AuditEvent. Resource scope snapshot menyimpan permission export yang sebenarnya. Masa kedaluwarsa artefak diperiksa menggunakan clock PostgreSQL.
+- UI menampilkan kontrol alasan dan kode authenticator, menjalankan step-up sebelum create/download, serta memakai route kontrak yang sama. Ditambahkan service tests dan permission allowlist tests.
+- Exact-head CI diperlukan.

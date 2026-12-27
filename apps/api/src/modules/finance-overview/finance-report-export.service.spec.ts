@@ -27,19 +27,19 @@ describe('FinanceReportExportService', () => {
     service = new FinanceReportExportService(prisma as never, reports as never, storage as never, audit as never, databases as never);
   });
   it('creates a requester-scoped job and records an audit event', async () => {
-    const result = await service.create({ reportKey: 'recorded-expenses', from: '2026-12-01', to: '2026-12-27' }, 'key-1', 'user-id', { requestId: 'request-1' });
+    const result = await service.create({ reportKey: 'recorded-expenses', from: '2026-12-01', to: '2026-12-27', reason: 'Monthly finance reporting and reconciliation.' }, 'key-1', 'user-id', { requestId: 'request-1' });
     expect(result.status).toBe('QUEUED');
     expect(tx.$executeRawUnsafe).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO finance_report_export_jobs'),
       expect.any(String), 'recorded-expenses', 'user-id', expect.any(String), expect.any(String), expect.any(String), expect.any(String), expect.any(String));
-    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'FINANCE_REPORT_EXPORT_REQUESTED' }));
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({ action: 'FINANCE_REPORT_EXPORT_REQUESTED', reason: 'Monthly finance reporting and reconciliation.' }));
   });
   it('requires an idempotency key before querying or writing', async () => {
-    await expect(service.create({ reportKey: 'recorded-expenses' }, undefined, 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create({ reportKey: 'recorded-expenses', reason: 'Monthly finance reporting and reconciliation.' }, undefined, 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(BadRequestException);
     expect(reports.getReport).not.toHaveBeenCalled();
   });
   it('fails closed when dedicated export worker connections are unavailable', async () => {
     databases.isConfigured = false;
-    await expect(service.create({ reportKey: 'recorded-expenses' }, 'key-1', 'user-id', { requestId: 'r' }))
+    await expect(service.create({ reportKey: 'recorded-expenses', reason: 'Monthly finance reporting and reconciliation.' }, 'key-1', 'user-id', { requestId: 'r' }))
       .rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(reports.getReport).not.toHaveBeenCalled();
     databases.isConfigured = true;
@@ -48,6 +48,23 @@ describe('FinanceReportExportService', () => {
     tx.$queryRawUnsafe.mockImplementation((query: string) => query.includes('SELECT request_hash')
       ? [{ request_hash: 'different', response_reference: 'job-id' }] : []);
     await expect(service.create({ reportKey: 'recorded-expenses' }, 'key-1', 'user-id', { requestId: 'r' })).rejects.toBeInstanceOf(ConflictException);
+  });
+  it('requires a reason and records an audit event for private downloads', async () => {
+    prisma.$queryRawUnsafe.mockResolvedValue([{
+      id: 'job-id', reportKey: 'recorded-expenses', status: 'SUCCEEDED',
+      normalizedFilters: {}, rowCount: '1', dataAsOf: new Date('2026-12-27T00:00:00.000Z'),
+      createdAt: new Date('2026-12-27T00:00:00.000Z'), completedAt: new Date('2026-12-27T00:01:00.000Z'),
+      expiresAt: new Date('2026-12-28T00:01:00.000Z'), expired: false, failureCode: null,
+      storageKey: 'private-key', checksum: 'a'.repeat(64),
+    }]);
+    storage.read.mockResolvedValue(Buffer.from('csv'));
+    const result = await service.getDownload('job-id', 'user-id', 'Monthly finance report download.', { requestId: 'download-1' });
+    expect(result.content.toString()).toBe('csv');
+    expect(audit.record).toHaveBeenCalledWith(tx, expect.objectContaining({
+      action: 'FINANCE_REPORT_DOWNLOADED', reason: 'Monthly finance report download.',
+    }));
+    await expect(service.getDownload('job-id', 'user-id', 'short', { requestId: 'download-2' }))
+      .rejects.toBeInstanceOf(BadRequestException);
   });
   it('does not disclose jobs belonging to another requester', async () => {
     prisma.$queryRawUnsafe.mockResolvedValue([]);
