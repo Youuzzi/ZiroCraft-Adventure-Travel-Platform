@@ -1166,7 +1166,7 @@ TravelProduct menyimpan identitas/routing stabil serta pointer current_draft_rev
   "experienceCategories": [{ "id": "uuid", "slug": "string", "name": "string" }],
   "packages": [{
     "id": "uuid", "code": "A|B|C", "name": "string", "description": "string|null", "terms": "string|null",
-    "pricingUnit": "PER_PARTICIPANT", "currency": "ISO-4217",
+    "pricingUnit": "PER_PARTICIPANT", "currency": "IDR",
     "tiers": [{ "id": "uuid", "minParticipants": 1, "maxParticipants": "integer|null", "unitAmount": "integer-string Rupiah" }],
     "inclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],
     "exclusions": [{ "title": "string", "description": "string|null", "sortOrder": 0 }],

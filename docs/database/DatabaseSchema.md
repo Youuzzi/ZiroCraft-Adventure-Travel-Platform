@@ -410,7 +410,7 @@ Empat Finance source FK yang ada tetap menunjuk MediaAsset dan tidak pernah di-d
 #### 2.3 Uang dan kuantitas
 
 - Semua nominal: `numeric(14,2) NOT NULL` kecuali kamus data secara eksplisit mengizinkan NULL.
-- Semua nilai uang mempunyai currency `char(3)`; gunakan kode ISO 4217 huruf kapital yang divalidasi aplikasi. Jangan mengasumsikan satu mata uang permanen di skema.
+- Semua nilai uang mempunyai currency internal `char(3)` yang wajib bernilai `IDR` untuk NUN V1. Kolom tetap dipertahankan untuk integritas snapshot dan verifikasi provider; tidak ada pilihan mata uang, FX, atau grouping multi-currency.
 - Persentase disimpan sebagai `numeric(7,4)`; `refund_percentage` dibatasi 0–100 sebagai batas representasi schema. Payment plan dan rasio DP mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.5; CHECK migrasi integritas DP dan Booker mengimplementasikan rasio tersebut pada `DEPOSIT_AND_BALANCE`, dan pemeriksaan awal menghentikan deployment bila kewajiban legacy tidak sesuai tanpa mengubah riwayat uang. Refund percentage/eligibility window mengikuti [Aturan Bisnis](../business/BusinessRules.md) §12.2.7; dokumen ini hanya menyimpan snapshot dan menjaga integritas referensinya.
 - Jumlah orang/unit: `integer`; nilai positif/nonnegatif memakai CHECK.
 - Kuantitas item quotation/snapshot: `numeric(12,3)`; kuantitas add-on yang hanya bisa berupa unit utuh tetap `integer`.

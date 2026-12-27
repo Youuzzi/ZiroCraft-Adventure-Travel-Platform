@@ -399,7 +399,7 @@ describe('CatalogPricingService', () => {
     }, actorId, requestContext)).resolves.toEqual({ items: [{
       id: productAddOnRow.id, travelProductId: productId, addOnId,
       code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
-      baseAmount: '75000.00', currency: 'IDR', addOnIsActive: true,
+      baseAmount: '75000', currency: 'IDR', addOnIsActive: true,
       isAvailable: true, minQuantity: 0, maxQuantity: 2, hasLegacyPriceOverride: false,
     }], revisionUpdates: [] });
     expect(tx.$executeRawUnsafe).toHaveBeenCalledTimes(2);
@@ -453,7 +453,7 @@ describe('CatalogPricingService', () => {
     });
     await expect(service.createAddOn({
       code: 'PORTER', name: 'Porter', pricingUnit: 'PER_GUIDE',
-      baseAmount: '75000.00', currency: 'IDR',
+      baseAmount: '75000', currency: 'IDR',
     }, actorId, 'add-on-create-key-01', requestContext)).resolves.toMatchObject({
       id: addOnId, code: 'PORTER', pricingUnit: 'PER_GUIDE', baseAmount: '75000.00',
     });
