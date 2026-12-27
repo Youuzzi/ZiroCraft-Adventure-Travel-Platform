@@ -3161,3 +3161,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Commit ab1fdde32ffb66347f8db8c6d9546f913d2e5acb menghapus variabel tersebut, memperbarui fixture booking price calculator dan PaymentObligation agar memakai Rupiah bulat, serta memperbarui test Catalog Pricing untuk menolak pecahan dan memakai integer pada seluruh request input. Commit ini juga mempertahankan .00 hanya pada mock row DB yang merepresentasikan numeric(14,2) integer-valued.
 - Commit 9d05cd2443604c04a8d106e24ce3e996b08906c1 menyelaraskan D4/D5/D9: currency internal tetap char(3) bernilai IDR; Finance Export currency_scope hanya array kosong atau tunggal IDR; contoh kontrak katalog memakai IDR, bukan ISO currency bebas.
 - CI exact-head untuk commit dokumentasi ini masih harus diperiksa. Setelah lint/build lolos, audit test suite penuh untuk seluruh perubahan nominal tetap wajib.
+
+
+### 9.425 — Perbaikan typecheck kontrak FinanceAdjustment (2026-12-27)
+
+- CI #5169 pada exact head af7af1e9fe1556c06b5c3061cd54afe71fe01a50: migration dan seluruh SQL assertions berhasil; lint, build API/database, build web, browser E2E, trusted reconciliation importer, encrypted backup, serta isolated restore/rollback/finalization berhasil. Typecheck gagal pada tiga error yang saling terkait: satu integration fixture masih mengirim currency ke CreateFinanceAdjustmentDto yang sudah tidak menerima currency; satu unit test melakukan hal sama; dan mock executeRawUnsafe tidak bertipe menerima argumen sehingga assertion currency parameter tidak valid. Full unit test belum berjalan karena typecheck gate.
+- Commit 2a48614b6e9d7318e311a49608c41ea92366282d menghapus currency dari FinanceAdjustment integration fixture, memakai amount integer Rupiah, menghapus currency tambahan pada unit test, dan mengetik mock execute agar assertion bahwa service mengirim IDR internal dapat diuji.
+- CI exact-head untuk commit ini harus memvalidasi typecheck dan melanjutkan ke seluruh Rush tests. Tidak ada perubahan ke main; PR #177 tetap Draft.
