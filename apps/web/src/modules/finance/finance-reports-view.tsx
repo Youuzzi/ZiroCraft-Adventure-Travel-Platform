@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiCsvDownloadRequest, apiRequest } from '@/lib/api/client';
+import { formatIdr } from '@/lib/money';
 import { verifyStepUp } from '@/modules/identity/auth';
 import { useAuthSession } from '@/features/identity/auth-gate';
 
@@ -64,10 +65,7 @@ function jakartaBoundary(date: string, end: boolean): string {
 }
 
 function formatMoney(amount: string): string {
-  const match = /^(-?)([0-9]+)(?:\.0+)?$/.exec(amount);
-  if (!match) return 'Nominal tidak valid';
-  const whole = BigInt(match[2]!).toLocaleString('id-ID');
-  return 'Rp ' + match[1] + whole;
+  return formatIdr(amount) ?? 'Nominal tidak valid';
 }
 
 function rowLabel(row: ReportRow): string {

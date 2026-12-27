@@ -3562,3 +3562,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 
 - CI menunjukkan assertion direct APPROVED update lebih dahulu ditolak oleh constraint/trigger keputusan Refund karena fixture tidak mengisi actor, timestamp, dan decision reason; guard customer-cancellation belum sempat dieksekusi.
 - Test kini mengirim field keputusan lengkap agar melewati validasi status umum dan membuktikan trigger approval customer-cancellation yang baru benar-benar menolak direct UPDATE.
+
+
+### 9.479 — Konsistensi formatter Finance ke Rupiah bulat
+
+- Finance Overview sebelumnya menampilkan nominal dengan dua digit desimal (misalnya `Rp 1.000.000,00`), tidak sesuai keputusan IDR bulat. Finance Reports sudah menolak pecahan non-nol, tetapi memakai formatter terpisah.
+- Menambahkan formatter IDR bersama yang menggunakan `BigInt`, menerima string desimal hanya bila pecahannya nol, dan menolak pecahan non-nol tanpa pembulatan/pemotongan diam-diam. Overview dan Reports kini memakai formatter yang sama.
+- Menambahkan unit test untuk grouping, angka negatif, representasi desimal nol, penolakan pecahan, dan numeric input tidak aman.
+- Komponen pembayaran, pengingat pembayaran, Refund, Expense, dan tier Catalog yang diperiksa sudah menggunakan `maximumFractionDigits: 0` atau `step="1"`; tidak diubah karena sudah sesuai.
