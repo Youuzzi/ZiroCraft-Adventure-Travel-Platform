@@ -15,7 +15,7 @@ import {
   FinanceExportDatabaseConnections,
   FINANCE_EXPORT_QUEUE_ROLE,
   FINANCE_EXPORT_READER_ROLE,
-} from './finance-export-database-connections.service.js';
+} from '../../../../src/modules/finance-overview/finance-export-database-connections.service.js';
 
 const originalQueueUrl = process.env.FINANCE_EXPORT_WORKER_DATABASE_URL;
 const originalReaderUrl = process.env.FINANCE_EXPORT_READER_DATABASE_URL;

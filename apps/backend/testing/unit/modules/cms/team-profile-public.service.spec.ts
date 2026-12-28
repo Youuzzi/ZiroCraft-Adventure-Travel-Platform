@@ -2,8 +2,8 @@ import 'reflect-metadata';
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { MediaDeliveryService } from '../media/media-delivery.service.js';
-import { TeamMemberProfilePublicService } from './team-profile-public.service.js';
+import type { MediaDeliveryService } from '../../../../src/modules/media/media-delivery.service.js';
+import { TeamMemberProfilePublicService } from '../../../../src/modules/cms/team-profile-public.service.js';
 
 function createPublicService(mediaDelivery = {} as MediaDeliveryService) {
   return new TeamMemberProfilePublicService({} as PrismaService, mediaDelivery);

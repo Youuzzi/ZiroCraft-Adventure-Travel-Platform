@@ -4305,3 +4305,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test CMS dipindahkan ke `apps/backend/testing/unit/modules/cms/`, termasuk controller/service, starter provisioning, template/site-configuration registry, dan DTO.
 - Relative imports diperbarui untuk menunjuk source produksi. Assertions dan lifecycle test tidak diubah.
 - **Status:** unit test CMS yang dipilih pada batch ini selesai direlokasi. Test CMS lainnya tetap diproses bertahap; exact-head lint/typecheck/test masih pending.
+
+### 9.560 — Relokasi unit test CMS, Expense, dan Finance
+
+- Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: dua test Team Profile CMS, empat test Expense, satu Finance Adjustment, serta tiga Finance Overview/export.
+- Relative import test diarahkan ke source produksi; test assertions dan service/controller behavior tidak diubah.
+- **Status:** batch relokasi selesai. Unit test Finance lain dan domain berikutnya masih perlu dipindahkan; validasi exact-head tetap pending.

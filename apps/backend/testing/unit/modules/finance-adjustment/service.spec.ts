@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { FinanceAdjustmentService } from './service.js';
+import { FinanceAdjustmentService } from '../../../../src/modules/finance-adjustment/service.js';
 
 const actorId = '22222222-2222-4222-8222-222222222222';
 const context = { requestId: '55555555-5555-4555-8555-555555555555', sourceIp: '127.0.0.1', userAgent: 'vitest' };

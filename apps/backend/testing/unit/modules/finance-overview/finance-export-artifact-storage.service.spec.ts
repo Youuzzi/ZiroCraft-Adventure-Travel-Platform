@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
-import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
+import { FinanceExportArtifactStorage } from '../../../../src/modules/finance-overview/finance-export-artifact-storage.service.js';
 describe('FinanceExportArtifactStorage',()=>{
  let root:string,backup:string,media:string,storage:FinanceExportArtifactStorage;
  const id={installationId:'nun-prod-1',jobId:'11111111-1111-4111-8111-111111111111',reportKey:'booking-value'};
