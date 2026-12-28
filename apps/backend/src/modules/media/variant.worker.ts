@@ -5,7 +5,7 @@ import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { MediaImageProcessingGateway } from './media-image-processing.gateway.js';
 import type { SafeImageVariant } from './media-image-processing.gateway.js';
-import { MediaVariantDatabase } from './media-variant.database.js';
+import { MediaVariantDatabase } from './variant.database.js';
 
 interface ClaimedVariantMessage {
   id: string;
