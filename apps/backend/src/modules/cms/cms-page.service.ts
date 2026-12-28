@@ -11,7 +11,7 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CmsTemplateRegistry } from './cms-template.registry.js';
-import { MediaDeliveryService } from '../media/media-delivery.service.js';
+import { MediaDeliveryService } from '../media/delivery.service.js';
 import type { CmsPageMediaAssociationDto } from './dto/cms-page.dto.js';
 
 type PageRow = {

@@ -9,8 +9,8 @@ import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import { MediaRuntimeService } from '../media/media-runtime.service.js';
-import { MediaStorageGateway } from '../media/media-storage.gateway.js';
+import { MediaRuntimeService } from '../media/runtime.service.js';
+import { MediaStorageGateway } from '../media/storage.gateway.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 type RefundRow = {

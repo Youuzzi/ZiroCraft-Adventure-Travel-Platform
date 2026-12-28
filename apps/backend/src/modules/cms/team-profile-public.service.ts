@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
-import { MediaDeliveryService } from '../media/media-delivery.service.js';
+import { MediaDeliveryService } from '../media/delivery.service.js';
 
 type CategoryCode = 'GUIDE' | 'ASSISTANT' | 'PORTER' | 'DOCUMENTER' | 'ADMIN';
 type ContentSnapshot = {

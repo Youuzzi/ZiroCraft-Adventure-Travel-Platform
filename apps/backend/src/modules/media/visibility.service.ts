@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaDeliveryDatabase } from './media-delivery.database.js';
+import { MediaDeliveryDatabase } from './delivery.database.js';
 
 type MediaPurpose = 'CMS_CONTENT' | 'CATALOG_CONTENT';
 interface MediaAssetApprovalRow {

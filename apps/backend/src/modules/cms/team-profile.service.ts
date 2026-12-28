@@ -8,7 +8,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaStorageGateway } from '../media/media-storage.gateway.js';
+import { MediaStorageGateway } from '../media/storage.gateway.js';
 import type { CreateTeamMemberProfileDto } from './dto/create-team-member-profile.dto.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import type { TeamMemberMediaAssociationDto } from './dto/team-member-media-association.dto.js';
