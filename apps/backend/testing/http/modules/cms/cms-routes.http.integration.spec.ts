@@ -5,8 +5,8 @@ import type { INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../../src/modules/identity-access/auth/auth.service.js';
 import { CsrfTokenService } from '../../../../src/modules/identity-access/security/csrf-token.service.js';
-import { CmsPageAdminController } from '../../../../src/modules/cms/cms-page-admin.controller.js';
-import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
+import { CmsPageAdminController } from '../../../../src/modules/cms/page-admin.controller.js';
+import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
 import { TeamMemberProfileAdminController } from '../../../../src/modules/cms/team-profile-admin.controller.js';
 import { TeamMemberProfileService } from '../../../../src/modules/cms/team-profile.service.js';
 

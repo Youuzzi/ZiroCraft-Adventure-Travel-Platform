@@ -6,7 +6,7 @@ import { SessionAuthGuard } from '../../../../src/modules/identity-access/auth/s
 import { REQUIRED_PERMISSIONS } from '../../../../src/modules/identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../../../../src/modules/identity-access/security/csrf.guard.js';
-import { CmsSourceController } from '../../../../src/modules/cms/cms-source.controller.js';
+import { CmsSourceController } from '../../../../src/modules/cms/source.controller.js';
 
 const routes = [
   ['navigation', 'cms.navigation.read', false],

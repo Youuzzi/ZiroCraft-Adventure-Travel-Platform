@@ -7,9 +7,9 @@ import { CsrfTokenService } from '../../../../src/modules/identity-access/securi
 import { MediaRuntimeService } from '../../../../src/modules/media/runtime.service.js';
 import { MediaLibraryService } from '../../../../src/modules/media/library.service.js';
 import { MediaVisibilityService } from '../../../../src/modules/media/visibility.service.js';
-import { CmsMediaController } from '../../../../src/modules/cms/cms-media.controller.js';
-import { CmsPagePublicController } from '../../../../src/modules/cms/cms-page-public.controller.js';
-import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
+import { CmsMediaController } from '../../../../src/modules/cms/media.controller.js';
+import { CmsPagePublicController } from '../../../../src/modules/cms/page-public.controller.js';
+import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
 import { TeamMemberProfilePublicController } from '../../../../src/modules/cms/team-profile-public.controller.js';
 import { TeamMemberProfilePublicService } from '../../../../src/modules/cms/team-profile-public.service.js';
 

@@ -5,7 +5,7 @@ import { REQUIRED_PERMISSIONS } from '../../../../src/modules/identity-access/au
 import { PermissionsGuard } from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
 import { StepUpGuard } from '../../../../src/modules/identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../../../../src/modules/identity-access/security/csrf.guard.js';
-import { CmsPageAdminController } from '../../../../src/modules/cms/cms-page-admin.controller.js';
+import { CmsPageAdminController } from '../../../../src/modules/cms/page-admin.controller.js';
 
 const routes = [
   ['list', 'cms.page.read'],

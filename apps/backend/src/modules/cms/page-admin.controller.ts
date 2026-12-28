@@ -29,7 +29,7 @@ import {
   UpdateCmsPageDraftDto,
 } from './dto/cms-page.dto.js';
 import { RenameCmsPageSlugDto } from './dto/rename-cms-page-slug.dto.js';
-import { CmsPageService } from './cms-page.service.js';
+import { CmsPageService } from './page.service.js';
 
 @Controller('admin/cms/pages')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

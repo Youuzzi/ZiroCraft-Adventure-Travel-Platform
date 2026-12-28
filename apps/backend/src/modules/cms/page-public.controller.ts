@@ -1,7 +1,7 @@
 import { Controller, Get, Header, Param, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import type { ApiRequest } from '../../common/request-context.js';
-import { CmsPageService } from './cms-page.service.js';
+import { CmsPageService } from './page.service.js';
 
 @Controller('public/pages')
 export class CmsPagePublicController {

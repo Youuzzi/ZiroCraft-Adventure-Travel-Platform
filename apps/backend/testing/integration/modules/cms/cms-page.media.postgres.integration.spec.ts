@@ -5,8 +5,8 @@ import { AuditService } from '../../../../src/modules/identity-access/audit/audi
 import { MediaDeliveryService } from '../../../../src/modules/media/delivery.service.js';
 import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';
 import { MediaPublicReadDatabase } from '../../../../src/modules/media/public-read.database.js';
-import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
-import { CmsTemplateRegistry } from '../../../../src/modules/cms/cms-template.registry.js';
+import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
+import { CmsTemplateRegistry } from '../../../../src/modules/cms/template.registry.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const userId = randomUUID();

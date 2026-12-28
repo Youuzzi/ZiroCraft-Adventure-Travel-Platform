@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { CmsTemplateRegistry } from './cms-template.registry.js';
+import { CmsTemplateRegistry } from './template.registry.js';
 import { SiteConfigurationRegistry } from './site-configuration.registry.js';
 
 type StarterPage = {

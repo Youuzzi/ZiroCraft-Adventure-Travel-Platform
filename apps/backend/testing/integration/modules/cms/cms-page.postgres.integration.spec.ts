@@ -3,8 +3,8 @@ import { NotFoundException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
-import { CmsTemplateRegistry } from '../../../../src/modules/cms/cms-template.registry.js';
+import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
+import { CmsTemplateRegistry } from '../../../../src/modules/cms/template.registry.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const userId = randomUUID();

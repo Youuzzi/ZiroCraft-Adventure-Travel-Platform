@@ -21,7 +21,7 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CmsSourceService } from './cms-source.service.js';
+import { CmsSourceService } from './source.service.js';
 import {
   CreateFaqDto,
   CreateGalleryDto,

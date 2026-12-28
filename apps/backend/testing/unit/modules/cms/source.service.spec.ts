@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CmsSourceService } from '../../../../src/modules/cms/cms-source.service.js';
+import { CmsSourceService } from '../../../../src/modules/cms/source.service.js';
 
 const context = { requestId: 'request' };
 function createFaqReplayHarness() {
