@@ -13,8 +13,8 @@ import { ExpenseController } from '../../../../../src/modules/expense/expense.co
 import { ExpenseService } from '../../../../../src/modules/expense/expense.service.js';
 import { FinanceAdjustmentController } from '../../../../../src/modules/finance-adjustment/adjustment.controller.js';
 import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/adjustment.service.js';
-import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/payment-exceptions.controller.js';
-import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/payment-exceptions.service.js';
+import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/exceptions.controller.js';
+import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/exceptions.service.js';
 import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/profiles.controller.js';
 import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/profiles.service.js';
 import { CrewRosterController } from '../../../../../src/modules/operations/crew-roster/roster.controller.js';

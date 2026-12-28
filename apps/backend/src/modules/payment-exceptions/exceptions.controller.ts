@@ -27,7 +27,7 @@ import { CreateReturnPayoutProofIntentDto } from './dto/create-return-payout-pro
 import { FailReturnPayoutAttemptDto } from './dto/fail-return-payout-attempt.dto.js';
 import { MarkReturnPayoutUnknownDto } from './dto/mark-return-payout-unknown.dto.js';
 import { SucceedReturnPayoutAttemptDto } from './dto/succeed-return-payout-attempt.dto.js';
-import { PaymentExceptionsService } from './payment-exceptions.service.js';
+import { PaymentExceptionsService } from './exceptions.service.js';
 
 @Controller('admin')
 @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
