@@ -4767,3 +4767,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Pemeriksaan awal terhadap `packages/database/src/index.ts`, `prisma.service.ts`, `runtime-maintenance-state.ts`, dan `scripts/require-postgres-test-env.mjs` tidak menemukan masalah penamaan atau pemisahan tanggung jawab yang memerlukan perubahan struktural. Ada beberapa perbedaan layout yang ditandai Prettier, terutama pemenggalan kondisi panjang pada runtime maintenance state; belum dilakukan perubahan.
 - Konfigurasi `rush.json`, `common/config/rush/pnpm-config.json`, dan `docker-compose.yml` juga termasuk daftar warning CI. Secara inspeksi manual, isi konfigurasi tersebut sudah terbaca dan konsisten secara struktural; perlu pemeriksaan formatter yang menghasilkan diff aktual sebelum mengubahnya. Jangan menganggap warning sebagai alasan mengubah nilai konfigurasi.
 - **Status:** penyebab kegagalan CI masih murni pemeriksaan format; tidak ada kegagalan aplikasi/database pada run ini. Audit database/scripts baru tahap awal. Tidak dilakukan format massal dan tidak ada perubahan runtime, database, atau aturan bisnis.
+
+
+### 9.614 — Formatting cleanup batch: database package source and configuration
+
+- CI run for commit `25a29fdc9f95bd39841b83afa264cc7011ff94a2` completed the database migrations, schema assertions, lint, backend/frontend builds, browser operations E2E, typecheck, and test steps successfully; repository formatting remained the sole failing step with 447 files reported.
+- Reviewed the non-application formatting inventory and grouped the outstanding files: 421 under `apps/`, 12 canonical/proposal documentation files, 7 database package files, 2 `.github/` files, and a small set of root/common/scripts files. The count is an inventory, not an instruction to mass-format.
+- Applied formatting-only layout cleanup to `packages/database/eslint.config.js`, `packages/database/prisma7.config.ts`, `packages/database/src/index.ts`, `packages/database/src/prisma.service.ts`, and `packages/database/src/runtime-maintenance-state.ts`.
+- No database behavior, runtime behavior, schema, migrations, or business rules were changed. Canonical D1–D10 documents were not reformatted or substantively edited in this batch.
+- CI must verify the formatting output and all existing quality gates on the resulting branch head before this batch is considered validated.
