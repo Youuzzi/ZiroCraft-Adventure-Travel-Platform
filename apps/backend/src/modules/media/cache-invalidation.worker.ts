@@ -3,8 +3,8 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaCacheInvalidationDatabase } from './media-cache-invalidation.database.js';
-import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
+import { MediaCacheInvalidationDatabase } from './cache-invalidation.database.js';
+import { MediaPublicDeliveryGateway } from './public-delivery.gateway.js';
 
 interface ClaimedInvalidationMessage {
   id: string;

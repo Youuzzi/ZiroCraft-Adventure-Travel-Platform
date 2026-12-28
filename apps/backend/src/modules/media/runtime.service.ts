@@ -9,8 +9,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaStorageGateway } from './media-storage.gateway.js';
-import type { MediaUploadTarget } from './media-storage.gateway.js';
+import { MediaStorageGateway } from './storage.gateway.js';
+import type { MediaUploadTarget } from './storage.gateway.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 

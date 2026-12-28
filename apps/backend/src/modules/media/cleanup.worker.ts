@@ -3,10 +3,10 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaCleanupDatabase } from './media-cleanup.database.js';
-import type { MediaCleanupPrismaClient } from './media-cleanup.database.js';
-import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
-import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaCleanupDatabase } from './cleanup.database.js';
+import type { MediaCleanupPrismaClient } from './cleanup.database.js';
+import { MediaPublicDeliveryGateway } from './public-delivery.gateway.js';
+import { MediaStorageGateway } from './storage.gateway.js';
 
 interface Message {
   id: string;

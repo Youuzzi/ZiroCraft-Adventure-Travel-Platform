@@ -1,7 +1,7 @@
 import { Controller, Get, Header, NotFoundException, Param, StreamableFile } from '@nestjs/common';
-import { MediaDeliveryService } from './media-delivery.service.js';
-import { MediaStorageGateway } from './media-storage.gateway.js';
-import type { PublicMediaVariantProfile } from './media-public-delivery.gateway.js';
+import { MediaDeliveryService } from './delivery.service.js';
+import { MediaStorageGateway } from './storage.gateway.js';
+import type { PublicMediaVariantProfile } from './public-delivery.gateway.js';
 
 @Controller('public/media')
 export class MediaPublicDeliveryController {

@@ -3,9 +3,9 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaScannerDatabase } from './media-scanner.database.js';
-import { MediaScannerGateway, mediaScannerIsConfigured } from './media-scanner.gateway.js';
-import type { MediaScanResult, MediaScanStatus } from './media-scanner.gateway.js';
+import { MediaScannerDatabase } from './scanner.database.js';
+import { MediaScannerGateway, mediaScannerIsConfigured } from './scanner.gateway.js';
+import type { MediaScanResult, MediaScanStatus } from './scanner.gateway.js';
 
 interface ClaimedMediaScan {
   id: string;

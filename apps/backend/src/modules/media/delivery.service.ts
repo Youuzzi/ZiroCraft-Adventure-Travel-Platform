@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
-import { MediaPublicReadDatabase } from './media-public-read.database.js';
-import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
-import type { PublicMediaVariantProfile } from './media-public-delivery.gateway.js';
+import { MediaPublicReadDatabase } from './public-read.database.js';
+import { MediaPublicDeliveryGateway } from './public-delivery.gateway.js';
+import type { PublicMediaVariantProfile } from './public-delivery.gateway.js';
 
 interface EligibleMediaVariantRow {
   media_asset_id: string;

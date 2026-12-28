@@ -1,7 +1,7 @@
 import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { ClamAvDaemonClient } from './clamav-daemon.client.js';
-import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaStorageGateway } from './storage.gateway.js';
 
 export type MediaScanStatus = 'CLEAN' | 'REJECTED' | 'QUARANTINED';
 

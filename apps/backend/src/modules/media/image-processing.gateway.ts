@@ -2,7 +2,7 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaStorageGateway } from './storage.gateway.js';
 
 export interface SafeImageVariant {
   profile: 'PUBLIC_THUMBNAIL' | 'PUBLIC_DISPLAY';
