@@ -7,8 +7,8 @@ import { AuthService } from '../identity-access/auth/auth.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { CmsPageAdminController } from './cms-page-admin.controller.js';
 import { CmsPageService } from './cms-page.service.js';
-import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
-import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfileAdminController } from './team-profile-admin.controller.js';
+import { TeamMemberProfileService } from './team-profile.service.js';
 
 const sessionToken = 's'.repeat(43);
 const csrfToken = 'c'.repeat(43);

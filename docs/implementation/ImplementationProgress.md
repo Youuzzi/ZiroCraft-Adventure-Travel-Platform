@@ -4216,3 +4216,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Import Catalog diarahkan ke `meeting-point.service.ts`, `add-on.service.ts`, dan `package.service.ts`; import CMS diarahkan ke `team-profile-public.service.ts`. Dua referensi receiver `pricing.updateMeetingPoint` yang dilaporkan CI #52204449181 juga sudah diarahkan ke `meetingPoints.updateMeetingPoint`.
 - Tidak ada setup, skenario, assertion, service class, provider token, atau behavior test yang diubah; hanya path import dan receiver yang sebelumnya tertinggal setelah pemisahan service.
 - **Status:** referensi yang teridentifikasi diperbarui. Full static import scan dan exact-head CI masih menjadi syarat validasi akhir.
+
+### 9.548 — Koreksi referensi controller/service Team Directory pada HTTP integration tests
+
+- Full scan terhadap seluruh TypeScript dalam folder CMS menemukan dua HTTP integration spec yang masih mengimpor path sebelum rename: `cms-media-public-routes.http.integration.spec.ts` dan `cms-routes.http.integration.spec.ts`.
+- Import TeamMemberProfilePublicController, TeamMemberProfileAdminController, dan TeamMemberProfileService diperbarui ke path `team-profile-*.ts`. Provider dan assertions tidak berubah.
+- Scan path/import Catalog Pricing pada seluruh folder Catalog tidak menemukan referensi tersisa ke nama file Pricing lama.
+- **Status:** kedua HTTP integration spec diperbarui; exact-head CI dan pemeriksaan import resolution tetap wajib.
