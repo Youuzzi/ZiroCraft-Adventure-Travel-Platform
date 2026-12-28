@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { PaymentExceptionsService } from '../../../../src/modules/payment-exceptions/payment-exceptions.service.js';
+import { PaymentExceptionsService } from '../../../../src/modules/payment-exceptions/exceptions.service.js';
 
 const exceptionId = '11111111-1111-4111-8111-111111111111';
 const attemptId = '22222222-2222-4222-8222-222222222222';
