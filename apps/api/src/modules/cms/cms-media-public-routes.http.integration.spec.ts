@@ -11,7 +11,7 @@ import { CmsMediaController } from './cms-media.controller.js';
 import { CmsPagePublicController } from './cms-page-public.controller.js';
 import { CmsPageService } from './cms-page.service.js';
 import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
-import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
+import { TeamMemberProfilePublicService } from './team-profile-public.service.js';
 
 const sessionToken = 's'.repeat(43);
 const csrfToken = 'c'.repeat(43);

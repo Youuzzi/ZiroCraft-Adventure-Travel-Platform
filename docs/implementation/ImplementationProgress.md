@@ -4209,3 +4209,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pola yang dipakai: nama subject ringkas berbentuk kebab-case, tidak mengulang konteks folder, lalu suffix jenis file yang konsisten (`.service.ts`, `.controller.ts`, `.spec.ts`, `.integration.spec.ts`). Nama class, provider token, route, DTO shape, permission, SQL, transaksi, dan business behavior tidak diubah.
 - CI #52204449181 pada exact head `eba7cbddac6dcaf5adc035c358b8396ca0d892a7` gagal hanya pada Typecheck all Rush projects. Pemeriksaan log menemukan dua referensi `pricing.updateMeetingPoint` yang tertinggal pada PostgreSQL integration spec setelah service Pricing dipecah; keduanya diarahkan ke `meetingPoints.updateMeetingPoint`. TS7006 pada callback result merupakan efek lanjutan dari unresolved receiver. Pesan IDEMPOTENCY_CONFLICT pada Finance importer adalah negative fixture yang diharapkan; step importer berstatus SUCCESS.
 - **Status:** rename path dan pembaruan import disiapkan pada batch yang sama dengan koreksi integration spec. Static import/path verification dan exact-head CI tetap wajib; belum ada klaim build/typecheck/test lulus.
+
+### 9.547 — Penuntasan import setelah rename Catalog dan Team Directory
+
+- Pemeriksaan referensi lintas integration test setelah rename menemukan dua file test di luar kelompok spec utama yang masih mengimpor path lama: Catalog revision PostgreSQL integration dan CMS public media routes HTTP integration.
+- Import Catalog diarahkan ke `meeting-point.service.ts`, `add-on.service.ts`, dan `package.service.ts`; import CMS diarahkan ke `team-profile-public.service.ts`. Dua referensi receiver `pricing.updateMeetingPoint` yang dilaporkan CI #52204449181 juga sudah diarahkan ke `meetingPoints.updateMeetingPoint`.
+- Tidak ada setup, skenario, assertion, service class, provider token, atau behavior test yang diubah; hanya path import dan receiver yang sebelumnya tertinggal setelah pemisahan service.
+- **Status:** referensi yang teridentifikasi diperbarui. Full static import scan dan exact-head CI masih menjadi syarat validasi akhir.
