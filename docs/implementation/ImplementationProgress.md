@@ -4717,3 +4717,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Dua temuan sebelumnya telah ditangani pada commit terdahulu: E2E `apps/web` → `apps/frontend` (§9.606) dan import HTTP CSRF (§9.607). Perbaikan ini mencakup empat file test integrasi tambahan yang belum tersentuh.
 - **Status:** koreksi import selesai didorong; wajib validasi typecheck dan test integrasi lewat CI pada HEAD baru. Belum menyatakan lulus.
 - **Scope V1:** booking manual/pembayaran offline dan promo/diskon tidak termasuk keputusan produk V1; kedua usulan audit tersebut tidak menjadi backlog implementasi.
+
+
+### 9.609 — Penetapan konfigurasi Prettier repository
+
+- CI #5348 pada exact head `fc3d8a7a7f4521cd7ca326a74ead1a86da799830` berhasil pada 71 tahapan utama dan gagal hanya pada pemeriksaan format yang melaporkan 533 file.
+- Pemeriksaan memakai default Prettier tanpa konfigurasi repository, sedangkan kode TypeScript yang ada konsisten menggunakan single quotes. Tambahkan konfigurasi eksplisit agar format check mengikuti konvensi kode yang sudah digunakan, bukan mengubah gaya seluruh repository secara massal.
+- Konfigurasi awal menetapkan `singleQuote: true` dan `printWidth: 100`; hasil CI exact-head berikutnya menjadi verifikasi apakah pengaturan ini cukup atau perlu penyesuaian terukur.
+- Tidak ada perubahan pada logika aplikasi, database, atau kebijakan produk.
