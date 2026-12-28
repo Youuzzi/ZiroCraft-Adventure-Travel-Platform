@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { MediaScanWorker } from '../../../../src/modules/media/media-scan.worker.js';
-import type { MediaScannerDatabase } from '../../../../src/modules/media/media-scanner.database.js';
-import type { MediaScannerGateway } from '../../../../src/modules/media/media-scanner.gateway.js';
+import { MediaScanWorker } from '../../../../src/modules/media/scan.worker.js';
+import type { MediaScannerDatabase } from '../../../../src/modules/media/scanner.database.js';
+import type { MediaScannerGateway } from '../../../../src/modules/media/scanner.gateway.js';
 
 const mediaAssetId = '11111111-1111-4111-8111-111111111111';
 const message = {

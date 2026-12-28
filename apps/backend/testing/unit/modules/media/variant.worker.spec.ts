@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { MediaImageProcessingGateway } from '../../../../src/modules/media/media-image-processing.gateway.js';
-import type { SafeImageVariant } from '../../../../src/modules/media/media-image-processing.gateway.js';
-import { MediaVariantDatabase } from '../../../../src/modules/media/media-variant.database.js';
-import { MediaVariantWorker } from '../../../../src/modules/media/media-variant.worker.js';
+import { MediaImageProcessingGateway } from '../../../../src/modules/media/image-processing.gateway.js';
+import type { SafeImageVariant } from '../../../../src/modules/media/image-processing.gateway.js';
+import { MediaVariantDatabase } from '../../../../src/modules/media/variant.database.js';
+import { MediaVariantWorker } from '../../../../src/modules/media/variant.worker.js';
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const message = {

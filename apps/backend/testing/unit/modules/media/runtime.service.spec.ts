@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import type { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
-import { MediaRuntimeService } from '../../../../src/modules/media/media-runtime.service.js';
+import type { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
+import { MediaRuntimeService } from '../../../../src/modules/media/runtime.service.js';
 
 const mediaAssetId = '11111111-1111-4111-8111-111111111111';
 const actor = '22222222-2222-4222-8222-222222222222';

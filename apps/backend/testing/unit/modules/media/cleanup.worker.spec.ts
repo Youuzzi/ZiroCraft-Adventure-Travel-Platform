@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { MediaCleanupDatabase } from '../../../../src/modules/media/media-cleanup.database.js';
-import { MediaCleanupWorker } from '../../../../src/modules/media/media-cleanup.worker.js';
-import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
-import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
+import { MediaCleanupDatabase } from '../../../../src/modules/media/cleanup.database.js';
+import { MediaCleanupWorker } from '../../../../src/modules/media/cleanup.worker.js';
+import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 
 const assetId = 'a3a3a3a3-a3a3-43a3-83a3-a3a3a3a3a3a3';
 const intentId = 'b4b4b4b4-b4b4-44b4-84b4-b4b4b4b4b4b4';

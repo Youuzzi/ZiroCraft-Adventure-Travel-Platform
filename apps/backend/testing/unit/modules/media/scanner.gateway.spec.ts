@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Readable } from 'node:stream';
-import { MediaScannerGateway } from '../../../../src/modules/media/media-scanner.gateway.js';
-import type { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
+import { MediaScannerGateway } from '../../../../src/modules/media/scanner.gateway.js';
+import type { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 import type { ClamAvDaemonClient } from '../../../../src/modules/media/clamav-daemon.client.js';
 
 const input = {

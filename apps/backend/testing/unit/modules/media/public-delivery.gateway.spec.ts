@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
+import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';
 import { LocalFilesystemStorageAdapter } from '../../../../src/modules/media/local-filesystem-storage.adapter.js';
 
 const input = {

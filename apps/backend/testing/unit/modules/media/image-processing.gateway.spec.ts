@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
-import { MediaImageProcessingGateway } from '../../../../src/modules/media/media-image-processing.gateway.js';
-import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
+import { MediaImageProcessingGateway } from '../../../../src/modules/media/image-processing.gateway.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 
 function fixture(mime: 'image/jpeg' | 'image/png') {
   const pixels = { width: 2, height: 1, data: Buffer.from([255, 0, 0, 255, 0, 255, 0, 255]) };
