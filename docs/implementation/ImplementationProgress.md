@@ -4378,3 +4378,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Peta modul diperbarui agar mencerminkan folder domain yang benar-benar ada pada source frontend. Batas penggunaan subfolder dan aturan menghindari folder per satu file juga diperjelas.
 - README menegaskan test tetap berada di `apps/frontend/testing/`, bukan di source produksi.
 - **Status:** dokumentasi peta domain frontend sudah sinkron secara statis dengan repository tree. Audit lanjutan tetap diperlukan untuk kandidat nama file redundan dan dependency import sebelum rename file dilakukan.
+
+
+### 9.571 — Penamaan file modul Health backend
+
+- File generik `controller.ts` dan `module.ts` pada domain Health diganti menjadi `health.controller.ts` dan `health.module.ts`, mengikuti pola nama eksplisit yang sudah dipakai sejumlah modul lain.
+- Import pada `AppModule`, import internal modul, dan import unit test diperbarui dalam satu commit struktural. Isi controller dan skenario test tidak diubah.
+- **Status:** rename dan pembaruan seluruh referensi yang teridentifikasi pada domain Health sudah diterapkan secara atomik. Belum ada klaim lint/typecheck/build/test atau CI lulus untuk head baru.
