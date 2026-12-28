@@ -23,8 +23,8 @@ import { MediaImageProcessingGateway } from '../../../../src/modules/media/image
 import { MediaVisibilityService } from '../../../../src/modules/media/visibility.service.js';
 import { MediaCleanupDatabase } from '../../../../src/modules/media/cleanup.database.js';
 import { MediaCleanupWorker } from '../../../../src/modules/media/cleanup.worker.js';
-import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
-import { CmsTemplateRegistry } from '../../../../src/modules/cms/cms-template.registry.js';
+import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
+import { CmsTemplateRegistry } from '../../../../src/modules/cms/template.registry.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const integrationDescribe = enabled ? describe : describe.skip;

@@ -6,7 +6,7 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { SiteConfigurationService } from './site-configuration.service.js';
-import { CmsStarterProvisioningService } from './cms-starter-provisioning.service.js';
+import { CmsStarterProvisioningService } from './starter-provisioning.service.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
