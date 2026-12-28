@@ -4470,3 +4470,13 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Alias umum `@/*` tetap menunjuk ke `src/*`. Migrasi alias fitur ke nama `@/modules/*) menjadi pekerjaan audit frontend berikutnya.
 - Workflow CI memakai event `pull_request` untuk target `main` tanpa filter path. Namun API workflow tidak mengembalikan run untuk exact head `984f94b83874eb9a126238525777f3e64ea518b2`; penyebabnya belum terkonfirmasi.
 - **Status:** konfigurasi statis dibaca; alias migration dan investigasi CI masih pending. Tidak ada klaim validasi runtime.
+
+
+
+### 9.584 — Audit awal penamaan dan pengelompokan route frontend
+
+- Folder route group Next.js `(admin-auth)`, `(auth)`, `(dashboard)`, dan `(public)` sudah diperiksa. Tanda kurung merupakan sintaks resmi Route Groups Next.js: nama grup tidak menjadi bagian URL, sedangkan pengelompokan membantu memisahkan area route/layout. Karena itu tanda kurung bukan typo atau karakter sisa dan tidak boleh dihapus secara massal.
+- `(public)` memiliki layout khusus website publik; `(dashboard)` memiliki layout workspace dashboard. `(auth)` mengelompokkan halaman login, undangan, dan pemulihan password. `(admin-auth)/admin` saat ini merupakan route pengalihan ke `/login`, sehingga perlu dinilai bersama alur autentikasi sebelum dipindahkan atau dihapus.
+- Ditemukan ketidaksinkronan alias: `@/features/*` menunjuk ke folder fisik `src/modules/*`, sementara dokumentasi dan struktur source menggunakan istilah `modules`. Belum diubah; seluruh import pada source dan testing perlu diinventarisasi sebelum migrasi alias.
+- Audit awal folder domain frontend menunjukkan beberapa domain memiliki satu file atau beberapa file, sedangkan `operations/` sudah dikelompokkan ke subdomain. Belum ada pemindahan folder/file karena tanggung jawab dan seluruh referensi perlu diperiksa sebelum konsolidasi.
+- **Status:** hasil audit awal dicatat. Nama route group Next.js dipertahankan sampai ada alasan teknis yang terbukti; audit nama file, alias import, dan konsistensi struktur frontend dilanjutkan. Tidak ada perubahan perilaku aplikasi atau klaim build/test/CI lulus.
