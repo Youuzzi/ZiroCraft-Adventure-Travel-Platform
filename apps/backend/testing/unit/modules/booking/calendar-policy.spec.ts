@@ -5,7 +5,7 @@ import {
   isPaymentReceivedBeforeJakartaDeadline,
   isRescheduleTargetAtOrWithinH3,
   jakartaCalendarDaysBeforeDeparture,
-} from './calendar-policy.js';
+} from '../../../../src/modules/booking/calendar-policy.js';
 
 describe('Jakarta payment deadline', () => {
   const departure = new Date('2027-01-10T03:00:00.000Z'); // 10 Jan 2027, 10:00 WIB

@@ -13,6 +13,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "testing/**/*.ts",
     "vitest.config.ts"
   ],
   "exclude": [

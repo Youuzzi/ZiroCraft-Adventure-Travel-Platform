@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
-import { BookingReadService } from './admin-read.service.js';
+import { BookingReadService } from '../../../../src/modules/booking/admin-read.service.js';
 
 describe('BookingReadService', () => {
   it('returns only confirmed operational Booking rows and payment summary', async () => {

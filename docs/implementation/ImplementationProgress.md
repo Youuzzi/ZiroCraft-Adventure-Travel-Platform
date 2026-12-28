@@ -4260,3 +4260,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Import relatif pada test diarahkan kembali ke source produksi di `src/`; isi skenario dan assertions dipertahankan.
 - Script `test` pada package frontend diperbarui agar menjalankan kelima test dari lokasi baru. Konfigurasi TypeScript sudah mencakup seluruh file TypeScript di workspace dan belum perlu perubahan include/exclude.
 - **Status:** relokasi frontend diterapkan sebagai batch struktural. Lint, typecheck, dan test exact-head tetap wajib; belum ada klaim validasi lulus.
+
+
+### 9.553 — Awal relokasi test backend
+
+- Empat unit test backend dipindahkan dari `src/` ke `testing/unit/`: common API exception filter serta Booking admin-read, calendar-policy, dan cancellation service.
+- Import relatif test diarahkan ke source produksi di `src/`; test case dan assertions tidak diubah.
+- Konfigurasi Vitest diarahkan membaca `testing/**/*.spec.ts`; TypeScript typecheck memasukkan `testing/**/*.ts`; ESLint mencakup source dan testing. Konfigurasi build produksi tidak diperluas ke folder test.
+- **Status:** batch awal relokasi backend diterapkan. Audit konfigurasi build, pemeriksaan seluruh import/path, lint, typecheck, dan full test suite exact-head masih wajib.

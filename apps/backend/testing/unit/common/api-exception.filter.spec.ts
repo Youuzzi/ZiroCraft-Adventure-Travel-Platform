@@ -1,7 +1,7 @@
 import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiExceptionFilter } from './api-exception.filter.js';
+import { ApiExceptionFilter } from '../../../src/common/api-exception.filter.js';
 
 function setup(requestId = 'request-123') {
   const json = vi.fn();
