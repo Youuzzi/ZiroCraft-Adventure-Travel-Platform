@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../identity-access/audit/audit.service.js';
 import type { MediaStorageGateway } from '../media/media-storage.gateway.js';

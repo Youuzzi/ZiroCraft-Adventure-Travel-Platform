@@ -4140,3 +4140,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Semua relative imports di controller, module, spec, integration spec, dan AppModule diarahkan ke path baru. AppModule tetap mendaftarkan class CrewRosterModule, CrewProfilesModule, dan DepartureManifestModule yang sama.
 - **Status:** rename 20 file Operations + update AppModule diterapkan sebagai satu atomic tree commit. Static verification terhadap seluruh path baru dan import target wajib dilakukan sebelum menganggap batch selesai; build/typecheck/test menunggu CI exact-head.
 - Tidak ada perubahan business behavior atau D1–D10 pada batch ini.
+
+### 9.538 — Perbaikan lint pasca-pemisahan Team Directory
+
+- CI #52200877161 pada head 49a61ba1fc6ae3eeb74cd5db0226da5c74f521ed mencapai tahap lint dan menemukan satu error: import `vi` tidak lagi dipakai pada TeamMemberProfileService spec setelah lima test public dipindahkan ke public service spec.
+- Import yang tidak terpakai dihapus dari spec Admin. Test public tetap mengimpor dan memakai `vi` untuk mock; tidak ada assertion atau skenario yang dihapus.
+- Job tersebut gagal hanya pada Lint all Rush projects; langkah build/typecheck/test sesudahnya tidak dijalankan. Exact-head CI berikutnya harus mengonfirmasi lint dan seluruh tahapan berikutnya.
