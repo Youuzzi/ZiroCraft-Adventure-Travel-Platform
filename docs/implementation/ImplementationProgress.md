@@ -4061,3 +4061,31 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CatalogPricingService spec saat ini menguji semua kelompok resource dalam satu file 513 baris. Bila service benar-benar dipisah, test unit perlu dikelompokkan berdasarkan service/subject baru; jangan memecah test hanya karena file implementasi dibagi.
 - Status: struktur service perlu penyempurnaan karena beberapa lifecycle/resource berbeda terkonsentrasi pada satu file besar. Belum ada pemisahan atau perubahan kode pada tahap audit ini. Business rules, permission, idempotency, optimistic concurrency, transaction boundaries, audit, revision snapshot, DTO/API, schema, dan UI harus tetap identik apabila kelak dipisah.
 - Tidak ada build/typecheck/test dijalankan untuk audit ini; validasi penuh tetap menunggu seluruh audit/cleanup.
+
+### 9.531 — Rancangan batas service Catalog Pricing setelah penelusuran transaksi
+
+- Penelusuran method, controller, DTO, module registration, dan unit spec mengonfirmasi tiga kelompok domain operasional yang berbeda:
+  - **Meeting Point:** master list/create/update dan konfigurasi biaya Meeting Point per Price Package. Update master mencari seluruh Product yang terdampak melalui tabel package_meeting_point_prices, lalu me-refresh draft revision terkait.
+  - **Add-on:** master list/create/update, mapping Product–Add-on, dan eligibility per pasangan Price Package/Departure. Update master mencari seluruh Product yang terdampak melalui product_add_ons; penggantian mapping/eligibility me-refresh draft Product dalam transaksi yang sama.
+  - **Price Package:** Package master, tier peserta, inclusion/exclusion, dan Package–Meeting Point fee. Tier/inclusion/exclusion memakai parent Package sebagai concurrency boundary; operasi penggantian inclusion/exclusion juga menyimpan idempotency snapshot dan audit.
+- Controller saat ini adalah satu HTTP boundary dengan route yang sengaja mempertahankan permission berbeda: pricing.meeting_point.*, pricing.add_on.*, pricing.package.*, serta catalog.product.update untuk mapping Product–Add-on. Controller dan DTO tetap satu file/boundary; pemisahan service tidak mengharuskan pemecahan route atau kontrak.
+- Setiap write yang mengubah Product projection menjalankan TravelProductRevisionCoordinator.refreshDrafts dalam transaksi PostgreSQL yang sama dengan perubahan sumber dan AuditEvent. Ini wajib dipertahankan. TravelProductRevisionCoordinator sendiri adalah collaborator yang sudah memiliki tanggung jawab jelas dan tidak perlu digabung ke service pricing.
+- Idempotency protocol menggunakan advisory transaction lock, actor-scoped key, request hash, expiry 24 jam, serta response snapshot. Create Meeting Point/Add-on/Package dan replace inclusion/exclusion menggunakannya. Helper tidak boleh dipindah ke transaksi terpisah atau diubah menjadi cache/non-transactional behavior.
+- Error mapping memetakan constraint lintas tabel: mapping Add-on/eligibility, Meeting Point mapping, Package unique/constraint, serta tier overlap/last-tier. Penanganan error harus tetap menghasilkan kode API yang sama setelah pemisahan.
+- Rancangan struktur yang direkomendasikan:
+  - meeting-point.service.ts: master Meeting Point dan konfigurasi Package–Meeting Point.
+  - add-on.service.ts: master Add-on, ProductAddOn mapping, dan eligibility.
+  - price-package.service.ts: Package master, tiers, inclusions, exclusions.
+  - catalog-pricing.controller.ts dan dto/catalog-pricing.dto.ts tetap.
+  - Shared idempotency persistence helper hanya diekstrak jika bisa mempertahankan executor/transaksi pemanggil dan tidak membentuk generic repository layer; revision coordinator tetap collaborator yang sudah ada.
+- Test saat ini terdiri dari 18 skenario lintas ketiga subject dalam satu spec. Bila service dipisah, test harus dikelompokkan berdasarkan subject service baru; skenario validasi silang Add-on/Package dan revision refresh tetap diuji. Tidak ada assertion yang boleh hilang.
+- **Status:** audit batas dan rancangan sudah cukup untuk refactor bertahap. Belum ada kode Catalog Pricing yang diubah. Implementasi harus dilakukan per service, dengan controller/DI wiring diperbarui sesudah tiap tahap dan reference scan penuh setelahnya. Tidak ada perubahan route, permission, DTO, DB/schema, business rule, transaction boundary, idempotency, audit, revision semantics, atau frontend behavior yang diizinkan.
+- Audit TravelProductAdminService (~60 KB) menunjukkan method-method besar tetap berada dalam satu lifecycle editorial Product: create/draft revision, edit, preview, review, publish/unpublish, snapshot validation, media association, dan relation projection. Revision coordinator, snapshot builder/registry, serta preview media service sudah memisahkan concern lintas lifecycle. Belum ditemukan alasan cukup untuk memecah service ini hanya berdasarkan ukuran; pertahankan satu orchestration boundary sambil audit helper/normalizer internal pada tahap berikutnya.
+- Validasi build/typecheck/test belum dijalankan pada batch audit ini.
+
+### 9.532 — Pemetaan frontend Catalog dan pemisahan Catalog CMS vs katalog publik
+
+- Frontend modules/catalog/ berisi layar Admin/CMS untuk Trip, Pricing, Package inclusions/exclusions, Meeting Point, Add-on, eligibility, itinerary, dan media. modules/packages/ berisi model/repository/provider serta UI katalog publik dan detail paket. Keduanya memiliki audience, data access, dan lifecycle berbeda; jangan digabung meskipun sama-sama menyebut Package.
+- Komponen Pricing Admin saat ini memiliki layar agregat serta layar khusus Package Meeting Point, Product Add-on, Add-on eligibility, dan inclusion/exclusion. Pemisahan layar tersebut mencerminkan workflow pengguna; tidak otomatis menjadi alasan memecah API controller atau memindah file.
+- DTO Catalog Pricing tetap menjadi satu kontrak API. Frontend CMS dan public catalog tetap terpisah; jangan menggabungkan repository/mock data publik dengan repository management CMS.
+- **Status:** pemetaan statis awal selesai. Belum dilakukan rename/move frontend pada domain Catalog; audit import graph dan tanggung jawab komponen frontend dilanjutkan sebelum perubahan struktur.
