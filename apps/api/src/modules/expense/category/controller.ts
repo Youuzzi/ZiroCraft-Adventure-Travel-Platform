@@ -7,8 +7,8 @@ import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
-import { CreateExpenseCategoryDto, UpdateExpenseCategoryDto } from './category.dto.js';
-import { ExpenseCategoryService } from './category.service.js';
+import { CreateExpenseCategoryDto, UpdateExpenseCategoryDto } from './dto.js';
+import { ExpenseCategoryService } from './service.js';
 
 @Controller('admin/finance/expense-categories')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

@@ -4138,7 +4138,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Dalam folder context-specific `crew-profiles/`, `crew-roster/`, dan `departure-manifest/`, prefix folder sebelumnya diulang pada hampir seluruh nama file. Nama implementasi, controller, module, dan spec disederhanakan menjadi `service.ts`, `controller.ts`, `module.ts`, serta nama test berdasarkan scope (`service.spec.ts`, `private-contact.spec.ts`, `controller.http.integration.spec.ts`, `postgres.integration.spec.ts`). DTO CrewProfile disederhanakan menjadi `create.dto.ts`, `update.dto.ts`, `deactivate.dto.ts`; DTO CrewRoster menjadi `create-entry.dto.ts` dan `update-entry.dto.ts`.
 - Perubahan ini hanya rename/move path; isi service, controller route, class/provider token, DTO class/validator, permission, transaction/locking, idempotency, AuditEvent, PII masking, dan test assertions tidak diubah. Test files tetap terpisah menurut cakupan, termasuk private-contact security dan HTTP/PostgreSQL integration.
 - Semua relative imports di controller, module, spec, integration spec, dan AppModule diarahkan ke path baru. AppModule tetap mendaftarkan class CrewRosterModule, CrewProfilesModule, dan DepartureManifestModule yang sama.
-- **Status:** rename 20 file Operations + update AppModule diterapkan sebagai satu atomic tree commit. Static verification terhadap seluruh path baru dan import target wajib dilakukan sebelum menganggap batch selesai; build/typecheck/test menunggu CI exact-head.
+- **Status:** rename 21 file Operations + update AppModule diterapkan sebagai satu atomic tree commit. Static verification terhadap seluruh path baru dan import target wajib dilakukan sebelum menganggap batch selesai; build/typecheck/test menunggu CI exact-head.
 - Tidak ada perubahan business behavior atau D1–D10 pada batch ini.
 
 ### 9.538 — Perbaikan lint pasca-pemisahan Team Directory
@@ -4146,3 +4146,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - CI #52200877161 pada head 49a61ba1fc6ae3eeb74cd5db0226da5c74f521ed mencapai tahap lint dan menemukan satu error: import `vi` tidak lagi dipakai pada TeamMemberProfileService spec setelah lima test public dipindahkan ke public service spec.
 - Import yang tidak terpakai dihapus dari spec Admin. Test public tetap mengimpor dan memakai `vi` untuk mock; tidak ada assertion atau skenario yang dihapus.
 - Job tersebut gagal hanya pada Lint all Rush projects; langkah build/typecheck/test sesudahnya tidak dijalankan. Exact-head CI berikutnya harus mengonfirmasi lint dan seluruh tahapan berikutnya.
+
+### 9.539 — Simplifikasi nama file Expense Category
+
+- Dalam subfolder `expense/category/`, nama `category.controller.ts`, `category.dto.ts`, `category.service.ts`, dan test dengan prefix `category` mengulang konteks folder. File disederhanakan menjadi `controller.ts`, `dto.ts`, `service.ts`, `service.spec.ts`, dan `postgres.integration.spec.ts`.
+- Expense module, controller, service, dan dua test mengimpor path baru. Class `CategoryController`, `ExpenseCategoryService`, DTO class, permission, idempotency, transaction/audit behavior, dan semua test case tetap sama. Category tetap resource/lifecycle terpisah dari Expense.
+- **Status:** rename 5 file + pembaruan import selesai pada batch ini. Tidak ada perubahan behavior, schema, API contract, atau docs D1–D10.
