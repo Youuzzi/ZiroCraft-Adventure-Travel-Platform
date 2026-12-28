@@ -173,7 +173,6 @@ export class TeamMemberProfilePublicService {
     return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
   }
 
-
   private isCategory(value: string): value is CategoryCode {
     return ['GUIDE', 'ASSISTANT', 'PORTER', 'DOCUMENTER', 'ADMIN'].includes(value);
   }

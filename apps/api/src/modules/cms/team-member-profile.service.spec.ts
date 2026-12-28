@@ -109,7 +109,4 @@ describe('TeamMemberProfileService', () => {
 
     expect(validateSync(dto).map(error => error.property)).toContain('mediaAssociations');
   });
-
-
-
 });
