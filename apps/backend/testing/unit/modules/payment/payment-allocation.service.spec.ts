@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PaymentAllocationService, moneyToMinorUnits, minorUnitsToMoney, splitByLargestRemainder } from './payment-allocation.service.js';
+import { PaymentAllocationService, moneyToMinorUnits, minorUnitsToMoney, splitByLargestRemainder } from '../../../../src/modules/payment/payment-allocation.service.js';
 
 const ids = [
   '00000000-0000-4000-8000-000000000003',

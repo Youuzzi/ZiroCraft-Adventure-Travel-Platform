@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MidtransService } from './midtrans.service.js';
+import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';
 
 const ENV_KEYS = [
   'MIDTRANS_ENVIRONMENT',

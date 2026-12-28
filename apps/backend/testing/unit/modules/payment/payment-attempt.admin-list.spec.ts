@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import { PaymentAttemptService } from './payment-attempt.service.js';
-import { MidtransService } from './midtrans.service.js';
-import { PaymentAllocationService } from './payment-allocation.service.js';
-import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
-import { OutboxService } from '../outbox/outbox.service.js';
-import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
+import { PaymentAttemptService } from '../../../../src/modules/payment/payment-attempt.service.js';
+import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/payment-allocation.service.js';
+import { PublicAccessGrantService } from '../../../../src/modules/public-access/public-access-grant.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
+import { CapacityAllocationService } from '../../../../src/modules/scheduling/capacity-allocation.service.js';
 
 describe('PaymentAttemptService admin listing', () => {
   function createService(queryRaw: ReturnType<typeof vi.fn>) {

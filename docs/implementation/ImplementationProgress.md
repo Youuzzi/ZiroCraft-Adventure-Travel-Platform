@@ -4329,3 +4329,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Lima belas unit test Media dipindahkan ke `apps/backend/testing/unit/modules/media/`, mencakup ClamAV, filesystem storage, cache/cleanup, delivery, image processing, library, runtime, scanning, storage, variant, dan visibility.
 - Relative imports diarahkan ulang ke source produksi; skenario keamanan media, storage, worker, dan delivery dipertahankan.
 - **Status:** seluruh 15 unit test Media yang terdeteksi pada audit awal telah direlokasi. Domain Operations, Payment, Scheduling, Backup, WhatsApp, Outbox, dan middleware Security masih tersisa; validasi exact-head pending.
+
+### 9.564 — Relokasi unit test Operations, Outbox, dan Payment
+
+- Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: CrewProfiles/CrewRoster/Manifest, Outbox, Payment Exceptions, Midtrans, payment allocation, dan payment attempt admin list.
+- Relative import diperbarui agar test tetap menunjuk source produksi di `src/`; test permission, private contact, payment, dan assertions dipertahankan.
+- **Status:** batch Operations/Outbox/Payment selesai. Test Payment lainnya, Refund, Scheduling, Backup, WhatsApp, Public Access, dan middleware Security masih dipindahkan bertahap; exact-head validation pending.
