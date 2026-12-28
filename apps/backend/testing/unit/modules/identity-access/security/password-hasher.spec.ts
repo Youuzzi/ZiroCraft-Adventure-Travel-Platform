@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PasswordHasher } from './password-hasher.js';
+import { PasswordHasher } from '../../../../../src/modules/identity-access/security/password-hasher.js';
 
 describe('PasswordHasher', () => {
   const hasher = new PasswordHasher();

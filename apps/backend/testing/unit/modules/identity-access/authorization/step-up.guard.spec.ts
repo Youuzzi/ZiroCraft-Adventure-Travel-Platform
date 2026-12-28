@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { StepUpGuard } from './step-up.guard.js';
+import { StepUpGuard } from '../../../../../src/modules/identity-access/authorization/step-up.guard.js';
 
 function executionContext(auth: Record<string, unknown>) {
   return {

@@ -4,7 +4,7 @@ import {
   clearSessionCookie,
   readSessionToken,
   sessionCookieName,
-} from './session-cookie.js';
+} from '../../../../../src/modules/identity-access/auth/session-cookie.js';
 
 describe('admin session cookie', () => {
   const token = 'A'.repeat(43);

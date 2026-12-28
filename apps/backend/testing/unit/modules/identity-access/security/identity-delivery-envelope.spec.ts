@@ -1,6 +1,6 @@
 import { createDecipheriv } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { sealIdentityDeliveryPayload } from './identity-delivery-envelope.js';
+import { sealIdentityDeliveryPayload } from '../../../../../src/modules/identity-access/security/identity-delivery-envelope.js';
 
 const originalKey = process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1;
 const originalKeyId = process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION;

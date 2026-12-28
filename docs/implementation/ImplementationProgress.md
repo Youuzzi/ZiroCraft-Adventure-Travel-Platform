@@ -4317,3 +4317,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: Finance Overview/export/reconciliation, Health controller, serta Identity audit dan auth lifecycle.
 - Relative import diarahkan ulang ke source produksi. Test authorization, audit, auth, finance projection/export, dan assertions tetap dipertahankan.
 - **Status:** batch relokasi Finance/Identity selesai. Unit test Identity security, Media, Operations, Payment, Scheduling, Backup, WhatsApp, dan Security masih dalam antrean; exact-head validation belum dilakukan.
+
+### 9.562 — Relokasi unit test Identity dan Security
+
+- Sepuluh unit test Identity dipindahkan ke `apps/backend/testing/unit/modules/identity-access/`, meliputi session cookie, authorization/step-up guards, CSRF, delivery envelope/worker, MFA encryption, password hashing, rate limit, dan TOTP.
+- Relative imports diarahkan ulang ke source produksi; skenario keamanan dan assertions dipertahankan.
+- **Status:** unit test Identity security yang dipilih pada batch ini sudah direlokasi. Unit test Media, Operations, Outbox, Payment, Scheduling, Backup, WhatsApp, dan Security middleware masih perlu dipindahkan; exact-head validation tetap pending.

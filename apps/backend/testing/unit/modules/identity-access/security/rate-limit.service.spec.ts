@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RateLimitService } from './rate-limit.service.js';
+import { RateLimitService } from '../../../../../src/modules/identity-access/security/rate-limit.service.js';
 
 const previousKey = process.env.RATE_LIMIT_HMAC_KEY;
 afterEach(() => {

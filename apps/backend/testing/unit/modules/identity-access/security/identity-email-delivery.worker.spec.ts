@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { sealIdentityDeliveryPayload } from './identity-delivery-envelope.js';
-import { IdentityEmailDeliveryWorker } from './identity-email-delivery.worker.js';
+import { sealIdentityDeliveryPayload } from '../../../../../src/modules/identity-access/security/identity-delivery-envelope.js';
+import { IdentityEmailDeliveryWorker } from '../../../../../src/modules/identity-access/security/identity-email-delivery.worker.js';
 
 const originalEnvironment = {
   deliveryUrl: process.env.IDENTITY_EMAIL_DELIVERY_URL,

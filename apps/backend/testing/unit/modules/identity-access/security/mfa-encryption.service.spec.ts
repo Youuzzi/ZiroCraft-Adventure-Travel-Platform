@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MfaEncryptionService } from './mfa-encryption.service.js';
+import { MfaEncryptionService } from '../../../../../src/modules/identity-access/security/mfa-encryption.service.js';
 
 const previousKey = process.env.MFA_ENCRYPTION_KEY_V1;
 const previousKeyV2 = process.env.MFA_ENCRYPTION_KEY_V2;

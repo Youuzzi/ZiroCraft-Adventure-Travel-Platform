@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TotpService } from './totp.service.js';
+import { TotpService } from '../../../../../src/modules/identity-access/security/totp.service.js';
 
 describe('TotpService', () => {
   const totp = new TotpService();

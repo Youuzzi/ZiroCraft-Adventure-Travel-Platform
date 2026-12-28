@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { PermissionsGuard } from './permissions.guard.js';
+import { PermissionsGuard } from '../../../../../src/modules/identity-access/authorization/permissions.guard.js';
 
 function createContext(auth: Record<string, unknown>): ExecutionContext {
   return {

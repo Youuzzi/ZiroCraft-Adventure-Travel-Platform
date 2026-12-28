@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { CsrfTokenService } from './csrf-token.service.js';
+import { CsrfTokenService } from '../../../../../src/modules/identity-access/security/csrf-token.service.js';
 
 const originalKey = process.env.CSRF_HMAC_KEY;
 
