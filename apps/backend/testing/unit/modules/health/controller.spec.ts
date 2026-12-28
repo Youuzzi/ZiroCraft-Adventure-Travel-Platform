@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HealthController } from './controller.js';
+import { HealthController } from '../../../../src/modules/health/controller.js';
 
 describe('HealthController', () => {
   it('returns a liveness response without depending on the database', () => {

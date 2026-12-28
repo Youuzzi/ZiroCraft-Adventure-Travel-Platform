@@ -4311,3 +4311,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: dua test Team Profile CMS, empat test Expense, satu Finance Adjustment, serta tiga Finance Overview/export.
 - Relative import test diarahkan ke source produksi; test assertions dan service/controller behavior tidak diubah.
 - **Status:** batch relokasi selesai. Unit test Finance lain dan domain berikutnya masih perlu dipindahkan; validasi exact-head tetap pending.
+
+### 9.561 — Relokasi unit test Finance, Health, dan Identity
+
+- Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: Finance Overview/export/reconciliation, Health controller, serta Identity audit dan auth lifecycle.
+- Relative import diarahkan ulang ke source produksi. Test authorization, audit, auth, finance projection/export, dan assertions tetap dipertahankan.
+- **Status:** batch relokasi Finance/Identity selesai. Unit test Identity security, Media, Operations, Payment, Scheduling, Backup, WhatsApp, dan Security masih dalam antrean; exact-head validation belum dilakukan.

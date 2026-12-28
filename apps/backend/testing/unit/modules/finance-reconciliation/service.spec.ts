@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../identity-access/audit/audit.service.js';
-import { FinanceReconciliationService } from './service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { FinanceReconciliationService } from '../../../../src/modules/finance-reconciliation/service.js';
 
 const actor = '66666666-6666-4666-8666-666666666666';
 const recordId = '11111111-1111-4111-8111-111111111111';

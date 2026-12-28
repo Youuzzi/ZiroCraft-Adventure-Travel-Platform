@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFinanceExportCsv, normalizeFinanceExportCurrencyScope, parseFinanceExportFilters } from './finance-report-export.worker.js';
+import { buildFinanceExportCsv, normalizeFinanceExportCurrencyScope, parseFinanceExportFilters } from '../../../../src/modules/finance-overview/finance-report-export.worker.js';
 
 describe('Finance report export CSV', () => {
   it('uses stable report columns and protects spreadsheet formula cells', () => {

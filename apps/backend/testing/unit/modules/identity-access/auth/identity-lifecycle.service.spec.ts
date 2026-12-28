@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
-import { IdentityLifecycleService, isAdminDelegatablePermissionCode } from './identity-lifecycle.service.js';
+import { IdentityLifecycleService, isAdminDelegatablePermissionCode } from '../../../../../src/modules/identity-access/auth/identity-lifecycle.service.js';
 
 describe('IdentityLifecycleService first Owner bootstrap', () => {
   const tx = { $queryRaw: vi.fn(), $executeRaw: vi.fn() };

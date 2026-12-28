@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { AuditReadService } from './audit-read.service.js';
+import { AuditReadService } from '../../../../../src/modules/identity-access/audit/audit-read.service.js';
 
 const event = {
   id: '11111111-1111-4111-8111-111111111111',

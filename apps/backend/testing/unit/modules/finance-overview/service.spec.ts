@@ -1,6 +1,6 @@
 import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { calculateOutstanding, FinanceOverviewService } from './service.js';
+import { calculateOutstanding, FinanceOverviewService } from '../../../../src/modules/finance-overview/service.js';
 
 describe('FinanceOverviewService', () => {
   const tx = {

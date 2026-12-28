@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FinanceReportService } from './finance-report.service.js';
+import { FinanceReportService } from '../../../../src/modules/finance-overview/finance-report.service.js';
 
 const snapshot = {
   dataAsOf: new Date('2026-12-27T00:00:00.000Z'),

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, GoneException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FinanceReportExportService } from './finance-report-export.service.js';
+import { FinanceReportExportService } from '../../../../src/modules/finance-overview/finance-report-export.service.js';
 
 describe('FinanceReportExportService', () => {
   const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn() };
