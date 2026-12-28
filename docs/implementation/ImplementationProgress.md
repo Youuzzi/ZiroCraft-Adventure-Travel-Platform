@@ -4708,3 +4708,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Seluruh 10 import diperbarui ke path file kanonis tanpa mengubah assertion. Test ini mencakup 13 mutasi cookie-authenticated dan memverifikasi penolakan tanpa/CSRF invalid serta penerimaan token terikat sesi yang valid; karena itu kegagalan import akan menghilangkan validasi keamanan penting dari test suite.
 - Path E2E `apps/web` yang juga dilaporkan Claude telah lebih dahulu diperbaiki pada §9.606 dan dikonfirmasi memakai `apps/frontend` pada head terbaru.
 - **Status:** koreksi import test sudah didorong. Wajib dibuktikan melalui full Rush test dan seluruh CI pada exact head baru; belum mengklaim test/CI lulus.
+
+
+### 9.608 — Perbaikan tujuh import test integrasi Completion dan Finance Overview
+
+- CI run `52291730970` pada HEAD `94a20ed` berhasil melewati seluruh tahap sebelumnya, tetapi gagal pada `Typecheck all Rush projects`. Log CI mengonfirmasi tepat tujuh `TS2307` pada empat file test integrasi: empat import Completion (CrewProfiles, CrewRoster, Expense, FinanceAdjustment) dan tiga import Finance Overview.
+- Seluruh import diarahkan ke nama service aktual setelah rename: `crew-profiles.service.js`, `crew-roster.service.js`, `expense.service.js`, `finance-adjustment.service.js`, dan `finance-overview.service.js`. Assertion dan skenario test tidak diubah.
+- Dua temuan sebelumnya telah ditangani pada commit terdahulu: E2E `apps/web` → `apps/frontend` (§9.606) dan import HTTP CSRF (§9.607). Perbaikan ini mencakup empat file test integrasi tambahan yang belum tersentuh.
+- **Status:** koreksi import selesai didorong; wajib validasi typecheck dan test integrasi lewat CI pada HEAD baru. Belum menyatakan lulus.
+- **Scope V1:** booking manual/pembayaran offline dan promo/diskon tidak termasuk keputusan produk V1; kedua usulan audit tersebut tidak menjadi backlog implementasi.
