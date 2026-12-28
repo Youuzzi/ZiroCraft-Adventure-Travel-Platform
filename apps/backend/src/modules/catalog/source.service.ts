@@ -15,7 +15,7 @@ import type {
   SetDestinationCoverDto,
   UpdateDestinationDto,
   UpdateExperienceCategoryDto,
-} from './dto/catalog-source.dto.js';
+} from './dto/source.dto.js';
 
 type CatalogRow = {
   id: string;
