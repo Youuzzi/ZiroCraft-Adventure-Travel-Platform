@@ -45,7 +45,7 @@ scripts/        # otomasi proyek
 .github/
 ```
 
-Migrasi dari path aplikasi saat ini ke struktur target dilakukan bertahap di branch remediasi. Selama migrasi berlangsung, periksa tracker untuk status dan bukti validasi; diagram ini menunjukkan target, bukan klaim bahwa seluruh pemindahan sudah selesai.
+Struktur aplikasi saat ini telah menggunakan `apps/backend` dan `apps/frontend`, dengan package bersama di `packages/`, konfigurasi workspace di `common/`, serta otomasi di `scripts/`. Pemindahan struktur dan relokasi test ke folder `testing/` sudah diterapkan pada branch remediasi; status lint, typecheck, build, test, dan CI tetap mengikuti bukti exact-head yang dicatat pada tracker.
 
 ## Fondasi teknologi
 
