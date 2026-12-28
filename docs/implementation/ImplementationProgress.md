@@ -4414,3 +4414,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik domain Finance Overview dipertegas menjadi `finance-overview.controller.ts`, `finance-overview.service.ts`, dan `finance-overview.module.ts`.
 - Registrasi `AppModule`, import internal module/controller, dan unit test service diperbarui. File laporan dan export yang sebelumnya sudah bernama spesifik tidak diubah.
 - **Status:** rename dan referensi yang teridentifikasi diterapkan dalam satu commit. Belum ada validasi runtime/compiler/lint/test/CI exact-head.
+
+
+### 9.576 — Penamaan file modul Crew Roster backend
+
+- File generik domain Crew Roster diganti menjadi `crew-roster.controller.ts`, `crew-roster.service.ts`, dan `crew-roster.module.ts`.
+- Registrasi `AppModule`, import internal module/controller, dan unit test service diperbarui. DTO yang sudah memiliki nama spesifik tetap dipertahankan.
+- **Status:** rename struktural diterapkan dalam satu commit; validasi runtime/compiler/lint/test/CI exact-head belum dilakukan.
