@@ -172,41 +172,155 @@ Konfigurasi provisioning, proxy, rahasia aplikasi, identitas basis data, pencada
 
 Sumber keputusan penyedia teknologi dan kompatibilitas: [Node.js jadwal rilis](https://nodejs.org/en/about/previous-releases), [NestJS versions](https://docs.nestjs.com/faq/versions), [NestJS migrasi guide](https://docs.nestjs.com/migrasi-guide), [Rush pengelola paket](https://rushjs.io/pages/maintainer/package_managers/), [Rush PNPM integration](https://rushjs.io/pages/commands/rush-pnpm/), [PNPM workspaces](https://pnpm.io/workspaces/), [Prisma ORM release status](https://www.prisma.io/docs/orm/release-status), [Prisma ORM 7 persyaratan sistem](https://www.prisma.io/docs/orm/v7/reference/system-requirements), [PostgreSQL kebijakan versi](https://www.postgresql.org/support/versioning/).
 
-## 8. Struktur kode target
+## 8. Struktur repository dan kode target
 
-Peta berikut menjelaskan kepemilikan dan arah struktur, bukan instruksi membuat seluruh folder kosong sekaligus:
+Struktur repository menyatukan backend dan frontend dalam satu monorepo, tetapi setiap aplikasi tetap memiliki batas source, dependency, konfigurasi, dan pengujian yang jelas. Struktur ini merupakan keputusan arsitektur yang disetujui Owner; penerapannya dilakukan bertahap dengan menjaga perilaku aplikasi, kontrak API, dan aturan bisnis tetap sama.
+
+### 8.1 Struktur root
+
+```text
+repository/
+├── docs/
+│   ├── architecture/
+│   ├── audit/
+│   ├── guides/
+│   └── implementation/
+│       └── ImplementationProgress.md
+│
+├── apps/
+│   ├── backend/
+│   │   ├── src/
+│   │   └── testing/
+│   │
+│   └── frontend/
+│       ├── src/
+│       ├── testing/
+│       └── public/
+│
+├── packages/
+│   ├── database/
+│   └── shared/                 # hanya jika ada kode lintas aplikasi yang nyata
+│
+├── common/
+│   ├── config/
+│   │   └── rush/
+│   └── scripts/                # launcher/tooling yang dikelola Rush
+│
+├── scripts/                    # otomasi khusus repository/proyek
+├── .github/
+│   └── workflows/
+├── package.json
+├── rush.json
+├── tsconfig.base.json
+└── konfigurasi root lainnya
+```
+
+- `docs/` menjadi pintu masuk dokumentasi. Peta dokumen berada di [Peta Dokumentasi](../README.md); satu-satunya tracker progres adalah `docs/implementation/ImplementationProgress.md`.
+- `apps/backend/` adalah aplikasi NestJS; `apps/frontend/` adalah aplikasi Next.js untuk website publik dan Admin Dashboard. Keduanya berada dalam satu workspace dan berkomunikasi melalui kontrak API.
+- `packages/database/` tetap menjadi package database tersendiri untuk Prisma schema, migrations, client, dan adapter database. Package ini tidak dipindahkan ke dalam aplikasi.
+- `packages/shared/` hanya dibuat bila ditemukan kode netral yang benar-benar dipakai backend dan frontend. Package `contracts/` terpisah hanya dibuat bila kontrak lintas aplikasi memang membutuhkan lifecycle/versioning mandiri; jangan membuat package kosong atau menduplikasi DTO backend.
+- `common/` dipertahankan untuk konfigurasi dan launcher workspace yang dikelola Rush. Pada repository ini, `common/config/rush/` dan `common/scripts/` adalah bagian tooling Rush; bukan tempat menampung kode bisnis atau semua file yang dianggap umum.
+- `scripts/` di root berisi otomasi khusus proyek seperti setup lokal, pemeriksaan environment test, maintenance, dan provisioning. Subfolder dibuat berdasarkan kelompok script yang benar-benar tumbuh, bukan disediakan kosong.
+- `.github/` berisi workflow CI dan script yang memang hanya digunakan oleh workflow GitHub. Konfigurasi root tetap di root bila tool mengharuskan lokasinya di sana.
+
+Urutan folder root yang digunakan: dokumentasi, aplikasi, package, tooling bersama, script proyek, lalu konfigurasi integrasi repository.
+
+### 8.2 Backend — `apps/backend/src/`
+
+Backend menggunakan pengelompokan domain/module-first. Setiap modul memiliki batas domain yang jelas; lapisan dibuat sesuai kebutuhan nyata, bukan diwajibkan hadir pada setiap modul.
+
+```text
+src/
+├── modules/
+│   └── <domain>/
+│       ├── application/        # use case dan orkestrasi
+│       ├── domain/             # invariant, entity, policy, port
+│       ├── http/               # controller dan DTO transport
+│       └── infrastructure/    # adapter database/provider
+│
+├── platform/
+│   ├── database/
+│   ├── security/
+│   ├── authorization/
+│   ├── storage/
+│   ├── audit/
+│   └── support/
+│
+├── commands/                   # entry point CLI/operasional bila diperlukan
+├── config/
+└── main.ts
+```
+
+- Modul mengikuti kepemilikan domain dan lifecycle. Tidak setiap nama domain harus menjadi modul mandiri; penggabungan atau pemisahan ditentukan oleh ownership, transaction boundary, permission, dan lifecycle.
+- Lapisan `application/`, `domain/`, `http/`, dan `infrastructure/` dipakai saat memang ada tanggung jawab tersebut. Modul kecil tidak perlu membuat folder kosong.
+- Integrasi eksternal dan detail Prisma berada di adapter/infrastructure yang sesuai; aturan bisnis tidak dipindahkan ke frontend atau package shared.
+- `platform/` menampung kapabilitas teknis lintas modul, bukan tempat memindahkan business logic domain.
+- Nama file memakai konteks folder. Hindari pengulangan nama domain/folder, prefix proyek yang tidak perlu, dan pemecahan satu operasi menjadi banyak file tanpa alasan lifecycle.
+
+### 8.3 Frontend — `apps/frontend/src/`
+
+Frontend menggunakan feature/module-first. Folder `app/` khusus untuk routing dan konvensi Next.js; implementasi fitur ditempatkan pada `modules/`.
+
+```text
+src/
+├── app/                        # route, layout, loading, error
+├── modules/
+│   └── <feature>/
+│       ├── components/
+│       ├── hooks/
+│       ├── services/
+│       └── types/
+├── components/
+│   ├── ui/
+│   ├── layout/
+│   └── shared/
+├── hooks/                      # hook lintas fitur
+├── lib/                        # utilitas teknis frontend
+├── services/                   # integrasi umum ke backend
+├── config/
+└── types/                      # tipe umum frontend
+```
+
+- Tidak setiap feature harus memiliki seluruh subfolder. Buat hanya bagian yang digunakan.
+- Komponen spesifik fitur tetap berada di modulnya; `components/ui`, `components/layout`, dan `components/shared` hanya untuk komponen yang memang digunakan lintas fitur.
+- `app/` mengatur route dan composition halaman, bukan menjadi tempat seluruh implementasi bisnis fitur.
+- Frontend menangani presentasi dan interaksi. Validasi otoritatif, permission, transaksi, dan aturan bisnis tetap berada di backend.
+
+### 8.4 Pengujian di luar `src/`
+
+Semua test aplikasi ditempatkan di `testing/`, terpisah dari source produksi. Struktur pengujian mengikuti domain/fitur agar subject dan cakupan mudah ditemukan.
 
 ```text
 apps/
- api/
- src/
- modules/
- identity-access/
- media/
- cms/
- catalog/
- pricing/
- scheduling/
- booking/
- payment/
- operations/
- crew/
- finance/
- notification/
- audit/
-packages/
- configuration/
- contracts/
- database/
- testing/
+├── backend/
+│   ├── src/
+│   └── testing/
+│       ├── unit/
+│       ├── integration/
+│       ├── http/
+│       └── boundary/
+│
+└── frontend/
+    ├── src/
+    └── testing/
+        ├── unit/
+        ├── integration/
+        └── e2e/
 ```
 
-- `apps/api` adalah composition root aplikasi NestJS.
-- Domain modules berada di dalam aplikasi API pada fase modular monolith.
-- `packages/database` memuat Prisma schema, migrations, client, dan akses database yang disetujui.
-- Shared packages hanya dibuat untuk kontrak/komponen yang benar-benar digunakan lintas modul.
-- Prisma hanya diakses melalui infrastructure/repository boundary; application/domain code tidak bergantung pada HTTP permintaan atau detail Prisma.
-- Tidak semua module target harus dibuat bersamaan; implementasi mengikuti dependency nyata dan gerbang [Pengujian dan Rilis](../testing/TestingAndRelease.md) setelah Docs-First disetujui.
+- Kategori test dipilih berdasarkan sifat pengujiannya; tidak perlu menggandakan test yang sama ke beberapa kategori.
+- Pemindahan test harus mempertahankan seluruh skenario, assertion, fixture, dan tingkat integrasi. Tidak boleh menghapus test hanya untuk mempermudah migrasi.
+- Konfigurasi Vitest/Node test, TypeScript, ESLint, Prettier, Next.js, NestJS, Rush, CI, dan Docker harus mengikuti lokasi baru. Perubahan path belum dianggap selesai sebelum seluruh import dan runner terverifikasi.
+- File konfigurasi test yang dibutuhkan tool boleh tetap di root aplikasi, sedangkan file test dan fixture milik aplikasi berada di `testing/`.
+
+### 8.5 Aturan penerapan struktur
+
+1. Struktur ini adalah target repository, bukan instruksi membuat semua direktori kosong.
+2. Audit isi dan dependency file sebelum rename/move; konsolidasikan file yang redundan dan pertahankan batas transaction, security, permission, serta lifecycle.
+3. Perubahan lokasi tidak boleh mengubah route, API contract, schema/migration, business rule, permission, atau runtime behavior.
+4. Setiap batch pemindahan harus memperbarui import, path alias, build/test/lint/format configuration, Rush project references, Docker/Compose, workflow CI, dan dokumentasi yang terdampak.
+5. Validasi minimal mencakup pemeriksaan path/import, lint, build, typecheck, seluruh test yang relevan, dan CI exact-head. Jangan menyatakan migrasi selesai hanya karena Git rename berhasil.
+6. `main` tetap tidak disentuh langsung; seluruh pekerjaan dilakukan pada branch remediasi dan PR #177 tetap Draft sampai Owner menyetujui langkah integrasi berikutnya.
 
 ## 9. Batas klaim implementasi dan release
 

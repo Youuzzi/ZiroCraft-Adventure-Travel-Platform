@@ -4223,3 +4223,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Import TeamMemberProfilePublicController, TeamMemberProfileAdminController, dan TeamMemberProfileService diperbarui ke path `team-profile-*.ts`. Provider dan assertions tidak berubah.
 - Scan path/import Catalog Pricing pada seluruh folder Catalog tidak menemukan referensi tersisa ke nama file Pricing lama.
 - **Status:** kedua HTTP integration spec diperbarui; exact-head CI dan pemeriksaan import resolution tetap wajib.
+
+
+### 9.549 — Penetapan standar struktur repository monorepo
+
+- Owner menyetujui struktur target yang menyatukan aplikasi backend dan frontend di bawah `apps/backend` dan `apps/frontend`, dengan dokumentasi di root `docs/`, package di `packages/`, tooling workspace Rush di `common/`, otomasi proyek di `scripts/`, dan integrasi repository di `.github/`.
+- `packages/database` tetap dipertahankan sebagai package mandiri. `packages/shared` hanya dibuat bila audit membuktikan ada kode netral yang benar-benar dipakai backend dan frontend; package `contracts` terpisah bersifat opsional dan tidak dibuat kosong.
+- `common/` yang sudah ada berisi konfigurasi serta launcher Rush dan tetap mengikuti konvensi tooling Rush. Script khusus proyek tetap di root `scripts/`; keduanya tidak boleh menjadi tempat penampungan kode bisnis yang tidak jelas.
+- Backend menggunakan pola domain/module-first dengan layer `application`, `domain`, `http`, dan `infrastructure` sesuai kebutuhan. Frontend menggunakan `app/` untuk routing Next.js dan `modules/` untuk implementasi fitur. Semua test aplikasi ditargetkan berada di luar `src/` pada folder `testing/` masing-masing aplikasi.
+- Keputusan struktur dan aturan penerapannya didokumentasikan pada [Arsitektur Sistem §8](../architecture/SystemArchitecture.md#8-struktur-repository-dan-kode-target), diringkas pada root README, dan ditautkan dari Peta Dokumentasi. Tidak ada perubahan business rule atau perilaku aplikasi pada pembaruan dokumentasi ini.
+- Audit awal pada branch sebelum migrasi: Rush mendaftarkan project API pada `apps/api`, database pada `packages/database`, dan web pada `apps/web`; terdapat 153 test backend dan 5 test frontend di dalam `src/`. Root `common/` sudah digunakan untuk konfigurasi/launcher Rush, sedangkan root `scripts/` memiliki script setup environment dan pengujian/provisioning.
+- **Status:** standar struktur telah didokumentasikan. Pemindahan direktori aplikasi, relokasi test, pembaruan konfigurasi Rush/CI/Docker/import, dan validasi exact-head merupakan batch migrasi berikutnya; belum ada klaim bahwa struktur target sudah diterapkan ke source tree.

@@ -22,6 +22,7 @@ Dokumentasi proyek memiliki **10 dokumen induk** sebagai sumber kebenaran dan sa
 ## Dokumen pendukung non-kanonis
 
 - [SiteConfiguration Technical Specification](proposals/SiteConfigurationTechnicalSpecification.md) — rekam teknis pendukung SiteConfiguration; bukan dokumen induk, bukan sumber status implementasi, dan harus tunduk pada D1–D10 serta tracker aktif.
+- Struktur repository monorepo, pembagian backend/frontend, package bersama, tooling Rush, dan aturan lokasi testing ditetapkan pada [Arsitektur Sistem §8](architecture/SystemArchitecture.md#8-struktur-repository-dan-kode-target).
 
 ## Aturan sumber kebenaran
 

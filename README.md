@@ -28,6 +28,25 @@ Dokumen penting:
 - [Pengujian dan Rilis](./docs/testing/TestingAndRelease.md)
 - [Progress Implementasi](./docs/implementation/ImplementationProgress.md)
 
+## Struktur repository
+
+Backend dan frontend berada dalam satu monorepo di bawah `apps/`, dengan package bersama dan tooling workspace di root. Struktur target, aturan penamaan, batas source, dan lokasi testing dijelaskan pada [Arsitektur Sistem §8 — Struktur repository dan kode](./docs/architecture/SystemArchitecture.md#8-struktur-repository-dan-kode-target).
+
+```text
+docs/
+apps/
+  backend/
+  frontend/
+packages/
+  database/
+  shared/       # hanya bila diperlukan
+common/         # tooling/config Rush
+scripts/        # otomasi proyek
+.github/
+```
+
+Migrasi dari path aplikasi saat ini ke struktur target dilakukan bertahap di branch remediasi. Selama migrasi berlangsung, periksa tracker untuk status dan bukti validasi; diagram ini menunjukkan target, bukan klaim bahwa seluruh pemindahan sudah selesai.
+
 ## Fondasi teknologi
 
 - Runtime: Node.js 26 LTS.
