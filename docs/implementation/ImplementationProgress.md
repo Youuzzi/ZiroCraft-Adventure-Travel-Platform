@@ -4370,3 +4370,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Struktur dokumentasi frontend kini mencantumkan folder `testing/` yang menampung test di luar `src/`, sesuai relokasi test yang sudah dilakukan.
 - Keterangan batas booking/pembayaran diarahkan ke kontrak API yang berlaku dan tracker implementasi, bukan lagi menyatakan secara umum bahwa UI masih menunggu API yang belum tersedia.
 - **Status:** koreksi dokumentasi frontend selesai; tidak mengubah source aplikasi atau perilaku runtime.
+
+
+### 9.570 — Sinkronisasi peta modul frontend
+
+- Audit tree menemukan README `apps/frontend/src/modules/README.md` hanya menyebut sebagian domain lama dan melewatkan folder aktif seperti audit, booking, catalog, finance, operations, scheduling, system-backup, dan whatsapp.
+- Peta modul diperbarui agar mencerminkan folder domain yang benar-benar ada pada source frontend. Batas penggunaan subfolder dan aturan menghindari folder per satu file juga diperjelas.
+- README menegaskan test tetap berada di `apps/frontend/testing/`, bukan di source produksi.
+- **Status:** dokumentasi peta domain frontend sudah sinkron secara statis dengan repository tree. Audit lanjutan tetap diperlukan untuk kandidat nama file redundan dan dependency import sebelum rename file dilakukan.
