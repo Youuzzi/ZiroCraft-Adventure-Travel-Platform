@@ -4159,3 +4159,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Semua pemakai diarahkan ke path baru, termasuk `refund-creation.service.ts` di modul Payment dan dependency internal source allocation ke calculation helper.
 - Pure entitlement calculation dan FIFO source attribution tetap dua tanggung jawab terpisah; tidak ada fungsi, aturan H-14/H-13/H-7/H-6, rounding, allocation order, atau assertion test yang diubah.
 - **Status:** rename 4 file dan update seluruh import yang diketahui selesai. Validasi compile/test tetap menunggu CI exact-head.
+
+### 9.541 — Simplifikasi nama file Health dan exception submodul
+
+- Folder `health/` memakai konteks folder untuk `controller.ts`, `module.ts`, dan `controller.spec.ts`; AppModule dan module/controller spec diarahkan ke nama baru.
+- Folder `payment-exceptions/` dan `refund-payout-exceptions/` disederhanakan ke `controller.ts`, `module.ts`, `service.ts`, dan `service.spec.ts`. Class names tetap spesifik (`PaymentExceptionsController/Service`, `RefundPayoutExceptionsController/Service`); DTO folder tetap bernama domain/aksi karena nama tersebut membedakan resource dan operasi.
+- FinanceOverview test files yang mengulang prefix folder dipendekkan menjadi `service.spec.ts` dan `postgres.integration.spec.ts`; import subject tetap menunjuk `./service.js`.
+- AppModule diperbarui untuk ketiga module path baru. Provider tokens, HTTP routes, permission/step-up/CSRF guards, refund/payment exception lifecycles, DB transaction, audit/outbox, dan semua test assertions tidak diubah.
+- **Status:** rename 13 file + update AppModule dan internal imports selesai; static path check dan exact-head CI masih wajib sebelum batch dinyatakan valid.
