@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExpenseService } from '../../../../src/modules/expense/service.js';
+import { ExpenseService } from '../../../../src/modules/expense/expense.service.js';
 
 describe('ExpenseService', () => {
   const prisma = { $transaction: vi.fn() };
