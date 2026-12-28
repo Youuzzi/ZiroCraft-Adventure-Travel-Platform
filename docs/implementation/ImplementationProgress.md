@@ -4348,3 +4348,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Bersama batch sebelumnya, seluruh 153 test backend dan 5 test frontend yang terdeteksi pada audit awal kini berada di luar `src/` pada folder `testing/` masing-masing.
 - Vitest backend diarahkan ke `testing/**/*.spec.ts`, TypeScript typecheck mencakup `testing/**/*.ts`, ESLint backend mencakup source dan testing, dan build Nest tetap mengecualikan `*.spec.ts`/`*.test.ts` dari output produksi.
 - **Status:** relokasi path dan pembaruan konfigurasi sudah diterapkan. Belum ada klaim seluruh import, lint, typecheck, build, atau test lulus; validasi exact-head wajib dilakukan berikutnya.
+
+### 9.567 — Cakupan format check frontend setelah relokasi test
+
+- Perintah `format:check` frontend kini memeriksa file TypeScript/TSX pada `src/` dan `testing/`, sehingga test yang telah dipindahkan tidak terlewat oleh pemeriksaan format.
+- ESLint frontend tetap mencakup seluruh workspace melalui `eslint .`; TypeScript include sudah mencakup file test di luar `src/`.
+- **Status:** cakupan format frontend diselaraskan. Seluruh validasi exact-head tetap menunggu hasil CI.
