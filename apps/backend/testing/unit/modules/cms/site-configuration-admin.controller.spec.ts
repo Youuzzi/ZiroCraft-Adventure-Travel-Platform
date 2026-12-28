@@ -1,11 +1,11 @@
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { describe, expect, it } from 'vitest';
-import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
-import { REQUIRED_PERMISSIONS } from '../identity-access/authorization/permissions.decorator.js';
-import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
-import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
-import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { SiteConfigurationAdminController } from './site-configuration-admin.controller.js';
+import { SessionAuthGuard } from '../../../../src/modules/identity-access/auth/session-auth.guard.js';
+import { REQUIRED_PERMISSIONS } from '../../../../src/modules/identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
+import { StepUpGuard } from '../../../../src/modules/identity-access/authorization/step-up.guard.js';
+import { CsrfGuard } from '../../../../src/modules/identity-access/security/csrf.guard.js';
+import { SiteConfigurationAdminController } from '../../../../src/modules/cms/site-configuration-admin.controller.js';
 
 describe('SiteConfigurationAdminController security contract', () => {
   it('requires authenticated session and permission evaluation', () => {

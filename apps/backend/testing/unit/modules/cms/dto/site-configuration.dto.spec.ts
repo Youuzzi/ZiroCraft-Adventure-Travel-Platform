@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { SiteConfigurationMediaAssociationDto } from './site-configuration.dto.js';
+import { SiteConfigurationMediaAssociationDto } from '../../../../../src/modules/cms/dto/site-configuration.dto.js';
 
 describe('SiteConfigurationMediaAssociationDto', () => {
   it('accepts one shared BRAND_LOGO association with required alt text', async () => {

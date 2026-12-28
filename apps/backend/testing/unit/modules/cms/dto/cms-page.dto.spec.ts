@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateCmsPageDto } from './cms-page.dto.js';
+import { CreateCmsPageDto } from '../../../../../src/modules/cms/dto/cms-page.dto.js';
 
 describe('CreateCmsPageDto', () => {
   it('accepts the fixed FAQ template', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CmsTemplateRegistry } from './cms-template.registry.js';
+import { CmsTemplateRegistry } from '../../../../src/modules/cms/cms-template.registry.js';
 
 const envelope = (content: Record<string, unknown>) => ({
   schemaVersion: 1, templateVersion: 1, content, mediaSlots: {},

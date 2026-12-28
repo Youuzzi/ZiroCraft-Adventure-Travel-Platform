@@ -4299,3 +4299,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test tambahan dipindahkan ke `apps/backend/testing/unit/`, mencakup Booking participant/payment/pricing/security, Catalog DTO/package/revision/snapshot, serta CMS Page controller/service.
 - Relative import diarahkan ulang ke source produksi pada `src/`; skenario test dan assertions dipertahankan.
 - **Status:** batch unit test domain berikutnya selesai dipindahkan. Masih ada unit test domain CMS, Expense, Finance, Identity, Media, Operations, Payment, Scheduling, Backup, WhatsApp, dan Security yang perlu direlokasi; validasi exact-head tetap pending.
+
+### 9.559 — Relokasi unit test CMS
+
+- Sepuluh unit test CMS dipindahkan ke `apps/backend/testing/unit/modules/cms/`, termasuk controller/service, starter provisioning, template/site-configuration registry, dan DTO.
+- Relative imports diperbarui untuk menunjuk source produksi. Assertions dan lifecycle test tidak diubah.
+- **Status:** unit test CMS yang dipilih pada batch ini selesai direlokasi. Test CMS lainnya tetap diproses bertahap; exact-head lint/typecheck/test masih pending.

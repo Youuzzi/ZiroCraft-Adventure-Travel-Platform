@@ -2,11 +2,11 @@ import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
-import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
-import { REQUIRED_PERMISSIONS } from '../identity-access/authorization/permissions.decorator.js';
-import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
-import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CmsSourceController } from './cms-source.controller.js';
+import { SessionAuthGuard } from '../../../../src/modules/identity-access/auth/session-auth.guard.js';
+import { REQUIRED_PERMISSIONS } from '../../../../src/modules/identity-access/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
+import { CsrfGuard } from '../../../../src/modules/identity-access/security/csrf.guard.js';
+import { CmsSourceController } from '../../../../src/modules/cms/cms-source.controller.js';
 
 const routes = [
   ['navigation', 'cms.navigation.read', false],

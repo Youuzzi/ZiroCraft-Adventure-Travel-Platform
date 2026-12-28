@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SiteConfigurationRegistry } from './site-configuration.registry.js';
+import { SiteConfigurationRegistry } from '../../../../src/modules/cms/site-configuration.registry.js';
 
 function snapshot() {
   return {
