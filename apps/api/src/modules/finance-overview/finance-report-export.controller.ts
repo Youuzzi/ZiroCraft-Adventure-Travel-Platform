@@ -10,8 +10,8 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
-import { FINANCE_REPORT_EXPORT_KEYS } from './create-finance-report-export.dto.js';
+import { CreateFinanceReportExportDto } from './create-report-export.dto.js';
+import { FINANCE_REPORT_EXPORT_KEYS } from './create-report-export.dto.js';
 import { FinanceReportExportService } from './finance-report-export.service.js';
 
 @Controller('admin/finance/reports')
