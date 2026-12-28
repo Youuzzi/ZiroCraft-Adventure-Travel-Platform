@@ -11,8 +11,8 @@ import { CsrfGuard } from '../../../../../src/modules/identity-access/security/c
 import { CsrfTokenService } from '../../../../../src/modules/identity-access/security/csrf-token.service.js';
 import { ExpenseController } from '../../../../../src/modules/expense/expense.controller.js';
 import { ExpenseService } from '../../../../../src/modules/expense/expense.service.js';
-import { FinanceAdjustmentController } from '../../../../../src/modules/finance-adjustment/finance-adjustment.controller.js';
-import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/finance-adjustment.service.js';
+import { FinanceAdjustmentController } from '../../../../../src/modules/finance-adjustment/adjustment.controller.js';
+import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/adjustment.service.js';
 import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/payment-exceptions.controller.js';
 import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/payment-exceptions.service.js';
 import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/profiles.controller.js';
