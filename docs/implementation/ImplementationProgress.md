@@ -4480,3 +4480,15 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditemukan ketidaksinkronan alias: `@/features/*` menunjuk ke folder fisik `src/modules/*`, sementara dokumentasi dan struktur source menggunakan istilah `modules`. Belum diubah; seluruh import pada source dan testing perlu diinventarisasi sebelum migrasi alias.
 - Audit awal folder domain frontend menunjukkan beberapa domain memiliki satu file atau beberapa file, sedangkan `operations/` sudah dikelompokkan ke subdomain. Belum ada pemindahan folder/file karena tanggung jawab dan seluruh referensi perlu diperiksa sebelum konsolidasi.
 - **Status:** hasil audit awal dicatat. Nama route group Next.js dipertahankan sampai ada alasan teknis yang terbukti; audit nama file, alias import, dan konsistensi struktur frontend dilanjutkan. Tidak ada perubahan perilaku aplikasi atau klaim build/test/CI lulus.
+
+
+
+### 9.585 — Audit jumlah file dan batas domain frontend
+
+- Inventarisasi `apps/frontend/src/modules/` pada commit audit menghasilkan 15 kelompok domain dan 100 file TypeScript/TSX:
+  - `booking` 10, `catalog` 10, `dashboard` 3, `destinations` 17, `finance` 4, `identity` 5, `operations` 5, `packages` 17, `team` 9, `travel` 3, `website-content` 13.
+  - `audit`, `scheduling`, `system-backup`, dan `whatsapp` masing-masing 1 file.
+- Empat folder satu-file tidak otomatis dihapus. `scheduling`, `system-backup`, dan `whatsapp` masing-masing mewakili area operasional/domain yang berbeda. `audit` perlu dinilai lebih lanjut apakah lebih tepat menjadi bagian `identity`, mengingat tampilan audit berkaitan dengan akses dan audit event; belum dipindahkan sebelum seluruh route/import diperiksa.
+- Ditemukan pengulangan awalan domain pada sejumlah nama file di dalam folder domain, misalnya `destination-card.tsx`, `package-card.tsx`, dan `finance-overview-view.tsx`. Ini kandidat penyederhanaan nama, tetapi rename harus didahului inventaris referensi import, test, dan kemungkinan string path.
+- Pedoman pada `src/modules/README.md` diperjelas: folder ditentukan oleh batas tanggung jawab domain, bukan jumlah file; folder satu-file boleh dipertahankan jika batas domainnya nyata, tetapi tidak dibuat hanya untuk membungkus satu file yang alami menjadi bagian domain tetangga.
+- **Status:** inventarisasi domain dan jumlah file selesai; belum ada pemindahan/rename kode frontend. Audit lanjutan mencakup seluruh referensi alias `@/features/*`, kandidat nama file, serta keputusan khusus folder `audit`. Build, lint, typecheck, test, dan CI exact-head tetap belum divalidasi.
