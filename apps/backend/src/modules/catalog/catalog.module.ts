@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { MediaModule } from '../media/media.module.js';
-import { CatalogMediaController } from './catalog-media.controller.js';
+import { CatalogMediaController } from './media.controller.js';
 import { CatalogPricingController } from './pricing.controller.js';
-import { CatalogSourceController } from './catalog-source.controller.js';
-import { CatalogSourceService } from './catalog-source.service.js';
+import { CatalogSourceController } from './source.controller.js';
+import { CatalogSourceService } from './source.service.js';
 import { MeetingPointPricingService } from './meeting-point.service.js';
 import { AddOnPricingService } from './add-on.service.js';
 import { PricePackageService } from './package.service.js';
@@ -18,8 +18,8 @@ import { TravelProductPublicService } from './travel-product-public.service.js';
 import { TravelProductAdminController } from './travel-product-admin.controller.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 import { TravelProductPreviewMediaService } from './travel-product-preview-media.service.js';
-import { CatalogItineraryController } from './catalog-itinerary.controller.js';
-import { CatalogItineraryService } from './catalog-itinerary.service.js';
+import { CatalogItineraryController } from './itinerary.controller.js';
+import { CatalogItineraryService } from './itinerary.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],

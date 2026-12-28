@@ -21,14 +21,14 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CatalogSourceService } from './catalog-source.service.js';
+import { CatalogSourceService } from './source.service.js';
 import {
   CreateDestinationDto,
   CreateExperienceCategoryDto,
   SetDestinationCoverDto,
   UpdateDestinationDto,
   UpdateExperienceCategoryDto,
-} from './dto/catalog-source.dto.js';
+} from './dto/source.dto.js';
 
 @Controller('admin/catalog')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

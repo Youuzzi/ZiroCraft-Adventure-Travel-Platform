@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CatalogSourceService } from '../../../../src/modules/catalog/catalog-source.service.js';
+import { CatalogSourceService } from '../../../../src/modules/catalog/source.service.js';
 
 function invokePrivate<T>(service: CatalogSourceService, name: string, ...args: unknown[]): T {
   const method = Reflect.get(service, name) as (...values: unknown[]) => T;

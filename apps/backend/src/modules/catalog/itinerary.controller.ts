@@ -23,8 +23,8 @@ import {
   CreateItineraryVariantDto,
   DeactivateItineraryVariantDto,
   UpdateItineraryVariantDto,
-} from './dto/catalog-itinerary.dto.js';
-import { CatalogItineraryService } from './catalog-itinerary.service.js';
+} from './dto/itinerary.dto.js';
+import { CatalogItineraryService } from './itinerary.service.js';
 
 @Controller('admin/catalog')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
