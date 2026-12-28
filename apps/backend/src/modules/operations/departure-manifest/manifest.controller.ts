@@ -6,7 +6,7 @@ import type { AuthenticatedUser } from '../../identity-access/auth/auth.types.js
 import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
-import { DepartureManifestService } from './departure-manifest.service.js';
+import { DepartureManifestService } from './manifest.service.js';
 
 @Controller('admin/operations/departures/:departureId/manifest')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
