@@ -4455,3 +4455,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perubahan mencakup path file serta referensi import/registrasi dan test terkait; tidak dimaksudkan mengubah aturan bisnis atau perilaku runtime.
 - Masih ada modul dengan file `module.ts` generik (antara lain Booking, Catalog, CMS) yang perlu diaudit sebelum rename. Audit penamaan belum dianggap selesai.
 - **Status:** sepuluh kelompok domain di atas telah dirapikan secara struktural; seluruh validasi build, lint, typecheck, test suite, dan CI pada exact head masih pending.
+
+
+### 9.582 — Penamaan module Booking, Catalog, dan CMS backend
+
+- Tiga file module generik terakhir di root domain backend diganti menjadi `booking.module.ts`, `catalog.module.ts`, dan `cms.module.ts`.
+- Registrasi ketiganya pada `AppModule` diperbarui. Isi module dan seluruh daftar provider/controller tidak diubah.
+- **Status:** seluruh file `module.ts` generik yang ditemukan pada root domain backend kini memakai nama domain eksplisit. Validasi compiler, lint, build, test, dan CI exact-head masih pending.
