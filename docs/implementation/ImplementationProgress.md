@@ -4286,3 +4286,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Tujuh HTTP integration test dipindahkan dari `src/` ke `apps/backend/testing/http/`, dengan struktur domain booking, CMS, identity-access, operations, dan scheduling.
 - Semua relative import pada test diarahkan ulang ke source produksi. Test route, middleware, permission, CSRF, response, dan assertions tidak diubah.
 - **Status:** seluruh HTTP integration test backend yang terdeteksi pada audit awal sudah berada di `testing/http/`. PostgreSQL/general integration test masih dalam antrean relokasi; validasi exact-head tetap pending.
+
+### 9.557 — Relokasi PostgreSQL dan runtime integration test
+
+- Dua puluh lima integration test dipindahkan dari `src/` ke `apps/backend/testing/integration/`, mempertahankan struktur domain Booking, Catalog, CMS, Completion, Expense, Finance, Identity, Media, Operations, Payment, dan Scheduling.
+- Relative imports dihitung ulang agar seluruh test tetap menunjuk source produksi di `src/`. Test PostgreSQL, concurrency, media runtime, dan skenario integrasi tidak diubah.
+- Penamaan `.postgres.integration.spec.ts`, `.integration.spec.ts`, dan `.e2e.integration.spec.ts` dipertahankan agar cakupan test tetap jelas.
+- **Status:** seluruh 25 integration test yang terdeteksi pada audit awal sudah dipindahkan. Unit test backend lain masih tersisa di `src/`; exact-head build/typecheck/lint/full tests tetap pending.
