@@ -4661,3 +4661,13 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Setelah instalasi dependency, CI menjalankan `rush check` untuk memeriksa konfigurasi/repository Rush. Setelah seluruh lint, build, PostgreSQL/schema assertions, browser E2E, backup/restore, typecheck, dan full Rush tests, CI juga menjalankan `rush format:check`.
 - PostgreSQL CI tetap memakai service PostgreSQL 18.7 yang disposable di runner; tidak menggunakan database lokal atau database klien.
 - **Status:** perubahan workflow telah didorong ke branch. Belum ada klaim validasi lulus; hasil harus diperiksa pada exact commit head terbaru setelah workflow terpicu. PR #177 harus tetap Open + Draft dan tidak di-merge.
+
+
+### 9.603 — Koreksi import Finance Report dan hasil CI pertama setelah aktivasi branch trigger
+
+- CI workflow kini berhasil terpicu pada push branch remediasi, tanpa mengubah `main` atau status Draft PR #177. Run pertama pada head `fbb40b5b015b0deeedb22b03e997b5f088c1c9cb` gagal pada tahap build backend setelah 61 step awal berhasil, termasuk install Rush, `rush check`, Prisma validation/generation, migrasi PostgreSQL 18.7, seluruh SQL assertions/preflight, dan lint semua project.
+- Build mengungkap import yang belum mengikuti rename file Finance Overview: `finance-report.service.ts` masih mengimpor `./service.js`, sedangkan file aktual adalah `finance-overview.service.ts`. Import diperbaiki ke nama file aktual tanpa mengubah perilaku service.
+- Langkah build web, browser E2E, backup/restore, typecheck, full Rush tests, dan format check terlewati karena workflow berhenti pada kegagalan build backend. Belum ada hasil validasi hijau.
+- Audit pohon pada head `fbb40b5b015b0deeedb22b03e997b5f088c1c9cb` mencatat 1.125 tree entries, 809 file, 596 file source JS/TS; tidak ditemukan folder lama `apps/api/`, `apps/web/`, folder fisik `apps/frontend/src/features/`, test yang tertinggal di dalam `src/`, atau file generik `module.ts`, `controller.ts`, `service.ts`, dan `dto.ts` pada backend source. Ditemukan 23 file Nest module, 153 backend test, dan 5 frontend test pada lokasi testing.
+- Audit import menyeluruh tetap dilanjutkan setelah build menemukan satu path yang terlewat. Alias kompatibilitas `@/features/*` masih dipertahankan menuju `src/modules/*`; ini bukan folder fisik dan tidak dinyatakan telah dimigrasikan ke `@/modules/*`.
+- **Status:** satu kesalahan import konkret telah diperbaiki di branch. CI harus dijalankan ulang pada head baru. Belum boleh fetch/pull lokal sebagai dasar menyatakan validasi selesai sampai seluruh job wajib lulus pada exact head.
