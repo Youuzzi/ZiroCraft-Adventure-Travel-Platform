@@ -3,7 +3,7 @@ import { ConflictException, NotFoundException, UnprocessableEntityException } fr
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../identity-access/audit/audit.service.js';
-import { CrewRosterService } from './crew-roster.service.js';
+import { CrewRosterService } from './service.js';
 
 const departureId = '11111111-1111-4111-8111-111111111111';
 const crewProfileId = '22222222-2222-4222-8222-222222222222';

@@ -12,7 +12,7 @@ import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
 import { CreateCrewProfileDto } from './dto/create-crew-profile.dto.js';
 import { DeactivateCrewProfileDto } from './dto/deactivate-crew-profile.dto.js';
 import { UpdateCrewProfileDto } from './dto/update-crew-profile.dto.js';
-import { CrewProfilesService } from './crew-profiles.service.js';
+import { CrewProfilesService } from './service.js';
 
 @Controller('admin/crew')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

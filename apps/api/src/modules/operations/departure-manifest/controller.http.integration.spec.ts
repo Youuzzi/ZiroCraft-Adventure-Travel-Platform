@@ -6,8 +6,8 @@ import type { ApiRequest } from "../../../common/request-context.js";
 import { AuthService } from "../../identity-access/auth/auth.service.js";
 import { SessionAuthGuard } from "../../identity-access/auth/session-auth.guard.js";
 import { PermissionsGuard } from "../../identity-access/authorization/permissions.guard.js";
-import { DepartureManifestController } from "./departure-manifest.controller.js";
-import { DepartureManifestService } from "./departure-manifest.service.js";
+import { DepartureManifestController } from "./controller.js";
+import { DepartureManifestService } from "./service.js";
 
 const departureId = "11111111-1111-4111-8111-111111111111";
 const cookie = "zc_admin_session=" + "s".repeat(43);

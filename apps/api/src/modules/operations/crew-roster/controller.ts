@@ -21,7 +21,7 @@ import { PermissionsGuard } from '../../identity-access/authorization/permission
 import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
 import { CreateCrewRosterEntryDto } from './dto/create-crew-roster-entry.dto.js';
 import { UpdateCrewRosterEntryDto } from './dto/update-crew-roster-entry.dto.js';
-import { CrewRosterService } from './crew-roster.service.js';
+import { CrewRosterService } from './service.js';
 
 @Controller('admin/operations/departures/:departureId/crew-roster')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
