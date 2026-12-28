@@ -9,6 +9,7 @@ import { CmsTemplateRegistry } from './cms-template.registry.js';
 import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
 import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
 import { CmsSourceController } from './cms-source.controller.js';
 import { CmsSourceService } from './cms-source.service.js';
 import { SiteConfigurationRegistry } from './site-configuration.registry.js';
@@ -20,6 +21,6 @@ import { SiteConfigurationPublicController } from './site-configuration-public.c
 @Module({
   imports: [IdentityAccessModule, MediaModule],
   controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, CmsSourceController, SiteConfigurationAdminController, SiteConfigurationPublicController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
-  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, SiteConfigurationRegistry, SiteConfigurationService, CmsStarterProvisioningService, TeamMemberProfileService],
+  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, SiteConfigurationRegistry, SiteConfigurationService, CmsStarterProvisioningService, TeamMemberProfileService, TeamMemberProfilePublicService],
 })
 export class CmsModule {}

@@ -1,10 +1,10 @@
 import { Controller, Get, Header, Param, Query, Req } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
-import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
 
 @Controller('public/team-members')
 export class TeamMemberProfilePublicController {
-  constructor(private readonly profiles: TeamMemberProfileService) {}
+  constructor(private readonly profiles: TeamMemberProfilePublicService) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')

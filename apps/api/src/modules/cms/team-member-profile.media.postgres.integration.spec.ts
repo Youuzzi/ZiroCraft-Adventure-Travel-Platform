@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
 import { MediaPublicReadDatabase } from '../media/media-public-read.database.js';
 import { MediaPublicDeliveryGateway } from '../media/media-public-delivery.gateway.js';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
@@ -37,7 +38,8 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
   const publicReadDatabase = new MediaPublicReadDatabase();
   const gateway = new MediaPublicDeliveryGateway();
   const delivery = new MediaDeliveryService(publicReadDatabase, gateway);
-  const profiles = new TeamMemberProfileService(db, new AuditService(), delivery, {} as never);
+  const profiles = new TeamMemberProfileService(db, new AuditService(), {} as never);
+  const publicProfiles = new TeamMemberProfilePublicService(db, delivery);
   let profileId: string | undefined;
   let revisionId: string | undefined;
   const originalFetch = globalThis.fetch;
@@ -152,7 +154,7 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
     `;
     expect(createdAudit[0]?.count).toBe(1);
 
-    const detail = await profiles.publicDetail(slug);
+    const detail = await publicProfiles.publicDetail(slug);
     expect(detail).toMatchObject({
       slug,
       displayName: 'NUN Adventure Guide',
