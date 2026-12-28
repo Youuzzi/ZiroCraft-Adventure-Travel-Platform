@@ -10,7 +10,7 @@ import { RequireStepUp } from '../identity-access/authorization/step-up.decorato
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateFinanceAdjustmentDto } from './create.dto.js';
-import { FinanceAdjustmentService } from './service.js';
+import { FinanceAdjustmentService } from './finance-adjustment.service.js';
 
 @Controller('admin/finance/adjustments')
 @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
