@@ -4385,3 +4385,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik `controller.ts` dan `module.ts` pada domain Health diganti menjadi `health.controller.ts` dan `health.module.ts`, mengikuti pola nama eksplisit yang sudah dipakai sejumlah modul lain.
 - Import pada `AppModule`, import internal modul, dan import unit test diperbarui dalam satu commit struktural. Isi controller dan skenario test tidak diubah.
 - **Status:** rename dan pembaruan seluruh referensi yang teridentifikasi pada domain Health sudah diterapkan secara atomik. Belum ada klaim lint/typecheck/build/test atau CI lulus untuk head baru.
+
+
+### 9.572 — Penamaan file modul Finance Adjustment backend
+
+- File generik pada domain Finance Adjustment dirapikan menjadi `finance-adjustment.controller.ts`, `finance-adjustment.service.ts`, dan `finance-adjustment.module.ts`.
+- Import internal controller/module, registrasi di `AppModule`, dan import unit test diperbarui. Isi service/controller dan seluruh skenario/assertion test dipertahankan.
+- **Status:** rename path dan referensi yang teridentifikasi sudah diterapkan dalam satu commit. Validasi compiler, lint, test, dan CI exact-head belum dilakukan.
