@@ -23,7 +23,7 @@ import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateReconciliationDto } from './dto/create-reconciliation.dto.js';
 import { ReverseReconciliationDto } from './dto/reverse-reconciliation.dto.js';
-import { FinanceReconciliationService } from './finance-reconciliation.service.js';
+import { FinanceReconciliationService } from './reconciliation.service.js';
 
 @Controller('admin/finance/reconciliations')
 @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
