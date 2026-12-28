@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { CatalogPricingService } from './catalog-pricing.service.js';
+import { MeetingPointPricingService } from './meeting-point-pricing.service.js';
+import { AddOnPricingService } from './add-on-pricing.service.js';
+import { PricePackageService } from './price-package.service.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
@@ -500,7 +502,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const audit = new AuditService();
     const realBuilder = new TravelProductSnapshotBuilder(registry);
     const pricingCoordinator = new TravelProductRevisionCoordinator(realBuilder, registry, audit);
-    const pricing = new CatalogPricingService(db, audit, pricingCoordinator);
+    const pricing = new PricePackageService(db, audit, pricingCoordinator);
     const input = {
       code: 'A' as const,
       name: 'Package A',
@@ -561,7 +563,8 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       },
     };
     const masterCoordinator = new TravelProductRevisionCoordinator(masterBuilder as never, registry, audit);
-    const pricing = new CatalogPricingService(db, audit, masterCoordinator);
+    const meetingPoints = new MeetingPointPricingService(db, audit, masterCoordinator);
+    const addOns = new AddOnPricingService(db, audit, masterCoordinator);
     const pointBefore = (await db.$queryRaw<Array<{ updated_at: string; name: string }>>`
       SELECT to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
     `)[0]!;
@@ -577,7 +580,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
 
     buildCalls = 0;
     failOnBuildCall = 2;
-    await expect(pricing.updateMeetingPoint(masterMeetingPointId, {
+    await expect(meetingPoints.updateMeetingPoint(masterMeetingPointId, {
       expectedUpdatedAt: pointBefore.updated_at,
       name: 'Meeting Point rollback must not persist', address: 'Alamat fixture', isActive: true,
     }, userId, context())).rejects.toThrow('integration builder failure');
@@ -623,7 +626,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         expectedUpdatedAt: currentMasters[0]!.point_updated_at,
         name: 'Shared Meeting Point Concurrent', address: 'Alamat concurrent', isActive: true,
       }, userId, context()),
-      pricing.updateAddOn(masterAddOnId, {
+      addOns.updateAddOn(masterAddOnId, {
         expectedUpdatedAt: currentMasters[0]!.addon_updated_at,
         name: 'Shared Add-on Concurrent', pricingUnit: 'PER_UNIT',
         baseAmount: '12500', currency: 'IDR', isActive: true,
