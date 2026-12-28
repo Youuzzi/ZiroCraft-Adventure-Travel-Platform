@@ -348,7 +348,7 @@ try {
   serverStarted = true;
 
   // Start Next.js from the same project root where Rush writes .next.
-  const webRoot = resolve(process.cwd(), 'apps/web');
+  const webRoot = resolve(process.cwd(), 'apps/frontend');
   const nextCliPath = resolve(webRoot, 'node_modules/next/dist/bin/next');
   webProcess = spawn(process.execPath, [
     nextCliPath, 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT),
