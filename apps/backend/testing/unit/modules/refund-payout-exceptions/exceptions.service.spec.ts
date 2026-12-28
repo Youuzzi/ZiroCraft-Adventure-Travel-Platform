@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import type { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
-import { RefundPayoutExceptionsService } from '../../../../src/modules/refund-payout-exceptions/refund-payout-exceptions.service.js';
+import { RefundPayoutExceptionsService } from '../../../../src/modules/refund-payout-exceptions/exceptions.service.js';
 
 const refundId = '11111111-1111-4111-8111-111111111111';
 const attemptId = '22222222-2222-4222-8222-222222222222';
