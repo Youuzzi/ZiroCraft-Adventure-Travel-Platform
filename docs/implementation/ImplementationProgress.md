@@ -4392,3 +4392,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik pada domain Finance Adjustment dirapikan menjadi `finance-adjustment.controller.ts`, `finance-adjustment.service.ts`, dan `finance-adjustment.module.ts`.
 - Import internal controller/module, registrasi di `AppModule`, dan import unit test diperbarui. Isi service/controller dan seluruh skenario/assertion test dipertahankan.
 - **Status:** rename path dan referensi yang teridentifikasi sudah diterapkan dalam satu commit. Validasi compiler, lint, test, dan CI exact-head belum dilakukan.
+
+
+### 9.573 — Penamaan file modul Finance Reconciliation backend
+
+- File generik pada domain Finance Reconciliation diganti menjadi `finance-reconciliation.controller.ts`, `finance-reconciliation.service.ts`, dan `finance-reconciliation.module.ts`.
+- Import internal controller/module, registrasi `AppModule`, dan import unit test diperbarui. Implementasi service, controller, DTO, serta isi skenario test tetap dipertahankan.
+- **Status:** rename dan referensi yang teridentifikasi diterapkan dalam satu commit. Validasi compiler, lint, test, dan CI exact-head masih pending.
