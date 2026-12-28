@@ -26,12 +26,12 @@ export class PaymentObligationService {
     this.validate(input);
 
     const rows = await tx.$queryRawUnsafe<CreatedObligationRow[]>(
-      'INSERT INTO payment_obligations ('
-        + 'booking_id, obligation_code, currency, amount_due, payment_plan, '
-        + 'deposit_amount, deposit_due_at, balance_due_at, status'
-        + ') VALUES ('
-        + '$1::uuid, $2, $3, $4::numeric, $5, $6::numeric, NULL, $7::timestamptz, \'UNPAID\''
-        + ') RETURNING id::text AS id',
+      'INSERT INTO payment_obligations (' +
+        'booking_id, obligation_code, currency, amount_due, payment_plan, ' +
+        'deposit_amount, deposit_due_at, balance_due_at, status' +
+        ') VALUES (' +
+        "$1::uuid, $2, $3, $4::numeric, $5, $6::numeric, NULL, $7::timestamptz, 'UNPAID'" +
+        ') RETURNING id::text AS id',
       input.bookingId,
       input.obligationCode,
       input.currency,
@@ -49,7 +49,9 @@ export class PaymentObligationService {
 
   private validate(input: CreatePaymentObligationInput): void {
     if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.bookingId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        input.bookingId,
+      ) ||
       !input.obligationCode.trim() ||
       input.obligationCode.length > 64 ||
       input.currency !== 'IDR' ||
@@ -84,7 +86,8 @@ export class PaymentObligationService {
     const match = /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.exec(value);
     if (!match) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
     const rupiah = BigInt(match[1]!);
-    if (rupiah > MAX_WHOLE_RUPIAH) throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
+    if (rupiah > MAX_WHOLE_RUPIAH)
+      throw new BadRequestException({ code: 'PAYMENT_AMOUNT_FORMAT_INVALID' });
     return rupiah * 100n;
   }
 

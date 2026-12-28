@@ -25,28 +25,46 @@ async function main(): Promise<void> {
     const target = await prisma.$queryRaw<Array<{ database_name: string; database_user: string }>>`
       SELECT current_database() AS database_name, session_user::text AS database_user
     `;
-    if (target[0]?.database_name !== expectedDatabase || target[0]?.database_user !== expectedDatabaseUser) {
-      throw new Error('Connected database target or deployment database identity does not match the expected values');
+    if (
+      target[0]?.database_name !== expectedDatabase ||
+      target[0]?.database_user !== expectedDatabaseUser
+    ) {
+      throw new Error(
+        'Connected database target or deployment database identity does not match the expected values',
+      );
     }
-    const lifecycle = new IdentityLifecycleService(prisma, new AuditService(), new PasswordHasher());
+    const lifecycle = new IdentityLifecycleService(
+      prisma,
+      new AuditService(),
+      new PasswordHasher(),
+    );
     const owner = await lifecycle.bootstrapFirstOwner({
-      email, displayName, reason, operationReference, installationReference, actorReference,
-    });
-    process.stdout.write(JSON.stringify({
-      status: owner.status,
-      userId: owner.id,
-      invitationExpiresAt: owner.invitationExpiresAt.toISOString(),
+      email,
+      displayName,
+      reason,
       operationReference,
       installationReference,
-      database: expectedDatabase,
-      databaseUser: expectedDatabaseUser,
-    }) + '\n');
+      actorReference,
+    });
+    process.stdout.write(
+      JSON.stringify({
+        status: owner.status,
+        userId: owner.id,
+        invitationExpiresAt: owner.invitationExpiresAt.toISOString(),
+        operationReference,
+        installationReference,
+        database: expectedDatabase,
+        databaseUser: expectedDatabaseUser,
+      }) + '\n',
+    );
   } finally {
     await prisma.$disconnect();
   }
 }
 
-void main().catch(error => {
-  process.stderr.write((error instanceof Error ? error.message : 'First Owner bootstrap failed') + '\n');
+void main().catch((error) => {
+  process.stderr.write(
+    (error instanceof Error ? error.message : 'First Owner bootstrap failed') + '\n',
+  );
   process.exitCode = 1;
 });

@@ -16,7 +16,7 @@ const email = 'travel-product-revision-' + userId + '@example.test';
 const productIds = [randomUUID(), randomUUID()].sort();
 const productA = productIds[0]!;
 const productB = productIds[1]!;
-const revisionIds = new Map<string, string>(productIds.map(id => [id, randomUUID()]));
+const revisionIds = new Map<string, string>(productIds.map((id) => [id, randomUUID()]));
 const pricingKey = 'revision-integration-package-' + userId;
 const pricingScope = 'pricing.package.create:' + productA + ':' + userId;
 const lifecycleProductIds: string[] = [];
@@ -41,21 +41,23 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
   let buildCalls = 0;
   let failOnBuildCall: number | null = null;
   const builder = {
-    build: vi.fn(async (
-      _tx: unknown,
-      _productId: string,
-      _revisionId: string,
-      source: Record<string, unknown>,
-    ) => {
-      buildCalls += 1;
-      if (failOnBuildCall === buildCalls) throw new Error('integration builder failure');
-      return {
-        ...source,
-        destinations: [],
-        experienceCategories: [],
-        packages: [],
-      };
-    }),
+    build: vi.fn(
+      async (
+        _tx: unknown,
+        _productId: string,
+        _revisionId: string,
+        source: Record<string, unknown>,
+      ) => {
+        buildCalls += 1;
+        if (failOnBuildCall === buildCalls) throw new Error('integration builder failure');
+        return {
+          ...source,
+          destinations: [],
+          experienceCategories: [],
+          packages: [],
+        };
+      },
+    ),
   };
   const coordinator = new TravelProductRevisionCoordinator(
     builder as never,
@@ -69,7 +71,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       INSERT INTO users (id,email,normalized_email,display_name,password_hash,status)
       VALUES (${userId}::uuid,${email},${email},'Travel Product Revision Integration','not-a-login-hash','ACTIVE')
     `;
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       for (const productId of productIds) {
         const revisionId = revisionIds.get(productId)!;
@@ -98,11 +100,11 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     });
     await db.$executeRaw`
       INSERT INTO meeting_points (id,code,name,address,is_active)
-      VALUES (${masterMeetingPointId}::uuid,${'REV-' + userId.slice(0,8)},'Shared Meeting Point','Alamat fixture',TRUE)
+      VALUES (${masterMeetingPointId}::uuid,${'REV-' + userId.slice(0, 8)},'Shared Meeting Point','Alamat fixture',TRUE)
     `;
     await db.$executeRaw`
       INSERT INTO add_ons (id,code,name,pricing_unit,base_amount,currency,is_active)
-      VALUES (${masterAddOnId}::uuid,${'REV-ADD-' + userId.slice(0,8)},'Shared Add-on','PER_UNIT',10000,'IDR',TRUE)
+      VALUES (${masterAddOnId}::uuid,${'REV-ADD-' + userId.slice(0, 8)},'Shared Add-on','PER_UNIT',10000,'IDR',TRUE)
     `;
     for (let index = 0; index < productIds.length; index += 1) {
       await db.$executeRaw`
@@ -128,7 +130,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
           id,departure_reference,travel_product_id,starts_at,ends_at,
           booking_opens_at,booking_closes_at,status,capacity_unit,capacity_total,capacity_allocated
         ) VALUES (
-          ${masterDepartureIds[index]}::uuid,${'REV-DEP-' + userId.slice(0,8) + '-' + index},
+          ${masterDepartureIds[index]}::uuid,${'REV-DEP-' + userId.slice(0, 8) + '-' + index},
           ${productIds[index]}::uuid,NOW()+INTERVAL '2 days',NOW()+INTERVAL '3 days',
           NOW(),NOW()+INTERVAL '1 day','DRAFT','PARTICIPANT',10,0
         )
@@ -146,7 +148,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
 
   afterAll(async () => {
     try {
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRaw`
           DELETE FROM audit_events
@@ -216,13 +218,20 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       WHERE id = ANY(${productIds}::uuid[]) ORDER BY id
     `;
 
-    await expect(db.$transaction(tx =>
-      coordinator.refreshDrafts(tx as never, [productB, productA], userId, context()),
-    )).rejects.toThrow('integration builder failure');
+    await expect(
+      db.$transaction((tx) =>
+        coordinator.refreshDrafts(tx as never, [productB, productA], userId, context()),
+      ),
+    ).rejects.toThrow('integration builder failure');
 
-    const after = await db.$queryRaw<Array<{
-      id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
-    }>>`
+    const after = await db.$queryRaw<
+      Array<{
+        id: string;
+        current_draft_revision_id: string;
+        revision_count: number;
+        draft_count: number;
+      }>
+    >`
       SELECT p.id,p.current_draft_revision_id,
              count(r.id)::int AS revision_count,
              count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count
@@ -232,9 +241,10 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       GROUP BY p.id,p.current_draft_revision_id
       ORDER BY p.id
     `;
-    expect(after.map(row => row.current_draft_revision_id))
-      .toEqual(before.map(row => row.current_draft_revision_id));
-    expect(after.every(row => row.revision_count === 1 && row.draft_count === 1)).toBe(true);
+    expect(after.map((row) => row.current_draft_revision_id)).toEqual(
+      before.map((row) => row.current_draft_revision_id),
+    );
+    expect(after.every((row) => row.revision_count === 1 && row.draft_count === 1)).toBe(true);
     const audit = await db.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM audit_events
       WHERE entity_type='TRAVEL_PRODUCT_REVISION'
@@ -247,18 +257,27 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     buildCalls = 0;
     failOnBuildCall = null;
     const results = await Promise.all([
-      db.$transaction(tx => coordinator.refreshDrafts(tx as never, [productB, productA], userId, context())),
-      db.$transaction(tx => coordinator.refreshDrafts(tx as never, [productA, productB], userId, context())),
+      db.$transaction((tx) =>
+        coordinator.refreshDrafts(tx as never, [productB, productA], userId, context()),
+      ),
+      db.$transaction((tx) =>
+        coordinator.refreshDrafts(tx as never, [productA, productB], userId, context()),
+      ),
     ]);
 
     for (const result of results) {
-      expect(result.map(item => item.productId)).toEqual(productIds);
-      expect(result.every(item => item.revisionId && item.revisionNumber >= 2)).toBe(true);
+      expect(result.map((item) => item.productId)).toEqual(productIds);
+      expect(result.every((item) => item.revisionId && item.revisionNumber >= 2)).toBe(true);
     }
 
-    const current = await db.$queryRaw<Array<{
-      id: string; revision_number: number; revision_count: number; draft_count: number;
-    }>>`
+    const current = await db.$queryRaw<
+      Array<{
+        id: string;
+        revision_number: number;
+        revision_count: number;
+        draft_count: number;
+      }>
+    >`
       SELECT p.id,r.revision_number,
              (SELECT count(*)::int FROM travel_product_revisions all_revisions
               WHERE all_revisions.travel_product_id=p.id) AS revision_count,
@@ -271,7 +290,11 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       ORDER BY p.id
     `;
     expect(current).toHaveLength(2);
-    expect(current.every(row => row.revision_number === 3 && row.revision_count === 3 && row.draft_count === 1)).toBe(true);
+    expect(
+      current.every(
+        (row) => row.revision_number === 3 && row.revision_count === 3 && row.draft_count === 1,
+      ),
+    ).toBe(true);
 
     const audit = await db.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM audit_events
@@ -284,51 +307,100 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
   it('enforces the PostgreSQL Preview, Review, Publish, Unpublish and republish lifecycle', async () => {
     const registry = new TravelProductSnapshotRegistry();
     const audit = new AuditService();
-    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
-    const created = await admin.create({
-      slug: 'revision-lifecycle-' + userId,
-      participationType: 'OPEN_TRIP',
-      contentSnapshot: editorial('Lifecycle integration trip'),
-    }, userId, 'lifecycle-create-' + userId, context()) as {
-      id: string; currentDraftRevision: { id: string };
+    const admin = new TravelProductAdminService(
+      db,
+      audit,
+      registry,
+      new TravelProductSnapshotBuilder(registry),
+    );
+    const created = (await admin.create(
+      {
+        slug: 'revision-lifecycle-' + userId,
+        participationType: 'OPEN_TRIP',
+        contentSnapshot: editorial('Lifecycle integration trip'),
+      },
+      userId,
+      'lifecycle-create-' + userId,
+      context(),
+    )) as {
+      id: string;
+      currentDraftRevision: { id: string };
     };
     lifecycleProductIds.push(created.id);
     const revisionId = created.currentDraftRevision.id;
 
     const preview = await admin.preview(created.id, { revisionId });
     expect(preview).toMatchObject({
-      productId: created.id, revisionId, revisionNumber: 1, publicationState: 'DRAFT',
+      productId: created.id,
+      revisionId,
+      revisionNumber: 1,
+      publicationState: 'DRAFT',
       contentSnapshot: { content: { title: 'Lifecycle integration trip' }, packages: [] },
       mediaAssociations: [],
     });
 
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
 
     const review = await admin.review(
-      created.id, revisionId, userId, 'lifecycle-review-' + userId, context(),
+      created.id,
+      revisionId,
+      userId,
+      'lifecycle-review-' + userId,
+      context(),
     );
     expect(review).toMatchObject({ productId: created.id, revisionId, reviewStatus: 'REVIEWED' });
 
-    const published = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
-    expect(published).toMatchObject({ productId: created.id, revisionId, status: 'PUBLISHED', republished: false });
+    const published = await admin.publish(
+      created.id,
+      { expectedRevisionId: revisionId },
+      userId,
+      context(),
+    );
+    expect(published).toMatchObject({
+      productId: created.id,
+      revisionId,
+      status: 'PUBLISHED',
+      republished: false,
+    });
 
     const unpublished = await admin.unpublish(
-      created.id, { reason: 'Konten perjalanan dihentikan sementara untuk pemeriksaan.' }, userId, context(),
+      created.id,
+      { reason: 'Konten perjalanan dihentikan sementara untuk pemeriksaan.' },
+      userId,
+      context(),
     );
     expect(unpublished).toMatchObject({
-      productId: created.id, status: 'UNPUBLISHED', publishedRevisionId: revisionId, alreadyUnpublished: false,
+      productId: created.id,
+      status: 'UNPUBLISHED',
+      publishedRevisionId: revisionId,
+      alreadyUnpublished: false,
     });
 
-    const republished = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
+    const republished = await admin.publish(
+      created.id,
+      { expectedRevisionId: revisionId },
+      userId,
+      context(),
+    );
     expect(republished).toMatchObject({
-      productId: created.id, revisionId, status: 'PUBLISHED', republished: true, alreadyPublished: false,
+      productId: created.id,
+      revisionId,
+      status: 'PUBLISHED',
+      republished: true,
+      alreadyPublished: false,
     });
 
-    const state = await db.$queryRaw<Array<{
-      status: string; current_draft_revision_id: string | null; published_revision_id: string | null;
-      publication_state: string; review_count: number;
-    }>>`
+    const state = await db.$queryRaw<
+      Array<{
+        status: string;
+        current_draft_revision_id: string | null;
+        published_revision_id: string | null;
+        publication_state: string;
+        review_count: number;
+      }>
+    >`
       SELECT p.status,p.current_draft_revision_id,p.published_revision_id,r.publication_state,
              (SELECT count(*)::int FROM travel_product_revision_reviews
               WHERE travel_product_revision_id=r.id) AS review_count
@@ -336,22 +408,38 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       JOIN travel_product_revisions r ON r.id=p.published_revision_id AND r.travel_product_id=p.id
       WHERE p.id=${created.id}::uuid
     `;
-    expect(state).toEqual([{
-      status: 'PUBLISHED', current_draft_revision_id: null, published_revision_id: revisionId,
-      publication_state: 'PUBLISHED', review_count: 1,
-    }]);
+    expect(state).toEqual([
+      {
+        status: 'PUBLISHED',
+        current_draft_revision_id: null,
+        published_revision_id: revisionId,
+        publication_state: 'PUBLISHED',
+        review_count: 1,
+      },
+    ]);
   });
 
   it('blocks publication until revision-pinned catalog media is clean, public, unblocked and fully version-matched', async () => {
     const registry = new TravelProductSnapshotRegistry();
     const audit = new AuditService();
-    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
-    const created = await admin.create({
-      slug: 'revision-media-gate-' + userId,
-      participationType: 'OPEN_TRIP',
-      contentSnapshot: editorial('Media publication gate'),
-    }, userId, 'media-gate-create-' + userId, context()) as {
-      id: string; currentDraftRevision: { id: string };
+    const admin = new TravelProductAdminService(
+      db,
+      audit,
+      registry,
+      new TravelProductSnapshotBuilder(registry),
+    );
+    const created = (await admin.create(
+      {
+        slug: 'revision-media-gate-' + userId,
+        participationType: 'OPEN_TRIP',
+        contentSnapshot: editorial('Media publication gate'),
+      },
+      userId,
+      'media-gate-create-' + userId,
+      context(),
+    )) as {
+      id: string;
+      currentDraftRevision: { id: string };
     };
     lifecycleProductIds.push(created.id);
     const revisionId = created.currentDraftRevision.id;
@@ -360,7 +448,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const sourceVersion = 'catalog-source-' + mediaAssetId;
     const sourceChecksum = 'a'.repeat(64);
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         INSERT INTO media_assets (
@@ -379,13 +467,12 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       `;
     });
 
-    await admin.review(
-      created.id, revisionId, userId, 'media-gate-review-' + userId, context(),
-    );
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+    await admin.review(created.id, revisionId, userId, 'media-gate-review-' + userId, context());
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         UPDATE media_assets
@@ -407,24 +494,26 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
            'image/jpeg', 48000, ${'c'.repeat(64)}, 1200, 800)
       `;
     });
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         UPDATE media_asset_variants SET source_object_version=${sourceVersion}
         WHERE media_asset_id=${mediaAssetId}::uuid AND profile='PUBLIC_DISPLAY'
       `;
     });
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`UPDATE media_assets SET visibility='PRIVATE' WHERE id=${mediaAssetId}::uuid`;
     });
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         UPDATE media_assets SET visibility='PUBLIC',
@@ -432,10 +521,11 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         WHERE id=${mediaAssetId}::uuid
       `;
     });
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         UPDATE media_assets SET public_delivery_blocked_at=NULL,
@@ -443,58 +533,90 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         WHERE id=${mediaAssetId}::uuid
       `;
     });
-    await expect(admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_NOT_PUBLISHABLE' } });
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`
         UPDATE media_assets SET storage_delete_reserved_at=NULL
         WHERE id=${mediaAssetId}::uuid
       `;
     });
-    const published = await admin.publish(created.id, { expectedRevisionId: revisionId }, userId, context());
+    const published = await admin.publish(
+      created.id,
+      { expectedRevisionId: revisionId },
+      userId,
+      context(),
+    );
     expect(published).toMatchObject({
-      productId: created.id, revisionId, status: 'PUBLISHED', republished: false,
+      productId: created.id,
+      revisionId,
+      status: 'PUBLISHED',
+      republished: false,
     });
   });
 
   it('invalidates prior Review evidence when a new draft revision is saved', async () => {
     const registry = new TravelProductSnapshotRegistry();
     const audit = new AuditService();
-    const admin = new TravelProductAdminService(db, audit, registry, new TravelProductSnapshotBuilder(registry));
-    const created = await admin.create({
-      slug: 'revision-review-invalidation-' + userId,
-      participationType: 'PRIVATE_TRIP',
-      contentSnapshot: editorial('Review invalidation original'),
-    }, userId, 'review-invalidation-create-' + userId, context()) as {
-      id: string; currentDraftRevision: { id: string };
+    const admin = new TravelProductAdminService(
+      db,
+      audit,
+      registry,
+      new TravelProductSnapshotBuilder(registry),
+    );
+    const created = (await admin.create(
+      {
+        slug: 'revision-review-invalidation-' + userId,
+        participationType: 'PRIVATE_TRIP',
+        contentSnapshot: editorial('Review invalidation original'),
+      },
+      userId,
+      'review-invalidation-create-' + userId,
+      context(),
+    )) as {
+      id: string;
+      currentDraftRevision: { id: string };
     };
     lifecycleProductIds.push(created.id);
     const originalRevisionId = created.currentDraftRevision.id;
 
     await admin.review(
-      created.id, originalRevisionId, userId, 'review-invalidation-first-' + userId, context(),
+      created.id,
+      originalRevisionId,
+      userId,
+      'review-invalidation-first-' + userId,
+      context(),
     );
-    const updated = await admin.updateDraft(created.id, {
-      expectedRevisionId: originalRevisionId,
-      contentSnapshot: editorial('Review invalidation updated'),
-    }, userId, 'review-invalidation-update-' + userId, context()) as {
+    const updated = (await admin.updateDraft(
+      created.id,
+      {
+        expectedRevisionId: originalRevisionId,
+        contentSnapshot: editorial('Review invalidation updated'),
+      },
+      userId,
+      'review-invalidation-update-' + userId,
+      context(),
+    )) as {
       currentDraftRevision: { id: string };
     };
     const nextRevisionId = updated.currentDraftRevision.id;
 
     expect(nextRevisionId).not.toBe(originalRevisionId);
-    await expect(admin.publish(created.id, { expectedRevisionId: originalRevisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
-    await expect(admin.publish(created.id, { expectedRevisionId: nextRevisionId }, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: originalRevisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
+    await expect(
+      admin.publish(created.id, { expectedRevisionId: nextRevisionId }, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'REVISION_CONFLICT' } });
 
     const reviews = await db.$queryRaw<Array<{ revision_id: string }>>`
       SELECT travel_product_revision_id AS revision_id
       FROM travel_product_revision_reviews WHERE travel_product_id=${created.id}::uuid
     `;
-    expect(reviews.map(row => row.revision_id)).toEqual([originalRevisionId]);
+    expect(reviews.map((row) => row.revision_id)).toEqual([originalRevisionId]);
   });
 
   it('replays a Pricing package creation response with its original revision metadata and no duplicate revision', async () => {
@@ -532,9 +654,13 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(snapshot[0]?.response_snapshot).toEqual(first);
 
-    const state = await db.$queryRaw<Array<{
-      package_count: number; revision_count: number; current_revision_number: number;
-    }>>`
+    const state = await db.$queryRaw<
+      Array<{
+        package_count: number;
+        revision_count: number;
+        current_revision_number: number;
+      }>
+    >`
       SELECT
         (SELECT count(*)::int FROM price_packages WHERE id=${first.id}::uuid) AS package_count,
         (SELECT count(*)::int FROM travel_product_revisions WHERE travel_product_id=${productA}::uuid) AS revision_count,
@@ -556,21 +682,37 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     const registry = new TravelProductSnapshotRegistry();
     const realBuilder = new TravelProductSnapshotBuilder(registry);
     const masterBuilder = {
-      build: async (tx: unknown, productId: string, revisionId: string, source: Record<string, unknown>) => {
+      build: async (
+        tx: unknown,
+        productId: string,
+        revisionId: string,
+        source: Record<string, unknown>,
+      ) => {
         buildCalls += 1;
         if (failOnBuildCall === buildCalls) throw new Error('integration builder failure');
         return realBuilder.build(tx as never, productId, revisionId, source as never);
       },
     };
-    const masterCoordinator = new TravelProductRevisionCoordinator(masterBuilder as never, registry, audit);
+    const masterCoordinator = new TravelProductRevisionCoordinator(
+      masterBuilder as never,
+      registry,
+      audit,
+    );
     const meetingPoints = new MeetingPointPricingService(db, audit, masterCoordinator);
     const addOns = new AddOnPricingService(db, audit, masterCoordinator);
-    const pointBefore = (await db.$queryRaw<Array<{ updated_at: string; name: string }>>`
+    const pointBefore = (
+      await db.$queryRaw<Array<{ updated_at: string; name: string }>>`
       SELECT to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at,name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
-    `)[0]!;
-    const revisionsBefore = await db.$queryRaw<Array<{
-      id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
-    }>>`
+    `
+    )[0]!;
+    const revisionsBefore = await db.$queryRaw<
+      Array<{
+        id: string;
+        current_draft_revision_id: string;
+        revision_count: number;
+        draft_count: number;
+      }>
+    >`
       SELECT p.id,p.current_draft_revision_id,count(r.id)::int AS revision_count,
              count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count
       FROM travel_products p JOIN travel_product_revisions r ON r.travel_product_id=p.id
@@ -580,18 +722,32 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
 
     buildCalls = 0;
     failOnBuildCall = 2;
-    await expect(meetingPoints.updateMeetingPoint(masterMeetingPointId, {
-      expectedUpdatedAt: pointBefore.updated_at,
-      name: 'Meeting Point rollback must not persist', address: 'Alamat fixture', isActive: true,
-    }, userId, context())).rejects.toThrow('integration builder failure');
+    await expect(
+      meetingPoints.updateMeetingPoint(
+        masterMeetingPointId,
+        {
+          expectedUpdatedAt: pointBefore.updated_at,
+          name: 'Meeting Point rollback must not persist',
+          address: 'Alamat fixture',
+          isActive: true,
+        },
+        userId,
+        context(),
+      ),
+    ).rejects.toThrow('integration builder failure');
     failOnBuildCall = null;
 
     const afterRollbackPoint = await db.$queryRaw<Array<{ name: string }>>`
       SELECT name FROM meeting_points WHERE id=${masterMeetingPointId}::uuid
     `;
-    const afterRollbackProducts = await db.$queryRaw<Array<{
-      id: string; current_draft_revision_id: string; revision_count: number; draft_count: number;
-    }>>`
+    const afterRollbackProducts = await db.$queryRaw<
+      Array<{
+        id: string;
+        current_draft_revision_id: string;
+        revision_count: number;
+        draft_count: number;
+      }>
+    >`
       SELECT p.id,p.current_draft_revision_id,count(r.id)::int AS revision_count,
              count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count
       FROM travel_products p JOIN travel_product_revisions r ON r.travel_product_id=p.id
@@ -607,37 +763,67 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(rollbackAudit[0]?.count).toBe(0);
 
-    const pointResult = await meetingPoints.updateMeetingPoint(masterMeetingPointId, {
-      expectedUpdatedAt: pointBefore.updated_at,
-      name: 'Shared Meeting Point Updated', address: 'Alamat fixture diperbarui', isActive: true,
-    }, userId, context());
-    expect(pointResult.revisionUpdates.map(item => item.productId)).toEqual(productIds);
+    const pointResult = await meetingPoints.updateMeetingPoint(
+      masterMeetingPointId,
+      {
+        expectedUpdatedAt: pointBefore.updated_at,
+        name: 'Shared Meeting Point Updated',
+        address: 'Alamat fixture diperbarui',
+        isActive: true,
+      },
+      userId,
+      context(),
+    );
+    expect(pointResult.revisionUpdates.map((item) => item.productId)).toEqual(productIds);
 
-    const currentMasters = await db.$queryRaw<Array<{
-      point_updated_at: string; addon_updated_at: string;
-    }>>`
+    const currentMasters = await db.$queryRaw<
+      Array<{
+        point_updated_at: string;
+        addon_updated_at: string;
+      }>
+    >`
       SELECT to_char(mp.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS point_updated_at,
              to_char(a.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS addon_updated_at
       FROM meeting_points mp CROSS JOIN add_ons a
       WHERE mp.id=${masterMeetingPointId}::uuid AND a.id=${masterAddOnId}::uuid
     `;
     const concurrent = await Promise.all([
-      meetingPoints.updateMeetingPoint(masterMeetingPointId, {
-        expectedUpdatedAt: currentMasters[0]!.point_updated_at,
-        name: 'Shared Meeting Point Concurrent', address: 'Alamat concurrent', isActive: true,
-      }, userId, context()),
-      addOns.updateAddOn(masterAddOnId, {
-        expectedUpdatedAt: currentMasters[0]!.addon_updated_at,
-        name: 'Shared Add-on Concurrent', pricingUnit: 'PER_UNIT',
-        baseAmount: '12500', currency: 'IDR', isActive: true,
-      }, userId, context()),
+      meetingPoints.updateMeetingPoint(
+        masterMeetingPointId,
+        {
+          expectedUpdatedAt: currentMasters[0]!.point_updated_at,
+          name: 'Shared Meeting Point Concurrent',
+          address: 'Alamat concurrent',
+          isActive: true,
+        },
+        userId,
+        context(),
+      ),
+      addOns.updateAddOn(
+        masterAddOnId,
+        {
+          expectedUpdatedAt: currentMasters[0]!.addon_updated_at,
+          name: 'Shared Add-on Concurrent',
+          pricingUnit: 'PER_UNIT',
+          baseAmount: '12500',
+          currency: 'IDR',
+          isActive: true,
+        },
+        userId,
+        context(),
+      ),
     ]);
-    expect(concurrent[0].revisionUpdates.map(item => item.productId)).toEqual(productIds);
-    expect(concurrent[1].revisionUpdates.map(item => item.productId)).toEqual(productIds);
+    expect(concurrent[0].revisionUpdates.map((item) => item.productId)).toEqual(productIds);
+    expect(concurrent[1].revisionUpdates.map((item) => item.productId)).toEqual(productIds);
 
-    const finalProducts = await db.$queryRaw<Array<{
-      id: string; revision_count: number; draft_count: number; revision_number: number;
-    }>>`
+    const finalProducts = await db.$queryRaw<
+      Array<{
+        id: string;
+        revision_count: number;
+        draft_count: number;
+        revision_number: number;
+      }>
+    >`
       SELECT p.id,count(r.id)::int AS revision_count,
              count(r.id) FILTER (WHERE r.publication_state='DRAFT')::int AS draft_count,
              max(r.revision_number) FILTER (WHERE r.id=p.current_draft_revision_id)::int AS revision_number
@@ -649,12 +835,21 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     for (let index = 0; index < finalProducts.length; index += 1) {
       expect(finalProducts[index]!.revision_count).toBe(revisionsBefore[index]!.revision_count + 3);
       expect(finalProducts[index]!.draft_count).toBe(1);
-      expect(finalProducts[index]!.revision_number).toBe(revisionsBefore[index]!.revision_count + 3);
+      expect(finalProducts[index]!.revision_number).toBe(
+        revisionsBefore[index]!.revision_count + 3,
+      );
     }
 
-    const publishedSnapshots = await db.$queryRaw<Array<{
-      id: string; meeting_point_name: string; meeting_point_fee: string; tier_amount: string; add_on_name: string; add_on_amount: string;
-    }>>`
+    const publishedSnapshots = await db.$queryRaw<
+      Array<{
+        id: string;
+        meeting_point_name: string;
+        meeting_point_fee: string;
+        tier_amount: string;
+        add_on_name: string;
+        add_on_amount: string;
+      }>
+    >`
       SELECT p.id,
         (SELECT item->'meetingPoints'->0->>'name'
          FROM jsonb_array_elements(r.content_snapshot->'packages') item
@@ -677,14 +872,16 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
         ON masterPackageIds.product_id=p.id
       ORDER BY p.id
     `;
-    expect(publishedSnapshots).toEqual(productIds.map(id => ({
-      id,
-      meeting_point_name: 'Shared Meeting Point Concurrent',
-      meeting_point_fee: '0',
-      tier_amount: '100000',
-      add_on_name: 'Shared Add-on Concurrent',
-      add_on_amount: '12500',
-    })));
+    expect(publishedSnapshots).toEqual(
+      productIds.map((id) => ({
+        id,
+        meeting_point_name: 'Shared Meeting Point Concurrent',
+        meeting_point_fee: '0',
+        tier_amount: '100000',
+        add_on_name: 'Shared Add-on Concurrent',
+        add_on_amount: '12500',
+      })),
+    );
     const masterAudit = await db.$queryRaw<Array<{ entity_type: string; action_count: number }>>`
       SELECT entity_type,count(*)::int AS action_count FROM audit_events
       WHERE (entity_type='MEETING_POINT' AND entity_id=${masterMeetingPointId}::uuid
@@ -698,5 +895,4 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       { entity_type: 'MEETING_POINT', action_count: 2 },
     ]);
   });
-
 });

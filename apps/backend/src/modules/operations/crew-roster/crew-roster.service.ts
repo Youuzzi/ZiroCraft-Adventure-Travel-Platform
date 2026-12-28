@@ -53,7 +53,9 @@ export interface UpdateCrewRosterInput {
 }
 
 function requestHash(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify(value) ?? 'null')
+    .digest('hex');
 }
 
 function normalizeRoleLabel(value: string): string {
@@ -74,9 +76,7 @@ export class CrewRosterService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(
-    departureId: string,
-  ): Promise<CrewRosterView[]> {
+  async list(departureId: string): Promise<CrewRosterView[]> {
     const departure = await this.prisma.$queryRaw<Array<{ id: string }>>`
       SELECT id
       FROM departures
@@ -462,10 +462,12 @@ export class CrewRosterService {
       return { replayed: false, responseReference };
     }
 
-    const existing = await tx.$queryRaw<Array<{
-      request_hash: string;
-      response_reference: string;
-    }>>`
+    const existing = await tx.$queryRaw<
+      Array<{
+        request_hash: string;
+        response_reference: string;
+      }>
+    >`
       SELECT request_hash, response_reference
       FROM idempotency_records
       WHERE scope = ${scope} AND idempotency_key = ${key}

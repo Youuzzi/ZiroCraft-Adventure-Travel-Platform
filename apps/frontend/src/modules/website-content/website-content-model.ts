@@ -1,4 +1,4 @@
-export type HomepageHeroContent = { eyebrow: string; heading: string; description: string; };
+export type HomepageHeroContent = { eyebrow: string; heading: string; description: string };
 
 export type SiteNavigationItem = {
   label: string;
@@ -8,7 +8,12 @@ export type SiteNavigationItem = {
 
 export type PublicSiteHeaderConfiguration = {
   header: { brandName: string };
-  brandLogo: null | { url: string; usageRole: string; altText: string | null; caption: string | null };
+  brandLogo: null | {
+    url: string;
+    usageRole: string;
+    altText: string | null;
+    caption: string | null;
+  };
   headerNavigation: SiteNavigationItem[];
   headerCta: null | { label: string; targetType: 'PAGE' | 'URL'; target: string };
 };
@@ -38,7 +43,12 @@ export type PublicSiteFooterConfiguration = {
     };
   };
   footerNavigation: SiteNavigationItem[];
-  brandLogo: null | { url: string; usageRole: string; altText: string | null; caption: string | null };
+  brandLogo: null | {
+    url: string;
+    usageRole: string;
+    altText: string | null;
+    caption: string | null;
+  };
   contact: { whatsappNumber: string | null; email: string | null };
   social: { instagramUrl: string | null; tiktokUrl: string | null };
 };
@@ -68,5 +78,6 @@ export const defaultPublicSiteFooterConfiguration: PublicSiteFooterConfiguration
 export const defaultHomepageHeroContent: HomepageHeroContent = {
   eyebrow: 'Naluri Negeri Adventure Indonesia',
   heading: 'Jelajahi lebih jauh. Dekatkan diri pada alam.',
-  description: 'Temukan inspirasi destinasi dan pilihan paket wisata, dengan informasi perjalanan yang mudah dipahami sebelum merencanakan.',
+  description:
+    'Temukan inspirasi destinasi dan pilihan paket wisata, dengan informasi perjalanan yang mudah dipahami sebelum merencanakan.',
 };

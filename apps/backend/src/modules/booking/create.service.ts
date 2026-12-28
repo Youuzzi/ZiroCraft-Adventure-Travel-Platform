@@ -16,14 +16,22 @@ import { PaymentObligationService } from '../payment/payment-obligation.service.
 import { BookingPriceCalculator } from './price-calculator.js';
 import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';
-import { BOOKER_ATTESTATION_VERSION, CreateBookingDto, assertCreateBookingPayload, assertParticipantAddressRequirement } from './create.dto.js';
+import {
+  BOOKER_ATTESTATION_VERSION,
+  CreateBookingDto,
+  assertCreateBookingPayload,
+  assertParticipantAddressRequirement,
+} from './create.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-type BookingTransaction = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
+type BookingTransaction = Pick<
+  PrismaService,
+  '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'
+>;
 
 type DepartureRow = {
   id: string;
@@ -119,14 +127,14 @@ export class CreateBookingService {
     const requestHash = createHash('sha256').update(this.stableStringify(body)).digest('hex');
     const requestContext = auditRequestContext(request);
 
-    const result = await this.prisma.$transaction(async tx => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRawUnsafe<Array<{ locked: number }>>(
         'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
         IDEMPOTENCY_SCOPE + ':' + key,
       );
       const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
-        'SELECT request_hash, response_reference::text AS response_reference, response_snapshot, expires_at '
-          + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'SELECT request_hash, response_reference::text AS response_reference, response_snapshot, expires_at ' +
+          'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
         IDEMPOTENCY_SCOPE,
         key,
       );
@@ -143,10 +151,14 @@ export class CreateBookingService {
 
       const departure = await this.lockDeparture(tx, body.departureId);
       const packageRows = await this.lockPublishedPackageTier(
-        tx, departure, body.pricePackageId, body.participantCount,
+        tx,
+        departure,
+        body.pricePackageId,
+        body.participantCount,
       );
       const packageTier = packageRows[0];
-      if (!packageTier) throw new UnprocessableEntityException({ code: 'BOOKING_PACKAGE_NOT_ELIGIBLE' });
+      if (!packageTier)
+        throw new UnprocessableEntityException({ code: 'BOOKING_PACKAGE_NOT_ELIGIBLE' });
 
       const context = await this.checkoutContexts.lockForBooking(
         tx,
@@ -154,7 +166,7 @@ export class CreateBookingService {
         departure.participation_type === 'OPEN_TRIP' ? 'OPEN_TRIP_BOOKING' : 'PRIVATE_TRIP_BOOKING',
         body.departureId,
         body.participantCount,
-        body.participants.map(participant => participant.checkoutParticipantSlotId),
+        body.participants.map((participant) => participant.checkoutParticipantSlotId),
       );
       if (context.departureId !== departure.id) {
         throw new ConflictException({ code: 'CHECKOUT_CONTEXT_TARGET_MISMATCH' });
@@ -167,15 +179,16 @@ export class CreateBookingService {
       this.assertParticipantEligibility(body, departure.server_now);
 
       const meetingPointRows = await this.loadMeetingPoint(
-        tx, departure, packageTier, body.meetingPointId,
+        tx,
+        departure,
+        packageTier,
+        body.meetingPointId,
       );
       const meetingPoint = meetingPointRows[0];
       if (!meetingPoint) {
         throw new UnprocessableEntityException({ code: 'BOOKING_MEETING_POINT_NOT_ELIGIBLE' });
       }
-      const selectedAddOns = await this.loadAddOns(
-        tx, departure, packageTier, body.addOns ?? [],
-      );
+      const selectedAddOns = await this.loadAddOns(tx, departure, packageTier, body.addOns ?? []);
 
       const participantIds = body.participants.map(() => randomUUID());
       const participants = body.participants.map((participant, index) => ({
@@ -183,7 +196,7 @@ export class CreateBookingService {
         id: participantIds[index]!,
       }));
       const calculation = this.calculator.calculate({
-        participants: participantIds.map(id => ({ id })),
+        participants: participantIds.map((id) => ({ id })),
         packageTier: {
           id: packageTier.tier_id,
           name: String(packageTier.published_package['name']),
@@ -204,35 +217,55 @@ export class CreateBookingService {
       const bookingReference = this.createReference('NUN');
       const bookerRows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'INSERT INTO bookers (full_name, email, phone) VALUES ($1, $2, $3) RETURNING id::text AS id',
-        body.booker.fullName.trim(), body.booker.email.trim().toLowerCase(), this.normalizePhone(body.booker.phone),
+        body.booker.fullName.trim(),
+        body.booker.email.trim().toLowerCase(),
+        this.normalizePhone(body.booker.phone),
       );
       if (!bookerRows[0]) throw new ConflictException({ code: 'BOOKER_CREATE_FAILED' });
 
       const bookingRows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'INSERT INTO bookings ('
-          + 'id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, '
-          + 'price_package_tier_id, meeting_point_id, status, participation_type_snapshot, participant_count, '
-          + 'currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, '
-          + 'attestation_text_version'
-          + ') VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8::uuid, '
-          + '\'PENDING_PAYMENT\', $9, $10::integer, $11, $12::numeric, 2, TRUE, clock_timestamp(), $13) '
-          + 'RETURNING id::text AS id',
-        bookingId, bookingReference, bookerRows[0].id, departure.travel_product_id, departure.id,
-        packageTier.package_id, packageTier.tier_id, body.meetingPointId,
-        departure.participation_type, body.participantCount, calculation.currency,
-        calculation.grandTotal, BOOKER_ATTESTATION_VERSION,
+        'INSERT INTO bookings (' +
+          'id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, ' +
+          'price_package_tier_id, meeting_point_id, status, participation_type_snapshot, participant_count, ' +
+          'currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, ' +
+          'attestation_text_version' +
+          ') VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, $8::uuid, ' +
+          "'PENDING_PAYMENT', $9, $10::integer, $11, $12::numeric, 2, TRUE, clock_timestamp(), $13) " +
+          'RETURNING id::text AS id',
+        bookingId,
+        bookingReference,
+        bookerRows[0].id,
+        departure.travel_product_id,
+        departure.id,
+        packageTier.package_id,
+        packageTier.tier_id,
+        body.meetingPointId,
+        departure.participation_type,
+        body.participantCount,
+        calculation.currency,
+        calculation.grandTotal,
+        BOOKER_ATTESTATION_VERSION,
       );
       if (!bookingRows[0]) throw new ConflictException({ code: 'BOOKING_CREATE_FAILED' });
 
-      const slotNumbers = new Map(context.participantSlots.map(slot => [slot.checkoutParticipantSlotId, slot.slotNumber]));
+      const slotNumbers = new Map(
+        context.participantSlots.map((slot) => [slot.checkoutParticipantSlotId, slot.slotNumber]),
+      );
       const orderedParticipants = participants
-        .map((participant, index) => ({ participant, id: participantIds[index]!, slot: slotNumbers.get(participant.checkoutParticipantSlotId) }))
+        .map((participant, index) => ({
+          participant,
+          id: participantIds[index]!,
+          slot: slotNumbers.get(participant.checkoutParticipantSlotId),
+        }))
         .sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
       for (const item of orderedParticipants) {
         const participant = item.participant;
-        if (item.slot === undefined) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOT_MISMATCH' });
+        if (item.slot === undefined)
+          throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOT_MISMATCH' });
         const nikCiphertext = Buffer.from(this.pii.encrypt(participant.nik, 'NIK'), 'utf8');
-        const protectedPhone = this.whatsappRecipients.protect(this.normalizePhone(participant.phone));
+        const protectedPhone = this.whatsappRecipients.protect(
+          this.normalizePhone(participant.phone),
+        );
         const registeredAddress = participant.registeredAddress?.trim();
         const addressCiphertext = registeredAddress
           ? Buffer.from(this.pii.encrypt(registeredAddress, 'REGISTERED_ADDRESS'), 'utf8')
@@ -241,18 +274,29 @@ export class CreateBookingService {
           ? Buffer.from(this.pii.encrypt(participant.healthNotes.trim(), 'HEALTH_NOTES'), 'utf8')
           : null;
         await tx.$executeRawUnsafe(
-          'INSERT INTO booking_participants ('
-            + 'id, participant_reference, booking_id, full_name, identity_reference_ciphertext, phone, '
-            + 'phone_ciphertext, phone_lookup_hash, phone_masked, emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, '
-            + 'gender_code, registered_address_ciphertext, hiking_booking_code, emergency_contact_relationship, '
-            + 'health_notes_ciphertext, intake_schema_version, status'
-            + ') VALUES ($1::uuid, $2, $3::uuid, $4, $5, NULL, $6, $7, $8, $9, $10, $11::uuid, $12::date, $13, $14, $15, $16, $17, 2, \'ACTIVE\')',
-          item.id, this.createReference('PAX'), bookingId, participant.fullName.trim(), nikCiphertext,
-          protectedPhone.ciphertext, protectedPhone.lookupHash, protectedPhone.masked,
-          participant.emergencyContact.name.trim(), this.normalizePhone(participant.emergencyContact.phone),
-          participant.checkoutParticipantSlotId, participant.dateOfBirth, participant.gender, addressCiphertext,
+          'INSERT INTO booking_participants (' +
+            'id, participant_reference, booking_id, full_name, identity_reference_ciphertext, phone, ' +
+            'phone_ciphertext, phone_lookup_hash, phone_masked, emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, ' +
+            'gender_code, registered_address_ciphertext, hiking_booking_code, emergency_contact_relationship, ' +
+            'health_notes_ciphertext, intake_schema_version, status' +
+            ") VALUES ($1::uuid, $2, $3::uuid, $4, $5, NULL, $6, $7, $8, $9, $10, $11::uuid, $12::date, $13, $14, $15, $16, $17, 2, 'ACTIVE')",
+          item.id,
+          this.createReference('PAX'),
+          bookingId,
+          participant.fullName.trim(),
+          nikCiphertext,
+          protectedPhone.ciphertext,
+          protectedPhone.lookupHash,
+          protectedPhone.masked,
+          participant.emergencyContact.name.trim(),
+          this.normalizePhone(participant.emergencyContact.phone),
+          participant.checkoutParticipantSlotId,
+          participant.dateOfBirth,
+          participant.gender,
+          addressCiphertext,
           participant.hikingBookingCode?.trim() || null,
-          participant.emergencyContact.relationship.trim(), healthCiphertext,
+          participant.emergencyContact.relationship.trim(),
+          healthCiphertext,
         );
       }
 
@@ -273,25 +317,32 @@ export class CreateBookingService {
       };
       await this.priceSnapshots.create(tx, bookingId, calculation, sourceSnapshot);
       await tx.$executeRawUnsafe(
-        'INSERT INTO booking_refund_policy_snapshots ('
-          + 'booking_id, refund_policy_id, policy_code_snapshot, policy_version_snapshot, rules_snapshot, captured_at'
-          + ') VALUES ($1::uuid, $2::uuid, $3, $4::integer, $5::jsonb, clock_timestamp())',
-        bookingId, policy.id, policy.code, policy.version, JSON.stringify(policy.rules),
+        'INSERT INTO booking_refund_policy_snapshots (' +
+          'booking_id, refund_policy_id, policy_code_snapshot, policy_version_snapshot, rules_snapshot, captured_at' +
+          ') VALUES ($1::uuid, $2::uuid, $3, $4::integer, $5::jsonb, clock_timestamp())',
+        bookingId,
+        policy.id,
+        policy.code,
+        policy.version,
+        JSON.stringify(policy.rules),
       );
 
-      const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(new Date(), departure.starts_at);
+      const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(
+        new Date(),
+        departure.starts_at,
+      );
       if (daysBeforeDeparture < 3) {
         throw new UnprocessableEntityException({ code: 'DEPARTURE_BOOKING_CUTOFF_PASSED' });
       }
       if (daysBeforeDeparture <= 7 && body.paymentPlan === 'DEPOSIT_AND_BALANCE') {
         throw new UnprocessableEntityException({ code: 'DEPOSIT_PLAN_CUTOFF_PASSED' });
       }
-      const balanceDueAt = body.paymentPlan === 'DEPOSIT_AND_BALANCE'
-        ? h3PaymentDeadlineJakarta(departure.starts_at)
-        : null;
-      const depositAmount = body.paymentPlan === 'DEPOSIT_AND_BALANCE'
-        ? this.halfAmount(calculation.grandTotal)
-        : null;
+      const balanceDueAt =
+        body.paymentPlan === 'DEPOSIT_AND_BALANCE'
+          ? h3PaymentDeadlineJakarta(departure.starts_at)
+          : null;
+      const depositAmount =
+        body.paymentPlan === 'DEPOSIT_AND_BALANCE' ? this.halfAmount(calculation.grandTotal) : null;
       await this.paymentObligations.create(tx, {
         bookingId,
         obligationCode: 'OBL-' + bookingReference,
@@ -311,36 +362,42 @@ export class CreateBookingService {
       await tx.$executeRawUnsafe(
         'INSERT INTO booking_participant_departure_assignments (' +
           'booking_id, booking_participant_id, departure_id, assignment_sequence, status, balance_due_at, assigned_at' +
-          ') SELECT $1::uuid, participant.id, $2::uuid, 1, \'ACTIVE\', $3::timestamptz, clock_timestamp() ' +
+          ") SELECT $1::uuid, participant.id, $2::uuid, 1, 'ACTIVE', $3::timestamptz, clock_timestamp() " +
           'FROM booking_participants participant WHERE participant.booking_id = $1::uuid',
-        bookingId, departure.id, balanceDueAt,
+        bookingId,
+        departure.id,
+        balanceDueAt,
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO capacity_allocation_participants (' +
           'capacity_allocation_id, booking_id, booking_participant_id, assignment_id, status, allocated_at' +
-          ') SELECT $1::uuid, participant.booking_id, participant.id, assignment.id, \'ACTIVE\', clock_timestamp() ' +
+          ") SELECT $1::uuid, participant.booking_id, participant.id, assignment.id, 'ACTIVE', clock_timestamp() " +
           'FROM booking_participants participant ' +
           'JOIN booking_participant_departure_assignments assignment ' +
-            'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
-            'AND assignment.assignment_sequence = 1 AND assignment.status = \'ACTIVE\' ' +
+          'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
+          "AND assignment.assignment_sequence = 1 AND assignment.status = 'ACTIVE' " +
           'WHERE participant.booking_id = $2::uuid',
-        capacityAllocation.allocationId, bookingId,
+        capacityAllocation.allocationId,
+        bookingId,
       );
 
       const accessToken = randomBytes(32).toString('base64url');
       const accessHash = this.hashAccessToken(accessToken);
       const graceDays = this.bookingAccessGraceDays();
       const grants = await tx.$queryRawUnsafe<Array<{ expires_at: Date }>>(
-        'INSERT INTO public_booking_access_grants (booking_id, access_token_hash, expires_at) '
-          + 'VALUES ($1::uuid, $2, $3::timestamptz + make_interval(days => $4::integer)) '
-          + 'RETURNING expires_at',
-        bookingId, accessHash, departure.ends_at, graceDays,
+        'INSERT INTO public_booking_access_grants (booking_id, access_token_hash, expires_at) ' +
+          'VALUES ($1::uuid, $2, $3::timestamptz + make_interval(days => $4::integer)) ' +
+          'RETURNING expires_at',
+        bookingId,
+        accessHash,
+        departure.ends_at,
+        graceDays,
       );
       if (!grants[0]) throw new ConflictException({ code: 'BOOKING_ACCESS_GRANT_CREATE_FAILED' });
 
       await tx.$executeRawUnsafe(
-        'INSERT INTO booking_status_history (booking_id, from_status, to_status, reason) '
-          + 'VALUES ($1::uuid, NULL, \'PENDING_PAYMENT\', \'Public checkout created booking\')',
+        'INSERT INTO booking_status_history (booking_id, from_status, to_status, reason) ' +
+          "VALUES ($1::uuid, NULL, 'PENDING_PAYMENT', 'Public checkout created booking')",
         bookingId,
       );
       await this.audit.record(tx, {
@@ -379,13 +436,21 @@ export class CreateBookingService {
       await this.checkoutContexts.completeForBooking(tx, context.contextId, bookingId);
 
       const data = this.buildResponse(
-        bookingReference, body.participantCount, calculation.currency, calculation.grandTotal,
-        body.paymentPlan, depositAmount,
+        bookingReference,
+        body.participantCount,
+        calculation.currency,
+        calculation.grandTotal,
+        body.paymentPlan,
+        depositAmount,
       );
       await tx.$executeRawUnsafe(
-        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) '
-          + 'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
-        IDEMPOTENCY_SCOPE, key, requestHash, bookingId, JSON.stringify(data),
+        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
+          "VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL '24 hours')",
+        IDEMPOTENCY_SCOPE,
+        key,
+        requestHash,
+        bookingId,
+        JSON.stringify(data),
       );
       return {
         data,
@@ -397,7 +462,11 @@ export class CreateBookingService {
 
     return {
       data: result.data,
-      accessCookie: this.buildAccessCookie(result.bookingReference, result.accessToken, result.accessExpiresAt),
+      accessCookie: this.buildAccessCookie(
+        result.bookingReference,
+        result.accessToken,
+        result.accessExpiresAt,
+      ),
       accessToken: result.accessToken,
     };
   }
@@ -409,8 +478,8 @@ export class CreateBookingService {
     checkoutToken: string,
   ) {
     const bookingRows = await tx.$queryRawUnsafe<BookingReplayRow[]>(
-      'SELECT id::text AS id, booking_reference, departure_id::text AS departure_id, price_package_id::text AS price_package_id, participation_type_snapshot '
-        + 'FROM bookings WHERE id = $1::uuid',
+      'SELECT id::text AS id, booking_reference, departure_id::text AS departure_id, price_package_id::text AS price_package_id, participation_type_snapshot ' +
+        'FROM bookings WHERE id = $1::uuid',
       idempotency.response_reference,
     );
     const booking = bookingRows[0];
@@ -430,17 +499,19 @@ export class CreateBookingService {
     await this.checkoutContexts.lockForBooking(
       tx,
       checkoutToken,
-      booking.participation_type_snapshot === 'OPEN_TRIP' ? 'OPEN_TRIP_BOOKING' : 'PRIVATE_TRIP_BOOKING',
+      booking.participation_type_snapshot === 'OPEN_TRIP'
+        ? 'OPEN_TRIP_BOOKING'
+        : 'PRIVATE_TRIP_BOOKING',
       booking.departure_id,
       body.participantCount,
-      body.participants.map(participant => participant.checkoutParticipantSlotId),
+      body.participants.map((participant) => participant.checkoutParticipantSlotId),
       { allowCompleted: true, expectedBookingId: booking.id },
     );
     const accessToken = randomBytes(32).toString('base64url');
     const updated = await tx.$queryRawUnsafe<Array<{ expires_at: Date }>>(
-      'UPDATE public_booking_access_grants SET access_token_hash = $2, last_used_at = clock_timestamp(), updated_at = clock_timestamp() '
-        + 'WHERE booking_id = $1::uuid AND revoked_at IS NULL AND expires_at > clock_timestamp() '
-        + 'RETURNING expires_at',
+      'UPDATE public_booking_access_grants SET access_token_hash = $2, last_used_at = clock_timestamp(), updated_at = clock_timestamp() ' +
+        'WHERE booking_id = $1::uuid AND revoked_at IS NULL AND expires_at > clock_timestamp() ' +
+        'RETURNING expires_at',
       booking.id,
       this.hashAccessToken(accessToken),
     );
@@ -455,16 +526,16 @@ export class CreateBookingService {
 
   private async lockDeparture(tx: BookingTransaction, departureId: string): Promise<DepartureRow> {
     const rows = await tx.$queryRawUnsafe<DepartureRow[]>(
-      'SELECT departure.id::text AS id, departure.travel_product_id::text AS travel_product_id, '
-        + 'product.participation_type, departure.status AS departure_status, product.status AS product_status, product.availability_status, '
-        + 'departure.capacity_unit, departure.starts_at, departure.ends_at, departure.booking_opens_at, '
-        + 'departure.booking_closes_at, departure.capacity_total, departure.capacity_allocated, clock_timestamp() AS server_now, '
-        + 'revision.content_snapshot '
-        + 'FROM departures departure '
-        + 'JOIN travel_products product ON product.id = departure.travel_product_id '
-        + 'JOIN travel_product_revisions revision ON revision.id = product.published_revision_id '
-        + 'AND revision.travel_product_id = product.id AND revision.publication_state = \'PUBLISHED\' '
-        + 'WHERE departure.id = $1::uuid FOR UPDATE OF departure, product',
+      'SELECT departure.id::text AS id, departure.travel_product_id::text AS travel_product_id, ' +
+        'product.participation_type, departure.status AS departure_status, product.status AS product_status, product.availability_status, ' +
+        'departure.capacity_unit, departure.starts_at, departure.ends_at, departure.booking_opens_at, ' +
+        'departure.booking_closes_at, departure.capacity_total, departure.capacity_allocated, clock_timestamp() AS server_now, ' +
+        'revision.content_snapshot ' +
+        'FROM departures departure ' +
+        'JOIN travel_products product ON product.id = departure.travel_product_id ' +
+        'JOIN travel_product_revisions revision ON revision.id = product.published_revision_id ' +
+        "AND revision.travel_product_id = product.id AND revision.publication_state = 'PUBLISHED' " +
+        'WHERE departure.id = $1::uuid FOR UPDATE OF departure, product',
       departureId,
     );
     const departure = rows[0];
@@ -496,38 +567,43 @@ export class CreateBookingService {
     packageId: string,
     participantCount: number,
   ): Promise<PackageTierRow[]> {
-    if (!UUID.test(packageId)) throw new BadRequestException({ code: 'BOOKING_PACKAGE_ID_INVALID' });
+    if (!UUID.test(packageId))
+      throw new BadRequestException({ code: 'BOOKING_PACKAGE_ID_INVALID' });
     const rows = await tx.$queryRawUnsafe<PackageTierRow[]>(
-      'SELECT package.id::text AS package_id, package.name AS package_name, package.terms AS package_terms, '
-        + 'trim(package.currency) AS package_currency, package.min_participants AS package_min_participants, '
-        + 'package.max_participants AS package_max_participants, tier.id::text AS tier_id, '
-        + 'tier.min_participants AS tier_min_participants, tier.max_participants AS tier_max_participants, '
-        + 'tier.base_amount::text AS tier_amount, published_package.value AS published_package, '
-        + 'published_tier.value AS published_tier '
-        + 'FROM price_packages package '
-        + 'JOIN price_package_tiers tier ON tier.price_package_id = package.id '
-        + 'JOIN travel_product_revisions revision ON revision.id = ('
-        + ' SELECT published_revision_id FROM travel_products WHERE id = $1::uuid'
-        + ') AND revision.publication_state = \'PUBLISHED\' '
-        + 'JOIN LATERAL jsonb_array_elements(revision.content_snapshot->\'packages\') AS published_package(value) '
-        + 'ON published_package.value->>\'id\' = package.id::text '
-        + 'JOIN LATERAL jsonb_array_elements(published_package.value->\'tiers\') AS published_tier(value) '
-        + 'ON published_tier.value->>\'id\' = tier.id::text '
-        + 'WHERE package.id = $2::uuid AND package.travel_product_id = $1::uuid '
-        + 'AND package.is_active = TRUE AND package.is_public = TRUE '
-        + 'AND package.valid_from <= $5::timestamptz '
-        + 'AND (package.valid_until IS NULL OR package.valid_until >= $3::timestamptz) '
-        + 'AND (package.min_participants <= $4::integer) '
-        + 'AND (package.max_participants IS NULL OR package.max_participants >= $4::integer) '
-        + 'AND tier.min_participants <= $4::integer '
-        + 'AND (tier.max_participants IS NULL OR tier.max_participants >= $4::integer) '
-        + 'AND (published_tier.value->>\'minParticipants\')::integer = tier.min_participants '
-        + 'AND CASE WHEN published_tier.value->>\'maxParticipants\' IS NULL THEN NULL '
-        + 'ELSE (published_tier.value->>\'maxParticipants\')::integer END IS NOT DISTINCT FROM tier.max_participants '
-        + 'AND (published_tier.value->>\'unitAmount\')::numeric = tier.base_amount '
-        + 'AND published_package.value->>\'currency\' = trim(package.currency) '
-        + 'FOR UPDATE OF package, tier',
-      departure.travel_product_id, packageId, departure.starts_at, participantCount, departure.booking_opens_at,
+      'SELECT package.id::text AS package_id, package.name AS package_name, package.terms AS package_terms, ' +
+        'trim(package.currency) AS package_currency, package.min_participants AS package_min_participants, ' +
+        'package.max_participants AS package_max_participants, tier.id::text AS tier_id, ' +
+        'tier.min_participants AS tier_min_participants, tier.max_participants AS tier_max_participants, ' +
+        'tier.base_amount::text AS tier_amount, published_package.value AS published_package, ' +
+        'published_tier.value AS published_tier ' +
+        'FROM price_packages package ' +
+        'JOIN price_package_tiers tier ON tier.price_package_id = package.id ' +
+        'JOIN travel_product_revisions revision ON revision.id = (' +
+        ' SELECT published_revision_id FROM travel_products WHERE id = $1::uuid' +
+        ") AND revision.publication_state = 'PUBLISHED' " +
+        "JOIN LATERAL jsonb_array_elements(revision.content_snapshot->'packages') AS published_package(value) " +
+        "ON published_package.value->>'id' = package.id::text " +
+        "JOIN LATERAL jsonb_array_elements(published_package.value->'tiers') AS published_tier(value) " +
+        "ON published_tier.value->>'id' = tier.id::text " +
+        'WHERE package.id = $2::uuid AND package.travel_product_id = $1::uuid ' +
+        'AND package.is_active = TRUE AND package.is_public = TRUE ' +
+        'AND package.valid_from <= $5::timestamptz ' +
+        'AND (package.valid_until IS NULL OR package.valid_until >= $3::timestamptz) ' +
+        'AND (package.min_participants <= $4::integer) ' +
+        'AND (package.max_participants IS NULL OR package.max_participants >= $4::integer) ' +
+        'AND tier.min_participants <= $4::integer ' +
+        'AND (tier.max_participants IS NULL OR tier.max_participants >= $4::integer) ' +
+        "AND (published_tier.value->>'minParticipants')::integer = tier.min_participants " +
+        "AND CASE WHEN published_tier.value->>'maxParticipants' IS NULL THEN NULL " +
+        "ELSE (published_tier.value->>'maxParticipants')::integer END IS NOT DISTINCT FROM tier.max_participants " +
+        "AND (published_tier.value->>'unitAmount')::numeric = tier.base_amount " +
+        "AND published_package.value->>'currency' = trim(package.currency) " +
+        'FOR UPDATE OF package, tier',
+      departure.travel_product_id,
+      packageId,
+      departure.starts_at,
+      participantCount,
+      departure.booking_opens_at,
     );
     // Departure-specific package binding is checked separately to avoid accepting a mismatched package.
     const bound = await tx.$queryRawUnsafe<Array<{ price_package_id: string | null }>>(
@@ -545,28 +621,31 @@ export class CreateBookingService {
     meetingPointId: string,
   ): Promise<MeetingPointRow[]> {
     return tx.$queryRawUnsafe<MeetingPointRow[]>(
-      'SELECT point.id::text AS id, published_point.value->>\'name\' AS name, published_point.value->>\'address\' AS address, '
-        + 'point.meeting_instructions AS instructions, published_point.value->>\'currency\' AS currency, '
-        + '((published_point.value->>\'additionalFeePerParticipant\')::numeric + mapping.price_adjustment)::text AS fee_per_participant, '
-        + 'mapping.itinerary_variant_id::text AS itinerary_variant_id, '
-        + 'published_point.value AS published_meeting_point, published_itinerary.value AS published_itinerary '
-        + 'FROM departure_meeting_points mapping '
-        + 'JOIN meeting_points point ON point.id = mapping.meeting_point_id AND point.is_active = TRUE '
-        + 'JOIN package_meeting_point_prices price ON price.price_package_id = mapping.price_package_id '
-        + 'AND price.meeting_point_id = point.id AND price.currency = mapping.currency '
-        + 'JOIN itinerary_variants itinerary ON itinerary.id = mapping.itinerary_variant_id '
-        + 'AND itinerary.travel_product_id = mapping.travel_product_id '
-        + 'AND itinerary.price_package_id = mapping.price_package_id AND itinerary.is_active = TRUE '
-        + 'JOIN LATERAL jsonb_array_elements($4::jsonb->\'meetingPoints\') AS published_point(value) '
-        + 'ON published_point.value->>\'id\' = point.id::text '
-        + 'JOIN LATERAL jsonb_array_elements($4::jsonb->\'itineraries\') AS published_itinerary(value) '
-        + 'ON published_itinerary.value->>\'id\' = itinerary.id::text '
-        + 'WHERE mapping.departure_id = $1::uuid AND mapping.travel_product_id = $2::uuid '
-        + 'AND mapping.price_package_id = $3::uuid AND point.id = $5::uuid '
-        + 'AND trim(mapping.currency) = published_point.value->>\'currency\' '
-        + 'FOR SHARE OF mapping, point, price, itinerary',
-      departure.id, departure.travel_product_id, pkg.package_id,
-      JSON.stringify(pkg.published_package), meetingPointId,
+      "SELECT point.id::text AS id, published_point.value->>'name' AS name, published_point.value->>'address' AS address, " +
+        "point.meeting_instructions AS instructions, published_point.value->>'currency' AS currency, " +
+        "((published_point.value->>'additionalFeePerParticipant')::numeric + mapping.price_adjustment)::text AS fee_per_participant, " +
+        'mapping.itinerary_variant_id::text AS itinerary_variant_id, ' +
+        'published_point.value AS published_meeting_point, published_itinerary.value AS published_itinerary ' +
+        'FROM departure_meeting_points mapping ' +
+        'JOIN meeting_points point ON point.id = mapping.meeting_point_id AND point.is_active = TRUE ' +
+        'JOIN package_meeting_point_prices price ON price.price_package_id = mapping.price_package_id ' +
+        'AND price.meeting_point_id = point.id AND price.currency = mapping.currency ' +
+        'JOIN itinerary_variants itinerary ON itinerary.id = mapping.itinerary_variant_id ' +
+        'AND itinerary.travel_product_id = mapping.travel_product_id ' +
+        'AND itinerary.price_package_id = mapping.price_package_id AND itinerary.is_active = TRUE ' +
+        "JOIN LATERAL jsonb_array_elements($4::jsonb->'meetingPoints') AS published_point(value) " +
+        "ON published_point.value->>'id' = point.id::text " +
+        "JOIN LATERAL jsonb_array_elements($4::jsonb->'itineraries') AS published_itinerary(value) " +
+        "ON published_itinerary.value->>'id' = itinerary.id::text " +
+        'WHERE mapping.departure_id = $1::uuid AND mapping.travel_product_id = $2::uuid ' +
+        'AND mapping.price_package_id = $3::uuid AND point.id = $5::uuid ' +
+        "AND trim(mapping.currency) = published_point.value->>'currency' " +
+        'FOR SHARE OF mapping, point, price, itinerary',
+      departure.id,
+      departure.travel_product_id,
+      pkg.package_id,
+      JSON.stringify(pkg.published_package),
+      meetingPointId,
     );
   }
 
@@ -589,29 +668,34 @@ export class CreateBookingService {
     }> = [];
     for (const selection of requested ?? []) {
       const rows = await tx.$queryRawUnsafe<AddOnRow[]>(
-        'SELECT published_add_on.value->>\'addOnId\' AS add_on_id, '
-          + 'published_add_on.value->>\'productAddOnId\' AS product_add_on_id, '
-          + 'published_add_on.value->>\'name\' AS name, published_add_on.value->>\'pricingUnit\' AS pricing_unit, '
-          + 'published_add_on.value->>\'unitAmount\' AS unit_amount, '
-          + 'published_add_on.value->>\'currency\' AS currency, '
-          + '(published_add_on.value->>\'minQuantity\')::integer AS min_quantity, '
-          + 'CASE WHEN published_add_on.value->>\'maxQuantity\' IS NULL THEN NULL '
-          + 'ELSE (published_add_on.value->>\'maxQuantity\')::integer END AS max_quantity '
-          + 'FROM LATERAL jsonb_array_elements($3::jsonb->\'addOns\') AS published_add_on(value) '
-          + 'WHERE published_add_on.value->>\'addOnId\' = $2 '
-          + 'AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(published_add_on.value->\'eligibleDepartureIds\') eligible(id) '
-          + 'WHERE eligible.id = $1) '
-          + 'AND EXISTS (SELECT 1 FROM add_ons addon WHERE addon.id::text = $2)',
-        departure.id, selection.addOnId, JSON.stringify(pkg.published_package),
+        "SELECT published_add_on.value->>'addOnId' AS add_on_id, " +
+          "published_add_on.value->>'productAddOnId' AS product_add_on_id, " +
+          "published_add_on.value->>'name' AS name, published_add_on.value->>'pricingUnit' AS pricing_unit, " +
+          "published_add_on.value->>'unitAmount' AS unit_amount, " +
+          "published_add_on.value->>'currency' AS currency, " +
+          "(published_add_on.value->>'minQuantity')::integer AS min_quantity, " +
+          "CASE WHEN published_add_on.value->>'maxQuantity' IS NULL THEN NULL " +
+          "ELSE (published_add_on.value->>'maxQuantity')::integer END AS max_quantity " +
+          "FROM LATERAL jsonb_array_elements($3::jsonb->'addOns') AS published_add_on(value) " +
+          "WHERE published_add_on.value->>'addOnId' = $2 " +
+          "AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(published_add_on.value->'eligibleDepartureIds') eligible(id) " +
+          'WHERE eligible.id = $1) ' +
+          'AND EXISTS (SELECT 1 FROM add_ons addon WHERE addon.id::text = $2)',
+        departure.id,
+        selection.addOnId,
+        JSON.stringify(pkg.published_package),
       );
       const row = rows[0];
       if (!row) throw new UnprocessableEntityException({ code: 'BOOKING_ADD_ON_NOT_ELIGIBLE' });
       if (row.currency.trim() !== pkg.package_currency.trim()) {
         throw new UnprocessableEntityException({ code: 'BOOKING_ADD_ON_CURRENCY_MISMATCH' });
       }
-      if (selection.quantity < row.min_quantity
-        || (row.max_quantity !== null && selection.quantity > row.max_quantity)) {
-        if (selection.quantity !== 0) throw new UnprocessableEntityException({ code: 'BOOKING_ADD_ON_QUANTITY_INVALID' });
+      if (
+        selection.quantity < row.min_quantity ||
+        (row.max_quantity !== null && selection.quantity > row.max_quantity)
+      ) {
+        if (selection.quantity !== 0)
+          throw new UnprocessableEntityException({ code: 'BOOKING_ADD_ON_QUANTITY_INVALID' });
       }
       result.push({
         addOnId: row.add_on_id,
@@ -628,36 +712,46 @@ export class CreateBookingService {
     return result;
   }
 
-  private async loadActiveRefundPolicy(tx: BookingTransaction): Promise<RefundPolicyRow & { rules: unknown[] }> {
+  private async loadActiveRefundPolicy(
+    tx: BookingTransaction,
+  ): Promise<RefundPolicyRow & { rules: unknown[] }> {
     const policies = await tx.$queryRawUnsafe<RefundPolicyRow[]>(
-      'SELECT id::text AS id, code, version FROM refund_policies '
-        + 'WHERE status = \'ACTIVE\' AND effective_from <= clock_timestamp() '
-        + 'AND (effective_until IS NULL OR effective_until > clock_timestamp()) '
-        + 'ORDER BY effective_from DESC, version DESC LIMIT 1 FOR SHARE',
+      'SELECT id::text AS id, code, version FROM refund_policies ' +
+        "WHERE status = 'ACTIVE' AND effective_from <= clock_timestamp() " +
+        'AND (effective_until IS NULL OR effective_until > clock_timestamp()) ' +
+        'ORDER BY effective_from DESC, version DESC LIMIT 1 FOR SHARE',
     );
     const policy = policies[0];
-    if (!policy) throw new UnprocessableEntityException({ code: 'BOOKING_REFUND_POLICY_UNAVAILABLE' });
-    const rules = await tx.$queryRawUnsafe<Array<{
-      min_days_before_departure: number;
-      max_days_before_departure: number | null;
-      refund_percentage: string;
-      fixed_deduction: string;
-      sort_order: number;
-    }>>(
-      'SELECT min_days_before_departure, max_days_before_departure, refund_percentage::text AS refund_percentage, '
-        + 'fixed_deduction::text AS fixed_deduction, sort_order FROM refund_policy_rules '
-        + 'WHERE refund_policy_id = $1::uuid ORDER BY sort_order, id FOR SHARE',
+    if (!policy)
+      throw new UnprocessableEntityException({ code: 'BOOKING_REFUND_POLICY_UNAVAILABLE' });
+    const rules = await tx.$queryRawUnsafe<
+      Array<{
+        min_days_before_departure: number;
+        max_days_before_departure: number | null;
+        refund_percentage: string;
+        fixed_deduction: string;
+        sort_order: number;
+      }>
+    >(
+      'SELECT min_days_before_departure, max_days_before_departure, refund_percentage::text AS refund_percentage, ' +
+        'fixed_deduction::text AS fixed_deduction, sort_order FROM refund_policy_rules ' +
+        'WHERE refund_policy_id = $1::uuid ORDER BY sort_order, id FOR SHARE',
       policy.id,
     );
-    if (rules.length === 0) throw new UnprocessableEntityException({ code: 'BOOKING_REFUND_POLICY_UNAVAILABLE' });
+    if (rules.length === 0)
+      throw new UnprocessableEntityException({ code: 'BOOKING_REFUND_POLICY_UNAVAILABLE' });
     return { ...policy, rules };
   }
 
   private registeredAddressRequired(snapshot: Record<string, unknown>): boolean {
     const requirements = snapshot['participantRequirements'];
     if (requirements === undefined) return false;
-    if (!requirements || typeof requirements !== 'object' || Array.isArray(requirements)
-      || typeof (requirements as Record<string, unknown>)['registeredAddressRequired'] !== 'boolean') {
+    if (
+      !requirements ||
+      typeof requirements !== 'object' ||
+      Array.isArray(requirements) ||
+      typeof (requirements as Record<string, unknown>)['registeredAddressRequired'] !== 'boolean'
+    ) {
       throw new UnprocessableEntityException({ code: 'BOOKING_PARTICIPANT_REQUIREMENTS_INVALID' });
     }
     return (requirements as Record<string, unknown>)['registeredAddressRequired'] as boolean;
@@ -669,18 +763,26 @@ export class CreateBookingService {
     }
     const jakartaNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
     const jakartaToday = Date.UTC(
-      jakartaNow.getUTCFullYear(), jakartaNow.getUTCMonth(), jakartaNow.getUTCDate(),
+      jakartaNow.getUTCFullYear(),
+      jakartaNow.getUTCMonth(),
+      jakartaNow.getUTCDate(),
     );
     const ageCutoff = Date.UTC(
-      jakartaNow.getUTCFullYear() - 17, jakartaNow.getUTCMonth(), jakartaNow.getUTCDate(),
+      jakartaNow.getUTCFullYear() - 17,
+      jakartaNow.getUTCMonth(),
+      jakartaNow.getUTCDate(),
     );
     for (const participant of body.participants) {
       const dob = new Date(participant.dateOfBirth + 'T00:00:00.000Z');
-      if (!Number.isFinite(dob.getTime()) || dob.toISOString().slice(0, 10) !== participant.dateOfBirth
-        || dob.getTime() > jakartaToday) {
+      if (
+        !Number.isFinite(dob.getTime()) ||
+        dob.toISOString().slice(0, 10) !== participant.dateOfBirth ||
+        dob.getTime() > jakartaToday
+      ) {
         throw new UnprocessableEntityException({ code: 'PARTICIPANT_DATE_OF_BIRTH_INVALID' });
       }
-      if (dob.getTime() > ageCutoff) throw new UnprocessableEntityException({ code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' });
+      if (dob.getTime() > ageCutoff)
+        throw new UnprocessableEntityException({ code: 'PARTICIPANT_MINIMUM_AGE_NOT_MET' });
     }
   }
 
@@ -692,7 +794,8 @@ export class CreateBookingService {
     paymentPlan: 'FULL' | 'DEPOSIT_AND_BALANCE',
     depositAmount: string | null,
   ): Record<string, unknown> {
-    const balanceAmount = depositAmount === null ? null : this.subtractMoney(grandTotal, depositAmount);
+    const balanceAmount =
+      depositAmount === null ? null : this.subtractMoney(grandTotal, depositAmount);
     return {
       bookingReference,
       status: 'PENDING_PAYMENT',
@@ -703,11 +806,13 @@ export class CreateBookingService {
       paymentObligation: {
         paymentPlan,
         amountDue: grandTotal,
-        ...(depositAmount === null ? {} : {
-          depositPercentage: 50,
-          depositAmount,
-          balanceAmount,
-        }),
+        ...(depositAmount === null
+          ? {}
+          : {
+              depositPercentage: 50,
+              depositAmount,
+              balanceAmount,
+            }),
         status: 'UNPAID',
       },
     };
@@ -731,7 +836,8 @@ export class CreateBookingService {
   }
 
   private formatMoney(value: bigint): string {
-    if (value % 100n !== 0n) throw new BadRequestException({ code: 'BOOKING_AMOUNT_NOT_WHOLE_RUPIAH' });
+    if (value % 100n !== 0n)
+      throw new BadRequestException({ code: 'BOOKING_AMOUNT_NOT_WHOLE_RUPIAH' });
     return (value / 100n).toString();
   }
 
@@ -752,12 +858,18 @@ export class CreateBookingService {
   }
 
   private stableStringify(value: unknown): string {
-    if (Array.isArray(value)) return '[' + value.map(item => this.stableStringify(item)).join(',') + ']';
+    if (Array.isArray(value))
+      return '[' + value.map((item) => this.stableStringify(item)).join(',') + ']';
     if (value && typeof value === 'object') {
       const object = value as Record<string, unknown>;
-      return '{' + Object.keys(object).sort().map(key =>
-        JSON.stringify(key) + ':' + this.stableStringify(object[key]),
-      ).join(',') + '}';
+      return (
+        '{' +
+        Object.keys(object)
+          .sort()
+          .map((key) => JSON.stringify(key) + ':' + this.stableStringify(object[key]))
+          .join(',') +
+        '}'
+      );
     }
     return JSON.stringify(value) ?? 'null';
   }
@@ -793,10 +905,17 @@ export class CreateBookingService {
     const production = process.env.NODE_ENV === 'production';
     const name = (production ? '__Secure-booking-access-' : 'zc_booking_access_') + reference;
     const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
-    return name + '=' + encodeURIComponent(token)
-      + '; Path=/api/v1/public/bookings/' + encodeURIComponent(reference)
-      + '; HttpOnly; SameSite=Lax; Max-Age=' + maxAge
-      + '; Expires=' + expiresAt.toUTCString()
-      + (production ? '; Secure' : '');
+    return (
+      name +
+      '=' +
+      encodeURIComponent(token) +
+      '; Path=/api/v1/public/bookings/' +
+      encodeURIComponent(reference) +
+      '; HttpOnly; SameSite=Lax; Max-Age=' +
+      maxAge +
+      '; Expires=' +
+      expiresAt.toUTCString() +
+      (production ? '; Secure' : '')
+    );
   }
 }

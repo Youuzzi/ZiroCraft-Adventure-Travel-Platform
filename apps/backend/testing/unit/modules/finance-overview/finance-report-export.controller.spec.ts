@@ -12,7 +12,9 @@ describe('FinanceReportExportController security contract', () => {
     const handler = FinanceReportExportController.prototype.create;
     expect(Reflect.getMetadata(REQUIRED_PERMISSIONS, handler)).toEqual(['finance.report.export']);
     expect(Reflect.getMetadata(STEP_UP_MAX_AGE_SECONDS, handler)).toBe(300);
-    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual(expect.arrayContaining([CsrfGuard, StepUpGuard]));
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual(
+      expect.arrayContaining([CsrfGuard, StepUpGuard]),
+    );
   });
 
   it('requires export permission to read job status', () => {

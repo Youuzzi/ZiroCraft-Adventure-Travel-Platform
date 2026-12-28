@@ -20,7 +20,6 @@ test('rejects malformed and impossible calendar dates', () => {
   assert.equal(isAtLeast17('', now), false);
 });
 
-
 test('uses the Asia/Jakarta calendar date at the birthday boundary', () => {
   assert.equal(isAtLeast17('2009-12-25', new Date('2026-12-24T16:59:59.999Z')), false);
   assert.equal(isAtLeast17('2009-12-25', new Date('2026-12-24T17:00:00.000Z')), true);

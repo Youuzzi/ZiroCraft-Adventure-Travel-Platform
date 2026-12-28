@@ -29,15 +29,19 @@ function decryptEnvelope(value: unknown): DecryptedDelivery {
     typeof envelope.ciphertext !== 'string' ||
     typeof envelope.tag !== 'string' ||
     typeof envelope.expiresAt !== 'string'
-  ) throw new Error('INVALID_ENVELOPE');
+  )
+    throw new Error('INVALID_ENVELOPE');
 
-  if (envelope.keyId !== 'v1' && envelope.keyId !== 'v2') throw new Error('DELIVERY_KEY_ID_MISMATCH');
-  const encodedKey = process.env[`IDENTITY_DELIVERY_ENCRYPTION_KEY_${envelope.keyId.toUpperCase()}`];
+  if (envelope.keyId !== 'v1' && envelope.keyId !== 'v2')
+    throw new Error('DELIVERY_KEY_ID_MISMATCH');
+  const encodedKey =
+    process.env[`IDENTITY_DELIVERY_ENCRYPTION_KEY_${envelope.keyId.toUpperCase()}`];
   if (!encodedKey) throw new Error('DELIVERY_KEY_MISSING');
   const key = Buffer.from(encodedKey, 'base64');
   const nonce = Buffer.from(envelope.nonce, 'base64url');
   const tag = Buffer.from(envelope.tag, 'base64url');
-  if (key.length !== 32 || nonce.length !== 12 || tag.length !== 16) throw new Error('DELIVERY_KEY_OR_ENVELOPE_INVALID');
+  if (key.length !== 32 || nonce.length !== 12 || tag.length !== 16)
+    throw new Error('DELIVERY_KEY_OR_ENVELOPE_INVALID');
 
   const decipher = createDecipheriv('aes-256-gcm', key, nonce);
   decipher.setAuthTag(tag);
@@ -52,7 +56,8 @@ function decryptEnvelope(value: unknown): DecryptedDelivery {
     !payload.token ||
     !payload.expiresAt ||
     Date.parse(payload.expiresAt) <= Date.now()
-  ) throw new Error('DELIVERY_PAYLOAD_INVALID_OR_EXPIRED');
+  )
+    throw new Error('DELIVERY_PAYLOAD_INVALID_OR_EXPIRED');
   return payload;
 }
 
@@ -60,13 +65,18 @@ function deliveryConfiguration(): { url: URL; apiKey: string } | null {
   const rawUrl = process.env.IDENTITY_EMAIL_DELIVERY_URL?.trim();
   const apiKey = process.env.IDENTITY_EMAIL_DELIVERY_API_KEY?.trim();
   if (!rawUrl && !apiKey) return null;
-  if (!rawUrl || !apiKey) throw new Error('Identity email delivery URL and API key must be configured together');
+  if (!rawUrl || !apiKey)
+    throw new Error('Identity email delivery URL and API key must be configured together');
   const url = new URL(rawUrl);
   if (
     (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') ||
-    url.username || url.password || url.hash
+    url.username ||
+    url.password ||
+    url.hash
   ) {
-    throw new Error('Identity email delivery endpoint must be a credential-free HTTPS URL in production');
+    throw new Error(
+      'Identity email delivery endpoint must be a credential-free HTTPS URL in production',
+    );
   }
   return { url, apiKey };
 }
@@ -82,16 +92,25 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit(): Promise<void> {
-    if (this.paused || await isRuntimeMaintenanceActive()) { this.paused = true; return; }
+    if (this.paused || (await isRuntimeMaintenanceActive())) {
+      this.paused = true;
+      return;
+    }
     if (!deliveryConfiguration()) {
-      this.logger.warn('Identity email delivery is paused; configure the provider-neutral HTTPS delivery endpoint and credentials');
+      this.logger.warn(
+        'Identity email delivery is paused; configure the provider-neutral HTTPS delivery endpoint and credentials',
+      );
       return;
     }
     this.timer = setInterval(() => {
-      void this.processBatch().catch(() => this.logger.error('Identity email delivery batch failed'));
+      void this.processBatch().catch(() =>
+        this.logger.error('Identity email delivery batch failed'),
+      );
     }, 5_000);
     this.timer.unref();
-    void this.processBatch().catch(() => this.logger.error('Identity email delivery initial batch failed'));
+    void this.processBatch().catch(() =>
+      this.logger.error('Identity email delivery initial batch failed'),
+    );
   }
 
   async pauseForMaintenance(): Promise<void> {
@@ -99,13 +118,19 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     const deadline = Date.now() + 120_000;
-    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    while (this.running && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 25));
     if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
   }
 
-  resumeAfterMaintenance(): void { this.paused = false; this.onModuleInit(); }
+  resumeAfterMaintenance(): void {
+    this.paused = false;
+    this.onModuleInit();
+  }
 
-  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
+  async onModuleDestroy(): Promise<void> {
+    await this.pauseForMaintenance();
+  }
 
   private async processBatch(): Promise<void> {
     if (this.paused || this.running) return;
@@ -165,9 +190,10 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
     let deliveryId: string | undefined;
     try {
       const payload = decryptEnvelope(message.payload);
-      const expectedTemplate = message.event_type === 'IDENTITY_INVITATION_EMAIL'
-        ? 'IDENTITY_INVITATION'
-        : 'PASSWORD_RESET';
+      const expectedTemplate =
+        message.event_type === 'IDENTITY_INVITATION_EMAIL'
+          ? 'IDENTITY_INVITATION'
+          : 'PASSWORD_RESET';
       if (payload.template !== expectedTemplate) throw new Error('DELIVERY_EVENT_MISMATCH');
       const deliveryRows = await this.prisma.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM notification_deliveries
@@ -178,8 +204,9 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
       if (!deliveryId) throw new Error('DELIVERY_RECORD_MISSING');
 
       const tokenHash = createHash('sha256').update(payload.token, 'utf8').digest('hex');
-      const activeTokens = message.event_type === 'IDENTITY_INVITATION_EMAIL'
-        ? await this.prisma.$queryRaw<Array<{ id: string }>>`
+      const activeTokens =
+        message.event_type === 'IDENTITY_INVITATION_EMAIL'
+          ? await this.prisma.$queryRaw<Array<{ id: string }>>`
             SELECT i.id FROM user_invitations i
             INNER JOIN users u ON u.id = i.user_id
             WHERE i.token_hash = ${tokenHash} AND i.consumed_at IS NULL AND i.revoked_at IS NULL
@@ -187,7 +214,7 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
               AND u.normalized_email = i.email_normalized
             LIMIT 1
           `
-        : await this.prisma.$queryRaw<Array<{ id: string }>>`
+          : await this.prisma.$queryRaw<Array<{ id: string }>>`
             SELECT p.id FROM password_reset_tokens p
             INNER JOIN users u ON u.id = p.user_id
             WHERE p.token_hash = ${tokenHash} AND p.consumed_at IS NULL AND p.revoked_at IS NULL
@@ -237,12 +264,16 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) throw new Error(`PROVIDER_HTTP_${response.status}`);
-      const providerResponse = await response.json().catch(() => ({})) as { id?: unknown; reference?: unknown };
-      const providerReference = typeof providerResponse.id === 'string'
-        ? providerResponse.id.slice(0, 180)
-        : typeof providerResponse.reference === 'string'
-          ? providerResponse.reference.slice(0, 180)
-          : null;
+      const providerResponse = (await response.json().catch(() => ({}))) as {
+        id?: unknown;
+        reference?: unknown;
+      };
+      const providerReference =
+        typeof providerResponse.id === 'string'
+          ? providerResponse.id.slice(0, 180)
+          : typeof providerResponse.reference === 'string'
+            ? providerResponse.reference.slice(0, 180)
+            : null;
 
       await this.prisma.$transaction(async (tx) => {
         const completed = await tx.$executeRaw`
@@ -265,9 +296,10 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
         `;
       });
     } catch (error) {
-      const errorCode = error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
-        ? error.message
-        : 'DELIVERY_FAILED';
+      const errorCode =
+        error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
+          ? error.message
+          : 'DELIVERY_FAILED';
       await this.prisma.$transaction(async (tx) => {
         const deadLetter = message.attempt_count >= 8;
         const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
@@ -297,7 +329,9 @@ export class IdentityEmailDeliveryWorker implements OnModuleInit, OnModuleDestro
           `;
         }
       });
-      this.logger.warn(`Identity email delivery attempt failed; message=${message.id}; code=${errorCode}`);
+      this.logger.warn(
+        `Identity email delivery attempt failed; message=${message.id}; code=${errorCode}`,
+      );
     }
   }
 }

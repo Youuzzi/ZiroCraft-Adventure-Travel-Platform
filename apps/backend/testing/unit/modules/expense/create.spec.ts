@@ -20,20 +20,25 @@ describe('ExpenseService', () => {
   });
 
   it('rejects zero, negative, and malformed amounts before opening a transaction', async () => {
-    await expect(service.create({ ...body, amount: '0' }, 'key-1', 'user-1', context))
-      .rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.create({ ...body, amount: '-10' }, 'key-2', 'user-1', context))
-      .rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.create({ ...body, amount: '1.234' }, 'key-3', 'user-1', context))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ ...body, amount: '0' }, 'key-1', 'user-1', context),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ ...body, amount: '-10' }, 'key-2', 'user-1', context),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ ...body, amount: '1.234' }, 'key-3', 'user-1', context),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('requires an idempotency key and rejects a supplied description that is too short', async () => {
-    await expect(service.create(body, undefined, 'user-1', context))
-      .rejects.toMatchObject({ response: { code: 'IDEMPOTENCY_KEY_REQUIRED' } });
-    await expect(service.create({ ...body, description: 'ab' }, 'key-1', 'user-1', context))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.create(body, undefined, 'user-1', context)).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REQUIRED' },
+    });
+    await expect(
+      service.create({ ...body, description: 'ab' }, 'key-1', 'user-1', context),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
@@ -44,8 +49,9 @@ describe('ExpenseService', () => {
       amount: body.amount,
       occurredAt: body.occurredAt,
     };
-    await expect(service.create(bodyWithoutDescription, 'key-optional', 'user-1', context))
-      .resolves.toBe('created');
+    await expect(
+      service.create(bodyWithoutDescription, 'key-optional', 'user-1', context),
+    ).resolves.toBe('created');
     expect(prisma.$transaction).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,22 @@
 import {
-  BadRequestException, ForbiddenException, Body, Controller, Get, Header, Headers, HttpCode, HttpStatus,
-  Param, ParseUUIDPipe, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors,
+  BadRequestException,
+  ForbiddenException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { createWriteStream } from 'node:fs';
@@ -21,13 +37,21 @@ import { RequireStepUp } from '../identity-access/authorization/step-up.decorato
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { SystemBackupReasonDto } from './system-backup.dto.js';
-import { SystemBackupRestoreService, type RestoreSignoffChecklist } from './system-backup-restore.service.js';
-import { SystemBackupRestoreConfirmDto, SystemBackupRestoreRollbackDto, SystemBackupRestoreSignoffDto } from './system-backup-restore.dto.js';
+import {
+  SystemBackupRestoreService,
+  type RestoreSignoffChecklist,
+} from './system-backup-restore.service.js';
+import {
+  SystemBackupRestoreConfirmDto,
+  SystemBackupRestoreRollbackDto,
+  SystemBackupRestoreSignoffDto,
+} from './system-backup-restore.dto.js';
 
 const configuredLimit = Number(process.env.BACKUP_MAX_UPLOAD_BYTES ?? 10 * 1024 * 1024 * 1024);
-const uploadLimit = Number.isSafeInteger(configuredLimit) && configuredLimit > 0
-  ? Math.min(configuredLimit, 50 * 1024 * 1024 * 1024)
-  : 10 * 1024 * 1024 * 1024;
+const uploadLimit =
+  Number.isSafeInteger(configuredLimit) && configuredLimit > 0
+    ? Math.min(configuredLimit, 50 * 1024 * 1024 * 1024)
+    : 10 * 1024 * 1024 * 1024;
 
 type RestoreUploadFile = { stream: Readable };
 type RestoreUploadInfo = { destination: string; filename: string; path: string; size: number };
@@ -46,7 +70,8 @@ async function ensureUploadDirectory(): Promise<string> {
   for (const target of [rootPath, controlDirectory, directory]) {
     await mkdir(target, { recursive: true, mode: 0o700 });
     const info = await lstat(target);
-    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_INVALID');
+    if (info.isSymbolicLink() || !info.isDirectory())
+      throw new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_INVALID');
     await chmod(target, 0o700);
   }
   return directory;
@@ -54,23 +79,44 @@ async function ensureUploadDirectory(): Promise<string> {
 
 const restoreUploadStorage = {
   _handleFile: (_request: Request, file: RestoreUploadFile, callback: RestoreUploadCallback) => {
-    void ensureUploadDirectory().then(directory => {
-      const filename = randomUUID() + '.upload';
-      const path = join(directory, filename);
-      const output = createWriteStream(path, { flags: 'wx', mode: 0o600 });
-      let size = 0;
-      file.stream.on('data', (chunk: Buffer) => { size += chunk.length; });
-      void pipeline(file.stream, output).then(
-        () => callback(null, { destination: directory, filename, path, size }),
-        error => {
-          void rm(path, { force: true }).finally(() => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_FAILED')));
-        },
+    void ensureUploadDirectory()
+      .then((directory) => {
+        const filename = randomUUID() + '.upload';
+        const path = join(directory, filename);
+        const output = createWriteStream(path, { flags: 'wx', mode: 0o600 });
+        let size = 0;
+        file.stream.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+        });
+        void pipeline(file.stream, output).then(
+          () => callback(null, { destination: directory, filename, path, size }),
+          (error) => {
+            void rm(path, { force: true }).finally(() =>
+              callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_FAILED')),
+            );
+          },
+        );
+      })
+      .catch((error) =>
+        callback(
+          error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_UNAVAILABLE'),
+        ),
       );
-    }).catch(error => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_STORAGE_UNAVAILABLE')));
   },
-  _removeFile: (_request: Request, file: { path?: string }, callback: (error?: Error | null) => void) => {
-    if (!file.path) { callback(null); return; }
-    void rm(file.path, { force: true }).then(() => callback(null), error => callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_REMOVE_FAILED')));
+  _removeFile: (
+    _request: Request,
+    file: { path?: string },
+    callback: (error?: Error | null) => void,
+  ) => {
+    if (!file.path) {
+      callback(null);
+      return;
+    }
+    void rm(file.path, { force: true }).then(
+      () => callback(null),
+      (error) =>
+        callback(error instanceof Error ? error : new Error('SYSTEM_BACKUP_UPLOAD_REMOVE_FAILED')),
+    );
   },
 };
 
@@ -87,7 +133,10 @@ export class SystemBackupRestoreController {
   @Header('Cache-Control', 'private, no-store')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
   @RequirePermissions('system.backup.read')
-  async list(@Query('limit') limit: string | undefined, @Query('offset') offset: string | undefined) {
+  async list(
+    @Query('limit') limit: string | undefined,
+    @Query('offset') offset: string | undefined,
+  ) {
     return this.restores.list(limit, offset);
   }
 
@@ -106,7 +155,15 @@ export class SystemBackupRestoreController {
     @Req() request: ApiRequest,
   ) {
     if (!file?.path) throw new BadRequestException({ code: 'SYSTEM_BACKUP_UPLOAD_REQUIRED' });
-    return { data: await this.restores.upload(file.path, body.reason, key, user.userId, auditRequestContext(request)) };
+    return {
+      data: await this.restores.upload(
+        file.path,
+        body.reason,
+        key,
+        user.userId,
+        auditRequestContext(request),
+      ),
+    };
   }
 
   @Get(':id')
@@ -131,9 +188,20 @@ export class SystemBackupRestoreController {
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = await this.restores.confirm(id, body.reason, body.confirmationText, key, user.userId, auditRequestContext(request));
+    const result = await this.restores.confirm(
+      id,
+      body.reason,
+      body.confirmationText,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
     response.cookie('__Host-nun-restore', result.recoveryToken, {
-      httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 4 * 60 * 60 * 1000,
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 4 * 60 * 60 * 1000,
     });
     return { data: result.data };
   }
@@ -147,9 +215,14 @@ export class SystemBackupRestoreController {
   ) {
     const token = request.cookies?.['__Host-nun-restore'];
     const result = await this.restores.recoveryStatus(id, token);
-    if (token) response.cookie('__Host-nun-restore', token, {
-      httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 4 * 60 * 60 * 1000,
-    });
+    if (token)
+      response.cookie('__Host-nun-restore', token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        path: '/',
+        maxAge: 4 * 60 * 60 * 1000,
+      });
     return result;
   }
 
@@ -163,8 +236,17 @@ export class SystemBackupRestoreController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertRecoveryOrigin(request);
-    const result = await this.restores.signOff(id, request.cookies?.['__Host-nun-restore'], body as RestoreSignoffChecklist);
-    response.clearCookie('__Host-nun-restore', { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });
+    const result = await this.restores.signOff(
+      id,
+      request.cookies?.['__Host-nun-restore'],
+      body as RestoreSignoffChecklist,
+    );
+    response.clearCookie('__Host-nun-restore', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+    });
     return result;
   }
 
@@ -178,17 +260,35 @@ export class SystemBackupRestoreController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.assertRecoveryOrigin(request);
-    const result = await this.restores.rollbackWithCapability(id, request.cookies?.['__Host-nun-restore'], body.reason, body.confirmationText);
-    response.clearCookie('__Host-nun-restore', { httpOnly: true, secure: true, sameSite: 'strict', path: '/' });
+    const result = await this.restores.rollbackWithCapability(
+      id,
+      request.cookies?.['__Host-nun-restore'],
+      body.reason,
+      body.confirmationText,
+    );
+    response.clearCookie('__Host-nun-restore', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+    });
     return result;
   }
 
   private assertRecoveryOrigin(request: Request): void {
     const origin = request.headers.origin;
     const normalize = (value: string) => {
-      try { return new URL(value).origin; } catch { return ''; }
+      try {
+        return new URL(value).origin;
+      } catch {
+        return '';
+      }
     };
-    const allowed = (process.env.CORS_ORIGINS ?? '').split(',').map(value => normalize(value.trim())).filter(Boolean);
-    if (!origin || !allowed.includes(normalize(origin))) throw new ForbiddenException({ code: 'SYSTEM_BACKUP_RECOVERY_ORIGIN_INVALID' });
+    const allowed = (process.env.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((value) => normalize(value.trim()))
+      .filter(Boolean);
+    if (!origin || !allowed.includes(normalize(origin)))
+      throw new ForbiddenException({ code: 'SYSTEM_BACKUP_RECOVERY_ORIGIN_INVALID' });
   }
 }

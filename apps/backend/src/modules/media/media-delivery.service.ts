@@ -5,10 +5,19 @@ import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
 import type { PublicMediaVariantProfile } from './media-public-delivery.gateway.js';
 
 interface EligibleMediaVariantRow {
-  media_asset_id: string; usage_role: string; alt_text: string | null; caption: string | null;
-  storage_key: string; storage_object_version: string;
+  media_asset_id: string;
+  usage_role: string;
+  alt_text: string | null;
+  caption: string | null;
+  storage_key: string;
+  storage_object_version: string;
 }
-export interface PublicMediaRef { url: string; usageRole: string; altText: string | null; caption: string | null; }
+export interface PublicMediaRef {
+  url: string;
+  usageRole: string;
+  altText: string | null;
+  caption: string | null;
+}
 
 @Injectable()
 export class MediaDeliveryService implements OnModuleDestroy {
@@ -22,7 +31,10 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
 
   async resolveCmsPageMedia(input: {
-    pageRevisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+    pageRevisionId: string;
+    mediaAssetId: string;
+    usageRole: string;
+    profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
@@ -67,7 +79,10 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
 
   async resolveCmsSiteConfigurationMedia(input: {
-    revisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+    revisionId: string;
+    mediaAssetId: string;
+    usageRole: string;
+    profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
@@ -113,7 +128,10 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
 
   async resolveCatalogTravelProductMedia(input: {
-    travelProductRevisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+    travelProductRevisionId: string;
+    mediaAssetId: string;
+    usageRole: string;
+    profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
@@ -157,9 +175,11 @@ export class MediaDeliveryService implements OnModuleDestroy {
     return this.toPublicReference(rows[0], profile);
   }
 
-
   async resolveCatalogDestinationMedia(input: {
-    destinationId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+    destinationId: string;
+    mediaAssetId: string;
+    usageRole: string;
+    profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
@@ -205,7 +225,10 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
 
   async resolveTeamMemberProfileMedia(input: {
-    teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string; profile?: PublicMediaVariantProfile;
+    teamMemberProfileRevisionId: string;
+    mediaAssetId: string;
+    usageRole: string;
+    profile?: PublicMediaVariantProfile;
   }): Promise<PublicMediaRef> {
     await this.ensureDatabase();
     const profile = input.profile ?? 'PUBLIC_DISPLAY';
@@ -252,15 +275,23 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
 
   async resolvePublishedMediaObject(input: {
-    mediaAssetId: string; profile: PublicMediaVariantProfile; objectVersion: string;
+    mediaAssetId: string;
+    profile: PublicMediaVariantProfile;
+    objectVersion: string;
   }): Promise<{ storageKey: string; objectVersion: string }> {
     await this.ensureDatabase();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.mediaAssetId)
-      || !['PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY'].includes(input.profile)
-      || !/^[a-f0-9]{64}$/.test(input.objectVersion)) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        input.mediaAssetId,
+      ) ||
+      !['PUBLIC_THUMBNAIL', 'PUBLIC_DISPLAY'].includes(input.profile) ||
+      !/^[a-f0-9]{64}$/.test(input.objectVersion)
+    ) {
       throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
     }
-    const rows = await this.database.client.$queryRaw<Array<{ storage_key: string; storage_object_version: string }>>`
+    const rows = await this.database.client.$queryRaw<
+      Array<{ storage_key: string; storage_object_version: string }>
+    >`
       SELECT variant.storage_key, variant.storage_object_version
       FROM media_assets asset
       INNER JOIN media_asset_variants variant ON variant.media_asset_id = asset.id
@@ -343,7 +374,8 @@ export class MediaDeliveryService implements OnModuleDestroy {
   }
   private async ensureDatabase(): Promise<void> {
     const url = process.env.MEDIA_PUBLIC_READ_DATABASE_URL?.trim();
-    if (!url) throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_READ_DATABASE_NOT_CONFIGURED' });
+    if (!url)
+      throw new ServiceUnavailableException({ code: 'MEDIA_PUBLIC_READ_DATABASE_NOT_CONFIGURED' });
     await this.database.connect(url);
   }
 
@@ -353,9 +385,16 @@ export class MediaDeliveryService implements OnModuleDestroy {
   ): Promise<PublicMediaRef> {
     if (!row) throw new NotFoundException({ code: 'PUBLIC_MEDIA_NOT_AVAILABLE' });
     const reference = await this.gateway.createPublicReference({
-      mediaAssetId: row.media_asset_id, profile,
-      storageKey: row.storage_key, objectVersion: row.storage_object_version,
+      mediaAssetId: row.media_asset_id,
+      profile,
+      storageKey: row.storage_key,
+      objectVersion: row.storage_object_version,
     });
-    return { url: reference.url, usageRole: row.usage_role, altText: row.alt_text, caption: row.caption };
+    return {
+      url: reference.url,
+      usageRole: row.usage_role,
+      altText: row.alt_text,
+      caption: row.caption,
+    };
   }
 }

@@ -1,6 +1,16 @@
 import {
-  Body, Controller, ForbiddenException, Get, Header, Headers, HttpCode, HttpStatus,
-  Param, Post, Req, Res,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+  Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -17,7 +27,11 @@ function readCookie(cookieHeader: string | undefined, name: string): string | un
     const separator = item.indexOf('=');
     if (separator < 0 || item.slice(0, separator).trim() !== name) continue;
     const value = item.slice(separator + 1).trim();
-    try { return decodeURIComponent(value); } catch { return undefined; }
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -63,7 +77,13 @@ export class PaymentAttemptController {
       sourceIp: auditContext.sourceIp ?? null,
       userAgent: auditContext.userAgent ?? null,
     };
-    const data = await this.attempts.createAttempt(bookingReference, body.paymentStage, idempotencyKey ?? '', requestContext, body.participantReference);
+    const data = await this.attempts.createAttempt(
+      bookingReference,
+      body.paymentStage,
+      idempotencyKey ?? '',
+      requestContext,
+      body.participantReference,
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 

@@ -18,8 +18,11 @@ export class TeamMemberProfilePublicController {
     return {
       data: result.items,
       meta: {
-        page: result.page, pageSize: result.pageSize, totalItems: result.total,
-        totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId,
+        page: result.page,
+        pageSize: result.pageSize,
+        totalItems: result.total,
+        totalPages: Math.ceil(result.total / result.pageSize),
+        requestId: request.requestId,
       },
     };
   }

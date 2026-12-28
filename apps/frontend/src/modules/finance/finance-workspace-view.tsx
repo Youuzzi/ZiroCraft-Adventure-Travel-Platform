@@ -11,10 +11,13 @@ export function FinanceWorkspaceView() {
   const canReadOverview = ownerBypass || session.permissions.includes('finance.read');
   const canReadReports = ownerBypass || session.permissions.includes('finance.report.read');
   const canReadExpenses = ownerBypass || session.permissions.includes('finance.expense.read');
-  const canReadCategories = ownerBypass || session.permissions.includes('finance.expense_category.read');
-  const canManageCategories = ownerBypass || session.permissions.includes('finance.expense_category.manage');
+  const canReadCategories =
+    ownerBypass || session.permissions.includes('finance.expense_category.read');
+  const canManageCategories =
+    ownerBypass || session.permissions.includes('finance.expense_category.manage');
   const canCreateExpense = ownerBypass || session.permissions.includes('finance.expense.create');
-  const canOpenExpenseWorkspace = canReadExpenses || (canReadCategories && (canManageCategories || canCreateExpense));
+  const canOpenExpenseWorkspace =
+    canReadExpenses || (canReadCategories && (canManageCategories || canCreateExpense));
 
   return (
     <div className="space-y-10">

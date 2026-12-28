@@ -3,12 +3,12 @@ import { getPackageRepository } from '@/features/packages/package-provider';
 
 export async function PrivateTripCatalog() {
   const products = (await getPackageRepository().getAll()).filter(
-    product => product.participationType === 'PRIVATE_TRIP',
+    (product) => product.participationType === 'PRIVATE_TRIP',
   );
 
   return products.length ? (
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-      {products.map(product => (
+      {products.map((product) => (
         <PackageCard key={product.id} product={product} />
       ))}
     </div>

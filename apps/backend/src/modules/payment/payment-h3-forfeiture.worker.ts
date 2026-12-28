@@ -42,15 +42,19 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
   ) {}
 
   async onModuleInit(): Promise<void> {
-    if (this.paused || await isRuntimeMaintenanceActive()) {
+    if (this.paused || (await isRuntimeMaintenanceActive())) {
       this.paused = true;
       return;
     }
     this.timer = setInterval(() => {
-      void this.processBatch().catch(() => this.logger.error('H-3 payment forfeiture batch failed'));
+      void this.processBatch().catch(() =>
+        this.logger.error('H-3 payment forfeiture batch failed'),
+      );
     }, 60_000);
     this.timer.unref();
-    void this.processBatch().catch(() => this.logger.error('H-3 payment forfeiture initial batch failed'));
+    void this.processBatch().catch(() =>
+      this.logger.error('H-3 payment forfeiture initial batch failed'),
+    );
   }
 
   async pauseForMaintenance(): Promise<void> {
@@ -59,7 +63,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
     this.timer = undefined;
     const deadline = Date.now() + 120_000;
     while (this.running && Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 25));
+      await new Promise((resolve) => setTimeout(resolve, 25));
     }
     if (this.running) throw new Error('PAYMENT_WORKER_DRAIN_TIMEOUT');
   }
@@ -90,17 +94,18 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'JOIN payment_obligations obligation ON obligation.id = attempt.payment_obligation_id ' +
         'JOIN bookings booking ON booking.id = obligation.booking_id ' +
         'JOIN booking_participant_departure_assignments assignment ON assignment.booking_id = booking.id ' +
-        'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+        "JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = 'ACTIVE' " +
         'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
-          'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
+        "AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id " +
         'JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
-          'AND participant.booking_id = assignment.booking_id ' +
-        'WHERE attempt.payment_stage = \'BALANCE\' AND attempt.status = ANY($1::varchar[]) ' +
-        'AND assignment.status = \'ACTIVE\' AND participant.status = \'ACTIVE\' ' +
+        'AND participant.booking_id = assignment.booking_id ' +
+        "WHERE attempt.payment_stage = 'BALANCE' AND attempt.status = ANY($1::varchar[]) " +
+        "AND assignment.status = 'ACTIVE' AND participant.status = 'ACTIVE' " +
         'AND assignment.balance_due_at IS NOT NULL AND assignment.balance_due_at <= clock_timestamp() ' +
         'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = assignment.booking_participant_id) ' +
-        'AND booking.status = \'CONFIRMED\' ORDER BY attempt.id ASC LIMIT $2::integer',
-      [...RECONCILABLE_ATTEMPT_STATUSES], 10,
+        "AND booking.status = 'CONFIRMED' ORDER BY attempt.id ASC LIMIT $2::integer",
+      [...RECONCILABLE_ATTEMPT_STATUSES],
+      10,
     );
 
     for (const attempt of due) {
@@ -122,23 +127,23 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         'obligation.id::text AS payment_obligation_id, assignment.balance_due_at ' +
         'FROM booking_participant_departure_assignments assignment ' +
         'JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
-          'AND participant.booking_id = assignment.booking_id ' +
-        'JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = \'ACTIVE\' ' +
+        'AND participant.booking_id = assignment.booking_id ' +
+        "JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id AND membership.status = 'ACTIVE' " +
         'JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
-          'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
+        "AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id " +
         'JOIN bookings booking ON booking.id = assignment.booking_id ' +
         'JOIN payment_obligations obligation ON obligation.booking_id = booking.id ' +
         'JOIN departures departure ON departure.id = assignment.departure_id ' +
-        'WHERE assignment.status = \'ACTIVE\' AND participant.status = \'ACTIVE\' ' +
-        'AND booking.status = \'CONFIRMED\' AND departure.status = \'PUBLISHED\' ' +
-        'AND obligation.payment_plan = \'DEPOSIT_AND_BALANCE\' ' +
+        "WHERE assignment.status = 'ACTIVE' AND participant.status = 'ACTIVE' " +
+        "AND booking.status = 'CONFIRMED' AND departure.status = 'PUBLISHED' " +
+        "AND obligation.payment_plan = 'DEPOSIT_AND_BALANCE' " +
         'AND assignment.balance_due_at IS NOT NULL AND assignment.balance_due_at <= clock_timestamp() ' +
         'AND NOT EXISTS (SELECT 1 FROM audit_events evaluated ' +
-          'WHERE evaluated.entity_type = \'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT\' ' +
-          'AND evaluated.entity_id = assignment.id ' +
-          'AND evaluated.action IN (\'PAYMENT_H3_ASSIGNMENT_FORFEITURE_COMPLETED\', \'PAYMENT_H3_ASSIGNMENT_NO_UNPAID_BALANCE\') ' +
-          'AND COALESCE((evaluated.metadata->>\'balanceDueAtEpochMs\')::bigint, -1) = ' +
-            'floor(extract(epoch from assignment.balance_due_at) * 1000)::bigint) ' +
+        "WHERE evaluated.entity_type = 'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT' " +
+        'AND evaluated.entity_id = assignment.id ' +
+        "AND evaluated.action IN ('PAYMENT_H3_ASSIGNMENT_FORFEITURE_COMPLETED', 'PAYMENT_H3_ASSIGNMENT_NO_UNPAID_BALANCE') " +
+        "AND COALESCE((evaluated.metadata->>'balanceDueAtEpochMs')::bigint, -1) = " +
+        'floor(extract(epoch from assignment.balance_due_at) * 1000)::bigint) ' +
         'ORDER BY assignment.balance_due_at ASC, assignment.id ASC LIMIT $1::integer',
       25,
     );
@@ -154,7 +159,7 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
   private async forfeitAssignment(candidate: DueAssignment): Promise<void> {
     const requestId = randomUUID();
-    await this.prisma.$transaction(async tx => {
+    await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.$queryRawUnsafe<Array<{ acquired: boolean }>>(
         'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired',
         'payment-h3-assignment-forfeiture:' + candidate.assignment_id,
@@ -174,27 +179,45 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       );
       if (!bookings[0] || bookings[0].status !== 'CONFIRMED') return;
 
-      const participants = await tx.$queryRawUnsafe<Array<{
-        id: string; status: string; assignment_id: string; assignment_status: string;
-        departure_id: string; balance_due_at: Date | null;
-      }>>(
+      const participants = await tx.$queryRawUnsafe<
+        Array<{
+          id: string;
+          status: string;
+          assignment_id: string;
+          assignment_status: string;
+          departure_id: string;
+          balance_due_at: Date | null;
+        }>
+      >(
         'SELECT participant.id::text AS id, participant.status, assignment.id::text AS assignment_id, ' +
           'assignment.status AS assignment_status, assignment.departure_id::text AS departure_id, assignment.balance_due_at ' +
-        'FROM booking_participants participant ' +
-        'JOIN booking_participant_departure_assignments assignment ' +
+          'FROM booking_participants participant ' +
+          'JOIN booking_participant_departure_assignments assignment ' +
           'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id ' +
-        'WHERE participant.id = $1::uuid AND participant.booking_id = $2::uuid AND assignment.id = $3::uuid ' +
-        'FOR UPDATE OF participant, assignment',
-        candidate.participant_id, candidate.booking_id, candidate.assignment_id,
+          'WHERE participant.id = $1::uuid AND participant.booking_id = $2::uuid AND assignment.id = $3::uuid ' +
+          'FOR UPDATE OF participant, assignment',
+        candidate.participant_id,
+        candidate.booking_id,
+        candidate.assignment_id,
       );
       const participant = participants[0];
-      if (!participant || participant.status !== 'ACTIVE' || participant.assignment_status !== 'ACTIVE'
-        || participant.departure_id !== candidate.departure_id || !participant.balance_due_at
-        || participant.balance_due_at.getTime() > Date.now()) return;
+      if (
+        !participant ||
+        participant.status !== 'ACTIVE' ||
+        participant.assignment_status !== 'ACTIVE' ||
+        participant.departure_id !== candidate.departure_id ||
+        !participant.balance_due_at ||
+        participant.balance_due_at.getTime() > Date.now()
+      )
+        return;
 
-      const obligations = await tx.$queryRawUnsafe<Array<{
-        id: string; payment_plan: string; currency: string;
-      }>>(
+      const obligations = await tx.$queryRawUnsafe<
+        Array<{
+          id: string;
+          payment_plan: string;
+          currency: string;
+        }>
+      >(
         'SELECT id::text AS id, payment_plan, currency FROM payment_obligations WHERE id = $1::uuid FOR UPDATE',
         candidate.payment_obligation_id,
       );
@@ -202,9 +225,9 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       if (!obligation || obligation.payment_plan !== 'DEPOSIT_AND_BALANCE') return;
 
       const processed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'SELECT id::text AS id FROM audit_events WHERE entity_type = \'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT\' ' +
+        "SELECT id::text AS id FROM audit_events WHERE entity_type = 'BOOKING_PARTICIPANT_DEPARTURE_ASSIGNMENT' " +
           'AND entity_id = $1::uuid AND action IN ($2, $3) ' +
-          'AND COALESCE((metadata->>\'balanceDueAtEpochMs\')::bigint, -1) = $4::bigint LIMIT 1',
+          "AND COALESCE((metadata->>'balanceDueAtEpochMs')::bigint, -1) = $4::bigint LIMIT 1",
         candidate.assignment_id,
         'PAYMENT_H3_ASSIGNMENT_FORFEITURE_COMPLETED',
         'PAYMENT_H3_ASSIGNMENT_NO_UNPAID_BALANCE',
@@ -214,35 +237,64 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
 
       const attempts = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
         'SELECT id::text AS id, status FROM payment_attempts WHERE payment_obligation_id = $1::uuid ' +
-          'AND payment_stage = \'BALANCE\' AND (booking_participant_id IS NULL OR booking_participant_id = $2::uuid) ' +
+          "AND payment_stage = 'BALANCE' AND (booking_participant_id IS NULL OR booking_participant_id = $2::uuid) " +
           'ORDER BY attempt_number FOR UPDATE',
-        obligation.id, candidate.participant_id,
+        obligation.id,
+        candidate.participant_id,
       );
-      if (attempts.some(attempt => (UNRESOLVED_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status))) return;
+      if (
+        attempts.some((attempt) =>
+          (UNRESOLVED_ATTEMPT_STATUSES as readonly string[]).includes(attempt.status),
+        )
+      )
+        return;
 
-      const exceptions = await tx.$queryRawUnsafe<Array<{
-        payment_attempt_id: string | null; payment_stage: string; exception_code: string; status: string;
-      }>>(
+      const exceptions = await tx.$queryRawUnsafe<
+        Array<{
+          payment_attempt_id: string | null;
+          payment_stage: string;
+          exception_code: string;
+          status: string;
+        }>
+      >(
         'SELECT exception.payment_attempt_id::text AS payment_attempt_id, exception.payment_stage, exception.exception_code, exception.status ' +
           'FROM payment_exceptions exception ' +
           'LEFT JOIN payment_attempts attempt ON attempt.id = exception.payment_attempt_id ' +
           'WHERE exception.payment_obligation_id = $1::uuid ' +
-            'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = $2::uuid) ' +
+          'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = $2::uuid) ' +
           'FOR UPDATE OF exception',
-        obligation.id, candidate.participant_id,
+        obligation.id,
+        candidate.participant_id,
       );
-      const exceptionalAttempts = attempts.filter(attempt => attempt.status === 'EXCEPTION' || attempt.status === 'LATE_SUCCESS');
-      if (exceptionalAttempts.some(attempt => !exceptions.some(exception => exception.payment_attempt_id === attempt.id))) return;
-      const unresolvedExceptions = exceptions.filter(exception => exception.status === 'OPEN' || exception.status === 'UNDER_REVIEW');
-      if (unresolvedExceptions.some(exception => {
-        const attempt = attempts.find(item => item.id === exception.payment_attempt_id);
-        return !(exception.payment_stage === 'BALANCE'
-          && attempt?.status === 'LATE_SUCCESS'
-          && (KNOWN_LATE_EXCEPTION_CODES as readonly string[]).includes(exception.exception_code));
-      })) return;
+      const exceptionalAttempts = attempts.filter(
+        (attempt) => attempt.status === 'EXCEPTION' || attempt.status === 'LATE_SUCCESS',
+      );
+      if (
+        exceptionalAttempts.some(
+          (attempt) => !exceptions.some((exception) => exception.payment_attempt_id === attempt.id),
+        )
+      )
+        return;
+      const unresolvedExceptions = exceptions.filter(
+        (exception) => exception.status === 'OPEN' || exception.status === 'UNDER_REVIEW',
+      );
+      if (
+        unresolvedExceptions.some((exception) => {
+          const attempt = attempts.find((item) => item.id === exception.payment_attempt_id);
+          return !(
+            exception.payment_stage === 'BALANCE' &&
+            attempt?.status === 'LATE_SUCCESS' &&
+            (KNOWN_LATE_EXCEPTION_CODES as readonly string[]).includes(exception.exception_code)
+          );
+        })
+      )
+        return;
 
-      const remaining = await this.allocation.getRemainingActiveParticipantShares(tx, candidate.booking_id);
-      const share = remaining.find(item => item.participantId === candidate.participant_id);
+      const remaining = await this.allocation.getRemainingActiveParticipantShares(
+        tx,
+        candidate.booking_id,
+      );
+      const share = remaining.find((item) => item.participantId === candidate.participant_id);
       if (!share || share.amountMinor <= 0n) {
         await this.audit.record(tx, {
           actorType: 'SYSTEM_WORKER',
@@ -254,8 +306,10 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
           requestId,
           reason: 'H-3 assignment deadline evaluated; participant has no unpaid remaining amount',
           metadata: {
-            bookingId: candidate.booking_id, participantId: candidate.participant_id,
-            departureId: candidate.departure_id, balanceDueAt: participant.balance_due_at.toISOString(),
+            bookingId: candidate.booking_id,
+            participantId: candidate.participant_id,
+            departureId: candidate.departure_id,
+            balanceDueAt: participant.balance_due_at.toISOString(),
             balanceDueAtEpochMs: participant.balance_due_at.getTime(),
           },
         });
@@ -263,9 +317,10 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
       }
 
       const changed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'UPDATE booking_participants SET status = \'FORFEITED\', updated_at = clock_timestamp() ' +
-          'WHERE id = $1::uuid AND booking_id = $2::uuid AND status = \'ACTIVE\' RETURNING id::text AS id',
-        candidate.participant_id, candidate.booking_id,
+        "UPDATE booking_participants SET status = 'FORFEITED', updated_at = clock_timestamp() " +
+          "WHERE id = $1::uuid AND booking_id = $2::uuid AND status = 'ACTIVE' RETURNING id::text AS id",
+        candidate.participant_id,
+        candidate.booking_id,
       );
       if (!changed[0]) return;
 
@@ -303,11 +358,15 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         outcome: 'SUCCESS',
         requestId,
         metadata: {
-          bookingId: candidate.booking_id, assignmentId: candidate.assignment_id,
-          paymentObligationId: obligation.id, departureId: candidate.departure_id,
+          bookingId: candidate.booking_id,
+          assignmentId: candidate.assignment_id,
+          paymentObligationId: obligation.id,
+          departureId: candidate.departure_id,
           balanceDueAt: participant.balance_due_at.toISOString(),
           unpaidRemainingAmount: minorUnitsToMoney(share.amountMinor),
-          releasedCapacityUnits: capacityRelease.capacityUnits, capacityRetained: false, currency: obligation.currency,
+          releasedCapacityUnits: capacityRelease.capacityUnits,
+          capacityRetained: false,
+          currency: obligation.currency,
           reason: 'H3_BALANCE_DEADLINE_UNPAID',
         },
       });
@@ -319,12 +378,16 @@ export class PaymentH3ForfeitureWorker implements OnModuleInit, OnModuleDestroy 
         entityId: candidate.assignment_id,
         outcome: 'SUCCESS',
         requestId,
-        reason: 'Participant forfeited at the active assignment H-3 deadline; exactly one capacity unit was released to the original Departure.',
+        reason:
+          'Participant forfeited at the active assignment H-3 deadline; exactly one capacity unit was released to the original Departure.',
         metadata: {
-          bookingId: candidate.booking_id, participantId: candidate.participant_id,
-          departureId: candidate.departure_id, balanceDueAt: participant.balance_due_at.toISOString(),
+          bookingId: candidate.booking_id,
+          participantId: candidate.participant_id,
+          departureId: candidate.departure_id,
+          balanceDueAt: participant.balance_due_at.toISOString(),
           balanceDueAtEpochMs: participant.balance_due_at.getTime(),
-          releasedCapacityUnits: capacityRelease.capacityUnits, capacityRetained: false,
+          releasedCapacityUnits: capacityRelease.capacityUnits,
+          capacityRetained: false,
         },
       });
     });

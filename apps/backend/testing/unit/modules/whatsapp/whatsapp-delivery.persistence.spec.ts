@@ -11,7 +11,7 @@ const names = [
   'PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION',
   'WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY',
 ] as const;
-const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
 const OUTBOX_ID = '11111111-1111-4111-8111-111111111111';
 const DELIVERY_ID = '22222222-2222-4222-8222-222222222222';
 const PHONE = '+6281234567890';
@@ -36,7 +36,11 @@ describe('WhatsAppDeliveryPersistence', () => {
   it('writes ciphertext, keyed hash and masked display without passing plaintext to SQL', async () => {
     const { persistence } = createPersistence();
     const query = vi.fn().mockResolvedValue([{ id: DELIVERY_ID }]);
-    const result = await persistence.createPending({ $queryRawUnsafe: query } as never, OUTBOX_ID, PHONE);
+    const result = await persistence.createPending(
+      { $queryRawUnsafe: query } as never,
+      OUTBOX_ID,
+      PHONE,
+    );
 
     expect(result).toEqual({ notificationDeliveryId: DELIVERY_ID });
     expect(query).toHaveBeenCalledOnce();
@@ -54,10 +58,15 @@ describe('WhatsAppDeliveryPersistence', () => {
 
   it('returns the existing delivery id on an idempotent duplicate', async () => {
     const { persistence } = createPersistence();
-    const query = vi.fn()
+    const query = vi
+      .fn()
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: DELIVERY_ID }]);
-    const result = await persistence.createPending({ $queryRawUnsafe: query } as never, OUTBOX_ID, PHONE);
+    const result = await persistence.createPending(
+      { $queryRawUnsafe: query } as never,
+      OUTBOX_ID,
+      PHONE,
+    );
 
     expect(result).toEqual({ notificationDeliveryId: DELIVERY_ID });
     expect(query).toHaveBeenCalledTimes(2);
@@ -76,27 +85,31 @@ describe('WhatsAppDeliveryPersistence', () => {
     );
 
     expect(recipient).toBe(PHONE);
-    expect(String(query.mock.calls[0]?.[0])).toContain("message.lease_until > NOW()");
+    expect(String(query.mock.calls[0]?.[0])).toContain('message.lease_until > NOW()');
     expect(query.mock.calls[0]?.slice(1)).toEqual([DELIVERY_ID, 'whatsapp-worker:lease-1']);
   });
 
   it('does not reveal a recipient after the lease is absent or expired', async () => {
     const { persistence } = createPersistence();
     const query = vi.fn().mockResolvedValue([]);
-    await expect(persistence.revealForActiveLease(
-      { $queryRawUnsafe: query } as never,
-      DELIVERY_ID,
-      'whatsapp-worker:lease-2',
-    )).resolves.toBeNull();
+    await expect(
+      persistence.revealForActiveLease(
+        { $queryRawUnsafe: query } as never,
+        DELIVERY_ID,
+        'whatsapp-worker:lease-2',
+      ),
+    ).resolves.toBeNull();
   });
 
   it('rejects invalid references and recipient numbers before database access', async () => {
     const { persistence } = createPersistence();
     const query = vi.fn();
-    await expect(persistence.createPending({ $queryRawUnsafe: query } as never, 'not-a-uuid', PHONE))
-      .rejects.toBeInstanceOf(BadRequestException);
-    await expect(persistence.createPending({ $queryRawUnsafe: query } as never, OUTBOX_ID, '081234567890'))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      persistence.createPending({ $queryRawUnsafe: query } as never, 'not-a-uuid', PHONE),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      persistence.createPending({ $queryRawUnsafe: query } as never, OUTBOX_ID, '081234567890'),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -104,7 +117,9 @@ describe('WhatsAppDeliveryPersistence', () => {
     const { protection, persistence } = createPersistence();
     const ciphertext = protection.protect(PHONE).ciphertext;
     const participantId = '33333333-3333-4333-8333-333333333333';
-    const query = vi.fn().mockResolvedValue([{ participant_id: participantId, phone_ciphertext: ciphertext }]);
+    const query = vi
+      .fn()
+      .mockResolvedValue([{ participant_id: participantId, phone_ciphertext: ciphertext }]);
     const result = await persistence.revealForfeitedParticipantRecipient(
       { $queryRawUnsafe: query } as never,
       OUTBOX_ID,
@@ -113,17 +128,23 @@ describe('WhatsAppDeliveryPersistence', () => {
 
     expect(result).toEqual({ participantId, recipient: PHONE });
     expect(String(query.mock.calls[0]?.[0])).toContain("participant.status = 'FORFEITED'");
-    expect(String(query.mock.calls[0]?.[0])).toContain("message.lease_until > NOW()");
+    expect(String(query.mock.calls[0]?.[0])).toContain('message.lease_until > NOW()');
     expect(query.mock.calls[0]?.slice(1)).toEqual([OUTBOX_ID, 'whatsapp-worker:lease-forfeiture']);
   });
 
   it('does not reveal a forfeited participant phone when no encrypted phone is available', async () => {
     const { persistence } = createPersistence();
-    const query = vi.fn().mockResolvedValue([{ participant_id: '33333333-3333-4333-8333-333333333333', phone_ciphertext: null }]);
-    await expect(persistence.revealForfeitedParticipantRecipient(
-      { $queryRawUnsafe: query } as never,
-      OUTBOX_ID,
-      'whatsapp-worker:lease-forfeiture',
-    )).resolves.toBeNull();
+    const query = vi
+      .fn()
+      .mockResolvedValue([
+        { participant_id: '33333333-3333-4333-8333-333333333333', phone_ciphertext: null },
+      ]);
+    await expect(
+      persistence.revealForfeitedParticipantRecipient(
+        { $queryRawUnsafe: query } as never,
+        OUTBOX_ID,
+        'whatsapp-worker:lease-forfeiture',
+      ),
+    ).resolves.toBeNull();
   });
 });

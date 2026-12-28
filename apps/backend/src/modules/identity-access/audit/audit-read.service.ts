@@ -2,16 +2,34 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '@zirocraft/database';
 
 type AuditRow = {
-  id: string; actor_type: string | null; actor_user_id: string | null; actor_reference: string | null;
-  actor_display_name: string | null; action: string;
-  entity_type: string; entity_id: string; outcome: string; request_id: string | null;
-  reason: string | null; legal_basis_reference: string | null; before_data: unknown;
-  after_data: unknown; metadata: unknown; created_at: Date;
+  id: string;
+  actor_type: string | null;
+  actor_user_id: string | null;
+  actor_reference: string | null;
+  actor_display_name: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  outcome: string;
+  request_id: string | null;
+  reason: string | null;
+  legal_basis_reference: string | null;
+  before_data: unknown;
+  after_data: unknown;
+  metadata: unknown;
+  created_at: Date;
 };
 
 export type AuditEventFilters = {
-  from?: string; to?: string; actorUserId?: string; action?: string; entityType?: string;
-  entityId?: string; outcome?: string; limit?: string; offset?: string;
+  from?: string;
+  to?: string;
+  actorUserId?: string;
+  action?: string;
+  entityType?: string;
+  entityId?: string;
+  outcome?: string;
+  limit?: string;
+  offset?: string;
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -23,8 +41,15 @@ export class AuditReadService {
 
   async list(input: AuditEventFilters) {
     const filters = this.normalize(input);
-    const args = [filters.from, filters.to, filters.actorUserId, filters.action,
-      filters.entityType, filters.entityId, filters.outcome];
+    const args = [
+      filters.from,
+      filters.to,
+      filters.actorUserId,
+      filters.action,
+      filters.entityType,
+      filters.entityId,
+      filters.outcome,
+    ];
     const rowsSql = [
       'SELECT event.id, event.actor_type, event.actor_user_id, event.actor_reference,',
       'event.actor_display_name, event.action,',
@@ -54,8 +79,10 @@ export class AuditReadService {
       this.prisma.$queryRawUnsafe<AuditRow[]>(rowsSql, ...args, filters.limit, filters.offset),
       this.prisma.$queryRawUnsafe<Array<{ total: bigint }>>(countSql, ...args),
     ]);
-    return { items: rows.map(row => this.project(row)),
-      meta: { limit: filters.limit, offset: filters.offset, total: Number(totals[0]?.total ?? 0n) } };
+    return {
+      items: rows.map((row) => this.project(row)),
+      meta: { limit: filters.limit, offset: filters.offset, total: Number(totals[0]?.total ?? 0n) },
+    };
   }
 
   async get(id: string) {
@@ -82,30 +109,60 @@ export class AuditReadService {
     };
     const from = date(input.from, 'AUDIT_FILTER_FROM_INVALID');
     const to = date(input.to, 'AUDIT_FILTER_TO_INVALID');
-    if (from && to && from.getTime() > to.getTime()) throw new BadRequestException({ code: 'AUDIT_FILTER_RANGE_INVALID' });
-    if (input.actorUserId !== undefined && !uuidPattern.test(input.actorUserId)) throw new BadRequestException({ code: 'AUDIT_FILTER_ACTOR_INVALID' });
-    if (input.entityId !== undefined && !uuidPattern.test(input.entityId)) throw new BadRequestException({ code: 'AUDIT_FILTER_ENTITY_INVALID' });
-    if (input.action !== undefined && !codePattern.test(input.action)) throw new BadRequestException({ code: 'AUDIT_FILTER_ACTION_INVALID' });
-    if (input.entityType !== undefined && !codePattern.test(input.entityType)) throw new BadRequestException({ code: 'AUDIT_FILTER_ENTITY_TYPE_INVALID' });
-    if (input.outcome !== undefined && !['SUCCESS', 'DENIED', 'FAILED'].includes(input.outcome)) throw new BadRequestException({ code: 'AUDIT_FILTER_OUTCOME_INVALID' });
+    if (from && to && from.getTime() > to.getTime())
+      throw new BadRequestException({ code: 'AUDIT_FILTER_RANGE_INVALID' });
+    if (input.actorUserId !== undefined && !uuidPattern.test(input.actorUserId))
+      throw new BadRequestException({ code: 'AUDIT_FILTER_ACTOR_INVALID' });
+    if (input.entityId !== undefined && !uuidPattern.test(input.entityId))
+      throw new BadRequestException({ code: 'AUDIT_FILTER_ENTITY_INVALID' });
+    if (input.action !== undefined && !codePattern.test(input.action))
+      throw new BadRequestException({ code: 'AUDIT_FILTER_ACTION_INVALID' });
+    if (input.entityType !== undefined && !codePattern.test(input.entityType))
+      throw new BadRequestException({ code: 'AUDIT_FILTER_ENTITY_TYPE_INVALID' });
+    if (input.outcome !== undefined && !['SUCCESS', 'DENIED', 'FAILED'].includes(input.outcome))
+      throw new BadRequestException({ code: 'AUDIT_FILTER_OUTCOME_INVALID' });
     const limit = input.limit === undefined ? 50 : Number(input.limit);
     const offset = input.offset === undefined ? 0 : Number(input.offset);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 1_000_000) {
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100 ||
+      !Number.isInteger(offset) ||
+      offset < 0 ||
+      offset > 1_000_000
+    ) {
       throw new BadRequestException({ code: 'AUDIT_FILTER_PAGINATION_INVALID' });
     }
-    return { from, to, actorUserId: input.actorUserId ?? null, action: input.action ?? null,
-      entityType: input.entityType ?? null, entityId: input.entityId ?? null,
-      outcome: input.outcome ?? null, limit, offset };
+    return {
+      from,
+      to,
+      actorUserId: input.actorUserId ?? null,
+      action: input.action ?? null,
+      entityType: input.entityType ?? null,
+      entityId: input.entityId ?? null,
+      outcome: input.outcome ?? null,
+      limit,
+      offset,
+    };
   }
 
   private project(row: AuditRow) {
     return {
-      id: row.id, actorType: row.actor_type, actorUserId: row.actor_user_id,
+      id: row.id,
+      actorType: row.actor_type,
+      actorUserId: row.actor_user_id,
       actorName: row.actor_display_name ?? row.actor_reference ?? 'Aktor sistem',
-      action: row.action, entityType: row.entity_type, entityId: row.entity_id,
-      outcome: row.outcome, requestId: row.request_id, reason: row.reason,
-      legalBasisReference: row.legal_basis_reference, beforeData: row.before_data,
-      afterData: row.after_data, metadata: row.metadata, createdAt: row.created_at,
+      action: row.action,
+      entityType: row.entity_type,
+      entityId: row.entity_id,
+      outcome: row.outcome,
+      requestId: row.request_id,
+      reason: row.reason,
+      legalBasisReference: row.legal_basis_reference,
+      beforeData: row.before_data,
+      afterData: row.after_data,
+      metadata: row.metadata,
+      createdAt: row.created_at,
     };
   }
 }

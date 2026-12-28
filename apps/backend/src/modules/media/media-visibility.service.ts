@@ -1,5 +1,8 @@
 import {
-  ConflictException, ForbiddenException, Injectable, ServiceUnavailableException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { OnModuleDestroy } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -28,11 +31,17 @@ interface IdempotencyRow {
 }
 
 function requireFreshTotp(user: AuthenticatedUser, permission: string): void {
-  if (!user.permissions.includes(permission)) throw new ForbiddenException({ code: 'MEDIA_PERMISSION_REQUIRED' });
+  if (!user.permissions.includes(permission))
+    throw new ForbiddenException({ code: 'MEDIA_PERMISSION_REQUIRED' });
   const verifiedAt = user.mfaVerifiedAt ? Date.parse(user.mfaVerifiedAt) : Number.NaN;
   const age = Date.now() - verifiedAt;
-  if (!user.mfaEnabled || user.mfaMethod !== 'TOTP' || !Number.isFinite(verifiedAt)
-    || age < 0 || age > 300_000) {
+  if (
+    !user.mfaEnabled ||
+    user.mfaMethod !== 'TOTP' ||
+    !Number.isFinite(verifiedAt) ||
+    age < 0 ||
+    age > 300_000
+  ) {
     throw new ForbiddenException({ code: 'MFA_STEP_UP_REQUIRED' });
   }
 }
@@ -54,7 +63,14 @@ export class MediaVisibilityService implements OnModuleDestroy {
     input: { reason: string; expectedUpdatedAt: string; idempotencyKey: string },
     context: AuditRequestContext,
   ) {
-    return this.makeMediaPublic('CMS_CONTENT', 'cms.media.manage', mediaAssetId, user, input, context);
+    return this.makeMediaPublic(
+      'CMS_CONTENT',
+      'cms.media.manage',
+      mediaAssetId,
+      user,
+      input,
+      context,
+    );
   }
 
   async makeCatalogMediaPublic(
@@ -63,7 +79,14 @@ export class MediaVisibilityService implements OnModuleDestroy {
     input: { reason: string; expectedUpdatedAt: string; idempotencyKey: string },
     context: AuditRequestContext,
   ) {
-    return this.makeMediaPublic('CATALOG_CONTENT', 'catalog.product.media.manage', mediaAssetId, user, input, context);
+    return this.makeMediaPublic(
+      'CATALOG_CONTENT',
+      'catalog.product.media.manage',
+      mediaAssetId,
+      user,
+      input,
+      context,
+    );
   }
 
   private async makeMediaPublic(
@@ -73,34 +96,61 @@ export class MediaVisibilityService implements OnModuleDestroy {
     user: AuthenticatedUser,
     input: { reason: string; expectedUpdatedAt: string; idempotencyKey: string },
     context: AuditRequestContext,
-  ): Promise<{ mediaAssetId: string; visibility: 'PUBLIC'; updatedAt: string; replayed: boolean; alreadyPublic: boolean }> {
+  ): Promise<{
+    mediaAssetId: string;
+    visibility: 'PUBLIC';
+    updatedAt: string;
+    replayed: boolean;
+    alreadyPublic: boolean;
+  }> {
     requireFreshTotp(user, permission);
     const reason = input.reason?.trim() ?? '';
     const idempotencyKey = input.idempotencyKey?.trim() ?? '';
     const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
-    if (reason.length < 10 || reason.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reason)) {
+    if (
+      reason.length < 10 ||
+      reason.length > 500 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reason)
+    ) {
       throw new ConflictException({ code: 'MEDIA_APPROVAL_REASON_INVALID' });
     }
-    if (!idempotencyKey || idempotencyKey.length > 200 || /[\u0000-\u001f\u007f]/.test(idempotencyKey)) {
+    if (
+      !idempotencyKey ||
+      idempotencyKey.length > 200 ||
+      /[\u0000-\u001f\u007f]/.test(idempotencyKey)
+    ) {
       throw new ConflictException({ code: 'INVALID_IDEMPOTENCY_KEY' });
     }
     if (!Number.isFinite(expectedUpdatedAt.getTime())) {
       throw new ConflictException({ code: 'MEDIA_EXPECTED_UPDATED_AT_INVALID' });
     }
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mediaAssetId)) {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        mediaAssetId,
+      )
+    ) {
       throw new ConflictException({ code: 'MEDIA_ASSET_ID_INVALID' });
     }
 
     const databaseUrl = process.env.MEDIA_DELIVERY_DATABASE_URL?.trim();
-    if (!databaseUrl) throw new ServiceUnavailableException({ code: 'MEDIA_DELIVERY_DATABASE_NOT_CONFIGURED' });
+    if (!databaseUrl)
+      throw new ServiceUnavailableException({ code: 'MEDIA_DELIVERY_DATABASE_NOT_CONFIGURED' });
     await this.database.connect(databaseUrl);
 
     const scope = 'media.make-public:' + purpose + ':' + user.userId;
-    const requestHash = createHash('sha256').update(JSON.stringify({
-      actor: user.userId, purpose, mediaAssetId, reason, expectedUpdatedAt: expectedUpdatedAt.toISOString(),
-    })).digest('hex');
+    const requestHash = createHash('sha256')
+      .update(
+        JSON.stringify({
+          actor: user.userId,
+          purpose,
+          mediaAssetId,
+          reason,
+          expectedUpdatedAt: expectedUpdatedAt.toISOString(),
+        }),
+      )
+      .digest('hex');
 
-    return this.database.client.$transaction(async tx => {
+    return this.database.client.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + idempotencyKey}, 0))) AS lock_acquired`;
       const inserted = await tx.$queryRaw<Array<{ id: string }>>`
         INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at)
@@ -114,7 +164,8 @@ export class MediaVisibilityService implements OnModuleDestroy {
           FROM idempotency_records WHERE scope = ${scope} AND idempotency_key = ${idempotencyKey}
         `;
         const existing = existingRows[0];
-        if (!existing || existing.is_expired) throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
+        if (!existing || existing.is_expired)
+          throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         if (existing.request_hash !== requestHash || existing.response_reference !== mediaAssetId) {
           throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
         }
@@ -125,15 +176,24 @@ export class MediaVisibilityService implements OnModuleDestroy {
           FROM media_assets WHERE id = ${mediaAssetId}::uuid
         `;
         const current = currentRows[0];
-        if (!current || current.purpose !== purpose || current.visibility !== 'PUBLIC'
-          || current.scan_status !== 'CLEAN' || current.public_delivery_blocked_at !== null
-          || current.storage_delete_reserved_at !== null || current.storage_delete_started_at !== null
-          || current.storage_deleted_at !== null) {
+        if (
+          !current ||
+          current.purpose !== purpose ||
+          current.visibility !== 'PUBLIC' ||
+          current.scan_status !== 'CLEAN' ||
+          current.public_delivery_blocked_at !== null ||
+          current.storage_delete_reserved_at !== null ||
+          current.storage_delete_started_at !== null ||
+          current.storage_deleted_at !== null
+        ) {
           throw new ConflictException({ code: 'MEDIA_IDEMPOTENT_RESULT_UNAVAILABLE' });
         }
         return {
-          mediaAssetId: current.id, visibility: 'PUBLIC' as const,
-          updatedAt: current.updated_at.toISOString(), replayed: true, alreadyPublic: false,
+          mediaAssetId: current.id,
+          visibility: 'PUBLIC' as const,
+          updatedAt: current.updated_at.toISOString(),
+          replayed: true,
+          alreadyPublic: false,
         };
       }
 
@@ -144,7 +204,8 @@ export class MediaVisibilityService implements OnModuleDestroy {
         FROM media_assets WHERE id = ${mediaAssetId}::uuid FOR UPDATE
       `;
       const asset = assets[0];
-      if (!asset || asset.purpose !== purpose) throw new ConflictException({ code: 'MEDIA_ASSET_NOT_FOUND' });
+      if (!asset || asset.purpose !== purpose)
+        throw new ConflictException({ code: 'MEDIA_ASSET_NOT_FOUND' });
       if (asset.updated_at.getTime() !== expectedUpdatedAt.getTime()) {
         throw new ConflictException({ code: 'MEDIA_ASSET_VERSION_CONFLICT' });
       }
@@ -164,12 +225,17 @@ export class MediaVisibilityService implements OnModuleDestroy {
       if (safeVariants[0]?.ready_count !== 2) {
         throw new ConflictException({ code: 'MEDIA_SAFE_VARIANTS_NOT_READY' });
       }
-      if (asset.storage_delete_reserved_at || asset.storage_delete_started_at || asset.storage_deleted_at) {
+      if (
+        asset.storage_delete_reserved_at ||
+        asset.storage_delete_started_at ||
+        asset.storage_deleted_at
+      ) {
         throw new ConflictException({ code: 'MEDIA_ASSET_DELETION_RESERVED' });
       }
 
-      const associations = purpose === 'CMS_CONTENT'
-        ? await tx.$queryRaw<Array<{ has_owner: boolean }>>`
+      const associations =
+        purpose === 'CMS_CONTENT'
+          ? await tx.$queryRaw<Array<{ has_owner: boolean }>>`
             SELECT (
               EXISTS (SELECT 1 FROM page_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM site_configuration_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
@@ -177,19 +243,23 @@ export class MediaVisibilityService implements OnModuleDestroy {
               OR EXISTS (SELECT 1 FROM team_member_profile_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
             ) AS has_owner
           `
-        : await tx.$queryRaw<Array<{ has_owner: boolean }>>`
+          : await tx.$queryRaw<Array<{ has_owner: boolean }>>`
             SELECT (
               EXISTS (SELECT 1 FROM travel_product_revision_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM product_media WHERE media_asset_id = ${mediaAssetId}::uuid)
               OR EXISTS (SELECT 1 FROM destination_media WHERE media_asset_id = ${mediaAssetId}::uuid AND media_purpose = 'CATALOG_CONTENT')
             ) AS has_owner
           `;
-      if (!associations[0]?.has_owner) throw new ConflictException({ code: 'MEDIA_OWNER_ASSOCIATION_REQUIRED' });
+      if (!associations[0]?.has_owner)
+        throw new ConflictException({ code: 'MEDIA_OWNER_ASSOCIATION_REQUIRED' });
 
       if (asset.visibility === 'PUBLIC' && asset.public_delivery_blocked_at === null) {
         return {
-          mediaAssetId, visibility: 'PUBLIC' as const,
-          updatedAt: asset.updated_at.toISOString(), replayed: false, alreadyPublic: true,
+          mediaAssetId,
+          visibility: 'PUBLIC' as const,
+          updatedAt: asset.updated_at.toISOString(),
+          replayed: false,
+          alreadyPublic: true,
         };
       }
 
@@ -207,11 +277,17 @@ export class MediaVisibilityService implements OnModuleDestroy {
       if (!updated[0]) throw new ConflictException({ code: 'MEDIA_ASSET_APPROVAL_CONFLICT' });
 
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: user.userId,
+        actorType: 'HUMAN',
+        actorUserId: user.userId,
         action: 'MEDIA_ASSET_PUBLIC_DELIVERY_APPROVED',
-        entityType: 'MEDIA_ASSET', entityId: mediaAssetId, outcome: 'SUCCESS',
-        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        reason, metadata: { purpose, visibility: 'PUBLIC', scannerState: 'CLEAN' },
+        entityType: 'MEDIA_ASSET',
+        entityId: mediaAssetId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason,
+        metadata: { purpose, visibility: 'PUBLIC', scannerState: 'CLEAN' },
       });
       await tx.$executeRaw`
         INSERT INTO outbox_messages (
@@ -224,8 +300,11 @@ export class MediaVisibilityService implements OnModuleDestroy {
         ON CONFLICT (deduplication_key) DO NOTHING
       `;
       return {
-        mediaAssetId, visibility: 'PUBLIC' as const,
-        updatedAt: updated[0].updated_at.toISOString(), replayed: false, alreadyPublic: false,
+        mediaAssetId,
+        visibility: 'PUBLIC' as const,
+        updatedAt: updated[0].updated_at.toISOString(),
+        replayed: false,
+        alreadyPublic: false,
       };
     });
   }

@@ -8,7 +8,9 @@ import {
 } from '@/features/website-content/website-content-model';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
-type HomePageResponse = { data: { content: { hero: { title: string; subtitle?: string; body?: string } } } };
+type HomePageResponse = {
+  data: { content: { hero: { title: string; subtitle?: string; body?: string } } };
+};
 type PublicSiteResponse = { data: PublicSiteHeaderConfiguration };
 type PublicSiteFooterResponse = { data: PublicSiteFooterConfiguration };
 

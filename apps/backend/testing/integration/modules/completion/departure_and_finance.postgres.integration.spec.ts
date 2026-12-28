@@ -33,7 +33,7 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
     const productId = randomUUID();
     const departureId = randomUUID();
 
-    await dbA.$transaction(async tx => {
+    await dbA.$transaction(async (tx) => {
       // The legacy TravelProduct revision-pointer trigger contains an ambiguous-column
       // reference on DRAFT inserts. This fixture inserts a structurally valid parent
       // graph with session-local trigger bypass; all M2E operations under test run
@@ -61,10 +61,15 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
 
     const profiles = new CrewProfilesService(dbA, audit);
     const roster = new CrewRosterService(dbB, audit);
-    const profile = await profiles.create({
-      fullName: 'M2E Concurrent Crew',
-      publicBio: 'Concurrency fixture',
-    }, `profile-create-${randomUUID()}`, userId, context());
+    const profile = await profiles.create(
+      {
+        fullName: 'M2E Concurrent Crew',
+        publicBio: 'Concurrency fixture',
+      },
+      `profile-create-${randomUUID()}`,
+      userId,
+      context(),
+    );
 
     const outcomes = await Promise.allSettled([
       roster.create(
@@ -83,7 +88,7 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
       ),
     ]);
 
-    expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const rows = await dbA.$queryRaw<Array<{ status: string; roster_count: number }>>`
       SELECT profile.status,
         (SELECT count(*)::int FROM departure_crew_roster_entries entry
@@ -125,10 +130,22 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
     const serviceA = new ExpenseService(dbA, audit);
     const serviceB = new ExpenseService(dbB, audit);
     const outcomes = await Promise.allSettled([
-      serviceA.voidExpense(expenseId, 'Concurrent duplicate void request', `void-a-${randomUUID()}`, userId, context()),
-      serviceB.voidExpense(expenseId, 'Concurrent duplicate void request', `void-b-${randomUUID()}`, userId, context()),
+      serviceA.voidExpense(
+        expenseId,
+        'Concurrent duplicate void request',
+        `void-a-${randomUUID()}`,
+        userId,
+        context(),
+      ),
+      serviceB.voidExpense(
+        expenseId,
+        'Concurrent duplicate void request',
+        `void-b-${randomUUID()}`,
+        userId,
+        context(),
+      ),
     ]);
-    expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
 
     const rows = await dbA.$queryRaw<Array<{ status: string; audit_count: number }>>`
       SELECT expense.status,
@@ -166,24 +183,39 @@ describe.skipIf(!enabled)('M2E/M3E/M3F PostgreSQL concurrency integration', () =
 
     const serviceA = new FinanceAdjustmentService(dbA, audit);
     const serviceB = new FinanceAdjustmentService(dbB, audit);
-    const source = await serviceA.create({
-      referenceType: 'EXPENSE',
-      referenceId: expenseId,
-      amount: '25000',
-      reason: 'Create concurrency reversal source',
-    }, `adjustment-source-${randomUUID()}`, userId, context());
+    const source = await serviceA.create(
+      {
+        referenceType: 'EXPENSE',
+        referenceId: expenseId,
+        amount: '25000',
+        reason: 'Create concurrency reversal source',
+      },
+      `adjustment-source-${randomUUID()}`,
+      userId,
+      context(),
+    );
 
     const outcomes = await Promise.allSettled([
-      serviceA.create({
-        reversalOfAdjustmentId: source.id,
-        reason: 'Concurrent full reversal request A',
-      }, `reversal-a-${randomUUID()}`, userId, context()),
-      serviceB.create({
-        reversalOfAdjustmentId: source.id,
-        reason: 'Concurrent full reversal request B',
-      }, `reversal-b-${randomUUID()}`, userId, context()),
+      serviceA.create(
+        {
+          reversalOfAdjustmentId: source.id,
+          reason: 'Concurrent full reversal request A',
+        },
+        `reversal-a-${randomUUID()}`,
+        userId,
+        context(),
+      ),
+      serviceB.create(
+        {
+          reversalOfAdjustmentId: source.id,
+          reason: 'Concurrent full reversal request B',
+        },
+        `reversal-b-${randomUUID()}`,
+        userId,
+        context(),
+      ),
     ]);
-    expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
 
     const rows = await dbA.$queryRaw<Array<{ reversal_count: number; audit_count: number }>>`
       SELECT

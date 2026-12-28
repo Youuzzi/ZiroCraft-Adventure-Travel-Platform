@@ -12,9 +12,25 @@ import { SystemBackupRestoreController } from './system-backup-restore.controlle
 import { SystemBackupRestoreService } from './system-backup-restore.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, MediaModule, PaymentModule, WhatsAppModule, FinanceOverviewModule],
+  imports: [
+    IdentityAccessModule,
+    MediaModule,
+    PaymentModule,
+    WhatsAppModule,
+    FinanceOverviewModule,
+  ],
   controllers: [SystemBackupController, SystemBackupRestoreController],
-  providers: [RuntimeMaintenanceService, RuntimeWorkloadCoordinator, SystemBackupService, SystemBackupRestoreService],
-  exports: [RuntimeMaintenanceService, RuntimeWorkloadCoordinator, SystemBackupService, SystemBackupRestoreService],
+  providers: [
+    RuntimeMaintenanceService,
+    RuntimeWorkloadCoordinator,
+    SystemBackupService,
+    SystemBackupRestoreService,
+  ],
+  exports: [
+    RuntimeMaintenanceService,
+    RuntimeWorkloadCoordinator,
+    SystemBackupService,
+    SystemBackupRestoreService,
+  ],
 })
 export class SystemBackupModule {}

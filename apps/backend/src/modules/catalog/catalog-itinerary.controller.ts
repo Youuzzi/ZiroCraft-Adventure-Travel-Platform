@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -10,7 +20,9 @@ import { RequirePermissions } from '../identity-access/authorization/permissions
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
-  CreateItineraryVariantDto, DeactivateItineraryVariantDto, UpdateItineraryVariantDto,
+  CreateItineraryVariantDto,
+  DeactivateItineraryVariantDto,
+  UpdateItineraryVariantDto,
 } from './dto/catalog-itinerary.dto.js';
 import { CatalogItineraryService } from './catalog-itinerary.service.js';
 
@@ -45,7 +57,12 @@ export class CatalogItineraryController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.itineraries.create(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.itineraries.create(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -59,7 +76,12 @@ export class CatalogItineraryController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.itineraries.update(variantId, body, user.userId, auditRequestContext(request));
+    const data = await this.itineraries.update(
+      variantId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -73,7 +95,12 @@ export class CatalogItineraryController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.itineraries.deactivate(variantId, body, user.userId, auditRequestContext(request));
+    const data = await this.itineraries.deactivate(
+      variantId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 }

@@ -13,11 +13,14 @@ const originalEnvironment = {
 afterEach(() => {
   if (originalEnvironment.deliveryUrl === undefined) delete process.env.IDENTITY_EMAIL_DELIVERY_URL;
   else process.env.IDENTITY_EMAIL_DELIVERY_URL = originalEnvironment.deliveryUrl;
-  if (originalEnvironment.deliveryApiKey === undefined) delete process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
+  if (originalEnvironment.deliveryApiKey === undefined)
+    delete process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
   else process.env.IDENTITY_EMAIL_DELIVERY_API_KEY = originalEnvironment.deliveryApiKey;
-  if (originalEnvironment.encryptionKey === undefined) delete process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1;
+  if (originalEnvironment.encryptionKey === undefined)
+    delete process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1;
   else process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1 = originalEnvironment.encryptionKey;
-  if (originalEnvironment.activeKeyVersion === undefined) delete process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION;
+  if (originalEnvironment.activeKeyVersion === undefined)
+    delete process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION;
   else process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION = originalEnvironment.activeKeyVersion;
   vi.unstubAllGlobals();
 });
@@ -57,9 +60,7 @@ describe('IdentityEmailDeliveryWorker lease fencing', () => {
 
   it('claims one message at a time and does not send when the delivery row cannot be claimed', async () => {
     const prisma = {
-      $queryRaw: vi.fn()
-        .mockResolvedValueOnce([claimedMessage()])
-        .mockResolvedValueOnce([]),
+      $queryRaw: vi.fn().mockResolvedValueOnce([claimedMessage()]).mockResolvedValueOnce([]),
       $executeRaw: vi.fn().mockResolvedValue(0),
       $transaction: vi.fn(),
     };
@@ -77,18 +78,26 @@ describe('IdentityEmailDeliveryWorker lease fencing', () => {
   it('does not update delivery status or record success after the outbox lease has been lost', async () => {
     const transactionExecute = vi.fn().mockResolvedValue(0);
     const prisma = {
-      $queryRaw: vi.fn()
+      $queryRaw: vi
+        .fn()
         .mockResolvedValueOnce([claimedMessage()])
         .mockResolvedValueOnce([{ id: '00000000-0000-4000-8000-000000000003' }])
         .mockResolvedValueOnce([{ id: 'active-token' }])
         .mockResolvedValueOnce([]),
       $executeRaw: vi.fn().mockResolvedValue(1),
-      $transaction: vi.fn(async (callback: (tx: { $executeRaw: typeof transactionExecute }) => Promise<unknown>) =>
-        callback({ $executeRaw: transactionExecute })),
+      $transaction: vi.fn(
+        async (callback: (tx: { $executeRaw: typeof transactionExecute }) => Promise<unknown>) =>
+          callback({ $executeRaw: transactionExecute }),
+      ),
     };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'provider-reference' }), { status: 200 }),
-    ));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ id: 'provider-reference' }), { status: 200 }),
+        ),
+    );
     const worker = createWorker(prisma);
 
     await worker['processBatch']();
@@ -100,23 +109,32 @@ describe('IdentityEmailDeliveryWorker lease fencing', () => {
   });
 
   it('rolls back completion when the notification delivery row is no longer PROCESSING', async () => {
-    const transactionExecute = vi.fn()
+    const transactionExecute = vi
+      .fn()
       .mockResolvedValueOnce(1)
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(0);
     const prisma = {
-      $queryRaw: vi.fn()
+      $queryRaw: vi
+        .fn()
         .mockResolvedValueOnce([claimedMessage()])
         .mockResolvedValueOnce([{ id: '00000000-0000-4000-8000-000000000003' }])
         .mockResolvedValueOnce([{ id: 'active-token' }])
         .mockResolvedValueOnce([]),
       $executeRaw: vi.fn().mockResolvedValue(1),
-      $transaction: vi.fn(async (callback: (tx: { $executeRaw: typeof transactionExecute }) => Promise<unknown>) =>
-        callback({ $executeRaw: transactionExecute })),
+      $transaction: vi.fn(
+        async (callback: (tx: { $executeRaw: typeof transactionExecute }) => Promise<unknown>) =>
+          callback({ $executeRaw: transactionExecute }),
+      ),
     };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ id: 'provider-reference' }), { status: 200 }),
-    ));
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ id: 'provider-reference' }), { status: 200 }),
+        ),
+    );
     const worker = createWorker(prisma);
 
     await worker['processBatch']();

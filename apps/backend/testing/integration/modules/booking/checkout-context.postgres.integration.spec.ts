@@ -43,26 +43,33 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
       new AuditService(),
       new CsrfTokenService(),
     );
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
         'INSERT INTO travel_products (id, slug, participation_type, status) VALUES ($1::uuid, $2, $3, $4)',
-        productId, 'checkout-context-' + productId.replaceAll('-', ''), 'OPEN_TRIP', 'DRAFT',
+        productId,
+        'checkout-context-' + productId.replaceAll('-', ''),
+        'OPEN_TRIP',
+        'DRAFT',
       );
       await tx.$executeRawUnsafe(
-        'INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, '
-          + 'starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) '
-          + 'VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL \'2 days\', '
-          + 'clock_timestamp() + INTERVAL \'3 days\', clock_timestamp() - INTERVAL \'1 day\', '
-          + 'clock_timestamp() + INTERVAL \'1 day\', $4, $5, 10, 0)',
-        departureId, departureReference, productId, 'DRAFT', 'PARTICIPANT',
+        'INSERT INTO departures (id, departure_reference, travel_product_id, price_package_id, ' +
+          'starts_at, ends_at, booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated) ' +
+          "VALUES ($1::uuid, $2, $3::uuid, NULL, clock_timestamp() + INTERVAL '2 days', " +
+          "clock_timestamp() + INTERVAL '3 days', clock_timestamp() - INTERVAL '1 day', " +
+          "clock_timestamp() + INTERVAL '1 day', $4, $5, 10, 0)",
+        departureId,
+        departureReference,
+        productId,
+        'DRAFT',
+        'PARTICIPANT',
       );
     });
   });
 
   afterAll(async () => {
     if (enabled) {
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRawUnsafe(
           'DELETE FROM checkout_participant_slots WHERE checkout_context_id = ANY($1::uuid[])',
@@ -74,7 +81,8 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
         );
         await tx.$executeRawUnsafe(
           'DELETE FROM idempotency_records WHERE scope = $1 AND idempotency_key = ANY($2::text[])',
-          'public.checkout.context.create', idempotencyKeys,
+          'public.checkout.context.create',
+          idempotencyKeys,
         );
         await tx.$executeRawUnsafe(
           'DELETE FROM audit_events WHERE entity_id = ANY($1::uuid[])',
@@ -92,7 +100,7 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
   });
 
   async function setTripAvailability(status: 'ON' | 'OFF') {
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
         'UPDATE travel_products SET availability_status = $2, availability_reason = $3 WHERE id = $1::uuid',
@@ -107,7 +115,8 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     return {
       requestId: randomUUID(),
       ip: '127.0.0.1',
-      get: (name: string) => name.toLowerCase() === 'user-agent' ? 'checkout-context-integration' : undefined,
+      get: (name: string) =>
+        name.toLowerCase() === 'user-agent' ? 'checkout-context-integration' : undefined,
     } as unknown as ApiRequest;
   }
 
@@ -126,23 +135,31 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     const key = 'context-create-' + randomUUID();
     idempotencyKeys.push(key);
     const before = await db.$queryRawUnsafe<Array<{ capacity_allocated: number }>>(
-      'SELECT capacity_allocated FROM departures WHERE id = $1::uuid', departureId,
+      'SELECT capacity_allocated FROM departures WHERE id = $1::uuid',
+      departureId,
     );
     const { response, headers } = responseContext();
-    const result = await service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING',
-      departureId,
-      participantCount: 3,
-    }, key, requestContext(), response);
+    const result = await service.create(
+      {
+        checkoutKind: 'OPEN_TRIP_BOOKING',
+        departureId,
+        participantCount: 3,
+      },
+      key,
+      requestContext(),
+      response,
+    );
     contextIds.push(result.contextId);
 
     expect(result.participantSlots).toHaveLength(3);
-    expect(result.participantSlots.map(slot => slot.slotNumber)).toEqual([1, 2, 3]);
+    expect(result.participantSlots.map((slot) => slot.slotNumber)).toEqual([1, 2, 3]);
     expect(result.csrfToken).toMatch(/^[A-Za-z0-9_-]{40,100}$/);
     expect(headers['set-cookie']).toContain('HttpOnly');
     expect(headers['set-cookie']).toContain('SameSite=Lax');
 
-    const persisted = await db.$queryRawUnsafe<Array<{ context_token_hash: Buffer; status: string }>>(
+    const persisted = await db.$queryRawUnsafe<
+      Array<{ context_token_hash: Buffer; status: string }>
+    >(
       'SELECT context_token_hash, status FROM public_checkout_contexts WHERE id = $1::uuid',
       result.contextId,
     );
@@ -156,9 +173,10 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
       'SELECT slot_number FROM checkout_participant_slots WHERE checkout_context_id = $1::uuid ORDER BY slot_number',
       result.contextId,
     );
-    expect(slots.map(slot => slot.slot_number)).toEqual([1, 2, 3]);
+    expect(slots.map((slot) => slot.slot_number)).toEqual([1, 2, 3]);
     const after = await db.$queryRawUnsafe<Array<{ capacity_allocated: number }>>(
-      'SELECT capacity_allocated FROM departures WHERE id = $1::uuid', departureId,
+      'SELECT capacity_allocated FROM departures WHERE id = $1::uuid',
+      departureId,
     );
     expect(after[0]?.capacity_allocated).toBe(before[0]?.capacity_allocated);
   });
@@ -172,50 +190,67 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     const key = 'context-lock-' + randomUUID();
     idempotencyKeys.push(key);
     const { response, headers } = responseContext();
-    const created = await service.create({
-      checkoutKind: item.kind,
-      departureId: item.departureId,
-      participantCount: item.participantCount,
-    }, key, requestContext(), response);
+    const created = await service.create(
+      {
+        checkoutKind: item.kind,
+        departureId: item.departureId,
+        participantCount: item.participantCount,
+      },
+      key,
+      requestContext(),
+      response,
+    );
     contextIds.push(created.contextId);
 
     const cookiePair = headers['set-cookie']!.split(';')[0]!;
     const token = decodeURIComponent(cookiePair.slice(cookiePair.indexOf('=') + 1));
-    const slotIds = created.participantSlots.map(slot => slot.checkoutParticipantSlotId);
-    const locked = await db.$transaction(tx => service.lockForBooking(
-      tx,
-      token,
-      item.kind,
-      item.departureId,
-      item.participantCount,
-      slotIds,
-    ));
+    const slotIds = created.participantSlots.map((slot) => slot.checkoutParticipantSlotId);
+    const locked = await db.$transaction((tx) =>
+      service.lockForBooking(
+        tx,
+        token,
+        item.kind,
+        item.departureId,
+        item.participantCount,
+        slotIds,
+      ),
+    );
 
     expect(locked.contextId).toBe(created.contextId);
     expect(locked.status).toBe('ACTIVE');
-    expect(locked.participantSlots.map(slot => slot.checkoutParticipantSlotId)).toEqual(slotIds);
-    await expect(db.$transaction(tx => service.lockForBooking(
-      tx,
-      token,
-      item.kind,
-      item.departureId,
-      item.participantCount,
-      [randomUUID(), ...slotIds.slice(1)],
-    ))).rejects.toMatchObject({ response: { code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' } });
+    expect(locked.participantSlots.map((slot) => slot.checkoutParticipantSlotId)).toEqual(slotIds);
+    await expect(
+      db.$transaction((tx) =>
+        service.lockForBooking(tx, token, item.kind, item.departureId, item.participantCount, [
+          randomUUID(),
+          ...slotIds.slice(1),
+        ]),
+      ),
+    ).rejects.toMatchObject({ response: { code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' } });
   });
 
   it('blocks checkout-context creation and active-context finalization while the Trip is OFF', async () => {
     const key = 'context-trip-off-' + randomUUID();
     idempotencyKeys.push(key);
     await setTripAvailability('OFF');
-    await expect(service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
-    }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
+    await expect(
+      service.create(
+        {
+          checkoutKind: 'OPEN_TRIP_BOOKING',
+          departureId,
+          participantCount: 2,
+        },
+        key,
+        requestContext(),
+        responseContext().response,
+      ),
+    ).rejects.toMatchObject({
       response: { code: 'DEPARTURE_NOT_FOUND' },
     });
     const persisted = await db.$queryRawUnsafe<Array<{ count: number }>>(
       'SELECT COUNT(*)::integer AS count FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
-      'public.checkout.context.create', key,
+      'public.checkout.context.create',
+      key,
     );
     expect(persisted[0]?.count).toBe(0);
 
@@ -223,18 +258,27 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     const createKey = 'context-off-lock-' + randomUUID();
     idempotencyKeys.push(createKey);
     const createResponse = responseContext();
-    const created = await service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
-    }, createKey, requestContext(), createResponse.response);
+    const created = await service.create(
+      {
+        checkoutKind: 'OPEN_TRIP_BOOKING',
+        departureId,
+        participantCount: 2,
+      },
+      createKey,
+      requestContext(),
+      createResponse.response,
+    );
     contextIds.push(created.contextId);
     const cookiePair = createResponse.headers['set-cookie']!.split(';')[0]!;
     const token = decodeURIComponent(cookiePair.slice(cookiePair.indexOf('=') + 1));
-    const slotIds = created.participantSlots.map(slot => slot.checkoutParticipantSlotId);
+    const slotIds = created.participantSlots.map((slot) => slot.checkoutParticipantSlotId);
 
     await setTripAvailability('OFF');
-    await expect(db.$transaction(tx => service.lockForBooking(
-      tx, token, 'OPEN_TRIP_BOOKING', departureId, 2, slotIds,
-    ))).rejects.toMatchObject({ response: { code: 'DEPARTURE_NOT_FOUND' } });
+    await expect(
+      db.$transaction((tx) =>
+        service.lockForBooking(tx, token, 'OPEN_TRIP_BOOKING', departureId, 2, slotIds),
+      ),
+    ).rejects.toMatchObject({ response: { code: 'DEPARTURE_NOT_FOUND' } });
     await setTripAvailability('ON');
   });
 
@@ -243,15 +287,26 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     idempotencyKeys.push(key);
     departureReader.hasEligibleParticipantCount.mockResolvedValueOnce(false);
 
-    await expect(service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING',
-      departureId,
-      participantCount: 3,
-    }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
+    await expect(
+      service.create(
+        {
+          checkoutKind: 'OPEN_TRIP_BOOKING',
+          departureId,
+          participantCount: 3,
+        },
+        key,
+        requestContext(),
+        responseContext().response,
+      ),
+    ).rejects.toMatchObject({
       response: { code: 'DEPARTURE_PARTICIPANT_COUNT_UNAVAILABLE' },
     });
 
-    expect(departureReader.hasEligibleParticipantCount).toHaveBeenCalledWith(departureId, [packageId], 3);
+    expect(departureReader.hasEligibleParticipantCount).toHaveBeenCalledWith(
+      departureId,
+      [packageId],
+      3,
+    );
     const persisted = await db.$queryRawUnsafe<Array<{ count: number }>>(
       'SELECT COUNT(*)::integer AS count FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
       'public.checkout.context.create',
@@ -273,8 +328,9 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     contextIds.push(first.contextId, second.contextId);
     expect(first.contextId).toBe(second.contextId);
     expect(first.participantSlots).toEqual(second.participantSlots);
-    expect(firstResponse.headers['set-cookie']?.split(';')[0])
-      .toBe(secondResponse.headers['set-cookie']?.split(';')[0]);
+    expect(firstResponse.headers['set-cookie']?.split(';')[0]).toBe(
+      secondResponse.headers['set-cookie']?.split(';')[0],
+    );
     const rows = await db.$queryRawUnsafe<Array<{ count: bigint }>>(
       'SELECT count(*) AS count FROM public_checkout_contexts WHERE id = $1::uuid',
       first.contextId,
@@ -285,13 +341,29 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
   it('rejects an idempotency key reused with a different payload', async () => {
     const key = 'context-mismatch-' + randomUUID();
     idempotencyKeys.push(key);
-    const first = await service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 1,
-    }, key, requestContext(), responseContext().response);
+    const first = await service.create(
+      {
+        checkoutKind: 'OPEN_TRIP_BOOKING',
+        departureId,
+        participantCount: 1,
+      },
+      key,
+      requestContext(),
+      responseContext().response,
+    );
     contextIds.push(first.contextId);
-    await expect(service.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
-    }, key, requestContext(), responseContext().response)).rejects.toMatchObject({
+    await expect(
+      service.create(
+        {
+          checkoutKind: 'OPEN_TRIP_BOOKING',
+          departureId,
+          participantCount: 2,
+        },
+        key,
+        requestContext(),
+        responseContext().response,
+      ),
+    ).rejects.toMatchObject({
       response: { code: 'IDEMPOTENCY_KEY_REUSED' },
     });
   });
@@ -302,16 +374,28 @@ describe.skipIf(!enabled)('CheckoutContextService PostgreSQL integration', () =>
     const failing = new CheckoutContextService(
       db,
       departureReader as unknown as DeparturePublicService,
-      { record: vi.fn().mockRejectedValue(new Error('audit unavailable')) } as unknown as AuditService,
+      {
+        record: vi.fn().mockRejectedValue(new Error('audit unavailable')),
+      } as unknown as AuditService,
       new CsrfTokenService(),
     );
-    await expect(failing.create({
-      checkoutKind: 'OPEN_TRIP_BOOKING', departureId, participantCount: 2,
-    }, key, requestContext(), responseContext().response)).rejects.toThrow('audit unavailable');
+    await expect(
+      failing.create(
+        {
+          checkoutKind: 'OPEN_TRIP_BOOKING',
+          departureId,
+          participantCount: 2,
+        },
+        key,
+        requestContext(),
+        responseContext().response,
+      ),
+    ).rejects.toThrow('audit unavailable');
     const rows = await db.$queryRawUnsafe<Array<{ count: bigint }>>(
-      'SELECT count(*) AS count FROM idempotency_records '
-        + 'WHERE scope = $1 AND idempotency_key = $2',
-      'public.checkout.context.create', key,
+      'SELECT count(*) AS count FROM idempotency_records ' +
+        'WHERE scope = $1 AND idempotency_key = $2',
+      'public.checkout.context.create',
+      key,
     );
     expect(Number(rows[0]?.count)).toBe(0);
   });

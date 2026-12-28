@@ -45,7 +45,11 @@ describe('Public Departure HTTP routes', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(prisma.$queryRawUnsafe).toHaveBeenCalledOnce();
     expect(prisma.$queryRawUnsafe.mock.calls[0]?.slice(1)).toEqual([
-      null, productId, packageId, new Date('2027-01-01T00:00:00.000Z'), new Date('2027-02-01T00:00:00.000Z'),
+      null,
+      productId,
+      packageId,
+      new Date('2027-01-01T00:00:00.000Z'),
+      new Date('2027-02-01T00:00:00.000Z'),
     ]);
   });
 

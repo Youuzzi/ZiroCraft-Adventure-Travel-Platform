@@ -11,7 +11,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function collectStatuses(payload: unknown): Array<{ phoneNumberId: string; status: ProviderStatus }> {
+function collectStatuses(
+  payload: unknown,
+): Array<{ phoneNumberId: string; status: ProviderStatus }> {
   if (!isRecord(payload) || !Array.isArray(payload.entry)) return [];
   const collected: Array<{ phoneNumberId: string; status: ProviderStatus }> = [];
   for (const entry of payload.entry) {
@@ -20,16 +22,28 @@ function collectStatuses(payload: unknown): Array<{ phoneNumberId: string; statu
       if (!isRecord(change) || !isRecord(change.value)) continue;
       const value = change.value;
       const metadata = isRecord(value.metadata) ? value.metadata : {};
-      const phoneNumberId = typeof metadata.phone_number_id === 'string' ? metadata.phone_number_id : '';
+      const phoneNumberId =
+        typeof metadata.phone_number_id === 'string' ? metadata.phone_number_id : '';
       if (!Array.isArray(value.statuses)) continue;
       for (const rawStatus of value.statuses) {
-        if (!isRecord(rawStatus) || typeof rawStatus.id !== 'string' || rawStatus.id.length < 8
-          || rawStatus.id.length > 180
-          || !['sent', 'delivered', 'read', 'failed'].includes(String(rawStatus.status))) continue;
+        if (
+          !isRecord(rawStatus) ||
+          typeof rawStatus.id !== 'string' ||
+          rawStatus.id.length < 8 ||
+          rawStatus.id.length > 180 ||
+          !['sent', 'delivered', 'read', 'failed'].includes(String(rawStatus.status))
+        )
+          continue;
         const errors = Array.isArray(rawStatus.errors)
-          ? rawStatus.errors.filter(isRecord).flatMap(error =>
-              typeof error.code === 'number' && Number.isSafeInteger(error.code) && error.code >= 0
-                ? [{ code: error.code }] : [])
+          ? rawStatus.errors
+              .filter(isRecord)
+              .flatMap((error) =>
+                typeof error.code === 'number' &&
+                Number.isSafeInteger(error.code) &&
+                error.code >= 0
+                  ? [{ code: error.code }]
+                  : [],
+              )
           : [];
         collected.push({
           phoneNumberId,
@@ -49,7 +63,9 @@ function collectStatuses(payload: unknown): Array<{ phoneNumberId: string; statu
 export class WhatsAppWebhookService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async applyDeliveryStatuses(payload: unknown): Promise<{ received: number; updated: number; ignored: number }> {
+  async applyDeliveryStatuses(
+    payload: unknown,
+  ): Promise<{ received: number; updated: number; ignored: number }> {
     const configuredPhoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() ?? '';
     const statuses = collectStatuses(payload);
     let updated = 0;
@@ -67,8 +83,8 @@ export class WhatsAppWebhookService {
 
       if (item.status.status === 'delivered' || item.status.status === 'read') {
         const count = await this.prisma.$executeRawUnsafe(
-          'UPDATE notification_deliveries SET status = \'DELIVERED\', delivered_at = COALESCE(delivered_at, NOW()), updated_at = NOW() ' +
-          'WHERE channel = \'WHATSAPP\' AND provider_reference = $1 AND status IN (\'PROCESSING\', \'DELIVERED\')',
+          "UPDATE notification_deliveries SET status = 'DELIVERED', delivered_at = COALESCE(delivered_at, NOW()), updated_at = NOW() " +
+            "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('PROCESSING', 'DELIVERED')",
           item.status.id,
         );
         if (count > 0) updated += 1;
@@ -77,19 +93,20 @@ export class WhatsAppWebhookService {
       }
 
       const errorCode = item.status.errors?.[0]?.code;
-      const safeCode = errorCode === undefined
-        ? 'WHATSAPP_PROVIDER_DELIVERY_FAILED'
-        : 'WHATSAPP_PROVIDER_DELIVERY_FAILED_' + String(errorCode);
+      const safeCode =
+        errorCode === undefined
+          ? 'WHATSAPP_PROVIDER_DELIVERY_FAILED'
+          : 'WHATSAPP_PROVIDER_DELIVERY_FAILED_' + String(errorCode);
       const rows = await this.prisma.$queryRawUnsafe<Array<{ outbox_message_id: string }>>(
-        'UPDATE notification_deliveries SET status = \'FAILED\', updated_at = NOW() ' +
-        'WHERE channel = \'WHATSAPP\' AND provider_reference = $1 AND status IN (\'PROCESSING\', \'DELIVERED\') ' +
-        'RETURNING outbox_message_id::text AS outbox_message_id',
+        "UPDATE notification_deliveries SET status = 'FAILED', updated_at = NOW() " +
+          "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('PROCESSING', 'DELIVERED') " +
+          'RETURNING outbox_message_id::text AS outbox_message_id',
         item.status.id,
       );
       const outboxMessageId = rows[0]?.outbox_message_id;
       if (outboxMessageId) {
         await this.prisma.$executeRawUnsafe(
-          'UPDATE outbox_messages SET last_error = $2 WHERE id = $1::uuid AND event_type IN (\'WHATSAPP_AUTOMATIC_TEMPLATE_V1\', \'WHATSAPP_MANUAL_TEMPLATE_V1\')',
+          "UPDATE outbox_messages SET last_error = $2 WHERE id = $1::uuid AND event_type IN ('WHATSAPP_AUTOMATIC_TEMPLATE_V1', 'WHATSAPP_MANUAL_TEMPLATE_V1')",
           outboxMessageId,
           safeCode,
         );

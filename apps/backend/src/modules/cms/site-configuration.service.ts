@@ -1,11 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import type { PublicMediaRef } from '../media/media-delivery.service.js';
-import { SiteConfigurationRegistry, type SiteConfigurationSnapshotV1 } from './site-configuration.registry.js';
+import {
+  SiteConfigurationRegistry,
+  type SiteConfigurationSnapshotV1,
+} from './site-configuration.registry.js';
 import type { SiteConfigurationMediaAssociationDto } from './dto/site-configuration.dto.js';
 
 type SiteConfigurationRow = {
@@ -35,22 +44,33 @@ export class SiteConfigurationService {
     const owner = rows[0];
     if (!owner) throw new NotFoundException({ code: 'CMS_SITE_CONFIGURATION_NOT_PROVISIONED' });
 
-    const revisions = await this.prisma.$queryRaw<Array<{
-      id: string; revision_number: number; publication_state: string;
-      content_snapshot: unknown; edited_by_user_id: string | null;
-      created_at: Date; published_at: Date | null;
-    }>>`
+    const revisions = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        revision_number: number;
+        publication_state: string;
+        content_snapshot: unknown;
+        edited_by_user_id: string | null;
+        created_at: Date;
+        published_at: Date | null;
+      }>
+    >`
       SELECT id, revision_number, publication_state, content_snapshot, edited_by_user_id, created_at, published_at
       FROM site_configuration_revisions
       WHERE site_configuration_id = ${owner.id}::uuid
       ORDER BY revision_number DESC
     `;
-    const revisionIds = revisions.map(revision => revision.id);
+    const revisionIds = revisions.map((revision) => revision.id);
     const associations = revisionIds.length
-      ? await this.prisma.$queryRaw<Array<{
-          site_configuration_revision_id: string; media_asset_id: string;
-          usage_role: string; alt_text: string | null; caption: string | null;
-        }>>`
+      ? await this.prisma.$queryRaw<
+          Array<{
+            site_configuration_revision_id: string;
+            media_asset_id: string;
+            usage_role: string;
+            alt_text: string | null;
+            caption: string | null;
+          }>
+        >`
           SELECT site_configuration_revision_id, media_asset_id, usage_role, alt_text, caption
           FROM site_configuration_revision_media
           WHERE site_configuration_revision_id = ANY(${revisionIds}::uuid[])
@@ -60,13 +80,13 @@ export class SiteConfigurationService {
 
     return {
       ...owner,
-      currentDraft: revisions.find(item => item.id === owner.current_draft_revision_id) ?? null,
-      published: revisions.find(item => item.id === owner.published_revision_id) ?? null,
-      revisions: revisions.map(revision => ({
+      currentDraft: revisions.find((item) => item.id === owner.current_draft_revision_id) ?? null,
+      published: revisions.find((item) => item.id === owner.published_revision_id) ?? null,
+      revisions: revisions.map((revision) => ({
         ...revision,
         mediaAssociations: associations
-          .filter(item => item.site_configuration_revision_id === revision.id)
-          .map(item => ({
+          .filter((item) => item.site_configuration_revision_id === revision.id)
+          .map((item) => ({
             mediaAssetId: item.media_asset_id,
             usageRole: item.usage_role,
             altText: item.alt_text,
@@ -77,9 +97,13 @@ export class SiteConfigurationService {
   }
 
   async getPublic() {
-    const rows = await this.prisma.$queryRaw<Array<{
-      id: string; revision_id: string; content_snapshot: unknown;
-    }>>`
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        revision_id: string;
+        content_snapshot: unknown;
+      }>
+    >`
       SELECT owner.id, revision.id AS revision_id, revision.content_snapshot
       FROM site_configurations owner
       INNER JOIN site_configuration_revisions revision
@@ -96,14 +120,22 @@ export class SiteConfigurationService {
     try {
       snapshot = this.registry.validate(current.content_snapshot);
     } catch {
-      throw new InternalServerErrorException({ code: 'CMS_SITE_CONFIGURATION_PUBLISHED_SNAPSHOT_INVALID' });
+      throw new InternalServerErrorException({
+        code: 'CMS_SITE_CONFIGURATION_PUBLISHED_SNAPSHOT_INVALID',
+      });
     }
 
-    const pageSlugs = [...new Set([
-      ...snapshot.headerNavigation,
-      ...snapshot.footerNavigation,
-      ...(snapshot.headerCta ? [snapshot.headerCta] : []),
-    ].filter(item => item.targetType === 'PAGE').map(item => item.target))];
+    const pageSlugs = [
+      ...new Set(
+        [
+          ...snapshot.headerNavigation,
+          ...snapshot.footerNavigation,
+          ...(snapshot.headerCta ? [snapshot.headerCta] : []),
+        ]
+          .filter((item) => item.targetType === 'PAGE')
+          .map((item) => item.target),
+      ),
+    ];
     const publishedSlugs = new Set<string>();
     if (pageSlugs.length) {
       const pages = await this.prisma.$queryRaw<Array<{ slug: string }>>`
@@ -117,14 +149,19 @@ export class SiteConfigurationService {
       for (const page of pages) publishedSlugs.add(page.slug);
     }
 
-    const headerNavigation = snapshot.headerNavigation.filter(item =>
-      item.targetType !== 'PAGE' || publishedSlugs.has(item.target));
-    const footerNavigation = snapshot.footerNavigation.filter(item =>
-      item.targetType !== 'PAGE' || publishedSlugs.has(item.target));
+    const headerNavigation = snapshot.headerNavigation.filter(
+      (item) => item.targetType !== 'PAGE' || publishedSlugs.has(item.target),
+    );
+    const footerNavigation = snapshot.footerNavigation.filter(
+      (item) => item.targetType !== 'PAGE' || publishedSlugs.has(item.target),
+    );
 
-    const mediaRows = await this.prisma.$queryRaw<Array<{
-      media_asset_id: string; usage_role: string;
-    }>>`
+    const mediaRows = await this.prisma.$queryRaw<
+      Array<{
+        media_asset_id: string;
+        usage_role: string;
+      }>
+    >`
       SELECT media_asset_id, usage_role
       FROM site_configuration_revision_media
       WHERE site_configuration_revision_id = ${current.revision_id}::uuid
@@ -132,7 +169,9 @@ export class SiteConfigurationService {
       ORDER BY id
     `;
     if (mediaRows.length > 1) {
-      throw new InternalServerErrorException({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_CARDINALITY_INVALID' });
+      throw new InternalServerErrorException({
+        code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_CARDINALITY_INVALID',
+      });
     }
 
     let brandLogo: PublicMediaRef | null = null;
@@ -149,8 +188,10 @@ export class SiteConfigurationService {
       }
     }
 
-    const headerCta = snapshot.headerCta?.targetType === 'PAGE'
-      && !publishedSlugs.has(snapshot.headerCta.target) ? null : snapshot.headerCta;
+    const headerCta =
+      snapshot.headerCta?.targetType === 'PAGE' && !publishedSlugs.has(snapshot.headerCta.target)
+        ? null
+        : snapshot.headerCta;
 
     return {
       revisionId: current.revision_id,
@@ -175,19 +216,37 @@ export class SiteConfigurationService {
     ctx: AuditRequestContext,
   ) {
     const editableKeys = ['header', 'footer', 'headerCta', 'seo', 'contact', 'social'];
-    if (!contentInput || typeof contentInput !== 'object' || Array.isArray(contentInput)
-      || Object.keys(contentInput).some(key => !editableKeys.includes(key))) {
+    if (
+      !contentInput ||
+      typeof contentInput !== 'object' ||
+      Array.isArray(contentInput) ||
+      Object.keys(contentInput).some((key) => !editableKeys.includes(key))
+    ) {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_EDITABLE_CONTENT_INVALID' });
     }
-    if (mediaInput !== undefined && (!Array.isArray(mediaInput) || mediaInput.length > 1
-      || mediaInput.some(item => !item || item.usageRole !== 'BRAND_LOGO' || typeof item.altText !== 'string' || !item.altText.trim()))) {
+    if (
+      mediaInput !== undefined &&
+      (!Array.isArray(mediaInput) ||
+        mediaInput.length > 1 ||
+        mediaInput.some(
+          (item) =>
+            !item ||
+            item.usageRole !== 'BRAND_LOGO' ||
+            typeof item.altText !== 'string' ||
+            !item.altText.trim(),
+        ))
+    ) {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_MEDIA_ASSOCIATION_INVALID' });
     }
 
-    return this.prisma.$transaction(async tx => {
-      const owners = await tx.$queryRaw<Array<{
-        id: string; current_draft_revision_id: string | null; published_revision_id: string | null;
-      }>>`
+    return this.prisma.$transaction(async (tx) => {
+      const owners = await tx.$queryRaw<
+        Array<{
+          id: string;
+          current_draft_revision_id: string | null;
+          published_revision_id: string | null;
+        }>
+      >`
         SELECT id, current_draft_revision_id, published_revision_id
         FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
       `;
@@ -213,11 +272,13 @@ export class SiteConfigurationService {
         WHERE code IN ('HEADER_PRIMARY', 'FOOTER_PRIMARY')
         ORDER BY code FOR SHARE
       `;
-      const menuByCode = new Map(menus.map(menu => [menu.code, menu.id]));
+      const menuByCode = new Map(menus.map((menu) => [menu.code, menu.id]));
       const headerMenuId = menuByCode.get('HEADER_PRIMARY');
       const footerMenuId = menuByCode.get('FOOTER_PRIMARY');
       if (!headerMenuId || !footerMenuId) {
-        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_SOURCE_MENUS_NOT_PROVISIONED' });
+        throw new ConflictException({
+          code: 'CMS_SITE_CONFIGURATION_SOURCE_MENUS_NOT_PROVISIONED',
+        });
       }
       // Use the same advisory locks as CMS source mutations so the snapshot cannot mix
       // navigation/FAQ states captured across concurrent edits.
@@ -233,26 +294,36 @@ export class SiteConfigurationService {
           SELECT pg_advisory_xact_lock(hashtextextended('cms.faq.order', 0))
         ) AS lock_acquired
       `;
-      const menuRows = await tx.$queryRaw<Array<{
-        code: string; label: string | null; target_type: string | null;
-        target_value: string | null; sort_order: number | null;
-      }>>`
+      const menuRows = await tx.$queryRaw<
+        Array<{
+          code: string;
+          label: string | null;
+          target_type: string | null;
+          target_value: string | null;
+          sort_order: number | null;
+        }>
+      >`
         SELECT menu.code, item.label, item.target_type, item.target_value, item.sort_order
         FROM navigation_menus menu
         LEFT JOIN navigation_items item ON item.menu_id = menu.id AND item.is_active = TRUE
         WHERE menu.id IN (${headerMenuId}::uuid, ${footerMenuId}::uuid)
         ORDER BY menu.code, item.sort_order, item.id
       `;
-      const navigation = (code: string) => menuRows
-        .filter(item => item.code === code && item.label !== null)
-        .map(item => ({
-          label: item.label!,
-          targetType: item.target_type!,
-          target: item.target_value!,
-        }));
-      const faqRows = await tx.$queryRaw<Array<{
-        question: string; answer: string; category: string | null;
-      }>>`
+      const navigation = (code: string) =>
+        menuRows
+          .filter((item) => item.code === code && item.label !== null)
+          .map((item) => ({
+            label: item.label!,
+            targetType: item.target_type!,
+            target: item.target_value!,
+          }));
+      const faqRows = await tx.$queryRaw<
+        Array<{
+          question: string;
+          answer: string;
+          category: string | null;
+        }>
+      >`
         SELECT question, answer, category
         FROM faq_items WHERE is_published = TRUE
         ORDER BY sort_order, id
@@ -325,11 +396,19 @@ export class SiteConfigurationService {
         WHERE id = ${owner.id}::uuid
       `;
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_DRAFT_SAVED',
-        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'CMS_SITE_CONFIGURATION_DRAFT_SAVED',
+        entityType: 'SITE_CONFIGURATION',
+        entityId: owner.id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         metadata: {
-          revisionId, sourceRevisionId, revisionNumber,
+          revisionId,
+          sourceRevisionId,
+          revisionNumber,
           headerNavigationCount: snapshot.headerNavigation.length,
           footerNavigationCount: snapshot.footerNavigation.length,
           faqCount: snapshot.faqs.length,
@@ -341,9 +420,12 @@ export class SiteConfigurationService {
   }
 
   async preview(revisionId: string, actor: string, ctx: AuditRequestContext) {
-    const rows = await this.prisma.$queryRaw<Array<{
-      owner_id: string; content_snapshot: unknown;
-    }>>`
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        owner_id: string;
+        content_snapshot: unknown;
+      }>
+    >`
       SELECT owner.id AS owner_id, revision.content_snapshot
       FROM site_configurations owner
       INNER JOIN site_configuration_revisions revision
@@ -363,11 +445,17 @@ export class SiteConfigurationService {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_INVALID' });
     }
 
-    const pageSlugs = [...new Set([
-      ...snapshot.headerNavigation,
-      ...snapshot.footerNavigation,
-      ...(snapshot.headerCta ? [snapshot.headerCta] : []),
-    ].filter(item => item.targetType === 'PAGE').map(item => item.target))];
+    const pageSlugs = [
+      ...new Set(
+        [
+          ...snapshot.headerNavigation,
+          ...snapshot.footerNavigation,
+          ...(snapshot.headerCta ? [snapshot.headerCta] : []),
+        ]
+          .filter((item) => item.targetType === 'PAGE')
+          .map((item) => item.target),
+      ),
+    ];
     const publishedSlugs = new Set<string>();
     if (pageSlugs.length) {
       const pages = await this.prisma.$queryRaw<Array<{ slug: string }>>`
@@ -381,17 +469,30 @@ export class SiteConfigurationService {
     }
 
     const warnings: Array<{ code: string; target?: string }> = [
-      ...pageSlugs.filter(slug => !publishedSlugs.has(slug)).map(slug => ({
-        code: 'CMS_SITE_CONFIGURATION_PAGE_TARGET_UNAVAILABLE', target: slug,
-      })),
+      ...pageSlugs
+        .filter((slug) => !publishedSlugs.has(slug))
+        .map((slug) => ({
+          code: 'CMS_SITE_CONFIGURATION_PAGE_TARGET_UNAVAILABLE',
+          target: slug,
+        })),
     ];
-    const mediaRows = await this.prisma.$queryRaw<Array<{
-      media_asset_id: string; usage_role: string; alt_text: string | null;
-      purpose: string; scan_status: string; visibility: string;
-      public_delivery_blocked_at: Date | null; storage_object_version: string | null;
-      storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
-      thumbnail_ready: boolean; display_ready: boolean;
-    }>>`
+    const mediaRows = await this.prisma.$queryRaw<
+      Array<{
+        media_asset_id: string;
+        usage_role: string;
+        alt_text: string | null;
+        purpose: string;
+        scan_status: string;
+        visibility: string;
+        public_delivery_blocked_at: Date | null;
+        storage_object_version: string | null;
+        storage_delete_reserved_at: Date | null;
+        storage_delete_started_at: Date | null;
+        storage_deleted_at: Date | null;
+        thumbnail_ready: boolean;
+        display_ready: boolean;
+      }>
+    >`
       SELECT asset.id AS media_asset_id, association.usage_role, association.alt_text,
              asset.purpose, asset.scan_status, asset.visibility, asset.public_delivery_blocked_at,
              asset.storage_object_version, asset.storage_delete_reserved_at,
@@ -409,29 +510,51 @@ export class SiteConfigurationService {
       WHERE association.site_configuration_revision_id = ${revisionId}::uuid
       ORDER BY association.id
     `;
-    if (mediaRows.length > 1 || mediaRows.some(item =>
-      item.usage_role !== 'BRAND_LOGO' || !item.alt_text?.trim()
-      || item.purpose !== 'CMS_CONTENT' || item.scan_status !== 'CLEAN' || item.visibility !== 'PUBLIC'
-      || item.public_delivery_blocked_at || !item.storage_object_version
-      || item.storage_delete_reserved_at || item.storage_delete_started_at || item.storage_deleted_at
-      || !item.thumbnail_ready || !item.display_ready)) {
+    if (
+      mediaRows.length > 1 ||
+      mediaRows.some(
+        (item) =>
+          item.usage_role !== 'BRAND_LOGO' ||
+          !item.alt_text?.trim() ||
+          item.purpose !== 'CMS_CONTENT' ||
+          item.scan_status !== 'CLEAN' ||
+          item.visibility !== 'PUBLIC' ||
+          item.public_delivery_blocked_at ||
+          !item.storage_object_version ||
+          item.storage_delete_reserved_at ||
+          item.storage_delete_started_at ||
+          item.storage_deleted_at ||
+          !item.thumbnail_ready ||
+          !item.display_ready,
+      )
+    ) {
       warnings.push({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_NOT_READY' });
     }
 
     await this.audit.record(this.prisma, {
-      actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_PREVIEWED',
-      entityType: 'SITE_CONFIGURATION', entityId: current.owner_id, outcome: 'SUCCESS',
-      requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+      actorType: 'HUMAN',
+      actorUserId: actor,
+      action: 'CMS_SITE_CONFIGURATION_PREVIEWED',
+      entityType: 'SITE_CONFIGURATION',
+      entityId: current.owner_id,
+      outcome: 'SUCCESS',
+      requestId: ctx.requestId,
+      sourceIp: ctx.sourceIp,
+      userAgent: ctx.userAgent,
       metadata: { revisionId, warningCount: warnings.length },
     });
     return { revisionId, snapshot, warnings };
   }
 
   async publish(expectedRevisionId: string, actor: string, ctx: AuditRequestContext) {
-    return this.prisma.$transaction(async tx => {
-      const owners = await tx.$queryRaw<Array<{
-        id: string; current_draft_revision_id: string | null; published_revision_id: string | null;
-      }>>`
+    return this.prisma.$transaction(async (tx) => {
+      const owners = await tx.$queryRaw<
+        Array<{
+          id: string;
+          current_draft_revision_id: string | null;
+          published_revision_id: string | null;
+        }>
+      >`
         SELECT id, current_draft_revision_id, published_revision_id
         FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
       `;
@@ -446,7 +569,8 @@ export class SiteConfigurationService {
           AND publication_state = 'DRAFT'
         FOR UPDATE
       `;
-      if (!revisions[0]) throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_REVISION_INVALID' });
+      if (!revisions[0])
+        throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_DRAFT_REVISION_INVALID' });
 
       let snapshot: SiteConfigurationSnapshotV1;
       try {
@@ -468,16 +592,26 @@ export class SiteConfigurationService {
         WHERE page.status = 'PUBLISHED' AND page.template_key = 'POLICY'
           AND page.slug = ANY(${policySlugs}::text[])
       `;
-      if (new Set(policyPages.map(page => page.slug)).size !== new Set(policySlugs).size) {
+      if (new Set(policyPages.map((page) => page.slug)).size !== new Set(policySlugs).size) {
         throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_POLICY_PAGE_NOT_PUBLISHED' });
       }
 
-      const mediaRows = await tx.$queryRaw<Array<{
-        usage_role: string; alt_text: string | null; purpose: string; scan_status: string; visibility: string;
-        public_delivery_blocked_at: Date | null; storage_object_version: string | null;
-        storage_delete_reserved_at: Date | null; storage_delete_started_at: Date | null; storage_deleted_at: Date | null;
-        thumbnail_ready: boolean; display_ready: boolean;
-      }>>`
+      const mediaRows = await tx.$queryRaw<
+        Array<{
+          usage_role: string;
+          alt_text: string | null;
+          purpose: string;
+          scan_status: string;
+          visibility: string;
+          public_delivery_blocked_at: Date | null;
+          storage_object_version: string | null;
+          storage_delete_reserved_at: Date | null;
+          storage_delete_started_at: Date | null;
+          storage_deleted_at: Date | null;
+          thumbnail_ready: boolean;
+          display_ready: boolean;
+        }>
+      >`
         SELECT association.usage_role, association.alt_text, asset.purpose, asset.scan_status, asset.visibility,
                asset.public_delivery_blocked_at, asset.storage_object_version,
                asset.storage_delete_reserved_at, asset.storage_delete_started_at, asset.storage_deleted_at,
@@ -494,12 +628,24 @@ export class SiteConfigurationService {
         WHERE association.site_configuration_revision_id = ${expectedRevisionId}::uuid
         ORDER BY asset.id FOR UPDATE OF asset
       `;
-      if (mediaRows.length > 1 || mediaRows.some(item =>
-        item.usage_role !== 'BRAND_LOGO' || !item.alt_text?.trim()
-        || item.purpose !== 'CMS_CONTENT' || item.scan_status !== 'CLEAN' || item.visibility !== 'PUBLIC'
-        || item.public_delivery_blocked_at || !item.storage_object_version
-        || item.storage_delete_reserved_at || item.storage_delete_started_at || item.storage_deleted_at
-        || !item.thumbnail_ready || !item.display_ready)) {
+      if (
+        mediaRows.length > 1 ||
+        mediaRows.some(
+          (item) =>
+            item.usage_role !== 'BRAND_LOGO' ||
+            !item.alt_text?.trim() ||
+            item.purpose !== 'CMS_CONTENT' ||
+            item.scan_status !== 'CLEAN' ||
+            item.visibility !== 'PUBLIC' ||
+            item.public_delivery_blocked_at ||
+            !item.storage_object_version ||
+            item.storage_delete_reserved_at ||
+            item.storage_delete_started_at ||
+            item.storage_deleted_at ||
+            !item.thumbnail_ready ||
+            !item.display_ready,
+        )
+      ) {
         throw new ConflictException({ code: 'CMS_SITE_CONFIGURATION_BRAND_LOGO_NOT_READY' });
       }
 
@@ -520,9 +666,15 @@ export class SiteConfigurationService {
         WHERE id = ${owner.id}::uuid
       `;
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_PUBLISHED',
-        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'CMS_SITE_CONFIGURATION_PUBLISHED',
+        entityType: 'SITE_CONFIGURATION',
+        entityId: owner.id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         metadata: { revisionId: expectedRevisionId },
       });
       return { revisionId: expectedRevisionId, status: 'PUBLISHED' };
@@ -534,10 +686,14 @@ export class SiteConfigurationService {
     if (normalizedReason.length < 10 || normalizedReason.length > 240) {
       throw new BadRequestException({ code: 'CMS_SITE_CONFIGURATION_UNPUBLISH_REASON_INVALID' });
     }
-    return this.prisma.$transaction(async tx => {
-      const owners = await tx.$queryRaw<Array<{
-        id: string; status: string; published_revision_id: string | null;
-      }>>`
+    return this.prisma.$transaction(async (tx) => {
+      const owners = await tx.$queryRaw<
+        Array<{
+          id: string;
+          status: string;
+          published_revision_id: string | null;
+        }>
+      >`
         SELECT id, status, published_revision_id
         FROM site_configurations WHERE code = 'PRIMARY' FOR UPDATE
       `;
@@ -551,13 +707,19 @@ export class SiteConfigurationService {
         WHERE id = ${owner.id}::uuid
       `;
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'CMS_SITE_CONFIGURATION_UNPUBLISHED',
-        entityType: 'SITE_CONFIGURATION', entityId: owner.id, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-        reason: normalizedReason, metadata: { revisionId: owner.published_revision_id },
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'CMS_SITE_CONFIGURATION_UNPUBLISHED',
+        entityType: 'SITE_CONFIGURATION',
+        entityId: owner.id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
+        reason: normalizedReason,
+        metadata: { revisionId: owner.published_revision_id },
       });
       return { revisionId: owner.published_revision_id, status: 'UNPUBLISHED' };
     });
   }
-
 }

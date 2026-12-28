@@ -27,21 +27,23 @@ export function minorUnitsToMoney(value: bigint): string {
 }
 
 /** Deterministic largest-remainder split; ties are resolved by stable participant ID. */
-export function splitByLargestRemainder(totalMinor: bigint, weights: readonly ParticipantMinorShare[]): ParticipantMinorShare[] {
+export function splitByLargestRemainder(
+  totalMinor: bigint,
+  weights: readonly ParticipantMinorShare[],
+): ParticipantMinorShare[] {
   if (totalMinor < 0n || totalMinor > MAX_MINOR_UNITS || weights.length === 0) {
     throw new Error('PAYMENT_ALLOCATION_SPLIT_INVALID');
   }
   const ordered = [...weights].sort((a, b) => a.participantId.localeCompare(b.participantId));
-  if (ordered.some(item => !UUID.test(item.participantId) || item.amountMinor < 0n)) {
+  if (ordered.some((item) => !UUID.test(item.participantId) || item.amountMinor < 0n)) {
     throw new Error('PAYMENT_ALLOCATION_WEIGHT_INVALID');
   }
   let weightTotal = ordered.reduce((sum, item) => sum + item.amountMinor, 0n);
-  const effective = weightTotal === 0n
-    ? ordered.map(item => ({ ...item, amountMinor: 1n }))
-    : ordered;
+  const effective =
+    weightTotal === 0n ? ordered.map((item) => ({ ...item, amountMinor: 1n })) : ordered;
   if (weightTotal === 0n) weightTotal = BigInt(effective.length);
 
-  const portions = effective.map(item => {
+  const portions = effective.map((item) => {
     const numerator = totalMinor * item.amountMinor;
     return {
       participantId: item.participantId,
@@ -57,7 +59,7 @@ export function splitByLargestRemainder(totalMinor: bigint, weights: readonly Pa
   });
   for (const item of remainderOrder) {
     if (remaining === 0n) break;
-    const target = portions.find(portion => portion.participantId === item.participantId)!;
+    const target = portions.find((portion) => portion.participantId === item.participantId)!;
     target.amountMinor += 1n;
     remaining -= 1n;
   }
@@ -69,11 +71,17 @@ export function splitByLargestRemainder(totalMinor: bigint, weights: readonly Pa
 
 @Injectable()
 export class PaymentAllocationService {
-  async getRemainingActiveParticipantShares(tx: PaymentAllocationTransaction, bookingId: string): Promise<ParticipantMinorShare[]> {
+  async getRemainingActiveParticipantShares(
+    tx: PaymentAllocationTransaction,
+    bookingId: string,
+  ): Promise<ParticipantMinorShare[]> {
     return this.remainingActiveShares(tx, bookingId);
   }
 
-  async calculateBalanceAmount(tx: PaymentAllocationTransaction, bookingId: string): Promise<string> {
+  async calculateBalanceAmount(
+    tx: PaymentAllocationTransaction,
+    bookingId: string,
+  ): Promise<string> {
     const shares = await this.remainingActiveShares(tx, bookingId);
     const total = shares.reduce((sum, share) => sum + share.amountMinor, 0n);
     return minorUnitsToMoney(total);
@@ -90,8 +98,13 @@ export class PaymentAllocationService {
       currency: string;
     },
   ): Promise<void> {
-    if (!UUID.test(input.paymentTransactionId) || !UUID.test(input.bookingId) || !/^[A-Z]{3}$/.test(input.currency)
-      || (input.participantId !== undefined && (!UUID.test(input.participantId) || input.paymentStage !== 'BALANCE'))) {
+    if (
+      !UUID.test(input.paymentTransactionId) ||
+      !UUID.test(input.bookingId) ||
+      !/^[A-Z]{3}$/.test(input.currency) ||
+      (input.participantId !== undefined &&
+        (!UUID.test(input.participantId) || input.paymentStage !== 'BALANCE'))
+    ) {
       throw new Error('PAYMENT_ALLOCATION_INPUT_INVALID');
     }
     const targetAmount = moneyToMinorUnits(input.amount);
@@ -101,7 +114,9 @@ export class PaymentAllocationService {
 
     if (input.paymentStage === 'BALANCE' && input.participantId) {
       allocations = await this.remainingActiveShares(tx, input.bookingId, participants, gross);
-      const participantShare = allocations.find(item => item.participantId === input.participantId);
+      const participantShare = allocations.find(
+        (item) => item.participantId === input.participantId,
+      );
       if (!participantShare || participantShare.amountMinor !== targetAmount) {
         throw new Error('PAYMENT_BALANCE_PARTICIPANT_ALLOCATION_MISMATCH');
       }
@@ -114,8 +129,11 @@ export class PaymentAllocationService {
       allocations = splitByLargestRemainder(targetAmount, gross);
     }
 
-    const positive = allocations.filter(item => item.amountMinor > 0n);
-    if (positive.reduce((sum, item) => sum + item.amountMinor, 0n) !== targetAmount || positive.length === 0) {
+    const positive = allocations.filter((item) => item.amountMinor > 0n);
+    if (
+      positive.reduce((sum, item) => sum + item.amountMinor, 0n) !== targetAmount ||
+      positive.length === 0
+    ) {
       throw new Error('PAYMENT_ALLOCATION_TOTAL_MISMATCH');
     }
 
@@ -124,7 +142,7 @@ export class PaymentAllocationService {
         'INSERT INTO payment_transaction_participant_allocations (' +
           'payment_transaction_id, booking_id, booking_participant_id, payment_stage, ' +
           'allocated_amount, currency, allocation_algorithm, allocation_version' +
-        ') VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::numeric, $6, $7, $8) RETURNING id::text AS id',
+          ') VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5::numeric, $6, $7, $8) RETURNING id::text AS id',
         input.paymentTransactionId,
         input.bookingId,
         item.participantId,
@@ -134,16 +152,25 @@ export class PaymentAllocationService {
         'LARGEST_REMAINDER',
         1,
       );
-      if (!rows[0]) throw new InternalServerErrorException({ code: 'PAYMENT_ALLOCATION_CREATE_FAILED' });
+      if (!rows[0])
+        throw new InternalServerErrorException({ code: 'PAYMENT_ALLOCATION_CREATE_FAILED' });
     }
   }
 
-  private async participants(tx: PaymentAllocationTransaction, bookingId: string): Promise<ParticipantRow[]> {
+  private async participants(
+    tx: PaymentAllocationTransaction,
+    bookingId: string,
+  ): Promise<ParticipantRow[]> {
     const rows = await tx.$queryRawUnsafe<ParticipantRow[]>(
       'SELECT id::text AS id, status FROM booking_participants WHERE booking_id = $1::uuid ORDER BY id',
       bookingId,
     );
-    if (rows.length === 0 || rows.some(row => !UUID.test(row.id) || !['ACTIVE', 'CANCELLED', 'FORFEITED'].includes(row.status))) {
+    if (
+      rows.length === 0 ||
+      rows.some(
+        (row) => !UUID.test(row.id) || !['ACTIVE', 'CANCELLED', 'FORFEITED'].includes(row.status),
+      )
+    ) {
       throw new Error('PAYMENT_ALLOCATION_PARTICIPANTS_INVALID');
     }
     return rows;
@@ -157,24 +184,27 @@ export class PaymentAllocationService {
     const [snapshots, lines] = await Promise.all([
       tx.$queryRawUnsafe<SnapshotRow[]>(
         'SELECT snapshot.grand_total::text AS grand_total, obligation.amount_due::text AS amount_due ' +
-        'FROM booking_price_snapshots snapshot JOIN payment_obligations obligation ON obligation.booking_id = snapshot.booking_id ' +
-        'WHERE snapshot.booking_id = $1::uuid',
+          'FROM booking_price_snapshots snapshot JOIN payment_obligations obligation ON obligation.booking_id = snapshot.booking_id ' +
+          'WHERE snapshot.booking_id = $1::uuid',
         bookingId,
       ),
       tx.$queryRawUnsafe<PriceLineRow[]>(
         'SELECT participant_id::text AS participant_id, allocation_scope, line_total::text AS line_total ' +
-        'FROM booking_price_snapshot_lines WHERE booking_id = $1::uuid ORDER BY id',
+          'FROM booking_price_snapshot_lines WHERE booking_id = $1::uuid ORDER BY id',
         bookingId,
       ),
     ]);
     if (!snapshots[0] || lines.length === 0) throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_MISSING');
-    const weights = new Map(participants.map(participant => [participant.id, 0n]));
+    const weights = new Map(participants.map((participant) => [participant.id, 0n]));
     for (const line of lines) {
       if (line.allocation_scope === 'PARTICIPANT') {
         if (!line.participant_id || !weights.has(line.participant_id)) {
           throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_PARTICIPANT_INVALID');
         }
-        weights.set(line.participant_id, weights.get(line.participant_id)! + moneyToMinorUnits(line.line_total));
+        weights.set(
+          line.participant_id,
+          weights.get(line.participant_id)! + moneyToMinorUnits(line.line_total),
+        );
       } else if (line.allocation_scope !== 'BOOKING_SHARED' || line.participant_id !== null) {
         throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_SCOPE_INVALID');
       }
@@ -183,7 +213,10 @@ export class PaymentAllocationService {
     if (grandTotal !== moneyToMinorUnits(snapshots[0].amount_due)) {
       throw new Error('PAYMENT_ALLOCATION_OBLIGATION_SNAPSHOT_MISMATCH');
     }
-    const gross = splitByLargestRemainder(grandTotal, [...weights].map(([participantId, amountMinor]) => ({ participantId, amountMinor })));
+    const gross = splitByLargestRemainder(
+      grandTotal,
+      [...weights].map(([participantId, amountMinor]) => ({ participantId, amountMinor })),
+    );
     if (gross.reduce((sum, item) => sum + item.amountMinor, 0n) !== grandTotal) {
       throw new Error('PAYMENT_ALLOCATION_GROSS_TOTAL_MISMATCH');
     }
@@ -196,22 +229,24 @@ export class PaymentAllocationService {
     knownParticipants?: ParticipantRow[],
     knownGross?: ParticipantMinorShare[],
   ): Promise<ParticipantMinorShare[]> {
-    const participants = knownParticipants ?? await this.participants(tx, bookingId);
-    const gross = knownGross ?? await this.grossParticipantShares(tx, bookingId, participants);
+    const participants = knownParticipants ?? (await this.participants(tx, bookingId));
+    const gross = knownGross ?? (await this.grossParticipantShares(tx, bookingId, participants));
     const paidRows = await tx.$queryRawUnsafe<PaidShareRow[]>(
       'SELECT allocation.booking_participant_id::text AS participant_id, ' +
         'SUM(allocation.allocated_amount + COALESCE(adjustment.amount_delta, 0))::numeric(14,2)::text AS paid_amount ' +
-      'FROM payment_transaction_participant_allocations allocation ' +
-      'LEFT JOIN (SELECT allocation_id, SUM(amount_delta) AS amount_delta ' +
+        'FROM payment_transaction_participant_allocations allocation ' +
+        'LEFT JOIN (SELECT allocation_id, SUM(amount_delta) AS amount_delta ' +
         'FROM payment_allocation_adjustments GROUP BY allocation_id) adjustment ON adjustment.allocation_id = allocation.id ' +
-      'WHERE allocation.booking_id = $1::uuid GROUP BY allocation.booking_participant_id',
+        'WHERE allocation.booking_id = $1::uuid GROUP BY allocation.booking_participant_id',
       bookingId,
     );
-    const paid = new Map(paidRows.map(row => [row.participant_id, moneyToMinorUnits(row.paid_amount)]));
-    const status = new Map(participants.map(item => [item.id, item.status]));
+    const paid = new Map(
+      paidRows.map((row) => [row.participant_id, moneyToMinorUnits(row.paid_amount)]),
+    );
+    const status = new Map(participants.map((item) => [item.id, item.status]));
     return gross
-      .filter(item => status.get(item.participantId) === 'ACTIVE')
-      .map(item => {
+      .filter((item) => status.get(item.participantId) === 'ACTIVE')
+      .map((item) => {
         const remaining = item.amountMinor - (paid.get(item.participantId) ?? 0n);
         if (remaining < 0n) throw new Error('PAYMENT_ALLOCATION_NEGATIVE_REMAINING');
         return { participantId: item.participantId, amountMinor: remaining };

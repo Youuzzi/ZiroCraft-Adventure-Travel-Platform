@@ -33,12 +33,18 @@ async function bootstrap(): Promise<void> {
 
   const trustProxy = process.env.TRUST_PROXY?.trim();
   if (trustProxy && trustProxy !== '0' && trustProxy !== 'false') {
-    app.getHttpAdapter().getInstance().set(
-      'trust proxy',
-      /^\d+$/.test(trustProxy)
-        ? Number(trustProxy)
-        : trustProxy.split(',').map((entry) => entry.trim()).filter(Boolean),
-    );
+    app
+      .getHttpAdapter()
+      .getInstance()
+      .set(
+        'trust proxy',
+        /^\d+$/.test(trustProxy)
+          ? Number(trustProxy)
+          : trustProxy
+              .split(',')
+              .map((entry) => entry.trim())
+              .filter(Boolean),
+      );
   }
 
   app.setGlobalPrefix('api/v1');

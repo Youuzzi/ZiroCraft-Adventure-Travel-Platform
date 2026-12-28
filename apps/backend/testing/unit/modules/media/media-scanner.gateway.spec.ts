@@ -38,14 +38,18 @@ describe('MediaScannerGateway', () => {
     const gateway = new MediaScannerGateway();
 
     await expect(gateway.scanObject(input)).resolves.toEqual({
-      status: 'CLEAN', engine: 'scanner-adapter', engineVersion: '1.2.3', resultCode: 'NO_THREATS',
+      status: 'CLEAN',
+      engine: 'scanner-adapter',
+      engineVersion: '1.2.3',
+      resultCode: 'NO_THREATS',
     });
     expect(fetchMock).toHaveBeenCalledOnce();
     const [url, request] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
     expect(String(url)).toBe('https://scanner.example.invalid/v1/scans');
     expect((request.headers as Record<string, string>).authorization).toBe('Bearer ci-scanner-key');
     expect(JSON.parse(String(request.body))).toMatchObject({
-      storageKey: input.storageKey, objectVersion: input.objectVersion,
+      storageKey: input.storageKey,
+      objectVersion: input.objectVersion,
     });
     expect(request.redirect).toBe('error');
   });
@@ -56,7 +60,10 @@ describe('MediaScannerGateway', () => {
     const body = Readable.from([Buffer.from('image bytes')]);
     const storage = {
       streamQuarantinedObject: vi.fn(async () => ({
-        body, mimeType: 'image/png', sizeBytes: input.sizeBytes, checksumSha256: input.checksumSha256,
+        body,
+        mimeType: 'image/png',
+        sizeBytes: input.sizeBytes,
+        checksumSha256: input.checksumSha256,
       })),
     } as unknown as MediaStorageGateway;
     const clamav = {
@@ -65,10 +72,15 @@ describe('MediaScannerGateway', () => {
     } as unknown as ClamAvDaemonClient;
     const gateway = new MediaScannerGateway(storage, clamav);
     await expect(gateway.scanObject(input)).resolves.toEqual({
-      status: 'CLEAN', engine: 'ClamAV', engineVersion: '1.4.2', resultCode: 'NO_THREATS',
+      status: 'CLEAN',
+      engine: 'ClamAV',
+      engineVersion: '1.4.2',
+      resultCode: 'NO_THREATS',
     });
     expect(storage.streamQuarantinedObject).toHaveBeenCalledWith({
-      storageKey: input.storageKey, objectVersion: input.objectVersion, maxSizeBytes: input.sizeBytes,
+      storageKey: input.storageKey,
+      objectVersion: input.objectVersion,
+      maxSizeBytes: input.sizeBytes,
     });
     expect(clamav.scan).toHaveBeenCalledWith(body, input.sizeBytes);
   });
@@ -78,8 +90,10 @@ describe('MediaScannerGateway', () => {
     vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
     const storage = {
       streamQuarantinedObject: vi.fn(async () => ({
-        body: Readable.from([Buffer.from('wrong')]), mimeType: 'image/png',
-        sizeBytes: input.sizeBytes, checksumSha256: 'b'.repeat(64),
+        body: Readable.from([Buffer.from('wrong')]),
+        mimeType: 'image/png',
+        sizeBytes: input.sizeBytes,
+        checksumSha256: 'b'.repeat(64),
       })),
     } as unknown as MediaStorageGateway;
     const clamav = { version: vi.fn(), scan: vi.fn() } as unknown as ClamAvDaemonClient;
@@ -92,9 +106,19 @@ describe('MediaScannerGateway', () => {
 
   it('fails closed when scanner reports a different object version', async () => {
     configureScanner();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
-      ...cleanResult, objectVersion: 'different-version',
-    }), { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              ...cleanResult,
+              objectVersion: 'different-version',
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
     const gateway = new MediaScannerGateway();
 
     await expect(gateway.scanObject(input)).rejects.toMatchObject({
@@ -108,14 +132,20 @@ describe('MediaScannerGateway', () => {
     vi.stubGlobal('fetch', fetchMock);
     const gateway = new MediaScannerGateway();
 
-    await expect(gateway.scanObject({ ...input, checksumSha256: 'not-a-sha256' }))
-      .rejects.toMatchObject({ response: { code: 'MEDIA_SCANNER_INVALID_REQUEST' } });
+    await expect(
+      gateway.scanObject({ ...input, checksumSha256: 'not-a-sha256' }),
+    ).rejects.toMatchObject({ response: { code: 'MEDIA_SCANNER_INVALID_REQUEST' } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('fails closed when scanner transport is unavailable', async () => {
     configureScanner();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('network down');
+      }),
+    );
     const gateway = new MediaScannerGateway();
 
     await expect(gateway.scanObject(input)).rejects.toMatchObject({

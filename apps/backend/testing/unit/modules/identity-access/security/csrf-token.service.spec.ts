@@ -31,7 +31,6 @@ describe('session-bound CSRF token service', () => {
   });
 });
 
-
 describe('public capability CSRF binding', () => {
   it('binds a token to both the capability cookie name and secret', () => {
     process.env.CSRF_HMAC_KEY = Buffer.alloc(32, 53).toString('base64');
@@ -42,7 +41,9 @@ describe('public capability CSRF binding', () => {
 
     expect(service.verifyForCookie(cookieName, cookieSecret, token)).toBe(true);
     expect(service.verifyForCookie('zc_checkout_context', cookieSecret, token)).toBe(false);
-    expect(service.verifyForCookie(cookieName, Buffer.alloc(32, 20).toString('base64url'), token)).toBe(false);
+    expect(
+      service.verifyForCookie(cookieName, Buffer.alloc(32, 20).toString('base64url'), token),
+    ).toBe(false);
     expect(service.verifyForCookie(cookieName, cookieSecret, undefined)).toBe(false);
   });
 });

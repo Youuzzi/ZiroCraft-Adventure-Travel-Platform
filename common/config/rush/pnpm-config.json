@@ -3,8 +3,5 @@
   "useWorkspaces": true,
   "strictPeerDependencies": true,
   "autoInstallPeers": true,
-  "globalOnlyBuiltDependencies": [
-    "@prisma/engines",
-    "prisma"
-  ]
+  "globalOnlyBuiltDependencies": ["@prisma/engines", "prisma"]
 }

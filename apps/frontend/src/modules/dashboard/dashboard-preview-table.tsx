@@ -39,7 +39,9 @@ export function DashboardPreviewTable({
   return (
     <section className="space-y-6">
       <header>
-        <p className="text-xs font-semibold text-forest">{apiMode ? 'Workspace module · READ ONLY' : 'Workspace module · DEMO'}</p>
+        <p className="text-xs font-semibold text-forest">
+          {apiMode ? 'Workspace module · READ ONLY' : 'Workspace module · DEMO'}
+        </p>
         <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">{section.title}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">{section.description}</p>
       </header>

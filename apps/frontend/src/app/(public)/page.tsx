@@ -15,7 +15,11 @@ import { FeaturedDestinationList } from '@/features/destinations/featured-destin
 import { PackagePathways } from '@/features/packages/package-pathways';
 import { HomepageHeroCopy } from '@/features/website-content/homepage-hero-copy';
 import { visualAssets } from '@/lib/visual-assets';
-import { getPublishedContentPage, getPublishedPageMedia, getPublishedPageMediaList } from '@/modules/website-content/public-page-content';
+import {
+  getPublishedContentPage,
+  getPublishedPageMedia,
+  getPublishedPageMediaList,
+} from '@/modules/website-content/public-page-content';
 
 const highlights = [
   {
@@ -57,7 +61,13 @@ export default async function HomePage() {
         className="relative isolate min-h-[calc(100svh-4.5rem)] overflow-hidden bg-black sm:min-h-[720px] lg:min-h-[min(780px,calc(100svh-4.5rem))]"
       >
         <EditorialPhoto
-          {...(heroMedia ? { src: heroMedia.url, alt: heroMedia.altText ?? cmsHero?.title ?? 'Gambar utama NUN ADVENTURE', caption: heroMedia.caption ?? 'NUN ADVENTURE' } : visualAssets.homeHero)}
+          {...(heroMedia
+            ? {
+                src: heroMedia.url,
+                alt: heroMedia.altText ?? cmsHero?.title ?? 'Gambar utama NUN ADVENTURE',
+                caption: heroMedia.caption ?? 'NUN ADVENTURE',
+              }
+            : visualAssets.homeHero)}
           unoptimized={Boolean(heroMedia)}
           className="absolute inset-0 z-0 h-full"
           frameClassName="absolute inset-0"
@@ -78,31 +88,48 @@ export default async function HomePage() {
       <PackagePathways />
 
       {journeyMoments.length > 0 && (
-        <section aria-labelledby="journey-moments-heading" className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
+        <section
+          aria-labelledby="journey-moments-heading"
+          className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20"
+        >
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-sm font-medium text-forest">Momen Petualangan</p>
-                <h2 id="journey-moments-heading" className="mt-3 max-w-2xl font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl">
+                <h2
+                  id="journey-moments-heading"
+                  className="mt-3 max-w-2xl font-editorial text-3xl font-normal leading-tight text-ink sm:text-4xl"
+                >
                   Cerita dan pengalaman dari perjalanan bersama NUN.
                 </h2>
               </div>
-              <Link href="/gallery" className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-forest">
+              <Link
+                href="/gallery"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-forest"
+              >
                 Lihat semua dokumentasi <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {journeyMoments.map((photo, index) => (
-                <div key={photo.url + index} className={`relative overflow-hidden bg-surface-muted ${index === 0 ? 'col-span-2 aspect-[4/3] lg:col-span-2 lg:row-span-2 lg:aspect-auto' : 'aspect-square'}`}>
-                  <Image src={photo.url} alt={photo.altText ?? 'Momen perjalanan NUN ADVENTURE'} fill unoptimized
-                    sizes="(min-width:1024px) 20vw, (min-width:640px) 32vw, 50vw" className="object-cover" />
+                <div
+                  key={photo.url + index}
+                  className={`relative overflow-hidden bg-surface-muted ${index === 0 ? 'col-span-2 aspect-[4/3] lg:col-span-2 lg:row-span-2 lg:aspect-auto' : 'aspect-square'}`}
+                >
+                  <Image
+                    src={photo.url}
+                    alt={photo.altText ?? 'Momen perjalanan NUN ADVENTURE'}
+                    fill
+                    unoptimized
+                    sizes="(min-width:1024px) 20vw, (min-width:640px) 32vw, 50vw"
+                    className="object-cover"
+                  />
                 </div>
               ))}
             </div>
           </div>
         </section>
       )}
-
 
       <section id="about" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
@@ -139,7 +166,6 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
-
 
       <section className="border-y border-slate-200 bg-surface px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">

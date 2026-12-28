@@ -24,9 +24,41 @@ import { ParticipantReadService } from './participant-read.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, SchedulingModule, PaymentModule, OutboxModule, PublicAccessModule],
-  controllers: [CheckoutContextController, CreateBookingController, BookingReadController, BookingRescheduleController, BookingCancellationController, ParticipantPaymentReminderController, ParticipantReadController],
-  providers: [CheckoutContextService, CreateBookingService, BookingReadService, BookingRescheduleService, BookingCancellationService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService, WhatsAppRecipientProtectionService, ParticipantPaymentReminderService, ParticipantReadService],
-  exports: [CheckoutContextService, CreateBookingService, BookingPriceCalculator, BookingPriceSnapshotService, ParticipantPiiEncryptionService],
+  imports: [
+    IdentityAccessModule,
+    SchedulingModule,
+    PaymentModule,
+    OutboxModule,
+    PublicAccessModule,
+  ],
+  controllers: [
+    CheckoutContextController,
+    CreateBookingController,
+    BookingReadController,
+    BookingRescheduleController,
+    BookingCancellationController,
+    ParticipantPaymentReminderController,
+    ParticipantReadController,
+  ],
+  providers: [
+    CheckoutContextService,
+    CreateBookingService,
+    BookingReadService,
+    BookingRescheduleService,
+    BookingCancellationService,
+    BookingPriceCalculator,
+    BookingPriceSnapshotService,
+    ParticipantPiiEncryptionService,
+    WhatsAppRecipientProtectionService,
+    ParticipantPaymentReminderService,
+    ParticipantReadService,
+  ],
+  exports: [
+    CheckoutContextService,
+    CreateBookingService,
+    BookingPriceCalculator,
+    BookingPriceSnapshotService,
+    ParticipantPiiEncryptionService,
+  ],
 })
 export class BookingModule {}

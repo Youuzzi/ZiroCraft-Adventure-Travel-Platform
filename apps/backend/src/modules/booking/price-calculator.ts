@@ -1,10 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 
-export type BookingAddOnPricingUnit =
-  | 'PER_PARTICIPANT'
-  | 'PER_BOOKING'
-  | 'PER_UNIT'
-  | 'PER_GUIDE';
+export type BookingAddOnPricingUnit = 'PER_PARTICIPANT' | 'PER_BOOKING' | 'PER_UNIT' | 'PER_GUIDE';
 
 export type BookingPriceParticipant = { id: string };
 
@@ -176,8 +172,9 @@ export class BookingPriceCalculator {
     if (
       !Array.isArray(input.participants) ||
       input.participants.length === 0 ||
-      input.participants.some(participant => !UUID_PATTERN.test(participant.id)) ||
-      new Set(input.participants.map(participant => participant.id)).size !== input.participants.length ||
+      input.participants.some((participant) => !UUID_PATTERN.test(participant.id)) ||
+      new Set(input.participants.map((participant) => participant.id)).size !==
+        input.participants.length ||
       !UUID_PATTERN.test(input.packageTier.id) ||
       !input.packageTier.name.trim() ||
       !UUID_PATTERN.test(input.meetingPoint.id) ||
@@ -220,10 +217,8 @@ export class BookingPriceCalculator {
       if (
         !Number.isSafeInteger(addOn.minQuantity) ||
         addOn.minQuantity < 0 ||
-        (addOn.maxQuantity !== null && (
-          !Number.isSafeInteger(addOn.maxQuantity) ||
-          addOn.maxQuantity < addOn.minQuantity
-        )) ||
+        (addOn.maxQuantity !== null &&
+          (!Number.isSafeInteger(addOn.maxQuantity) || addOn.maxQuantity < addOn.minQuantity)) ||
         addOn.quantity < addOn.minQuantity ||
         (addOn.maxQuantity !== null && addOn.quantity > addOn.maxQuantity)
       ) {
@@ -243,7 +238,8 @@ export class BookingPriceCalculator {
   }
 
   private formatMoney(value: bigint): string {
-    if (value % 100n !== 0n) throw new BadRequestException({ code: 'BOOKING_PRICE_AMOUNT_NOT_WHOLE_RUPIAH' });
+    if (value % 100n !== 0n)
+      throw new BadRequestException({ code: 'BOOKING_PRICE_AMOUNT_NOT_WHOLE_RUPIAH' });
     return (value / 100n).toString();
   }
 }

@@ -26,31 +26,47 @@ function executionContext(handlerName: string, permissions?: string[]) {
     getHandler: () => handler,
     getClass: () => CmsSourceController,
     switchToHttp: () => ({
-      getRequest: () => permissions === undefined ? {} : { auth: { permissions } },
+      getRequest: () => (permissions === undefined ? {} : { auth: { permissions } }),
     }),
   } as never;
 }
 
 describe('CmsSourceController authorization contract', () => {
   it('requires an authenticated session and permission evaluation for every source route', () => {
-    expect(Reflect.getMetadata(GUARDS_METADATA, CmsSourceController)).toEqual([SessionAuthGuard, PermissionsGuard]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, CmsSourceController)).toEqual([
+      SessionAuthGuard,
+      PermissionsGuard,
+    ]);
     expect(Reflect.getMetadata(PATH_METADATA, CmsSourceController)).toBe('admin/cms');
   });
 
   it.each(routes)('%s declares its dedicated source permission', (method, permission) => {
-    expect(Reflect.getMetadata(REQUIRED_PERMISSIONS, CmsSourceController.prototype[method])).toEqual([permission]);
+    expect(
+      Reflect.getMetadata(REQUIRED_PERMISSIONS, CmsSourceController.prototype[method]),
+    ).toEqual([permission]);
   });
 
-  it.each(routes)('%s allows the declared permission and denies unrelated permissions', (method, permission) => {
-    const guard = new PermissionsGuard(new Reflector());
-    expect(guard.canActivate(executionContext(method, [permission]))).toBe(true);
-    expect(() => guard.canActivate(executionContext(method, ['cms.page.read']))).toThrow(ForbiddenException);
-  });
+  it.each(routes)(
+    '%s allows the declared permission and denies unrelated permissions',
+    (method, permission) => {
+      const guard = new PermissionsGuard(new Reflector());
+      expect(guard.canActivate(executionContext(method, [permission]))).toBe(true);
+      expect(() => guard.canActivate(executionContext(method, ['cms.page.read']))).toThrow(
+        ForbiddenException,
+      );
+    },
+  );
 
-  it.each(routes.filter(([, , mutating]) => mutating))('%s enforces CSRF on source mutations', (method) => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, CmsSourceController.prototype[method]) as unknown[];
-    expect(guards).toContain(CsrfGuard);
-  });
+  it.each(routes.filter(([, , mutating]) => mutating))(
+    '%s enforces CSRF on source mutations',
+    (method) => {
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        CmsSourceController.prototype[method],
+      ) as unknown[];
+      expect(guards).toContain(CsrfGuard);
+    },
+  );
 
   it('rejects an unauthenticated source request', () => {
     const guard = new PermissionsGuard(new Reflector());

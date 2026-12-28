@@ -24,24 +24,40 @@ function createRestoreService() {
     $transaction: vi.fn(async (callback: (tx: object) => Promise<unknown>) => callback({})),
   } as unknown as PrismaService;
   const audit = { record: auditRecord } as unknown as AuditService;
-  const maintenance = { currentMarker: null, isActive: false } as unknown as RuntimeMaintenanceService;
+  const maintenance = {
+    currentMarker: null,
+    isActive: false,
+  } as unknown as RuntimeMaintenanceService;
   const workloads = {} as RuntimeWorkloadCoordinator;
-  return { service: new SystemBackupRestoreService(prisma, audit, maintenance, workloads), auditRecord };
+  return {
+    service: new SystemBackupRestoreService(prisma, audit, maintenance, workloads),
+    auditRecord,
+  };
 }
 
 async function writeQueuedRestore(jobId: string): Promise<void> {
   const directory = join(temporaryRoot!, '.system-backup', 'restores');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const now = new Date().toISOString();
-  await writeFile(join(directory, jobId + '.json'), JSON.stringify({
-    id: jobId, kind: 'RESTORE', status: 'QUEUED',
-    actorUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    requestId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-    reason: 'Approved recovery test', createdAt: now, updatedAt: now,
-    uploadPath: join(temporaryRoot!, '.system-backup', 'uploads', 'restore.upload'),
-    uploadSha256: 'a'.repeat(64), bundleBytes: 100,
-    restoreCompatible: true, restoreAvailable: true,
-  }), { mode: 0o600 });
+  await writeFile(
+    join(directory, jobId + '.json'),
+    JSON.stringify({
+      id: jobId,
+      kind: 'RESTORE',
+      status: 'QUEUED',
+      actorUserId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      requestId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      reason: 'Approved recovery test',
+      createdAt: now,
+      updatedAt: now,
+      uploadPath: join(temporaryRoot!, '.system-backup', 'uploads', 'restore.upload'),
+      uploadSha256: 'a'.repeat(64),
+      bundleBytes: 100,
+      restoreCompatible: true,
+      restoreAvailable: true,
+    }),
+    { mode: 0o600 },
+  );
 }
 
 describe('SystemBackupRestoreService interrupted pre-swap recovery', () => {
@@ -54,14 +70,19 @@ describe('SystemBackupRestoreService interrupted pre-swap recovery', () => {
 
     await service.onModuleInit();
 
-    const stored = JSON.parse(await readFile(join(temporaryRoot, '.system-backup', 'restores', jobId + '.json'), 'utf8'));
+    const stored = JSON.parse(
+      await readFile(join(temporaryRoot, '.system-backup', 'restores', jobId + '.json'), 'utf8'),
+    );
     expect(stored.status).toBe('FAILED');
     expect(stored.failureCode).toBe('SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP');
     expect(auditRecord).toHaveBeenCalledOnce();
-    expect(auditRecord).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP',
-      outcome: 'FAILED',
-    }));
+    expect(auditRecord).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP',
+        outcome: 'FAILED',
+      }),
+    );
   });
 
   it('does not mistake a previous terminal restore journal for the current queued restore', async () => {
@@ -71,9 +92,14 @@ describe('SystemBackupRestoreService interrupted pre-swap recovery', () => {
     await writeQueuedRestore(jobId);
     const control = join(temporaryRoot, '.system-backup');
     await mkdir(control, { recursive: true, mode: 0o700 });
-    await writeFile(join(control, 'restore-journal.json'), JSON.stringify({
-      jobId: '33333333-3333-4333-8333-333333333333', phase: 'RELEASED',
-    }), { mode: 0o600 });
+    await writeFile(
+      join(control, 'restore-journal.json'),
+      JSON.stringify({
+        jobId: '33333333-3333-4333-8333-333333333333',
+        phase: 'RELEASED',
+      }),
+      { mode: 0o600 },
+    );
     const { service } = createRestoreService();
 
     await expect(service.onModuleInit()).resolves.toBeUndefined();
@@ -87,11 +113,18 @@ describe('SystemBackupRestoreService interrupted pre-swap recovery', () => {
     process.env.BACKUP_STORAGE_ROOT = temporaryRoot;
     const control = join(temporaryRoot, '.system-backup');
     await mkdir(control, { recursive: true, mode: 0o700 });
-    await writeFile(join(control, 'restore-journal.json'), JSON.stringify({
-      jobId: '55555555-5555-4555-8555-555555555555', phase: 'DATABASE_OLD_RENAMED',
-    }), { mode: 0o600 });
+    await writeFile(
+      join(control, 'restore-journal.json'),
+      JSON.stringify({
+        jobId: '55555555-5555-4555-8555-555555555555',
+        phase: 'DATABASE_OLD_RENAMED',
+      }),
+      { mode: 0o600 },
+    );
     const { service } = createRestoreService();
 
-    await expect(service.onModuleInit()).rejects.toThrow('SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER');
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'SYSTEM_BACKUP_RESTORE_JOURNAL_WITHOUT_MAINTENANCE_MARKER',
+    );
   });
 });

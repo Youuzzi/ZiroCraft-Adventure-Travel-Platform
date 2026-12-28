@@ -118,9 +118,16 @@ export function DepartureManifestWorkspace() {
         </button>
       </div>
 
-      {loading ? <p role="status" className="text-sm text-ink-secondary">Memuat Departure…</p> : null}
+      {loading ? (
+        <p role="status" className="text-sm text-ink-secondary">
+          Memuat Departure…
+        </p>
+      ) : null}
       {error ? (
-        <p role="alert" className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900">
+        <p
+          role="alert"
+          className="border-l-2 border-red-600 bg-red-50 px-3 py-2 text-sm text-red-900"
+        >
           {error}
         </p>
       ) : null}

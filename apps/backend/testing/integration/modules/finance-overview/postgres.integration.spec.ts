@@ -6,7 +6,9 @@ const enabled = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!enabled)('FinanceOverviewService PostgreSQL integration', () => {
   const prisma = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
-  const service = enabled ? new FinanceOverviewService(prisma) : (undefined as unknown as FinanceOverviewService);
+  const service = enabled
+    ? new FinanceOverviewService(prisma)
+    : (undefined as unknown as FinanceOverviewService);
 
   beforeAll(async () => {
     await prisma.$connect();
@@ -27,6 +29,6 @@ describe.skipIf(!enabled)('FinanceOverviewService PostgreSQL integration', () =>
       recordedExpenses: 'Expense.occurred_at (RECORDED only)',
       reconciliationStatus: 'ReconciliationRecord.reconciled_at',
     });
-    expect(Object.values(result.metrics).every(value => Array.isArray(value))).toBe(true);
+    expect(Object.values(result.metrics).every((value) => Array.isArray(value))).toBe(true);
   });
 });

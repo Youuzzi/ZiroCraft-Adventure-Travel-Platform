@@ -49,7 +49,11 @@ export class BookingRescheduleController {
   ) {
     if (!request.auth?.userId) throw new UnauthorizedException('Authentication required');
     return this.reschedules.createRequest(
-      bookingId, body, idempotencyKey, request.auth.userId, auditRequestContext(request),
+      bookingId,
+      body,
+      idempotencyKey,
+      request.auth.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -67,7 +71,11 @@ export class BookingRescheduleController {
   ) {
     if (!request.auth?.userId) throw new Error('AUTHENTICATED_ADMIN_REQUIRED');
     return this.reschedules.executeRequest(
-      bookingId, requestReference, idempotencyKey, request.auth.userId, auditRequestContext(request),
+      bookingId,
+      requestReference,
+      idempotencyKey,
+      request.auth.userId,
+      auditRequestContext(request),
     );
   }
 }

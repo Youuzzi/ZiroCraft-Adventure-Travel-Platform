@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
@@ -20,12 +25,15 @@ interface IdempotencyRow {
 }
 
 function digest(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify(value) ?? 'null')
+    .digest('hex');
 }
 
 function normalizeName(value: string): string {
   const name = value.trim();
-  if (name.length < 2 || name.length > 160) throw new BadRequestException({ code: 'INVALID_EXPENSE_CATEGORY_NAME' });
+  if (name.length < 2 || name.length > 160)
+    throw new BadRequestException({ code: 'INVALID_EXPENSE_CATEGORY_NAME' });
   return name;
 }
 
@@ -43,7 +51,10 @@ const categorySelect = `id, code, name, is_active AS "isActive",
 
 @Injectable()
 export class ExpenseCategoryService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async list(): Promise<ExpenseCategoryRow[]> {
     return this.prisma.$queryRawUnsafe<ExpenseCategoryRow[]>(
@@ -52,7 +63,12 @@ export class ExpenseCategoryService {
     );
   }
 
-  async create(body: CreateExpenseCategoryDto, key: string | undefined, actor: string, ctx: AuditRequestContext): Promise<ExpenseCategoryRow> {
+  async create(
+    body: CreateExpenseCategoryDto,
+    key: string | undefined,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<ExpenseCategoryRow> {
     const code = normalizeCode(body.code);
     const name = normalizeName(body.name);
     this.assertIdempotencyKey(key);
@@ -60,7 +76,7 @@ export class ExpenseCategoryService {
     const scope = `finance.expense_category.create:${actor}`;
     const id = randomUUID();
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const replay = await this.findIdempotency(tx, scope, key, requestHash);
       if (replay) return replay;
 
@@ -68,7 +84,11 @@ export class ExpenseCategoryService {
         `INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
          VALUES ($1::uuid, $2, $3, $4, $5::uuid)
          ON CONFLICT (scope, idempotency_key) DO NOTHING RETURNING id`,
-        randomUUID(), scope, key.trim(), requestHash, id,
+        randomUUID(),
+        scope,
+        key.trim(),
+        requestHash,
+        id,
       );
       if (!insertedKey[0]) {
         const raced = await this.findIdempotency(tx, scope, key, requestHash);
@@ -82,14 +102,22 @@ export class ExpenseCategoryService {
          VALUES ($1::uuid, $2, $3, true)
          ON CONFLICT (code) DO NOTHING
          RETURNING ${categorySelect}`,
-        id, code, name,
+        id,
+        code,
+        name,
       );
       if (!rows[0]) throw new ConflictException({ code: 'EXPENSE_CATEGORY_CODE_ALREADY_EXISTS' });
       await this.saveSnapshot(tx, scope, key, rows[0]);
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_EXPENSE_CATEGORY_CREATED',
-        entityType: 'EXPENSE_CATEGORY', entityId: id, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'FINANCE_EXPENSE_CATEGORY_CREATED',
+        entityType: 'EXPENSE_CATEGORY',
+        entityId: id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         reason: 'Created an expense category',
         afterData: { code, name, isActive: true },
       });
@@ -97,16 +125,27 @@ export class ExpenseCategoryService {
     });
   }
 
-  async update(id: string, body: UpdateExpenseCategoryDto, key: string | undefined, actor: string, ctx: AuditRequestContext): Promise<ExpenseCategoryRow> {
+  async update(
+    id: string,
+    body: UpdateExpenseCategoryDto,
+    key: string | undefined,
+    actor: string,
+    ctx: AuditRequestContext,
+  ): Promise<ExpenseCategoryRow> {
     const name = normalizeName(body.name);
     if (!Number.isFinite(new Date(body.expectedUpdatedAt).getTime())) {
       throw new BadRequestException({ code: 'INVALID_EXPENSE_CATEGORY_VERSION' });
     }
     this.assertIdempotencyKey(key);
-    const requestHash = digest({ id, name, isActive: body.isActive, expectedUpdatedAt: body.expectedUpdatedAt });
+    const requestHash = digest({
+      id,
+      name,
+      isActive: body.isActive,
+      expectedUpdatedAt: body.expectedUpdatedAt,
+    });
     const scope = `finance.expense_category.update:${actor}`;
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const replay = await this.findIdempotency(tx, scope, key, requestHash);
       if (replay) return replay;
 
@@ -114,7 +153,11 @@ export class ExpenseCategoryService {
         `INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
          VALUES ($1::uuid, $2, $3, $4, $5::uuid)
          ON CONFLICT (scope, idempotency_key) DO NOTHING RETURNING id`,
-        randomUUID(), scope, key.trim(), requestHash, id,
+        randomUUID(),
+        scope,
+        key.trim(),
+        requestHash,
+        id,
       );
       if (!insertedKey[0]) {
         const raced = await this.findIdempotency(tx, scope, key, requestHash);
@@ -129,9 +172,11 @@ export class ExpenseCategoryService {
       if (!current[0]) throw new NotFoundException({ code: 'EXPENSE_CATEGORY_NOT_FOUND' });
       const version = await tx.$queryRawUnsafe<Array<{ matches: boolean }>>(
         'SELECT updated_at = $2::timestamptz AS matches FROM expense_categories WHERE id = $1::uuid',
-        id, body.expectedUpdatedAt,
+        id,
+        body.expectedUpdatedAt,
       );
-      if (!version[0]?.matches) throw new ConflictException({ code: 'EXPENSE_CATEGORY_STALE_VERSION' });
+      if (!version[0]?.matches)
+        throw new ConflictException({ code: 'EXPENSE_CATEGORY_STALE_VERSION' });
 
       await this.setAuditContext(tx, ctx);
       const updated = await tx.$queryRawUnsafe<ExpenseCategoryRow[]>(
@@ -139,14 +184,22 @@ export class ExpenseCategoryService {
          SET name = $2, is_active = $3, updated_at = clock_timestamp()
          WHERE id = $1::uuid
          RETURNING ${categorySelect}`,
-        id, name, body.isActive,
+        id,
+        name,
+        body.isActive,
       );
       if (!updated[0]) throw new ConflictException({ code: 'EXPENSE_CATEGORY_UPDATE_FAILED' });
       await this.saveSnapshot(tx, scope, key, updated[0]);
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'FINANCE_EXPENSE_CATEGORY_UPDATED',
-        entityType: 'EXPENSE_CATEGORY', entityId: id, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'FINANCE_EXPENSE_CATEGORY_UPDATED',
+        entityType: 'EXPENSE_CATEGORY',
+        entityId: id,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         reason: body.isActive ? 'Updated an expense category' : 'Deactivated an expense category',
         beforeData: { name: current[0].name, isActive: current[0].isActive },
         afterData: { name, isActive: body.isActive },
@@ -162,11 +215,15 @@ export class ExpenseCategoryService {
   }
 
   private async findIdempotency(
-    tx: Pick<PrismaService, '$queryRawUnsafe'>, scope: string, key: string, requestHash: string,
+    tx: Pick<PrismaService, '$queryRawUnsafe'>,
+    scope: string,
+    key: string,
+    requestHash: string,
   ): Promise<ExpenseCategoryRow | null> {
     const rows = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_reference, response_snapshot FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
-      scope, key.trim(),
+      scope,
+      key.trim(),
     );
     if (!rows[0]) return null;
     if (rows[0].request_hash !== requestHash) {
@@ -179,22 +236,30 @@ export class ExpenseCategoryService {
   }
 
   private async saveSnapshot(
-    tx: Pick<PrismaService, '$executeRawUnsafe'>, scope: string, key: string, result: ExpenseCategoryRow,
+    tx: Pick<PrismaService, '$executeRawUnsafe'>,
+    scope: string,
+    key: string,
+    result: ExpenseCategoryRow,
   ): Promise<void> {
     await tx.$executeRawUnsafe(
       'UPDATE idempotency_records SET response_snapshot = $3::jsonb WHERE scope = $1 AND idempotency_key = $2',
-      scope, key.trim(), JSON.stringify(result),
+      scope,
+      key.trim(),
+      JSON.stringify(result),
     );
   }
 
   private async setAuditContext(
-    tx: Pick<PrismaService, '$queryRawUnsafe'>, ctx: AuditRequestContext,
+    tx: Pick<PrismaService, '$queryRawUnsafe'>,
+    ctx: AuditRequestContext,
   ): Promise<void> {
     await tx.$queryRawUnsafe(
       `SELECT set_config('app.request_id', $1, true),
               set_config('app.source_ip', $2, true),
               set_config('app.user_agent', $3, true)`,
-      ctx.requestId, ctx.sourceIp ?? '', ctx.userAgent ?? '',
+      ctx.requestId,
+      ctx.sourceIp ?? '',
+      ctx.userAgent ?? '',
     );
   }
 }

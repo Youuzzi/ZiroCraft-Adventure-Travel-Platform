@@ -10,9 +10,12 @@ export interface IdentityDeliveryEnvelope {
   expiresAt: string;
 }
 
-export function sealIdentityDeliveryPayload(
-  payload: { recipient: string; template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET'; token: string; expiresAt: string },
-): IdentityDeliveryEnvelope {
+export function sealIdentityDeliveryPayload(payload: {
+  recipient: string;
+  template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET';
+  token: string;
+  expiresAt: string;
+}): IdentityDeliveryEnvelope {
   const keyId = process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION ?? 'v1';
   if (keyId !== 'v1' && keyId !== 'v2') {
     throw new Error('IDENTITY_DELIVERY_ACTIVE_KEY_VERSION must be v1 or v2');

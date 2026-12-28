@@ -1,12 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
-} from "@nestjs/common";
-import { PrismaService } from "@zirocraft/database";
-import { AuditService } from "../../identity-access/audit/audit.service.js";
-import type { AuditRequestContext } from "../../../common/request-context.js";
-import { WhatsAppRecipientProtectionService } from "../../whatsapp/whatsapp-recipient-protection.service.js";
+import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { PrismaService } from '@zirocraft/database';
+import { AuditService } from '../../identity-access/audit/audit.service.js';
+import type { AuditRequestContext } from '../../../common/request-context.js';
+import { WhatsAppRecipientProtectionService } from '../../whatsapp/whatsapp-recipient-protection.service.js';
 
 type ManifestRow = {
   departureId: string;
@@ -129,9 +125,9 @@ export class DepartureManifestService {
         ORDER BY eligible.booking_reference NULLS FIRST, eligible.participant_reference NULLS FIRST
       `;
       const first = rows[0];
-      if (!first) throw new NotFoundException({ code: "DEPARTURE_NOT_FOUND" });
+      if (!first) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
 
-      const participants: DepartureManifest["participants"] = [];
+      const participants: DepartureManifest['participants'] = [];
       for (const row of rows) {
         if (
           !row.participantId ||
@@ -144,11 +140,11 @@ export class DepartureManifestService {
         if (row.phoneCiphertext) {
           try {
             const phone = this.recipients.reveal(row.phoneCiphertext);
-            const digits = phone.replace(/\D/g, "");
+            const digits = phone.replace(/\D/g, '');
             phoneMasked = digits.length >= 4 ? `••••${digits.slice(-4)}` : null;
           } catch {
             throw new ServiceUnavailableException({
-              code: "MANIFEST_CONTACT_UNAVAILABLE",
+              code: 'MANIFEST_CONTACT_UNAVAILABLE',
             });
           }
         }
@@ -160,22 +156,21 @@ export class DepartureManifestService {
           intakeComplete: row.intakeComplete === true,
         });
         await this.audit.record(tx, {
-          actorType: "HUMAN",
+          actorType: 'HUMAN',
           actorUserId,
-          action: "OPERATIONS_DEPARTURE_MANIFEST_READ",
-          entityType: "BOOKING_PARTICIPANT",
+          action: 'OPERATIONS_DEPARTURE_MANIFEST_READ',
+          entityType: 'BOOKING_PARTICIPANT',
           entityId: row.participantId,
-          outcome: "SUCCESS",
+          outcome: 'SUCCESS',
           requestId: context.requestId,
           sourceIp: context.sourceIp,
           userAgent: context.userAgent,
-          reason:
-            "Admin membuka nama dan kontak tersamarkan pada manifest Departure",
+          reason: 'Admin membuka nama dan kontak tersamarkan pada manifest Departure',
           metadata: {
             departureId,
             bookingReference: row.bookingReference,
             participantReference: row.participantReference,
-            purpose: "DEPARTURE_MANIFEST",
+            purpose: 'DEPARTURE_MANIFEST',
           },
         });
       }

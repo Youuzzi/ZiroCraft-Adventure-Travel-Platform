@@ -24,21 +24,29 @@ const routes = [
 ] as const;
 
 function executionContext(handlerName: string, permissions?: string[]) {
-  const handler = TeamMemberProfileAdminController.prototype[handlerName as keyof TeamMemberProfileAdminController];
+  const handler =
+    TeamMemberProfileAdminController.prototype[
+      handlerName as keyof TeamMemberProfileAdminController
+    ];
   return {
     getHandler: () => handler,
     getClass: () => TeamMemberProfileAdminController,
     switchToHttp: () => ({
-      getRequest: () => permissions === undefined ? {} : { auth: { permissions } },
+      getRequest: () => (permissions === undefined ? {} : { auth: { permissions } }),
     }),
   } as never;
 }
 
 describe('TeamMemberProfileAdminController authorization contract', () => {
   it('requires session authentication and permission evaluation for every admin route', () => {
-    const classGuards = Reflect.getMetadata(GUARDS_METADATA, TeamMemberProfileAdminController) as unknown[];
+    const classGuards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      TeamMemberProfileAdminController,
+    ) as unknown[];
     expect(classGuards).toEqual([SessionAuthGuard, PermissionsGuard]);
-    expect(Reflect.getMetadata(PATH_METADATA, TeamMemberProfileAdminController)).toBe('admin/team-members');
+    expect(Reflect.getMetadata(PATH_METADATA, TeamMemberProfileAdminController)).toBe(
+      'admin/team-members',
+    );
   });
 
   it.each(routes)('%s requires only its declared permission', (method, permission) => {
@@ -49,7 +57,10 @@ describe('TeamMemberProfileAdminController authorization contract', () => {
   it.each(['create', 'updateDraft', 'publish', 'unpublish', 'archive', 'reorder'] as const)(
     '%s enforces CSRF for state-changing requests',
     (method) => {
-      const guards = Reflect.getMetadata(GUARDS_METADATA, TeamMemberProfileAdminController.prototype[method]) as unknown[];
+      const guards = Reflect.getMetadata(
+        GUARDS_METADATA,
+        TeamMemberProfileAdminController.prototype[method],
+      ) as unknown[];
       expect(guards).toContain(CsrfGuard);
     },
   );
@@ -66,8 +77,9 @@ describe('TeamMemberProfileAdminController authorization contract', () => {
 
   it('does not grant preview through the ordinary read permission', () => {
     const guard = new PermissionsGuard(new Reflector());
-    expect(() => guard.canActivate(executionContext('preview', ['cms.team_member.read'])))
-      .toThrow(ForbiddenException);
+    expect(() => guard.canActivate(executionContext('preview', ['cms.team_member.read']))).toThrow(
+      ForbiddenException,
+    );
     expect(guard.canActivate(executionContext('preview', ['cms.team_member.preview']))).toBe(true);
   });
 
@@ -77,7 +89,9 @@ describe('TeamMemberProfileAdminController authorization contract', () => {
   });
 
   it('keeps public directory routes free of admin session and permission guards', () => {
-    const guards = Reflect.getMetadata(GUARDS_METADATA, TeamMemberProfilePublicController) as unknown[] | undefined;
+    const guards = Reflect.getMetadata(GUARDS_METADATA, TeamMemberProfilePublicController) as
+      | unknown[]
+      | undefined;
     expect(guards ?? []).not.toContain(SessionAuthGuard);
     expect(guards ?? []).not.toContain(PermissionsGuard);
   });

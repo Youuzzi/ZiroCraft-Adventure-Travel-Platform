@@ -10,15 +10,17 @@ describe('PaymentObligationService', () => {
     const service = new PaymentObligationService();
     const balanceDueAt = new Date('2027-01-01T00:00:00.000Z');
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID,
-      obligationCode: 'OBL-NUN-2026-0001',
-      currency: 'IDR',
-      amountDue: '1000000',
-      paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '500000',
-      balanceDueAt,
-    })).resolves.toEqual({ paymentObligationId: '22222222-2222-4222-8222-222222222222' });
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0001',
+        currency: 'IDR',
+        amountDue: '1000000',
+        paymentPlan: 'DEPOSIT_AND_BALANCE',
+        depositAmount: '500000',
+        balanceDueAt,
+      }),
+    ).resolves.toEqual({ paymentObligationId: '22222222-2222-4222-8222-222222222222' });
 
     expect(query).toHaveBeenCalledOnce();
     expect(query.mock.calls[0]?.[0]).toContain("'UNPAID'");
@@ -49,15 +51,17 @@ describe('PaymentObligationService', () => {
     const query = vi.fn().mockResolvedValue([{ id: '44444444-4444-4444-8444-444444444444' }]);
     const service = new PaymentObligationService();
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID,
-      obligationCode: 'OBL-NUN-2026-0005',
-      currency: 'IDR',
-      amountDue: '3',
-      paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '2',
-      balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
-    })).resolves.toEqual({ paymentObligationId: '44444444-4444-4444-8444-444444444444' });
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0005',
+        currency: 'IDR',
+        amountDue: '3',
+        paymentPlan: 'DEPOSIT_AND_BALANCE',
+        depositAmount: '2',
+        balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
+      }),
+    ).resolves.toEqual({ paymentObligationId: '44444444-4444-4444-8444-444444444444' });
     expect(query).toHaveBeenCalledOnce();
   });
 
@@ -65,33 +69,56 @@ describe('PaymentObligationService', () => {
     const query = vi.fn();
     const service = new PaymentObligationService();
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID,
-      obligationCode: 'OBL-NUN-2026-0003',
-      currency: 'IDR',
-      amountDue: '1000000',
-      paymentPlan: 'DEPOSIT_AND_BALANCE',
-      depositAmount: '499999',
-      balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0003',
+        currency: 'IDR',
+        amountDue: '1000000',
+        paymentPlan: 'DEPOSIT_AND_BALANCE',
+        depositAmount: '499999',
+        balanceDueAt: new Date('2027-01-01T00:00:00.000Z'),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 
   it('rejects non-IDR currency and amounts beyond the whole-Rupiah storage limit', async () => {
     const query = vi.fn();
     const service = new PaymentObligationService();
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0006', currency: 'USD',
-      amountDue: '1000', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
-    })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0007', currency: 'IDR',
-      amountDue: '1000000000000', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
-    })).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID, obligationCode: 'OBL-NUN-2026-0008', currency: 'IDR',
-      amountDue: '1000.01', paymentPlan: 'FULL', depositAmount: null, balanceDueAt: null,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0006',
+        currency: 'USD',
+        amountDue: '1000',
+        paymentPlan: 'FULL',
+        depositAmount: null,
+        balanceDueAt: null,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0007',
+        currency: 'IDR',
+        amountDue: '1000000000000',
+        paymentPlan: 'FULL',
+        depositAmount: null,
+        balanceDueAt: null,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0008',
+        currency: 'IDR',
+        amountDue: '1000.01',
+        paymentPlan: 'FULL',
+        depositAmount: null,
+        balanceDueAt: null,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -99,15 +126,17 @@ describe('PaymentObligationService', () => {
     const query = vi.fn();
     const service = new PaymentObligationService();
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, {
-      bookingId: BOOKING_ID,
-      obligationCode: 'OBL-NUN-2026-0004',
-      currency: 'IDR',
-      amountDue: '1000000',
-      paymentPlan: 'FULL',
-      depositAmount: '1000000',
-      balanceDueAt: null,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, {
+        bookingId: BOOKING_ID,
+        obligationCode: 'OBL-NUN-2026-0004',
+        currency: 'IDR',
+        amountDue: '1000000',
+        paymentPlan: 'FULL',
+        depositAmount: '1000000',
+        balanceDueAt: null,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 });

@@ -27,6 +27,6 @@ describe('CreateCmsPageDto', () => {
       contentSnapshot: {},
     });
 
-    expect((await validate(dto)).some(error => error.property === 'templateKey')).toBe(true);
+    expect((await validate(dto)).some((error) => error.property === 'templateKey')).toBe(true);
   });
 });

@@ -12,11 +12,15 @@ import type { HomepageHeroContent } from '@/features/website-content/website-con
 type CmsHeroCopy = { title: string; subtitle?: string; body?: string };
 
 export function HomepageHeroCopy({ cmsHero }: { cmsHero?: CmsHeroCopy }) {
-  const [content, setContent] = useState<HomepageHeroContent>(() => cmsHero ? {
-    ...defaultHomepageHeroContent,
-    heading: cmsHero.title,
-    description: cmsHero.body || cmsHero.subtitle || defaultHomepageHeroContent.description,
-  } : defaultHomepageHeroContent);
+  const [content, setContent] = useState<HomepageHeroContent>(() =>
+    cmsHero
+      ? {
+          ...defaultHomepageHeroContent,
+          heading: cmsHero.title,
+          description: cmsHero.body || cmsHero.subtitle || defaultHomepageHeroContent.description,
+        }
+      : defaultHomepageHeroContent,
+  );
 
   useEffect(() => {
     if (cmsHero) return;

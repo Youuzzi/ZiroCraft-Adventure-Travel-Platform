@@ -1,6 +1,18 @@
 import {
-  Body, Controller, Get, Header, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe,
-  Post, Query, Req, StreamableFile, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
 import { createReadStream } from 'node:fs';
 import type { ApiRequest } from '../../common/request-context.js';
@@ -24,7 +36,10 @@ export class SystemBackupController {
   @Get()
   @Header('Cache-Control', 'private, no-store')
   @RequirePermissions('system.backup.read')
-  async list(@Query('limit') limit: string | undefined, @Query('offset') offset: string | undefined) {
+  async list(
+    @Query('limit') limit: string | undefined,
+    @Query('offset') offset: string | undefined,
+  ) {
     return this.backups.list(limit, offset);
   }
 
@@ -40,9 +55,10 @@ export class SystemBackupController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return { data: await this.backups.create(body.reason, key, user.userId, auditRequestContext(request)) };
+    return {
+      data: await this.backups.create(body.reason, key, user.userId, auditRequestContext(request)),
+    };
   }
-
 
   @Post(':id/recover')
   @HttpCode(HttpStatus.OK)
@@ -81,9 +97,15 @@ export class SystemBackupController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const file = await this.backups.download(id, body.reason, user.userId, auditRequestContext(request));
+    const file = await this.backups.download(
+      id,
+      body.reason,
+      user.userId,
+      auditRequestContext(request),
+    );
     return new StreamableFile(createReadStream(file.path), {
-      type: 'application/octet-stream', length: file.size,
+      type: 'application/octet-stream',
+      length: file.size,
       disposition: 'attachment; filename="' + file.filename + '"',
     });
   }

@@ -1,5 +1,13 @@
-import { defaultHomepageHeroContent, defaultPublicSiteHeaderConfiguration, defaultPublicSiteFooterConfiguration } from '@/features/website-content/website-content-model';
-import type { HomepageHeroContent, PublicSiteHeaderConfiguration, PublicSiteFooterConfiguration } from '@/features/website-content/website-content-model';
+import {
+  defaultHomepageHeroContent,
+  defaultPublicSiteHeaderConfiguration,
+  defaultPublicSiteFooterConfiguration,
+} from '@/features/website-content/website-content-model';
+import type {
+  HomepageHeroContent,
+  PublicSiteHeaderConfiguration,
+  PublicSiteFooterConfiguration,
+} from '@/features/website-content/website-content-model';
 import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
 
 const storageKey = 'nun-adventure:mock:homepage-hero:v1';
@@ -8,7 +16,9 @@ const changeEvent = 'nun-adventure:mock-content-changed';
 function isHomepageHeroContent(value: unknown): value is HomepageHeroContent {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Record<string, unknown>;
-  return ['eyebrow', 'heading', 'description'].every((field) => typeof candidate[field] === 'string');
+  return ['eyebrow', 'heading', 'description'].every(
+    (field) => typeof candidate[field] === 'string',
+  );
 }
 
 export class MockWebsiteContentRepository implements WebsiteContentRepository {
@@ -33,10 +43,13 @@ export class MockWebsiteContentRepository implements WebsiteContentRepository {
   }
 
   async saveHomepageHero(content: HomepageHeroContent): Promise<void> {
-    if (typeof window === 'undefined') throw new Error('Penyimpanan konten lokal hanya tersedia di browser.');
+    if (typeof window === 'undefined')
+      throw new Error('Penyimpanan konten lokal hanya tersedia di browser.');
     window.localStorage.setItem(storageKey, JSON.stringify(content));
     window.dispatchEvent(new Event(changeEvent));
   }
 }
 
-export function getWebsiteContentChangeEvent(): string { return changeEvent; }
+export function getWebsiteContentChangeEvent(): string {
+  return changeEvent;
+}

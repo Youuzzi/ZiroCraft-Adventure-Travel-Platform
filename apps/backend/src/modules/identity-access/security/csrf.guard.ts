@@ -13,10 +13,7 @@ export class CsrfGuard implements CanActivate {
     const sessionToken = readSessionToken(request.headers.cookie);
     const suppliedToken = request.headers['x-csrf-token'];
     if (!sessionToken) return true;
-    if (
-      typeof suppliedToken !== 'string' ||
-      !this.csrf.verify(sessionToken, suppliedToken)
-    ) {
+    if (typeof suppliedToken !== 'string' || !this.csrf.verify(sessionToken, suppliedToken)) {
       throw new ForbiddenException({ code: 'CSRF_TOKEN_INVALID' });
     }
     return true;

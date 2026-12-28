@@ -63,44 +63,77 @@ function normalizeRow(
   workloadId: string,
 ): NormalizedImportRow {
   if (!input || typeof input !== 'object') throw new Error('Invalid import row');
-  if (!Object.prototype.hasOwnProperty.call(sourceColumns, input.sourceType)) throw new Error('Unsupported sourceType');
+  if (!Object.prototype.hasOwnProperty.call(sourceColumns, input.sourceType))
+    throw new Error('Unsupported sourceType');
   const sourceId = requireText(input.sourceId, 'sourceId', 36);
   if (!uuidPattern.test(sourceId)) throw new Error('Invalid sourceId');
-  const statementProvider = requireText(input.statementProvider, 'statementProvider', 80).toUpperCase();
-  const settlementAccountReference = requireText(input.settlementAccountReference, 'settlementAccountReference', 180);
-  const statementLineReference = requireText(input.statementLineReference, 'statementLineReference', 180);
+  const statementProvider = requireText(
+    input.statementProvider,
+    'statementProvider',
+    80,
+  ).toUpperCase();
+  const settlementAccountReference = requireText(
+    input.settlementAccountReference,
+    'settlementAccountReference',
+    180,
+  );
+  const statementLineReference = requireText(
+    input.statementLineReference,
+    'statementLineReference',
+    180,
+  );
   const reconciledAmount = requireText(input.reconciledAmount, 'reconciledAmount', 32);
   if (!amountPattern.test(reconciledAmount)) throw new Error('Invalid reconciledAmount');
   const currency = requireText(input.currency, 'currency', 3).toUpperCase();
   const [wholeAmount, fractionalAmount = ''] = reconciledAmount.split('.');
   const canonicalAmount = `${wholeAmount}.${fractionalAmount.padEnd(2, '0')}`;
-  const amountMinor = BigInt(wholeAmount ?? '0') * 100n + BigInt(fractionalAmount.padEnd(2, '0') || '0');
+  const amountMinor =
+    BigInt(wholeAmount ?? '0') * 100n + BigInt(fractionalAmount.padEnd(2, '0') || '0');
   const reconciledAtDate = new Date(input.reconciledAt);
   const rowReference = requireText(input.rowReference, 'rowReference', 180);
 
-  if (!/^[A-Z0-9._-]{2,80}$/.test(statementProvider)
-    || settlementAccountReference.length < 2 || statementLineReference.length < 2
-    || amountMinor <= 0n
-    || currency !== 'IDR' || !Number.isFinite(reconciledAtDate.getTime())
-    || reconciledAtDate.getTime() > Date.now()) {
+  if (
+    !/^[A-Z0-9._-]{2,80}$/.test(statementProvider) ||
+    settlementAccountReference.length < 2 ||
+    statementLineReference.length < 2 ||
+    amountMinor <= 0n ||
+    currency !== 'IDR' ||
+    !Number.isFinite(reconciledAtDate.getTime()) ||
+    reconciledAtDate.getTime() > Date.now()
+  ) {
     throw new Error(`Invalid canonical fields for row ${rowReference}`);
   }
 
   const canonical = {
-    workloadId, batchReference, rowReference, sourceType: input.sourceType, sourceId,
-    statementProvider, settlementAccountReference, statementLineReference,
-    reconciledAmount: canonicalAmount, currency,
+    workloadId,
+    batchReference,
+    rowReference,
+    sourceType: input.sourceType,
+    sourceId,
+    statementProvider,
+    settlementAccountReference,
+    statementLineReference,
+    reconciledAmount: canonicalAmount,
+    currency,
     reconciledAt: reconciledAtDate.toISOString(),
   };
   const importPayloadHash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
   const idempotencyKey = createHash('sha256')
-    .update(`${workloadId}\u0000${batchReference}\u0000${rowReference}`).digest('hex');
+    .update(`${workloadId}\u0000${batchReference}\u0000${rowReference}`)
+    .digest('hex');
 
   return {
-    rowReference, sourceType: input.sourceType, sourceId, statementProvider,
-    settlementAccountReference, statementLineReference,
-    reconciledAmount: canonical.reconciledAmount, currency,
-    reconciledAt: canonical.reconciledAt, importPayloadHash, idempotencyKey,
+    rowReference,
+    sourceType: input.sourceType,
+    sourceId,
+    statementProvider,
+    settlementAccountReference,
+    statementLineReference,
+    reconciledAmount: canonical.reconciledAmount,
+    currency,
+    reconciledAt: canonical.reconciledAt,
+    importPayloadHash,
+    idempotencyKey,
   };
 }
 
@@ -110,9 +143,9 @@ async function importRow(
   batchReference: string,
   row: NormalizedImportRow,
 ): Promise<ImportedResult> {
-  return db.$transaction(async tx => {
+  return db.$transaction(async (tx) => {
     const scope = 'finance.reconciliation.import';
-    const existing = await tx.$queryRaw<IdempotencyRow[]> `
+    const existing = await tx.$queryRaw<IdempotencyRow[]>`
       SELECT id, request_hash, response_reference
       FROM idempotency_records
       WHERE scope = ${scope} AND idempotency_key = ${row.idempotencyKey}
@@ -121,7 +154,7 @@ async function importRow(
       if (existing[0].request_hash !== row.importPayloadHash) {
         throw new Error(`IDEMPOTENCY_CONFLICT for row ${row.rowReference}`);
       }
-      const replay = await tx.$queryRaw<Array<{ id: string }>> `
+      const replay = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM reconciliation_records WHERE id = ${existing[0].response_reference}::uuid
       `;
       if (!replay[0]) throw new Error('IDEMPOTENCY_REFERENCE_MISSING');
@@ -131,7 +164,7 @@ async function importRow(
 
     const idempotencyId = randomUUID();
     const recordId = randomUUID();
-    const inserted = await tx.$queryRaw<Array<{ id: string }>> `
+    const inserted = await tx.$queryRaw<Array<{ id: string }>>`
       INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference)
       VALUES (${idempotencyId}::uuid, ${scope}, ${row.idempotencyKey},
               ${row.importPayloadHash}, ${recordId}::uuid)
@@ -139,7 +172,7 @@ async function importRow(
       RETURNING id
     `;
     if (!inserted[0]) {
-      const raced = await tx.$queryRaw<IdempotencyRow[]> `
+      const raced = await tx.$queryRaw<IdempotencyRow[]>`
         SELECT id, request_hash, response_reference
         FROM idempotency_records
         WHERE scope = ${scope} AND idempotency_key = ${row.idempotencyKey}
@@ -147,7 +180,7 @@ async function importRow(
       if (!raced[0] || raced[0].request_hash !== row.importPayloadHash) {
         throw new Error(`IDEMPOTENCY_CONFLICT for row ${row.rowReference}`);
       }
-      const replay = await tx.$queryRaw<Array<{ id: string }>> `
+      const replay = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM reconciliation_records WHERE id = ${raced[0].response_reference}::uuid
       `;
       if (!replay[0]) throw new Error('IDEMPOTENCY_REFERENCE_MISSING');
@@ -155,7 +188,7 @@ async function importRow(
       return { id: replay[0].id, replayed: true };
     }
 
-    await tx.$queryRaw `
+    await tx.$queryRaw`
       SELECT
         set_config('app.finance_import_workload_id', ${workloadId}, true),
         set_config('app.finance_import_batch_reference', ${batchReference}, true),
@@ -174,10 +207,21 @@ async function importRow(
         'SYSTEM_IMPORT', NULL, $10, $11, $12, $13, $14::uuid
       )`;
     await tx.$executeRawUnsafe(
-      sql, recordId, row.sourceType, row.sourceId, row.statementProvider,
-      row.settlementAccountReference, row.statementLineReference, row.reconciledAmount,
-      row.currency, row.reconciledAt, batchReference, row.rowReference,
-      row.importPayloadHash, workloadId, idempotencyId,
+      sql,
+      recordId,
+      row.sourceType,
+      row.sourceId,
+      row.statementProvider,
+      row.settlementAccountReference,
+      row.statementLineReference,
+      row.reconciledAmount,
+      row.currency,
+      row.reconciledAt,
+      batchReference,
+      row.rowReference,
+      row.importPayloadHash,
+      workloadId,
+      idempotencyId,
     );
     await recordImportAudit(tx, workloadId, batchReference, row, recordId, false);
     return { id: recordId, replayed: false };
@@ -202,8 +246,11 @@ async function recordImportAudit(
     requestId: randomUUID(),
     reason: 'Import normalized canonical statement row',
     metadata: {
-      batchReference, rowReference: row.rowReference, sourceType: row.sourceType,
-      payloadHash: row.importPayloadHash, replayed,
+      batchReference,
+      rowReference: row.rowReference,
+      sourceType: row.sourceType,
+      payloadHash: row.importPayloadHash,
+      replayed,
     },
   });
 }
@@ -211,7 +258,11 @@ async function recordImportAudit(
 async function main(): Promise<void> {
   const filePath = process.argv[2];
   if (!filePath) throw new Error('Usage: finance:reconciliation:import <normalized-batch.json>');
-  const workloadId = requireText(process.env.FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID, 'workload identity', 160);
+  const workloadId = requireText(
+    process.env.FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID,
+    'workload identity',
+    160,
+  );
   const connectionString = process.env.FINANCE_RECONCILIATION_IMPORT_DATABASE_URL;
   if (!connectionString) throw new Error('FINANCE_RECONCILIATION_IMPORT_DATABASE_URL is required');
 
@@ -224,9 +275,10 @@ async function main(): Promise<void> {
   }
 
   const seenRows = new Set<string>();
-  const rows = batch.rows.map(row => {
+  const rows = batch.rows.map((row) => {
     const normalized = normalizeRow(row, batchReference, workloadId);
-    if (seenRows.has(normalized.rowReference)) throw new Error('Duplicate rowReference in import batch');
+    if (seenRows.has(normalized.rowReference))
+      throw new Error('Duplicate rowReference in import batch');
     seenRows.add(normalized.rowReference);
     return normalized;
   });
@@ -236,7 +288,9 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   try {
     await db.$connect();
-    const identity = await db.$queryRaw<Array<{ session_user: string }>> `SELECT session_user::text AS session_user`;
+    const identity = await db.$queryRaw<
+      Array<{ session_user: string }>
+    >`SELECT session_user::text AS session_user`;
     if (identity[0]?.session_user !== 'finance_reconciliation_importer') {
       throw new Error('Import command must connect as finance_reconciliation_importer');
     }
@@ -245,23 +299,32 @@ async function main(): Promise<void> {
       try {
         succeeded.push(await importRow(db, workloadId, batchReference, row));
       } catch (error) {
-        failures.push(`${row.rowReference}: ${error instanceof Error ? error.message : 'Unknown import failure'}`);
+        failures.push(
+          `${row.rowReference}: ${error instanceof Error ? error.message : 'Unknown import failure'}`,
+        );
       }
     }
   } finally {
     await db.$disconnect();
   }
 
-  process.stdout.write(JSON.stringify({
-    batchReference, workloadId, totalRows: rows.length,
-    imported: succeeded.filter(result => !result.replayed).length,
-    replayed: succeeded.filter(result => result.replayed).length,
-    failed: failures.length, failures,
-  }) + '\n');
+  process.stdout.write(
+    JSON.stringify({
+      batchReference,
+      workloadId,
+      totalRows: rows.length,
+      imported: succeeded.filter((result) => !result.replayed).length,
+      replayed: succeeded.filter((result) => result.replayed).length,
+      failed: failures.length,
+      failures,
+    }) + '\n',
+  );
   if (failures.length > 0) process.exitCode = 1;
 }
 
-void main().catch(error => {
-  process.stderr.write((error instanceof Error ? error.message : 'Unknown import command failure') + '\n');
+void main().catch((error) => {
+  process.stderr.write(
+    (error instanceof Error ? error.message : 'Unknown import command failure') + '\n',
+  );
   process.exitCode = 1;
 });

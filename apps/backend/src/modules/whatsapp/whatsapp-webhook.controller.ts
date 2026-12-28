@@ -1,4 +1,16 @@
-import { Controller, Get, Headers, Header, HttpCode, HttpStatus, Post, Query, Req, UnauthorizedException, Body } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Headers,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+  Body,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { WhatsAppWebhookSecurity } from './whatsapp-webhook.security.js';
 import { WhatsAppWebhookService } from './whatsapp-webhook.service.js';
@@ -19,7 +31,8 @@ export class WhatsAppWebhookController {
       query['hub.verify_token'],
       query['hub.challenge'],
     );
-    if (challenge === null) throw new UnauthorizedException({ code: 'WHATSAPP_WEBHOOK_CHALLENGE_INVALID' });
+    if (challenge === null)
+      throw new UnauthorizedException({ code: 'WHATSAPP_WEBHOOK_CHALLENGE_INVALID' });
     return challenge;
   }
 

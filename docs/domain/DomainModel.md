@@ -22,22 +22,22 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 
 ## Peta domain dan pemilik data
 
-| Domain | Data yang dimiliki | Batas tanggung jawab |
-|---|---|---|
-| Identity and Access | Akun staf, role, permission, sesi, MFA, recovery | Autentikasi dan keputusan otorisasi; bukan profil kru atau status bisnis |
-| CMS | Halaman, artikel legacy, FAQ, navigasi, galeri, profil tim/pemandu publik, publikasi | Konten dan status publikasi; termasuk profil profesional publik yang bukan data roster operasional; memiliki konten, revisi, dan relasi media |
-| Media | MediaAsset/MediaAssetUploadIntent, metadata dan siklus hidup penyimpanan, scanner, delivery, deletion latches | Kemampuan penggunaan aset bersama; CMS/Catalog/Payment/Refund/Finance menggunakan antarmuka Media bertipe, tetapi tetap memiliki sumber data dan relasi masing-masing |
-| Destination Catalog | Destinasi, produk perjalanan, klasifikasi pengalaman, itinerary, fasilitas, persyaratan | Informasi produk yang ditawarkan |
-| Pricing | Paket publik, titik kumpul yang dapat dipilih, add-on, aturan harga, dan kalkulasi harga | Sumber harga standar dan kalkulasi; tidak memiliki lifecycle Booking/quotation |
-| Scheduling | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas | Satu-satunya pemilik kapasitas keberangkatan |
-| Booking | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status | Siklus hidup pemesanan dan kesepakatan komersial khusus |
-| Payment | Tagihan/kewajiban, instruksi Midtrans, callback/Get Status, exception receipt, transaksi yang diakui, refund, dan rekonsiliasi Admin atas dana nyata | Fakta dan status pembayaran; PaymentSubmission/PaymentVerification hanya ekstensi generik pembayaran manual, bukan alur NUN V1 |
-| Operations | Manifest, checklist, pelaksanaan perjalanan, penugasan | Pelaksanaan perjalanan, bukan status pembayaran |
-| Crew | CrewProfile dan data kualifikasi operasional | Identitas kru untuk roster/operasi; bukan sumber profil publik CMS dan tidak memberi hak login |
-| Team Profile (CMS-owned) | Profil publik anggota tim/pemandu, kategori, biografi, statistik editorial, spesialisasi, kredensial, media, dan revision | Direktori publik dan halaman detail; tidak mengelola HR, booking guide, ketersediaan, atau penugasan |
-| Finance | Kategori biaya, biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati | Pencatatan biaya dan pelaporan; tidak mengubah fakta Booking/Payment |
-| Notification | Template, permintaan pengiriman, hasil pengiriman | Pengiriman pesan setelah perubahan domain berhasil |
-| Audit | Catatan tindakan dan perubahan sensitif | Jejak audit yang tidak menjadi sumber kebenaran status domain |
+| Domain                   | Data yang dimiliki                                                                                                                                   | Batas tanggung jawab                                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity and Access      | Akun staf, role, permission, sesi, MFA, recovery                                                                                                     | Autentikasi dan keputusan otorisasi; bukan profil kru atau status bisnis                                                                                              |
+| CMS                      | Halaman, artikel legacy, FAQ, navigasi, galeri, profil tim/pemandu publik, publikasi                                                                 | Konten dan status publikasi; termasuk profil profesional publik yang bukan data roster operasional; memiliki konten, revisi, dan relasi media                         |
+| Media                    | MediaAsset/MediaAssetUploadIntent, metadata dan siklus hidup penyimpanan, scanner, delivery, deletion latches                                        | Kemampuan penggunaan aset bersama; CMS/Catalog/Payment/Refund/Finance menggunakan antarmuka Media bertipe, tetapi tetap memiliki sumber data dan relasi masing-masing |
+| Destination Catalog      | Destinasi, produk perjalanan, klasifikasi pengalaman, itinerary, fasilitas, persyaratan                                                              | Informasi produk yang ditawarkan                                                                                                                                      |
+| Pricing                  | Paket publik, titik kumpul yang dapat dipilih, add-on, aturan harga, dan kalkulasi harga                                                             | Sumber harga standar dan kalkulasi; tidak memiliki lifecycle Booking/quotation                                                                                        |
+| Scheduling               | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas                                                                                            | Satu-satunya pemilik kapasitas keberangkatan                                                                                                                          |
+| Booking                  | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status                                        | Siklus hidup pemesanan dan kesepakatan komersial khusus                                                                                                               |
+| Payment                  | Tagihan/kewajiban, instruksi Midtrans, callback/Get Status, exception receipt, transaksi yang diakui, refund, dan rekonsiliasi Admin atas dana nyata | Fakta dan status pembayaran; PaymentSubmission/PaymentVerification hanya ekstensi generik pembayaran manual, bukan alur NUN V1                                        |
+| Operations               | Manifest, checklist, pelaksanaan perjalanan, penugasan                                                                                               | Pelaksanaan perjalanan, bukan status pembayaran                                                                                                                       |
+| Crew                     | CrewProfile dan data kualifikasi operasional                                                                                                         | Identitas kru untuk roster/operasi; bukan sumber profil publik CMS dan tidak memberi hak login                                                                        |
+| Team Profile (CMS-owned) | Profil publik anggota tim/pemandu, kategori, biografi, statistik editorial, spesialisasi, kredensial, media, dan revision                            | Direktori publik dan halaman detail; tidak mengelola HR, booking guide, ketersediaan, atau penugasan                                                                  |
+| Finance                  | Kategori biaya, biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati                                                                         | Pencatatan biaya dan pelaporan; tidak mengubah fakta Booking/Payment                                                                                                  |
+| Notification             | Template, permintaan pengiriman, hasil pengiriman                                                                                                    | Pengiriman pesan setelah perubahan domain berhasil                                                                                                                    |
+| Audit                    | Catatan tindakan dan perubahan sensitif                                                                                                              | Jejak audit yang tidak menjadi sumber kebenaran status domain                                                                                                         |
 
 Domain tersebut merupakan batas tanggung jawab logis di dalam aplikasi API. Tidak berarti setiap domain harus menjadi package terpisah sejak hari pertama.
 
@@ -47,38 +47,38 @@ Pada sisi aplikasi internal, seluruh domain diakses melalui satu Admin Dashboard
 
 ### Identitas dan Akses
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| User | Akun staf instalasi; memiliki banyak sesi dan dapat diberi banyak role |
-| Role | Kelompok izin aplikasi; role manusia aktif V1 hanya `OWNER` dan `ADMIN`. Skema generik tetap mendukung role tambahan di masa depan melalui migration terkontrol |
-| Permission | Aksi spesifik yang dapat diberikan kepada role |
-| UserRole | Relasi User dan Role |
-| RolePermission | Relasi Role dan Permission |
-| Session | Sesi autentikasi milik User; dapat dicabut |
-| MfaCredential | Faktor MFA yang terikat ke User |
-| RecoveryCode | Kode pemulihan sekali pakai yang disimpan dalam bentuk hash |
+| Entitas        | Fungsi dan relasi utama                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User           | Akun staf instalasi; memiliki banyak sesi dan dapat diberi banyak role                                                                                          |
+| Role           | Kelompok izin aplikasi; role manusia aktif V1 hanya `OWNER` dan `ADMIN`. Skema generik tetap mendukung role tambahan di masa depan melalui migration terkontrol |
+| Permission     | Aksi spesifik yang dapat diberikan kepada role                                                                                                                  |
+| UserRole       | Relasi User dan Role                                                                                                                                            |
+| RolePermission | Relasi Role dan Permission                                                                                                                                      |
+| Session        | Sesi autentikasi milik User; dapat dicabut                                                                                                                      |
+| MfaCredential  | Faktor MFA yang terikat ke User                                                                                                                                 |
+| RecoveryCode   | Kode pemulihan sekali pakai yang disimpan dalam bentuk hash                                                                                                     |
 
 Role aplikasi tidak sama dengan jabatan organisasi, area kerja, kategori direktori tim, atau penugasan lapangan. Pada V1 hanya `OWNER` dan `ADMIN` yang merupakan role keamanan manusia aktif; Finance, Content Editor, Operations, Guide, Assistant, Porter, dan Dokumenter bukan role keamanan V1. `SYSTEM_WORKER` adalah workload principal non-manusia, bukan role staf. Penambahan role spesialis di masa depan memerlukan keputusan scope dan migration versioned.
 
 ### CMS dan Media
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| Page | Halaman terkelola dengan slug, metadata, dan status publikasi |
-| PageRevision | Riwayat revisi konten halaman; relasi ke Page dan aktor editor |
-| Article | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope |
-| ArticleCategory | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1 |
-| FaqItem | Pertanyaan dan jawaban yang dapat dikelompokkan |
-| NavigationMenu | Kelompok menu Header atau Footer yang dikelola independen dan diproyeksikan ke satu published SiteConfiguration snapshot |
-| NavigationItem | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target `PAGE` harus Page published, `URL` harus absolut HTTP/HTTPS, dan `SYSTEM_ROUTE` harus key yang di-allowlist (V1: `TRIP_CATALOG`) |
-| GalleryAlbum | Kumpulan media galeri |
-| GalleryItem | Media dan urutan tampil pada album |
-| MediaAsset | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches |
-| MediaAssetUploadIntent | Otorisasi/klaim unggahan satu kali untuk target sumber daya bertipe; target REFUND_PROOF bertipe tersedia pada PaymentExceptionReturnPayoutAttempt dan RefundPayoutException; intent CLAIMED bukan orphan cleanup candidate |
-| SlugRedirect | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan |
-| TeamMemberProfile | Identitas stabil, slug, kategori, status, urutan, pointer draft/revisi yang telah diterbitkan profil publik |
-| TeamMemberProfileRevision | Snapshot tidak dapat diubah biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil |
-| TeamMemberProfileRevisionMedia | Referensi tidak dapat diubah foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil |
+| Entitas                        | Fungsi dan relasi utama                                                                                                                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page                           | Halaman terkelola dengan slug, metadata, dan status publikasi                                                                                                                                                                                                                   |
+| PageRevision                   | Riwayat revisi konten halaman; relasi ke Page dan aktor editor                                                                                                                                                                                                                  |
+| Article                        | Model schema yang tersedia untuk artikel/blog; **bukan fitur CMS/public API V1** sampai lifecycle revision dan cakupannya disetujui melalui perubahan scope                                                                                                                     |
+| ArticleCategory                | Model schema kategori artikel; tidak ada endpoint pengelolaan/publikasi artikel pada V1                                                                                                                                                                                         |
+| FaqItem                        | Pertanyaan dan jawaban yang dapat dikelompokkan                                                                                                                                                                                                                                 |
+| NavigationMenu                 | Kelompok menu Header atau Footer yang dikelola independen dan diproyeksikan ke satu published SiteConfiguration snapshot                                                                                                                                                        |
+| NavigationItem                 | Item mandiri dalam daftar datar; Owner dapat mengubah label/target/urutan, menambah, menonaktifkan/menyembunyikan, atau menghapus item; target `PAGE` harus Page published, `URL` harus absolut HTTP/HTTPS, dan `SYSTEM_ROUTE` harus key yang di-allowlist (V1: `TRIP_CATALOG`) |
+| GalleryAlbum                   | Kumpulan media galeri                                                                                                                                                                                                                                                           |
+| GalleryItem                    | Media dan urutan tampil pada album                                                                                                                                                                                                                                              |
+| MediaAsset                     | Metadata berkas, storage key, tipe, ukuran, checksum, visibilitas, status pemindaian, serta delivery/deletion lifecycle latches                                                                                                                                                 |
+| MediaAssetUploadIntent         | Otorisasi/klaim unggahan satu kali untuk target sumber daya bertipe; target REFUND_PROOF bertipe tersedia pada PaymentExceptionReturnPayoutAttempt dan RefundPayoutException; intent CLAIMED bukan orphan cleanup candidate                                                     |
+| SlugRedirect                   | Pemetaan slug lama ke tujuan baru untuk menjaga tautan yang sudah dibagikan                                                                                                                                                                                                     |
+| TeamMemberProfile              | Identitas stabil, slug, kategori, status, urutan, pointer draft/revisi yang telah diterbitkan profil publik                                                                                                                                                                     |
+| TeamMemberProfileRevision      | Snapshot tidak dapat diubah biodata, jabatan, statistik editorial, spesialisasi, biografi, sertifikasi, dan referensi media profil                                                                                                                                              |
+| TeamMemberProfileRevisionMedia | Referensi tidak dapat diubah foto utama/galeri ke MediaAsset CMS_CONTENT untuk revision profil                                                                                                                                                                                  |
 
 Berkas media disimpan di object storage atau penyimpanan berkas yang ditetapkan kemudian; PostgreSQL menyimpan metadata dan referensi storage, bukan isi biner berkas berukuran besar. Bukti pembayaran tidak menggunakan jalur media publik.
 
@@ -90,21 +90,21 @@ Role aplikasi tidak sama dengan jabatan organisasi atau penugasan lapangan. Guid
 
 ### Katalog Destinasi
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| Destination | Informasi tempat/destinasi yang dapat dihubungkan dengan satu atau lebih TravelProduct dan satu relasi media cover publik yang dikelola Catalog |
-| ExperienceCategory | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk. |
-| TravelProduct | Identitas produk/routing stabil dengan draf aktif dan penunjuk revisi yang telah diterbitkan; tidak menyimpan konten publik yang dapat diubah sebagai sumber kebenaran |
-| TravelProductRevision | Revision tidak dapat diubah berisi schemaVersion/templateVersion, editorial content, metadata SEO, pengaturan operasional peserta per Trip (`participantRequirements.registeredAddressRequired`), serta snapshot relasi dan tampilan komersial yang disalin saat publish |
-| TravelProductRevisionReview | Bukti hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bahwa reviewer telah memeriksa Preview halaman penuh dari satu revision draft tertentu; tidak berpindah ke revision berikutnya |
-| ProductDestination | Relasi produk dan destinasi |
-| DestinationMedia | Asosiasi satu media cover CATALOG_CONTENT dengan satu Destination; bukan sumber konten komersial atau galeri produk |
-| ProductExperience | Relasi produk dan kategori pengalaman |
-| ItineraryDay | Urutan hari pada itinerary produk |
-| ItineraryItem | Aktivitas/urutan dalam satu hari itinerary |
-| ProductFacility | Fasilitas yang termasuk atau tersedia |
-| ProductRequirement | Persyaratan dan perlengkapan yang harus diketahui peserta |
-| ProductSafetyNotice | Informasi keselamatan dan peringatan yang relevan |
+| Entitas                     | Fungsi dan relasi utama                                                                                                                                                                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Destination                 | Informasi tempat/destinasi yang dapat dihubungkan dengan satu atau lebih TravelProduct dan satu relasi media cover publik yang dikelola Catalog                                                                                                                          |
+| ExperienceCategory          | Klasifikasi format/pengalaman seperti Camping atau One Day Trip. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan sebagai nama produk.                                                                     |
+| TravelProduct               | Identitas produk/routing stabil dengan draf aktif dan penunjuk revisi yang telah diterbitkan; tidak menyimpan konten publik yang dapat diubah sebagai sumber kebenaran                                                                                                   |
+| TravelProductRevision       | Revision tidak dapat diubah berisi schemaVersion/templateVersion, editorial content, metadata SEO, pengaturan operasional peserta per Trip (`participantRequirements.registeredAddressRequired`), serta snapshot relasi dan tampilan komersial yang disalin saat publish |
+| TravelProductRevisionReview | Bukti hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bahwa reviewer telah memeriksa Preview halaman penuh dari satu revision draft tertentu; tidak berpindah ke revision berikutnya                                                                     |
+| ProductDestination          | Relasi produk dan destinasi                                                                                                                                                                                                                                              |
+| DestinationMedia            | Asosiasi satu media cover CATALOG_CONTENT dengan satu Destination; bukan sumber konten komersial atau galeri produk                                                                                                                                                      |
+| ProductExperience           | Relasi produk dan kategori pengalaman                                                                                                                                                                                                                                    |
+| ItineraryDay                | Urutan hari pada itinerary produk                                                                                                                                                                                                                                        |
+| ItineraryItem               | Aktivitas/urutan dalam satu hari itinerary                                                                                                                                                                                                                               |
+| ProductFacility             | Fasilitas yang termasuk atau tersedia                                                                                                                                                                                                                                    |
+| ProductRequirement          | Persyaratan dan perlengkapan yang harus diketahui peserta                                                                                                                                                                                                                |
+| ProductSafetyNotice         | Informasi keselamatan dan peringatan yang relevan                                                                                                                                                                                                                        |
 
 Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk yang eksplisit. Kategori pengalaman seperti Camping dan One Day Trip adalah dimensi terpisah dari model partisipasi Open Trip/Private Trip. Gunakan hanya nama One Day Trip untuk format perjalanan satu hari. Jangan membuat satu enum gabungan yang mencampur model partisipasi dan kategori pengalaman.
 
@@ -112,19 +112,19 @@ Model partisipasi Open Trip/Private Trip disimpan sebagai atribut/jenis produk y
 
 Cakupan Pricing V1 meliputi harga paket per peserta, biaya tambahan Meeting Point per peserta, serta layanan pelengkap opsional yang melekat pada perjalanan. Harga paket tetap menjadi komponen dasar; Meeting Point menambah biaya dan tidak mengganti harga paket. Add-on hanya dihitung jika dipilih. Satuan penagihan ditentukan per Add-on sesuai jenisnya: PER_PARTICIPANT, PER_BOOKING, PER_UNIT, atau PER_GUIDE. Transportasi dan penginapan hanya dapat menjadi inclusion paket atau Add-on perjalanan yang dikonfigurasi Admin bila relevan. Kebutuhan tujuan di luar katalog ditangani NUN langsung melalui kanal resmi di luar sistem; tidak ada quotation khusus di dalam NUN V1. Tidak ada domain Merchandise/Inventory, EquipmentRental, Fleet/VehicleRental, rental kendaraan, atau pengelolaan penginapan mandiri pada model NUN ADVENTURE V1.
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| PricePackage | Identitas paket harga standar publik A/B/C untuk TravelProduct; bukan satu baris harga untuk setiap rentang peserta. PrivateTripOffer quotation adalah legacy/deferred. |
-| PackageInclusion | Item fasilitas/layanan yang termasuk dalam satu PricePackage; dikelola sebagai daftar terurut dan diproyeksikan ke TravelProductRevision saat publish | 
-| PackageExclusion | Item fasilitas/layanan/biaya yang tidak termasuk dalam satu PricePackage; dikelola sebagai daftar terurut terpisah per PricePackage dan diproyeksikan ke TravelProductRevision saat publish |
-| PricePackageTier | Tier harga per peserta milik satu PricePackage, dengan rentang peserta inklusif dan nominal per peserta; tier dipilih backend dari participantCount dan tidak dipilih browser. |
-| MeetingPoint | Titik kumpul yang dapat dipilih |
-| PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga tier paket |
-| AddOn | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan |
-| ProductAddOn | Add-on master yang tersedia untuk TravelProduct; menyimpan availability global, quantity bounds, dan legacy price_override tanpa mengubah maknanya |
-| ProductAddOnEligibility | Eligibility eksplisit satu ProductAddOn untuk satu PricePackage + Departure pada TravelProduct yang sama; ketiadaan mapping berarti tidak eligible |
-| PriceCalculation | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten |
-| BookingPriceSnapshot | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot |
+| Entitas                  | Fungsi dan relasi utama                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PricePackage             | Identitas paket harga standar publik A/B/C untuk TravelProduct; bukan satu baris harga untuk setiap rentang peserta. PrivateTripOffer quotation adalah legacy/deferred.                     |
+| PackageInclusion         | Item fasilitas/layanan yang termasuk dalam satu PricePackage; dikelola sebagai daftar terurut dan diproyeksikan ke TravelProductRevision saat publish                                       |
+| PackageExclusion         | Item fasilitas/layanan/biaya yang tidak termasuk dalam satu PricePackage; dikelola sebagai daftar terurut terpisah per PricePackage dan diproyeksikan ke TravelProductRevision saat publish |
+| PricePackageTier         | Tier harga per peserta milik satu PricePackage, dengan rentang peserta inklusif dan nominal per peserta; tier dipilih backend dari participantCount dan tidak dipilih browser.              |
+| MeetingPoint             | Titik kumpul yang dapat dipilih                                                                                                                                                             |
+| PackageMeetingPointPrice | Eligibility Meeting Point untuk paket dan biaya tambahan per peserta; tidak menggantikan harga tier paket                                                                                   |
+| AddOn                    | Layanan pelengkap perjalanan yang melekat pada TravelProduct/Booking; bukan barang dagangan atau aset sewaan                                                                                |
+| ProductAddOn             | Add-on master yang tersedia untuk TravelProduct; menyimpan availability global, quantity bounds, dan legacy price_override tanpa mengubah maknanya                                          |
+| ProductAddOnEligibility  | Eligibility eksplisit satu ProductAddOn untuk satu PricePackage + Departure pada TravelProduct yang sama; ketiadaan mapping berarti tidak eligible                                          |
+| PriceCalculation         | Hasil kalkulasi sementara di memori; bukan entitas/tabel persisten                                                                                                                          |
+| BookingPriceSnapshot     | Nilai dan rincian harga yang dibekukan pada Booking, dipetakan ke header dan baris snapshot                                                                                                 |
 
 Setiap perubahan sumber Pricing yang memengaruhi penawaran publik hanya berlaku setelah TravelProductRevision baru dipublikasikan. Public catalog membaca harga/opsi dari revision tersebut; checkout memakai published snapshot yang sama lalu membekukan transaksi pada BookingPriceSnapshot. Availability Departure/capacity/booking window tetap merupakan status operasional terkini dan diperiksa terpisah. Kewajiban alamat adalah pengaturan operasional pada revision Trip, bukan atribut Destination; checkout membaca `participantRequirements.registeredAddressRequired` dari published snapshot server-side dan tidak menerima flag requirement dari client.
 
@@ -136,58 +136,58 @@ AddOn V1 dibatasi pada layanan pelengkap perjalanan yang melekat pada produk. Ad
 
 Scheduling V1 hanya mengelola keberangkatan produk perjalanan dan kapasitas peserta/rombongan. Domain ini bukan penjadwalan armada atau kendaraan.
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| Departure | Keberangkatan produk dengan tanggal/waktu, status, unit kapasitas, dan total kapasitas |
-| CapacityAllocation | Catatan alokasi kapasitas yang terkait dengan pemesanan; unit kapasitas dan jumlah peserta disimpan terpisah |
+| Entitas               | Fungsi dan relasi utama                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Departure             | Keberangkatan produk dengan tanggal/waktu, status, unit kapasitas, dan total kapasitas                                                                         |
+| CapacityAllocation    | Catatan alokasi kapasitas yang terkait dengan pemesanan; unit kapasitas dan jumlah peserta disimpan terpisah                                                   |
 | DepartureMeetingPoint | Titik kumpul yang tersedia untuk keberangkatan dan PricePackage tertentu; Meeting Point yang sama dapat tersedia pada beberapa paket dalam Departure yang sama |
 
 Kapasitas dimiliki Scheduling, bukan Booking. Kapasitas setiap Departure dikonfigurasi Admin sebagai batas slot dan dihitung per peserta untuk Open Trip maupun Private Trip V1. Satu peserta memakai satu slot; pelepasan akibat FORFEITED selalu per peserta dan tidak menunggu seluruh Booking/cohort. Sistem menghitung jumlah peserta ACTIVE dan slot tersedia. Kapasitas bukan minimum peserta atau target keberangkatan: tidak ada konfigurasi minimum peserta, progres pemenuhan minimum, auto-cancel, atau auto-abort. Owner/NUN menentukan apakah Departure tetap berangkat dan berapa jumlah peserta yang dianggap cukup.
 
 ### Booking
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| Booker | Data kontak pemesan tamu; bukan akun login |
-| PrivateTripRequest | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem. |
-| PrivateTripOffer | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1. |
-| PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada alur pelanggan NUN V1. |
-| PrivateTripOfferLine | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1. |
-| Booking | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, satu PricePackage, dan satu PricePackageTier untuk checkout katalog V1 |
-| PublicBookingAccessGrant | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
-| BookingParticipant | Data peserta yang terikat pada Booking, termasuk `hiking_booking_code` opsional yang dapat dicatat Admin dalam scope Departure; bukan status legal atau departure gate |
-| BookingAddOn | Add-on untuk satu produk utama pada Booking |
-| BookingPriceSnapshot | Header rincian harga produk utama/add-on yang dibekukan pada Booking |
-| BookingPriceSnapshotLine | Baris rincian harga pada snapshot Booking |
-| BookingRefundPolicySnapshot | Salinan aturan kebijakan refund yang berlaku saat Booking dibuat |
-| BookingStatusHistory | Riwayat transisi status pemesanan |
-| IdempotencyRecord | Kunci dan hasil operasi mutatif lintas use case; primitive infrastruktur yang dipakai Booking, Payment, dan pekerja latar |
+| Entitas                             | Fungsi dan relasi utama                                                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Booker                              | Data kontak pemesan tamu; bukan akun login                                                                                                                                                             |
+| PrivateTripRequest                  | Legacy/deferred persistence; bukan workflow Private Trip NUN V1. Permintaan tujuan khusus ditangani di luar sistem.                                                                                    |
+| PrivateTripOffer                    | Legacy/deferred persistence; tidak menjadi sumber harga atau jalur konversi Booking Private Trip katalog publik NUN V1.                                                                                |
+| PublicPrivateTripRequestAccessGrant | Legacy/deferred persistence; tidak diterbitkan pada alur pelanggan NUN V1.                                                                                                                             |
+| PrivateTripOfferLine                | Legacy/deferred persistence; bukan rincian harga Booking Private Trip katalog publik V1.                                                                                                               |
+| Booking                             | Pemesanan resmi dengan kode publik unik, satu produk perjalanan utama, satu jadwal, satu PricePackage, dan satu PricePackageTier untuk checkout katalog V1                                             |
+| PublicBookingAccessGrant            | Persistence migrasi capability akses publik milik domain Booking: capability browser untuk membaca ringkasan aman dan menjalankan pembayaran pada satu Booking; token hanya disimpan dalam bentuk hash |
+| BookingParticipant                  | Data peserta yang terikat pada Booking, termasuk `hiking_booking_code` opsional yang dapat dicatat Admin dalam scope Departure; bukan status legal atau departure gate                                 |
+| BookingAddOn                        | Add-on untuk satu produk utama pada Booking                                                                                                                                                            |
+| BookingPriceSnapshot                | Header rincian harga produk utama/add-on yang dibekukan pada Booking                                                                                                                                   |
+| BookingPriceSnapshotLine            | Baris rincian harga pada snapshot Booking                                                                                                                                                              |
+| BookingRefundPolicySnapshot         | Salinan aturan kebijakan refund yang berlaku saat Booking dibuat                                                                                                                                       |
+| BookingStatusHistory                | Riwayat transisi status pemesanan                                                                                                                                                                      |
+| IdempotencyRecord                   | Kunci dan hasil operasi mutatif lintas use case; primitive infrastruktur yang dipakai Booking, Payment, dan pekerja latar                                                                              |
 
 Booking V1 memiliki satu produk perjalanan utama, satu Departure asal saat checkout, satu paket publik, satu PricePackageTier, satu BookingPriceSnapshot, satu BookingRefundPolicySnapshot bila kebijakan resmi tersedia, dan nol atau lebih Add-on. bookings.departure_id tetap menjadi Departure asal/snapshot checkout; setelah reschedule parsial, Departure aktif per peserta ditentukan oleh satu BookingParticipantDepartureAssignment ACTIVE per peserta. Satu Booking tetap satu aggregate komersial dan dapat memiliki peserta pada beberapa Departure tanpa child Booking. PrivateTripRequest/Offer tetap legacy/deferred; Booker tidak harus menjadi peserta. Pembelian beberapa produk utama dalam satu Booking ditunda. Booking PENDING_PAYMENT belum menjadi Booking operasional/manifest; setelah DP 50% atau FULL 100% terverifikasi, Booking menjadi CONFIRMED dan peserta/manifest dibaca menurut assignment aktif masing-masing. Peserta yang menjadi FORFEITED karena tidak melunasi sampai H-3 pukul 23.59 WIB kehilangan eligibility ikut/manifest dan collectible balance. Assignment serta capacity membership peserta tersebut dilepas atomik oleh Scheduling; satu slot peserta kembali ke Departure. Peserta lain pada Booking yang sama tidak terpengaruh.
 
 ### Payment
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| PaymentObligation | Satu kewajiban agregat untuk total Booking resmi; tetap satu per Booking walaupun peserta berada pada Departure berbeda. Outstanding/paid-share dihitung per peserta dari snapshot dan ledger alokasi. |
-| PaymentAttempt | Upaya Midtrans untuk PaymentObligation dan tahap; FULL/DEPOSIT tetap aggregate. BALANCE dapat berscope aggregate (booking_participant_id NULL) atau satu peserta (booking_participant_id terisi), dengan amount dihitung backend. |
-| PaymentInstruction | Legacy/general payment instruction persistence; tidak menjadi bukti pembayaran dan perlu direkonsiliasi terhadap PaymentAttempt sebelum runtime Midtrans diaktifkan. |
-| PaymentSubmission | Generic ekstensi pembayaran manual untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima unggah bukti pembayaran pelanggan pada instalasi NUN |
-| PaymentTransaction | Fakta dana terverifikasi pada PaymentObligation; FULL/DEPOSIT selalu aggregate, BALANCE dapat aggregate atau scoped ke satu BookingParticipant; tetap bagian satu obligation Booking. |
-| PaymentTransactionParticipantAllocation | Ledger tidak dapat diubah yang mengalokasikan nominal setiap transaksi yang diakui kepada peserta berdasarkan snapshot harga/tahap; transaksi BALANCE scoped hanya dialokasikan kepada peserta yang dituju; tidak mengidentifikasi pengirim dana. |
-| PaymentAllocationAdjustment | Batch koreksi hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bernilai bersih nol yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber |
-| PaymentException | Event/status Midtrans yang belum dapat diakui sebagai PaymentTransaction karena mismatch, duplikasi, pembayaran setelah cutoff/provider expiry, reversal, atau kondisi provider lain yang memerlukan pemeriksaan |
-| PaymentExceptionApplication (legacy/deferred) | Artefak schema historis untuk penerapan receipt secara manual; bukan aggregate/use case NUN V1 dan tidak boleh dipakai untuk membuat PaymentTransaction. Penghapusan fisik menunggu preflight data historis dan migrasi forward-only |
-| PaymentExceptionReturnPayoutAttempt | Percobaan transfer RETURN_FUNDS yang dimiliki PaymentException; status PENDING/UNKNOWN/SUCCEEDED/FAILED, UNKNOWN menahan percobaan ulang, dan SUCCEEDED harus terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; bukti REFUND_PROOF terikat ke attempt yang sama; attempt bukan sumber pencairan dana |
-| PaymentExceptionResolution | Catatan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; RETURN_FUNDS hanya setelah attempt sukses dan terhubung satu-ke-satu melalui FK; proof_media_asset_id menunjuk REFUND_PROOF yang terikat ke PaymentExceptionReturnPayoutAttempt yang sama, bukan hanya ke PaymentException |
-| PaymentVerification | Keputusan verifikasi aktor berizin pada ekstensi generik pembayaran manual; tidak digunakan pada alur Midtrans NUN V1 |
-| Refund | Satu permintaan/keputusan refund untuk peserta terkait; menghitung eligible amount dari paid-share peserta dan policy snapshot; lifecycle REQUESTED→APPROVED/REJECTED, APPROVED→PROCESSING, PROCESSING→APPROVED setelah attempt FAILED, atau PROCESSING→PAID setelah satu payout canonical sukses |
-| RefundPaymentTransactionSource | Relasi penghubung append-only yang otomatis menghubungkan Refund peserta ke satu atau beberapa PaymentTransaction yang memiliki alokasi net untuk peserta yang sama; sumber dialokasikan backend dengan FIFO `received_at ASC`, lalu UUID transaksi ASC, setelah mengurangi reservasi Refund aktif |
-| RefundPayout | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund |
-| RefundPayoutAttempt | Riwayat percobaan payout PENDING/UNKNOWN/SUCCEEDED/FAILED/EXTERNAL_DUPLICATE; PENDING/UNKNOWN menahan retry, UNKNOWN hanya difinalisasi setelah verifikasi eksternal, retry baru hanya setelah FAILED; SUCCEEDED terikat tepat satu RefundPayout dengan nominal approved_amount dan bukti REFUND_PROOF CLEAN+RESTRICTED yang di-claim dari upload intent attempt yang sama; EXTERNAL_DUPLICATE wajib menunjuk satu RefundPayoutException VERIFIED dan bukan payout canonical; attempt gagal/ambigu bukan fakta payout | 
-| RefundPayoutException (Payment-owned) | Catatan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; terikat satu-ke-satu ke exact RefundPayoutAttempt untuk Refund yang sama; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund sumber pencairan dana; bukan RefundPayout kedua dan tidak mengubah Refund PAID |
-| RefundPolicy | Versi kebijakan pembatalan/pengembalian dana |
-| RefundPolicyRule | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu |
+| Entitas                                       | Fungsi dan relasi utama                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PaymentObligation                             | Satu kewajiban agregat untuk total Booking resmi; tetap satu per Booking walaupun peserta berada pada Departure berbeda. Outstanding/paid-share dihitung per peserta dari snapshot dan ledger alokasi.                                                                                                                                                                                                                                                                                                                |
+| PaymentAttempt                                | Upaya Midtrans untuk PaymentObligation dan tahap; FULL/DEPOSIT tetap aggregate. BALANCE dapat berscope aggregate (booking_participant_id NULL) atau satu peserta (booking_participant_id terisi), dengan amount dihitung backend.                                                                                                                                                                                                                                                                                     |
+| PaymentInstruction                            | Legacy/general payment instruction persistence; tidak menjadi bukti pembayaran dan perlu direkonsiliasi terhadap PaymentAttempt sebelum runtime Midtrans diaktifkan.                                                                                                                                                                                                                                                                                                                                                  |
+| PaymentSubmission                             | Generic ekstensi pembayaran manual untuk instalasi yang mengaktifkannya; bukan alur NUN V1 Midtrans dan tidak menerima unggah bukti pembayaran pelanggan pada instalasi NUN                                                                                                                                                                                                                                                                                                                                           |
+| PaymentTransaction                            | Fakta dana terverifikasi pada PaymentObligation; FULL/DEPOSIT selalu aggregate, BALANCE dapat aggregate atau scoped ke satu BookingParticipant; tetap bagian satu obligation Booking.                                                                                                                                                                                                                                                                                                                                 |
+| PaymentTransactionParticipantAllocation       | Ledger tidak dapat diubah yang mengalokasikan nominal setiap transaksi yang diakui kepada peserta berdasarkan snapshot harga/tahap; transaksi BALANCE scoped hanya dialokasikan kepada peserta yang dituju; tidak mengidentifikasi pengirim dana.                                                                                                                                                                                                                                                                     |
+| PaymentAllocationAdjustment                   | Batch koreksi hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) bernilai bersih nol yang memindahkan alokasi antar peserta pada transaksi yang sama; tidak mengubah ledger sumber                                                                                                                                                                                                                                                                                                                       |
+| PaymentException                              | Event/status Midtrans yang belum dapat diakui sebagai PaymentTransaction karena mismatch, duplikasi, pembayaran setelah cutoff/provider expiry, reversal, atau kondisi provider lain yang memerlukan pemeriksaan                                                                                                                                                                                                                                                                                                      |
+| PaymentExceptionApplication (legacy/deferred) | Artefak schema historis untuk penerapan receipt secara manual; bukan aggregate/use case NUN V1 dan tidak boleh dipakai untuk membuat PaymentTransaction. Penghapusan fisik menunggu preflight data historis dan migrasi forward-only                                                                                                                                                                                                                                                                                  |
+| PaymentExceptionReturnPayoutAttempt           | Percobaan transfer RETURN_FUNDS yang dimiliki PaymentException; status PENDING/UNKNOWN/SUCCEEDED/FAILED, UNKNOWN menahan percobaan ulang, dan SUCCEEDED harus terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; bukti REFUND_PROOF terikat ke attempt yang sama; attempt bukan sumber pencairan dana                                                                                                                                                                                                 |
+| PaymentExceptionResolution                    | Catatan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) untuk RETURN_FUNDS, CLOSE_DUPLICATE, atau CLOSE_INVALID; RETURN_FUNDS hanya setelah attempt sukses dan terhubung satu-ke-satu melalui FK; proof_media_asset_id menunjuk REFUND_PROOF yang terikat ke PaymentExceptionReturnPayoutAttempt yang sama, bukan hanya ke PaymentException                                                                                                                                                           |
+| PaymentVerification                           | Keputusan verifikasi aktor berizin pada ekstensi generik pembayaran manual; tidak digunakan pada alur Midtrans NUN V1                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Refund                                        | Satu permintaan/keputusan refund untuk peserta terkait; menghitung eligible amount dari paid-share peserta dan policy snapshot; lifecycle REQUESTED→APPROVED/REJECTED, APPROVED→PROCESSING, PROCESSING→APPROVED setelah attempt FAILED, atau PROCESSING→PAID setelah satu payout canonical sukses                                                                                                                                                                                                                     |
+| RefundPaymentTransactionSource                | Relasi penghubung append-only yang otomatis menghubungkan Refund peserta ke satu atau beberapa PaymentTransaction yang memiliki alokasi net untuk peserta yang sama; sumber dialokasikan backend dengan FIFO `received_at ASC`, lalu UUID transaksi ASC, setelah mengurangi reservasi Refund aktif                                                                                                                                                                                                                    |
+| RefundPayout                                  | Fakta dana refund yang benar-benar berhasil dikirim; satu payout sukses per Refund                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| RefundPayoutAttempt                           | Riwayat percobaan payout PENDING/UNKNOWN/SUCCEEDED/FAILED/EXTERNAL_DUPLICATE; PENDING/UNKNOWN menahan retry, UNKNOWN hanya difinalisasi setelah verifikasi eksternal, retry baru hanya setelah FAILED; SUCCEEDED terikat tepat satu RefundPayout dengan nominal approved_amount dan bukti REFUND_PROOF CLEAN+RESTRICTED yang di-claim dari upload intent attempt yang sama; EXTERNAL_DUPLICATE wajib menunjuk satu RefundPayoutException VERIFIED dan bukan payout canonical; attempt gagal/ambigu bukan fakta payout |
+| RefundPayoutException (Payment-owned)         | Catatan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) Payment-owned atas transfer eksternal tambahan setelah satu RefundPayout canonical; terikat satu-ke-satu ke exact RefundPayoutAttempt untuk Refund yang sama; PENDING_REVIEW→VERIFIED/REJECTED satu kali; VERIFIED wajib memiliki REFUND_PROOF, external reference, transferred_at, verifier, dan reason; hanya VERIFIED menjadi exceptional refund sumber pencairan dana; bukan RefundPayout kedua dan tidak mengubah Refund PAID            |
+| RefundPolicy                                  | Versi kebijakan pembatalan/pengembalian dana                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| RefundPolicyRule                              | Aturan nominal/persentase berdasarkan kondisi dan rentang waktu                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 BookingPriceSnapshot tidak dapat diubah adalah sumber komersial untuk PaymentObligation. PaymentAttempt merekam setiap permintaan/percobaan pembayaran provider dan tidak pernah dianggap sebagai uang yang diterima. PaymentTransaction adalah fakta dana yang berhasil diverifikasi dan harus terikat pada PaymentAttempt yang tepat. Retry membuat PaymentAttempt baru dengan referensi pesanan baru; attempt pending/unknown tidak boleh diduplikasi sebagai transaksi payable. Webhook Midtrans diproses dengan signature yang telah diverifikasi, idempoten, dan direkonsiliasi melalui Get Status saat ambigu atau tidak berurutan. Mengunggah bukti bukan berarti pembayaran sudah diakui. PaymentSubmission tidak boleh disamakan dengan PaymentTransaction. PaymentObligation tetap satu aggregate per Booking. FULL/DEPOSIT dan BALANCE aggregate menerima nominal provider aggregate; BALANCE participant-scoped menerima hanya remaining share peserta sasaran. Setiap PaymentTransaction menghasilkan ledger alokasi peserta tidak dapat diubah: transaksi aggregate dibagi deterministik sesuai snapshot, sedangkan BALANCE participant-scoped dialokasikan 100% kepada peserta sasaran. Adjustment hanya boleh berupa batch bernilai bersih nol yang mempertahankan total alokasi sama dengan nominal transaksi sumber. Refund untuk peserta dihitung dari paid-share net peserta dan policy snapshot; eligibility H-14/H-13/H-7/H-6 memakai Departure dari assignment peserta yang intervalnya mencakup `cancellation_effective_at` (`assigned_at <= cancellation_effective_at` dan `released_at IS NULL OR released_at > cancellation_effective_at`), bukan `bookings.departure_id` yang tetap menjadi Departure asal checkout setelah reschedule. Reschedule yang terjadi setelah timestamp penerimaan pembatalan tidak mengubah basis policy yang sudah terjadi. Nominal hak Refund tidak dipengaruhi jumlah atau urutan transaksi pembayaran. Admin tidak memilih transaksi sumber. Backend mengalokasikan nominal eligible ke seluruh transaksi terverifikasi yang memiliki alokasi net positif bagi peserta tersebut, dengan FIFO `received_at ASC` dan UUID transaksi ASC sebagai tie-breaker. Setiap sumber hanya menyediakan net allocation setelah dikurangi reservasi Refund aktif (`REQUESTED`, `APPROVED`, `PROCESSING`, `PAID`); alokasi sumber harus tepat sama dengan nominal Refund, append-only, dan dibuat dalam transaksi yang sama dengan Refund/snapshot. Booking row lock menserialisasi pembuatan Refund untuk satu Booking; lock transaksi sumber mengikuti urutan UUID agar request bersamaan tidak membuat reservasi ganda. Jika sumber tersedia tidak cukup, seluruh transaksi gagal tanpa record parsial. FIFO hanya mekanisme atribusi sumber, bukan policy eligibility atau prioritas hak peserta. PaymentException tidak otomatis membuat PaymentTransaction atau alokasi; receipt harus direkonsiliasi lebih dahulu.
 
@@ -195,41 +195,41 @@ Canonical Refund payout adalah pencatatan transfer yang dilakukan Admin di luar 
 
 ### Operations dan Kru
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| TripExecution | Catatan pelaksanaan untuk Departure yang dijalankan |
-| OperationalChecklist | Template checklist eksekusi ON_TRIP atau POST_TRIP; PRE_TRIP tidak menjadi scope template V1 |
-| ChecklistRecord | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution |
-| CrewProfile | Data kru untuk kebutuhan roster/operasi Departure; bukan katalog profil publik CMS dan bukan User/Admin account |
-| DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan label peran bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff |
-| CrewAssignment | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa tautan sumber. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
-| OperationalNote | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan |
+| Entitas                  | Fungsi dan relasi utama                                                                                                                                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TripExecution            | Catatan pelaksanaan untuk Departure yang dijalankan                                                                                                                                                                                       |
+| OperationalChecklist     | Template checklist eksekusi ON_TRIP atau POST_TRIP; PRE_TRIP tidak menjadi scope template V1                                                                                                                                              |
+| ChecklistRecord          | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution                                                                                                                                                                      |
+| CrewProfile              | Data kru untuk kebutuhan roster/operasi Departure; bukan katalog profil publik CMS dan bukan User/Admin account                                                                                                                           |
+| DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan label peran bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff                                                                                        |
+| CrewAssignment           | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa tautan sumber. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
+| OperationalNote          | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan                                                                                                                                                                              |
 
 Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant tidak dapat diubah yang menyimpan referensi peserta terdaftar saja. Snapshot tidak membedakan hadir/tidak hadir atau benar-benar berangkat, dan tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
 
 ### Finance
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| ExpenseCategory | Kategori pengeluaran |
-| Expense | Catatan biaya operasional, nominal, tanggal, deskripsi, status, dan lampiran |
-| FinanceAdjustment | Penyesuaian pencatatan dengan alasan, aktor, dan referensi |
-| FinanceReportExportJob (target additive) | Job ekspor report dengan snapshot requester/scope/filter/metric tidak dapat diubah, idempotency, lease dan fencing berbasis waktu database, berkas hasil ekspor privat yang terenkripsi, akses yang hanya diberikan kepada pemohon, dan expiry; lifecycle terpisah dari MediaAsset/FinanceEvidenceArchive |
-| FinanceEvidenceArchive (target additive) | Generasi arsip privat terenkripsi dan version-pinned untuk MediaAsset; checksum/byte length/MIME diperiksa; hanya VERIFIED versi sumber yang tepat yang boleh mendukung proof read/original cleanup; tidak ada URL publik |
-| FinanceEvidenceArchiveSource (target additive) | Mapping tidak dapat diubah dengan tepat satu FK sumber Finance bertipe (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense); composite identity membuktikan source menunjuk MediaAsset yang sama; ON DELETE RESTRICT |
+| Entitas                                                                                  | Fungsi dan relasi utama                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ExpenseCategory                                                                          | Kategori pengeluaran                                                                                                                                                                                                                                                                                                                                                                                |
+| Expense                                                                                  | Catatan biaya operasional, nominal, tanggal, deskripsi, status, dan lampiran                                                                                                                                                                                                                                                                                                                        |
+| FinanceAdjustment                                                                        | Penyesuaian pencatatan dengan alasan, aktor, dan referensi                                                                                                                                                                                                                                                                                                                                          |
+| FinanceReportExportJob (target additive)                                                 | Job ekspor report dengan snapshot requester/scope/filter/metric tidak dapat diubah, idempotency, lease dan fencing berbasis waktu database, berkas hasil ekspor privat yang terenkripsi, akses yang hanya diberikan kepada pemohon, dan expiry; lifecycle terpisah dari MediaAsset/FinanceEvidenceArchive                                                                                           |
+| FinanceEvidenceArchive (target additive)                                                 | Generasi arsip privat terenkripsi dan version-pinned untuk MediaAsset; checksum/byte length/MIME diperiksa; hanya VERIFIED versi sumber yang tepat yang boleh mendukung proof read/original cleanup; tidak ada URL publik                                                                                                                                                                           |
+| FinanceEvidenceArchiveSource (target additive)                                           | Mapping tidak dapat diubah dengan tepat satu FK sumber Finance bertipe (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense); composite identity membuktikan source menunjuk MediaAsset yang sama; ON DELETE RESTRICT                                                                                                                                        |
 | ReconciliationRecord (penyempurnaan sumber rekonsiliasi bertipe typed-source refinement) | Snapshot/match hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) dengan tepat satu sumber kanonis bertipe: PaymentTransaction, RefundPayout sukses, RefundPayoutException VERIFIED, atau PaymentExceptionResolution RETURN_FUNDS finalized; identitas baris mutasi unik, batas kumulatif sumber, dan pembalikan penuh hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) |
 
 Finance membaca fakta pembayaran melalui kontrak Payment. ReconciliationRecord mengikat tepat satu dari empat sumber kanonis bertipe: PaymentTransaction untuk inflow, RefundPayout sukses untuk refund outflow normal, RefundPayoutException VERIFIED untuk exceptional refund cash-out, atau PaymentExceptionResolution RETURN_FUNDS finalized untuk exception-return outflow. PaymentException receipt/queue dan payout upaya berstatus PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE bukan fakta arus kas. Pendapatan tidak boleh dibuat ulang sebagai transaksi pembayaran manual kedua. Pada NUN V1, Midtrans callback/Get Status tervalidasi adalah sumber pengakuan transaksi; tidak ada PaymentSubmission atau PAYMENT_PROOF MediaAsset untuk pelanggan. Refund payout evidence dan Expense attachment tetap merupakan media privat terpisah. Cakupan kas/bank dan rekonsiliasi rinci berada di luar V1; V1 tidak diasumsikan sebagai sistem akuntansi penuh.
 
 ### Notification dan Audit
 
-| Entitas | Fungsi dan relasi utama |
-|---|---|
-| OutboxMessage | Pesan kejadian yang ditulis bersama transaksi domain untuk diproses setelah commit |
-| NotificationTemplate | Template pesan kanal email/WhatsApp/in-app, termasuk identitas template eksternal dan status persetujuan provider yang aman untuk ditampilkan; rahasia autentikasi tidak disimpan di template |
-| NotificationDelivery | Satu delivery logis per pesan, penerima, dan kanal; menyimpan status terkini |
-| NotificationDeliveryAttempt | Riwayat append-only setiap percobaan pengiriman, termasuk referensi pesan provider dan error code yang telah disanitasi |
-| AuditEvent | Aktor, tindakan, objek, waktu, request ID, dan metadata perubahan yang aman |
+| Entitas                     | Fungsi dan relasi utama                                                                                                                                                                       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OutboxMessage               | Pesan kejadian yang ditulis bersama transaksi domain untuk diproses setelah commit                                                                                                            |
+| NotificationTemplate        | Template pesan kanal email/WhatsApp/in-app, termasuk identitas template eksternal dan status persetujuan provider yang aman untuk ditampilkan; rahasia autentikasi tidak disimpan di template |
+| NotificationDelivery        | Satu delivery logis per pesan, penerima, dan kanal; menyimpan status terkini                                                                                                                  |
+| NotificationDeliveryAttempt | Riwayat append-only setiap percobaan pengiriman, termasuk referensi pesan provider dan error code yang telah disanitasi                                                                       |
+| AuditEvent                  | Aktor, tindakan, objek, waktu, request ID, dan metadata perubahan yang aman                                                                                                                   |
 
 **Participants workspace bukan domain baru:** Booking tetap memiliki `BookingParticipant`, data Booker, assignment peserta, dan relasi pembayaran. `/dashboard/participants` adalah read projection lintas Booking/Departure/Payment untuk pencarian dan operasi Admin; tidak membuat salinan participant master atau customer account. `participant.read` memberi data operasional minimum, sedangkan `participant.pii.read` membuka nama/kontak untuk purpose terdefinisi dan diaudit. NIK/full identity tetap berada pada use case terpisah.
 
@@ -320,22 +320,21 @@ Keputusan bisnis yang disetujui pada [Aturan Bisnis](../business/BusinessRules.m
 - Data klien tidak memerlukan pemisahan tenant di dalam database karena setiap instalasi memiliki database tersendiri.
 - Pertanyaan bisnis terbuka ditandai jelas sebelum dibuat menjadi constraint atau enum final.
 
-
 ## Batas transaksi lintas domain
 
 Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkestrasi melalui application/command port dengan satu transaction context bila atomicity diperlukan; tidak ada direct cross-module table write. Detail isolation, urutan lock, idempotency key, rollback, percobaan ulang, dan concurrency berada pada [Spesifikasi Transaksi dan Konsistensi](./DomainModel.md).
 
-| Use case | Orkestrasi dan pemilik | Fakta yang harus konsisten dalam transaksi |
-|---|---|---|
-| Open Trip Booking | Booking; Scheduling dan Payment melalui command port | Booking, Booker, peserta, snapshot, add-on, CapacityAllocation/counter, PaymentObligation, access grant, history, audit, Outbox, dan idempotency |
-| Penerimaan Private Trip Offer (legacy/deferred) | Tidak digunakan pada NUN V1 | Tidak ada Request/Offer conversion atau GROUP allocation dari Offer pada alur pelanggan V1 |
-| Booking reschedule | Booking orchestrator; Scheduling mengelola assignment, cohort allocation, dan counter | Booking.departure_id tetap immutable sebagai Departure asal checkout; assignment ACTIVE peserta berubah, membership/allocation cohort asal dilepas dan cohort tujuan di-reserve, counter asal/tujuan, reschedule history, audit, dan Outbox konsisten dalam satu transaction context |
-| Pengakuan pembayaran | Payment; Booking transition melalui command port | Provider fact tervalidasi, PaymentTransaction aggregate atau participant-scoped BALANCE, ledger alokasi peserta yang exact-total, PaymentObligation, Booking confirmation bila syarat terpenuhi, history, audit, dan Outbox |
-| Expiry transaksi awal | Booking/Payment melalui callback atau rekonsiliasi terotorisasi | Booking EXPIRED, allocation/counter release, PaymentAttempt terminal sesuai status penyedia pembayaran, history, audit, dan Outbox; tidak ada auto-reactivation setelah pembayaran terlambat |
-| Pembatalan peserta dan refund | Booking mengelola participant/cancellation; Payment mengelola Refund/payout | Participant state dan collectible balance berubah sesuai keputusan; paid-share dihitung dari ledger; Refund hanya dari sumber dana peserta; gross PaymentObligation dan transaksi historis tidak ditulis ulang |
-| Pembatalan Departure oleh NUN | Scheduling orchestrator; Booking dan Payment melalui command port | Departure event/resolution/allocation, Booking cancellation atau reschedule, BookingStatusHistory, dan Refund yang relevan; payout setelah commit |
-| TripExecution complete/abort | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah |
-| Rekonsiliasi Finance | Finance | ReconciliationRecord hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) menghubungkan statement line ke satu canonical source; tidak menciptakan atau mengubah fakta cash/Booking/Payment |
+| Use case                                        | Orkestrasi dan pemilik                                                                | Fakta yang harus konsisten dalam transaksi                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Open Trip Booking                               | Booking; Scheduling dan Payment melalui command port                                  | Booking, Booker, peserta, snapshot, add-on, CapacityAllocation/counter, PaymentObligation, access grant, history, audit, Outbox, dan idempotency                                                                                                                                     |
+| Penerimaan Private Trip Offer (legacy/deferred) | Tidak digunakan pada NUN V1                                                           | Tidak ada Request/Offer conversion atau GROUP allocation dari Offer pada alur pelanggan V1                                                                                                                                                                                           |
+| Booking reschedule                              | Booking orchestrator; Scheduling mengelola assignment, cohort allocation, dan counter | Booking.departure_id tetap immutable sebagai Departure asal checkout; assignment ACTIVE peserta berubah, membership/allocation cohort asal dilepas dan cohort tujuan di-reserve, counter asal/tujuan, reschedule history, audit, dan Outbox konsisten dalam satu transaction context |
+| Pengakuan pembayaran                            | Payment; Booking transition melalui command port                                      | Provider fact tervalidasi, PaymentTransaction aggregate atau participant-scoped BALANCE, ledger alokasi peserta yang exact-total, PaymentObligation, Booking confirmation bila syarat terpenuhi, history, audit, dan Outbox                                                          |
+| Expiry transaksi awal                           | Booking/Payment melalui callback atau rekonsiliasi terotorisasi                       | Booking EXPIRED, allocation/counter release, PaymentAttempt terminal sesuai status penyedia pembayaran, history, audit, dan Outbox; tidak ada auto-reactivation setelah pembayaran terlambat                                                                                         |
+| Pembatalan peserta dan refund                   | Booking mengelola participant/cancellation; Payment mengelola Refund/payout           | Participant state dan collectible balance berubah sesuai keputusan; paid-share dihitung dari ledger; Refund hanya dari sumber dana peserta; gross PaymentObligation dan transaksi historis tidak ditulis ulang                                                                       |
+| Pembatalan Departure oleh NUN                   | Scheduling orchestrator; Booking dan Payment melalui command port                     | Departure event/resolution/allocation, Booking cancellation atau reschedule, BookingStatusHistory, dan Refund yang relevan; payout setelah commit                                                                                                                                    |
+| TripExecution complete/abort                    | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan  | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah                                                                                                                |
+| Rekonsiliasi Finance                            | Finance                                                                               | ReconciliationRecord hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) menghubungkan statement line ke satu canonical source; tidak menciptakan atau mengubah fakta cash/Booking/Payment                                                                               |
 
 ## Katalog Status dan Siklus Hidup Domain V1
 
@@ -354,7 +353,9 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 ### 2. Siklus hidup aggregate
 
 #### 2.1 Users
+
 Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
+
 - INVITED → ACTIVE setelah aktivasi akun dan verifikasi yang diwajibkan.
 - ACTIVE → SUSPENDED atau DISABLED.
 - SUSPENDED → ACTIVE atau DISABLED.
@@ -372,7 +373,9 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 - Bootstrap completion marker bersifat one-way: NOT_COMPLETED→COMPLETED; tidak ada reset marker atau reopen first-Owner bootstrap melalui API.
 
 #### 2.2 Booking
+
 Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
+
 - PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
 - PENDING_PAYMENT → EXPIRED ketika hold/deadline yang ditetapkan habis dan expiry transaction berhasil.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
@@ -382,8 +385,8 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 
 #### 2.3 PaymentObligation
 
-
 Allowlist: UNPAID, PARTIALLY_PAID, PAID.
+
 - Untuk payment plan DEPOSIT_AND_BALANCE, deposit_amount dihitung dari rasio policy snapshot yang ditetapkan Aturan Bisnis §12.2.5; nominal pelunasan awal adalah amount_due - deposit_amount dan bukan kolom balance_amount terpisah. FULL menggunakan deposit_amount NULL.
 - Gross amount_due tidak sama dengan collectible balance saat lifecycle peserta berubah. Collectible balance diturunkan dari kewajiban agregat dikurangi pembayaran yang diakui dan paid-share peserta ACTIVE sesuai ledger; CANCELLED/FORFEITED dikeluarkan sesuai policy. Jangan menyimpan balance_amount terpisah yang dapat drift.
 - Status PaymentObligation tetap agregat terhadap gross amount_due. Status/remainingAmount peserta diturunkan dari PaymentTransactionParticipantAllocation dan adjustment; participant-scoped BALANCE tidak membuat PaymentObligation terpisah.
@@ -394,20 +397,23 @@ Allowlist: UNPAID, PARTIALLY_PAID, PAID.
 - OVERDUE diturunkan ketika deadline terlewati dan saldo masih ada. Tidak ada CANCELLED/REFUNDED state; cancellation dan refund lifecycle terpisah.
 - Status harus direkonsiliasi dari PaymentTransaction dalam transaksi yang sama.
 
-
 #### 2.3.1 PaymentAttempt
 
 PaymentAttempt adalah record setiap upaya membuat transaksi Midtrans untuk satu PaymentObligation dan satu tahap pembayaran. FULL/DEPOSIT tetap aggregate; BALANCE dapat ditujukan ke satu participant atau aggregate. Semua BALANCE attempt pada obligation diserialisasi oleh lock PaymentObligation; attempt PENDING/UNKNOWN/CREATING menahan attempt BALANCE lainnya sampai terminal/reconciled. Attempt mempunyai provider order reference unik, amount/currency backend-calculated, provider status/expiry, dan bukan fakta dana diterima.
 
 #### 2.4 PaymentInstruction
+
 Allowlist: ACTIVE, SUPERSEDED, REVOKED.
+
 - ACTIVE → SUPERSEDED saat instruksi baru menggantikan instruksi lama untuk obligation/stage yang sama.
 - ACTIVE → REVOKED oleh Admin berwenang.
 - Masa berlaku tidak menjadi status tersimpan. Untuk generic/legacy instruction, expiry dapat diturunkan dari `valid_until`; pada NUN V1 Midtrans, expiry provider yang otoritatif disimpan pada target additive `provider_expires_at`. Kolom legacy `valid_until` bukan sumber expiry provider dan tidak boleh dipakai untuk mengarang TTL.
 - Instruksi aktif harus sesuai payment plan dan stage.
 
 #### 2.5 PaymentSubmission — ekstensi umum pembayaran manual saja
+
 Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini hanya digunakan oleh instalasi yang mengaktifkan pembayaran manual dan upload bukti sesuai policy-nya; bukan jalur pembayaran pelanggan NUN V1.
+
 - Pada NUN V1, pembayaran pelanggan diproses melalui Midtrans webhook + Get Status reconciliation. Tidak ada customer payment-proof upload, PaymentSubmission, atau PaymentVerification endpoint.
 - Untuk instalasi pembayaran manual yang mengaktifkan capability ini: PENDING_VERIFICATION → ACCEPTED atau REJECTED oleh verifier berwenang; dapat → WITHDRAWN oleh pengirim sebelum keputusan.
 - ACCEPTED atomik dengan PaymentVerification ACCEPTED dan pembuatan PaymentTransaction.
@@ -415,15 +421,18 @@ Allowlist: PENDING_VERIFICATION, ACCEPTED, REJECTED, WITHDRAWN. Aggregate ini ha
 - REJECTED, WITHDRAWN, ACCEPTED terminal untuk submission tersebut.
 
 #### 2.6 PaymentVerification — ekstensi umum pembayaran manual saja
+
 Decision allowlist: ACCEPTED, REJECTED. Hanya untuk PaymentSubmission dari capability pembayaran manual; tidak digunakan pada NUN V1 Midtrans. Satu submission maksimal satu keputusan final; actor, timestamp, reason, dan verified amount (bila diterima) wajib konsisten. Koreksi keputusan memerlukan proses kompensasi/audit, bukan overwrite.
 
 #### 2.7 PaymentTransaction
+
 Tidak memiliki status. Baris dibuat hanya untuk uang yang telah diakui. FULL eksklusif dari DEPOSIT/BALANCE; DEPOSIT_AND_BALANCE mengakui satu transaksi tahap awal dan satu balance sebesar seluruh sisa collectible obligation. Pilihan payment plan, rasio DP, dan deadline pelunasan mengikuti Aturan Bisnis §12.2.5 dan §12.2.9. Tidak ada cicilan tahap ketiga.
 
 #### 2.8 PrivateTripRequest (warisan/ditunda)
 
 > Seluruh mesin status Request/Offer berikut adalah legacy/deferred persistence, bukan lifecycle NUN V1. Private Trip katalog publik memakai PricePackage tier dan Booking langsung.
-Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
+> Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
+
 - SUBMITTED → UNDER_REVIEW atau CLOSED.
 - UNDER_REVIEW → OFFERED, CANCELLED, atau CLOSED.
 - OFFERED → CONVERTED, CANCELLED, atau CLOSED.
@@ -431,7 +440,9 @@ Allowlist: SUBMITTED, UNDER_REVIEW, OFFERED, CONVERTED, CANCELLED, CLOSED.
 - OFFERED berarti ada offer yang dikirim; status request tidak menggantikan status tiap Offer revision.
 
 #### 2.9 PrivateTripOffer (warisan/ditunda)
+
 Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
+
 - DRAFT → SENT atau WITHDRAWN.
 - SENT → ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, atau WITHDRAWN. WITHDRAWN adalah penarikan Admin atas Offer yang belum diterima, termasuk saat Request ditutup/dibatalkan.
 - ACCEPTED hanya jika konversi Departure + Booking + PaymentObligation + capacity allocation berhasil atomik.
@@ -441,7 +452,9 @@ Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 - Maksimal satu ACCEPTED Offer per Request.
 
 #### 2.10 Departure
+
 Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
+
 - DRAFT → PUBLISHED atau CANCELLED.
 - PUBLISHED → CANCELLED sebelum trip dimulai; PUBLISHED → ABORTED jika operasi yang sudah dimulai dihentikan sebelum selesai; PUBLISHED → COMPLETED setelah TripExecution selesai.
 - CANCELLED, ABORTED, COMPLETED terminal.
@@ -451,7 +464,9 @@ Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 - Legacy/deferred only: PrivateTripOffer acceptance historically membuat Departure dari snapshot Offer. Private Trip katalog V1 memakai Departure dan PricePackage standar; tidak ada Offer conversion.
 
 #### 2.10.1 CapacityAllocation
+
 Allowlist: ACTIVE, RELEASED.
+
 - Alokasi baru dibuat sebagai ACTIVE melalui Scheduling dalam transaksi atomik dengan Booking yang memilikinya. PrivateTripOffer conversion bukan writer V1.
 - ACTIVE → RELEASED hanya melalui operasi Scheduling yang sah dan idempoten, misalnya reschedule atau H-3 forfeiture; perubahan status membership, assignment, capacity unit, counter Departure, ledger, AuditEvent, dan Outbox berada dalam transaksi yang sama. H-3 forfeiture melepas tepat satu slot per peserta FORFEITED; allocation cohort tetap ACTIVE selama masih menahan slot peserta lain dan menjadi RELEASED ketika tidak ada slot tersisa.
 - Satu allocation ACTIVE diperbolehkan per pasangan Booking+Departure cohort; satu Booking dapat memiliki beberapa allocation ACTIVE pada Departure berbeda. allocation_sequence dan membership ledger menegakkan riwayat cohort, bukan batas reschedule peserta.
@@ -459,6 +474,7 @@ Allowlist: ACTIVE, RELEASED.
 - Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest/Offer bukan alur V1; Private Trip katalog publik memakai allocation normal pada Booking standar.
 
 #### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
+
 - Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
 - Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account/public resolution endpoint. Setelah diproses, pilihan tidak dapat diubah.
 - Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
@@ -468,10 +484,13 @@ Allowlist: ACTIVE, RELEASED.
 - Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis §12.2.7; lihat Aturan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
 
 #### 2.12 BookingParticipant
+
 Allowlist target V1: `ACTIVE`, `CANCELLED`, `FORFEITED`. Satu row adalah satu peserta/slot identitas yang terpisah. `ACTIVE` → `CANCELLED` ketika pembatalan peserta disetujui; `ACTIVE` → `FORFEITED` ketika peserta tidak memenuhi business payment deadline yang ditetapkan Aturan Bisnis. `CANCELLED` dan `FORFEITED` terminal; tidak ada reaktivasi otomatis atau pemindahan slot ke peserta lain. Booking dan peserta memiliki lifecycle terpisah: bila seluruh peserta menjadi terminal, status Booking tetap pada status terakhirnya dan tidak otomatis berubah menjadi `CANCELLED` atau masuk workflow penutupan/rekonsiliasi tersendiri. Manifest tidak menampilkan peserta terminal; collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. Pembatalan peserta CANCELLED tidak otomatis melepas kapasitas; penyesuaian kapasitasnya tetap aksi Admin terotorisasi. Forfeiture H-3 melepas tepat satu slot peserta melalui Scheduling secara atomik; tidak ada perhitungan pelepasan berdasarkan seluruh kelompok. Booking-level cancellation tetap memerlukan use case scope BOOKING atau operator Departure cancellation yang sah. Lifecycle `ACTIVE/CANCELLED/FORFEITED` merupakan allowlist peserta V1; perubahan lifecycle tidak boleh mengubah status Booking secara otomatis. Identitas Core tetap nationality-neutral: NUN V1 menerapkan policy WNI dan mengumpulkan NIK 16 digit, tetapi model domain tidak boleh mengunci seluruh instalasi pada NIK. Abstraksi dokumen identitas masa depan dapat mendukung tipe seperti `NATIONAL_ID` atau `PASSPORT` serta negara penerbit bila policy instalasi membutuhkannya; atribut perluasan tersebut bukan berarti kolom additive sudah ada pada schema baseline.
 
 #### 2.13 BookingCancellationRequest
+
 Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation request harus memiliki scope BOOKING atau PARTICIPANT; scope BOOKING wajib memiliki `participant_id = NULL`, sedangkan scope PARTICIPANT wajib membawa `participant_id` yang terikat pada Booking melalui composite FK. Customer request dicatat Admin melalui kanal resmi, bukan endpoint publik. Scope/participant dan constraint request aktif mengikuti Database Schema; runtime harus mengikuti batas scope dan locking yang ditetapkan di bawah.
+
 - SUBMITTED → UNDER_REVIEW, APPROVED, REJECTED, atau WITHDRAWN.
 - UNDER_REVIEW → APPROVED atau REJECTED.
 - APPROVED, REJECTED, WITHDRAWN terminal.
@@ -483,7 +502,9 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 Booking tidak memperoleh status baru saat reschedule. Reschedule adalah operasi satu kali per BookingParticipant, bukan per Booking, yang memindahkan peserta terpilih ke Departure kompatibel. Satu Booking dapat memiliki beberapa cohort Departure aktif. Permintaan dicatat Admin melalui endpoint; jendela normal/khusus, pembayaran, eligibility, target, dan biaya mengikuti Aturan Bisnis. Jalur operator Departure cancellation hanya memindahkan peserta yang berada pada Departure yang dibatalkan dan memenuhi eligibility; hak satu kali tetap per peserta. Operasi mempertahankan snapshot komersial, PaymentObligation agregat, dan status Booking. Riwayat dibuktikan oleh BookingParticipantDepartureAssignment sequence 1/2, CapacityAllocationParticipant membership, AuditEvent, dan Outbox `booking.rescheduled.v1`; tidak ada sequence 3 per peserta.
 
 #### 2.14 Refund
+
 Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
+
 - REQUESTED → APPROVED atau REJECTED.
 - APPROVED → PROCESSING atau CANCELLED.
 - PROCESSING → PAID atau CANCELLED.
@@ -493,34 +514,44 @@ Allowlist: REQUESTED, APPROVED, REJECTED, PROCESSING, PAID, CANCELLED.
 - Refund peserta dihitung dari bagian pembayaran peserta (`paid-share`) dan snapshot kebijakan yang ditetapkan pada Aturan Bisnis §12.2.7. Satu Refund yang disetujui memiliki satu pencairan berhasil; attempt gagal tetap tercatat. Lebih dari satu pencairan berhasil untuk satu Refund tidak diizinkan.
 
 #### 2.15 RefundPayoutAttempt
+
 Allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED, EXTERNAL_DUPLICATE.
+
 - PENDING → UNKNOWN hanya dapat dilakukan Admin berizin dengan MFA step-up terbaru, alasan, Idempotency-Key, dan bukti bahwa hasil transfer eksternal belum dapat dipastikan; tidak ada `payout_id` pada status ini. PENDING → SUCCEEDED hanya setelah transfer terverifikasi dengan `payout_id` yang menunjuk pencairan aktual; PENDING → FAILED hanya setelah kegagalan definitif dengan rincian kegagalan.
 - UNKNOWN → SUCCEEDED, FAILED, atau EXTERNAL_DUPLICATE hanya setelah hasil eksternal diverifikasi dan dicatat dengan reference/evidence/reason serta AuditEvent. UNKNOWN menahan seluruh percobaan ulang sampai status final; tidak boleh membuat attempt baru saat UNKNOWN.
 - SUCCEEDED, FAILED, dan EXTERNAL_DUPLICATE terminal. Retry membuat attempt_number baru hanya setelah FAILED; attempt gagal/UNKNOWN tidak menjadi uang keluar. EXTERNAL_DUPLICATE harus menunjuk `RefundPayoutException` VERIFIED dan tidak memiliki payout_id canonical.
 - RefundPayout menyimpan hanya satu payout sukses canonical per Refund; attempt bukan fakta uang keluar.
 
 #### 2.15.1 RefundPayoutException — dimiliki Payment
+
 Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
+
 - PENDING_REVIEW → VERIFIED atau REJECTED satu kali; status final dan identity/source tidak dapat diubah.
 - VERIFIED hanya jika satu RefundPayout canonical untuk Refund yang sama sudah ada dan exact RefundPayoutAttempt terkait berstatus EXTERNAL_DUPLICATE; bukti REFUND_PROOF, external provider/account/transfer reference, amount/currency, transferred_at, verifier, dan reason wajib.
 - VERIFIED adalah exceptional refund sumber pencairan dana terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan fakta arus kas.
 - Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
 #### 2.16 TripExecution
+
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
+
 - Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure. Start hanya untuk Departure PUBLISHED dan mengunci Departure sebelum membuat execution; Departure terminal tidak dapat dimulai.
 - IN_PROGRESS → COMPLETED atau ABORTED. ABORTED setelah trip dimulai tidak otomatis membatalkan Booking, membuat Refund/reschedule, atau mengubah CapacityAllocation. Penanganan peserta dan remedy komersial merupakan SOP/internal NUN di luar workflow Core; Core mencatat lifecycle ABORTED dan Departure History saja.
 - COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
 #### 2.17 ChecklistRecord
+
 Allowlist: PENDING, COMPLETED, SKIPPED.
+
 - PENDING → COMPLETED atau SKIPPED.
 - SKIPPED wajib memiliki alasan pada notes; records yang sudah terminal tidak diubah.
 - Checklist item/template snapshot tetap menjaga makna historis.
 
 #### 2.18 CrewProfile
+
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
+
 - ACTIVE dapat ditugaskan.
 - ACTIVE → INACTIVE/ARCHIVED; INACTIVE → ACTIVE/ARCHIVED.
 - ARCHIVED terminal untuk penugasan baru; assignment/history lama tetap tersimpan.
@@ -536,14 +567,16 @@ Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit
 Saat Departure History difinalisasi, snapshot roster kru menyimpan nama tampilan dan label peran sebagai catatan historis, bukan nomor telepon pribadi. Ini terpisah dari snapshot peserta: DepartureHistoryParticipant hanya menyimpan referensi peserta terdaftar dan tidak menyalin nama, NIK, dokumen identitas, atau status kehadiran.
 
 #### 2.21 Pemilik CMS dan revision
+
 Status pemilik data (Pages, TravelProducts, SiteConfiguration): DRAFT, PUBLISHED, UNPUBLISHED.
+
 - DRAFT wajib memiliki current_draft_revision_id.
 - PUBLISHED/UNPUBLISHED wajib memiliki published_revision_id.
 - Edit published content membuat DRAFT revision baru sementara published pointer tetap.
 - PUBLISH memindahkan penunjuk revisi terbit secara atomik dan mempertahankan revision lama sebagai SUPERSEDED.
 - UNPUBLISHED menyembunyikan konten tanpa menghapus revisi yang telah diterbitkan.
-Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media tidak dapat diubah. Bukti Review dicatat terpisah dan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) per revision. Publish hanya dapat memakai bukti Review dari draf aktif revision yang sama; perubahan draft membentuk revision baru yang belum direview.
-Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
+  Status revisi: DRAFT, PUBLISHED, SUPERSEDED, DISCARDED. Satu DRAFT per owner. Published revision dan revision-media tidak dapat diubah. Bukti Review dicatat terpisah dan hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) per revision. Publish hanya dapat memakai bukti Review dari draf aktif revision yang sama; perubahan draft membentuk revision baru yang belum direview.
+  Article dan kategori Article bukan use case CMS V1; jangan mengaktifkan lifecycle atau route Article. GalleryAlbum tetap merupakan record sumber dan tidak memiliki publikasi publik mandiri; galeri publik hanya ditampilkan melalui snapshot Page/SiteConfiguration/TravelProduct yang dipublikasikan.
 
 Konfigurasi global website mencakup kebutuhan presentasi Header/Footer, CTA utama, Navigation, FAQ, dan default SEO. Navigation memiliki tepat dua kelompok menu yang terpisah: `NavigationMenu.code=HEADER` dan `NavigationMenu.code=FOOTER`; `navigation_items.menu_id` menghubungkan setiap item ke kelompoknya. Public DTO memproyeksikan keduanya sebagai `headerNavigation` dan `footerNavigation` yang flat. CTA Header bukan NavigationItem; nilainya disimpan terpisah pada SiteConfigurationRevision sebagai `headerCta` nullable. Perubahan source Navigation/FAQ tidak menjadi public state langsung: konten global mengikuti published SiteConfigurationRevision. Menu hanya merujuk Page/resource yang dimiliki domain asalnya; CMS tidak mengambil alih ownership Catalog TravelProduct.
 
@@ -564,13 +597,17 @@ TeamMemberProfile memiliki lifecycle aggregate yang terpisah dari Page, TravelPr
 - Reorder mengubah sortOrder pada aggregate, bukan revision konten; operasi idempoten dan menginvalidasi cache direktori.
 - Preview revision memerlukan cms.team_member.preview, session valid, owner/revision scope, dan Cache-Control: no-store.
 - Perubahan status scan setelah publish harus langsung menutup delivery bila asset bukan CLEAN dan memicu invalidasi cache/delivery melalui Outbox.
+
 #### 2.22 Destinasi dan Kategori Pengalaman
+
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
+
 - ACTIVE dapat dipilih untuk katalog baru dan tampil sesuai publikasi produk.
 - INACTIVE tidak tersedia untuk relasi baru tetapi referensi historis dipertahankan.
 - ARCHIVED terminal untuk pemakaian baru; tidak menghapus snapshot lama.
 
 #### 2.23 MediaAsset
+
 - visibility: PUBLIC, PRIVATE, RESTRICTED.
 - scan_status: PENDING_SCAN, CLEAN, REJECTED, QUARANTINED.
 - PENDING_SCAN → CLEAN atau REJECTED.
@@ -582,7 +619,9 @@ Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 - `storage_delete_reserved_at` tidak dapat dibersihkan untuk membuka kembali asset; `storage_delete_started_at` ditetapkan setelah final dependency/Legal Hold checks sebelum destructive provider request; `storage_deleted_at` hanya setelah exact pinned object version dipastikan tidak ada. Metadata MediaAsset dipertahankan sebagai tombstone non-deliverable.
 
 #### 2.23.1 Siklus hidup MediaAssetUploadIntent
+
 Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DELETED.
+
 - AUTHORIZED → UPLOADED hanya setelah completion mem-pin exact provider object version/checksum dan recheck asset lifecycle latches.
 - UPLOADED → CLAIMED hanya satu kali setelah aggregate pemilik mengikat intent/asset yang tepat; CLAIMED Finance evidence tidak pernah masuk orphan cleanup.
 - AUTHORIZED dapat berakhir EXPIRED (berdasarkan expires_at) atau REVOKED oleh owner. UPLOADED tidak menjadi EXPIRED hanya karena capability expiry; owner harus merevoke/membatalkan intent terlebih dahulu sebelum orphan cleanup. CLAIMED tidak dapat masuk orphan cleanup. Hanya EXPIRED/REVOKED yang dapat masuk DELETING lalu DELETED.
@@ -590,9 +629,11 @@ Allowlist target: AUTHORIZED, UPLOADED, CLAIMED, EXPIRED, REVOKED, DELETING, DEL
 - Reservation intent tidak menggantikan asset-wide MediaAsset deletion latches. Provider I/O tidak dilakukan saat DB lock dipegang.
 
 #### 2.24 User MFA
+
 mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at terisi dan revoked_at NULL. Recovery code hashed, single-use. MFA step-up policy ditegakkan oleh authorization service; credential state bukan user status.
 
 #### 2.25 Finance
+
 - Expense: RECORDED, VOIDED. VOIDED wajib disertai reason dan AuditEvent; sumber Booking/Payment tidak ditulis ulang.
 - RefundPolicy: DRAFT, ACTIVE, RETIRED. Satu versi aktif per code sesuai effective period.
 - FinanceAdjustment hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) tanpa status; koreksi melalui adjustment baru.
@@ -602,6 +643,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - FinanceEvidenceArchiveSource tidak memiliki status; mapping per archive generation hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)), tepat satu FK sumber Finance bertipe (RefundPayout, RefundPayoutException, PaymentExceptionResolution RETURN_FUNDS, atau Expense) dan harus membuktikan source menunjuk MediaAsset yang sama.
 
 #### 2.26 Outbox dan notifikasi
+
 - OutboxMessage: PENDING, PROCESSING, RETRY_WAIT, PROCESSED, DEAD_LETTER.
   - PENDING/RETRY_WAIT → PROCESSING saat pekerja latar memperoleh lease.
   - PROCESSING → PROCESSED setelah durable downstream acknowledgement.
@@ -614,6 +656,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 - Outbox delivery bersifat at-least-once; deduplication_key dan consumer/provider idempotency mencegah efek ganda.
 
 #### 2.27 Legal Hold dan retensi
+
 > Batas schema V1: `RetentionSubject`/`RetentionAssignment` mengikat retensi `MEDIA_ASSET`. Generic Booking/Participant retention dan Finance evidence archive bukan scope V1. Pengecualian sempit V1 adalah cleanup abandoned checkout yang tidak pernah menghasilkan pembayaran sukses: PII Booker dan detail personal peserta dibersihkan 7 hari setelah checkout/PaymentAttempt terakhir dinyatakan kedaluwarsa secara otoritatif, dengan tombstone non-PII serta referensi minimum yang diperlukan tetap dipertahankan. Ini bukan aktivasi generic Booking/Participant retention engine. `LegalHoldCase`/`LegalHoldSubject` schema tidak dengan sendirinya mendefinisikan workflow Admin create/close atau enforcement lintas domain.
 
 - **TARGET mesin status, bukan runtime saat ini:** LegalHoldCase OPEN/CLOSED. OPEN menahan RetentionSubject yang tertaut melalui LegalHoldSubject; CLOSED melepas hold setelah proses penutupan tercatat. Create/close target mengunci seluruh RetentionSubject tertaut dalam urutan UUID menaik. Hold yang commit sebelum destructive DB commit menghentikan tindakan; hold setelah DB commit menghentikan propagation eksternal yang belum berjalan, tetapi tidak memulihkan data yang sudah terhapus.
@@ -624,6 +667,7 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 #### 2.28 PublicBookingAccessGrant
 
 `PublicBookingAccessGrant` adalah capability browser yang terikat pada satu Booking, bukan akun pelanggan. Cookie, public read/payment routes, expiry/revocation, dan security mengikuti kontrak Kontrak API/Spesifikasi Keamanan/Operasional Runtime; acceptance E2E dimiliki Pengujian dan Rilis.
+
 - Secara aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`.
 - Menjadi revoked ketika `revoked_at` terisi; menjadi expired ketika `expires_at` tercapai. Kondisi tersebut diturunkan dari timestamp, bukan kolom status tambahan.
 - Rotasi token mengganti `access_token_hash` secara atomik; token lama langsung tidak berlaku.
@@ -633,18 +677,20 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 #### 2.29 PaymentException dan PaymentExceptionResolution (PaymentExceptionApplication legacy/deferred)
 
 `PaymentException.status` pada schema historis mencakup `OPEN`, `UNDER_REVIEW`, `RESOLVED`, `RETURNED`, `CLOSED`; `RESOLVED` hanya status legacy dari desain aplikasi receipt dan tidak dihasilkan oleh runtime NUN V1.
+
 - `OPEN` dibuat saat event/status Midtrans yang terverifikasi tidak dapat diakui sebagai PaymentTransaction; tidak ada endpoint Admin untuk membuat receipt atau menandai lunas.
 - `UNDER_REVIEW` dapat mencerminkan pengembalian dana exception yang masih parsial; `RETURNED` hanya setelah seluruh nominal exception dikembalikan melalui RETURN_FUNDS yang berhasil. Status `RESOLVED` tidak menjadi jalur runtime V1.
 - `CLOSED` hanya untuk disposition CLOSE_DUPLICATE/CLOSE_INVALID dengan alasan dan audit; tidak membuat atau mengakui transaksi pembayaran.
 - PaymentExceptionReturnPayoutAttempt mengelola percobaan pengembalian dana exception; payout yang berhasil harus diverifikasi dan ditautkan ke PaymentExceptionResolution RETURN_FUNDS.
-NUN V1 tidak memiliki use case aplikasi receipt. PaymentExceptionApplication hanya artefak historis/deferred dan tidak boleh dibuat atau diubah oleh runtime; row lama hanya boleh dibaca untuk audit/migrasi sampai preflight data historis selesai.
+  NUN V1 tidak memiliki use case aplikasi receipt. PaymentExceptionApplication hanya artefak historis/deferred dan tidak boleh dibuat atau diubah oleh runtime; row lama hanya boleh dibaca untuk audit/migrasi sampai preflight data historis selesai.
 - PaymentException hanya berasal dari webhook/event Midtrans dengan signature valid atau hasil Get Status Midtrans yang diverifikasi server. Screenshot/struk peserta melalui WhatsApp hanya konteks penelusuran; tidak ada rekonsiliasi bank/manual receipt atau transfer langsung ke Owner pada NUN V1. Receipt tidak otomatis menjadi PaymentTransaction, mengonfirmasi Booking, atau mengalokasikan dana peserta.
 - PaymentExceptionReturnPayoutAttempt allowlist: PENDING, UNKNOWN, SUCCEEDED, FAILED. PENDING → UNKNOWN hanya oleh Admin berizin dengan fresh step-up, reason, dan Idempotency-Key saat hasil transfer belum pasti; PENDING/UNKNOWN menahan percobaan ulang sampai hasil eksternal diverifikasi. PENDING/UNKNOWN → SUCCEEDED atau FAILED hanya setelah verifikasi; percobaan ulang attempt_number baru hanya setelah FAILED. SUCCEEDED wajib terhubung satu-ke-satu ke PaymentExceptionResolution RETURN_FUNDS; REFUND_PROOF harus terikat ke exact attempt yang sama. Attempt PENDING/UNKNOWN/FAILED bukan cash-out dan cash-out hanya diakui melalui resolution yang difinalisasi.
-`PaymentExceptionResolution` merupakan ledger append-only untuk disposition exception dan RETURN_FUNDS. PaymentExceptionApplication tidak termasuk ledger aktif NUN V1; jangan menambah endpoint, permission, atau write path untuk aggregate tersebut.
+  `PaymentExceptionResolution` merupakan ledger append-only untuk disposition exception dan RETURN_FUNDS. PaymentExceptionApplication tidak termasuk ledger aktif NUN V1; jangan menambah endpoint, permission, atau write path untuk aggregate tersebut.
 
 #### 2.30 PublicPrivateTripRequestAccessGrant (warisan/ditunda)
 
 > Legacy/deferred persistence only — `PublicPrivateTripRequestAccessGrant` tidak diterbitkan pada alur pelanggan NUN V1. Private Trip katalog publik memakai `PublicBookingAccessGrant` setelah Booking standar. Detail grant di bawah dipertahankan hanya sebagai referensi schema historis, bukan route/customer acceptance.
+
 - Aktif bila `revoked_at IS NULL` dan waktu server belum melewati `expires_at`; masa berlaku maksimum 180 hari.
 - Dicabut saat Request ditutup atau dikonversi menjadi Booking. Setelah konversi, akses Booking memakai `PublicBookingAccessGrant` terpisah.
 - Expiry diturunkan dari timestamp; tidak memerlukan kolom status.
@@ -653,20 +699,20 @@ NUN V1 tidak memiliki use case aplikasi receipt. PaymentExceptionApplication han
 
 ### 3. Allowlist teknis lain
 
-| Kolom | Allowlist |
-|---|---|
-| payment_stage | FULL, DEPOSIT, BALANCE |
-| payment_exceptions.status | OPEN, UNDER_REVIEW, RESOLVED, RETURNED, CLOSED |
-| payment_plan | FULL, DEPOSIT_AND_BALANCE |
-| private_trip_offer_lines.line_category | TRIP_SERVICE, TRANSPORT, LODGING |
-| price_packages.code | A, B, C |
-| capacity_allocations.status | ACTIVE, RELEASED |
-| departures.capacity_unit | PARTICIPANT, GROUP |
-| operational_checklists.scope | ON_TRIP, POST_TRIP |
-| product_safety_notices.severity | INFO, CAUTION, WARNING, CRITICAL |
-| notification_templates.channel / delivery channel | EMAIL, WHATSAPP, SMS, IN_APP |
-| audit_events.outcome | SUCCESS, DENIED, FAILED |
-| data_retention_policies.retention_action | DELETE, ANONYMIZE, ARCHIVE |
+| Kolom                                             | Allowlist                                      |
+| ------------------------------------------------- | ---------------------------------------------- |
+| payment_stage                                     | FULL, DEPOSIT, BALANCE                         |
+| payment_exceptions.status                         | OPEN, UNDER_REVIEW, RESOLVED, RETURNED, CLOSED |
+| payment_plan                                      | FULL, DEPOSIT_AND_BALANCE                      |
+| private_trip_offer_lines.line_category            | TRIP_SERVICE, TRANSPORT, LODGING               |
+| price_packages.code                               | A, B, C                                        |
+| capacity_allocations.status                       | ACTIVE, RELEASED                               |
+| departures.capacity_unit                          | PARTICIPANT, GROUP                             |
+| operational_checklists.scope                      | ON_TRIP, POST_TRIP                             |
+| product_safety_notices.severity                   | INFO, CAUTION, WARNING, CRITICAL               |
+| notification_templates.channel / delivery channel | EMAIL, WHATSAPP, SMS, IN_APP                   |
+| audit_events.outcome                              | SUCCESS, DENIED, FAILED                        |
+| data_retention_policies.retention_action          | DELETE, ANONYMIZE, ARCHIVE                     |
 
 ### 4. Rujukan keputusan bisnis dan onboarding
 
@@ -688,7 +734,7 @@ BookingPriceSnapshot tidak dapat diubah adalah sumber komersial untuk PaymentObl
 
 ## Aturan Transaksi dan Konsistensi
 
- > Spesifikasi transaksi V1 untuk isolation, lock order, idempotency, rollback, concurrency, dan cross-domain transaction boundary. Dokumen ini menjadi acuan application transaction dan pengujian PostgreSQL; bukan migration SQL atau kontrak API final.
+> Spesifikasi transaksi V1 untuk isolation, lock order, idempotency, rollback, concurrency, dan cross-domain transaction boundary. Dokumen ini menjadi acuan application transaction dan pengujian PostgreSQL; bukan migration SQL atau kontrak API final.
 
 ### 1. Tujuan dan prinsip global
 
@@ -746,20 +792,20 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 14. PaymentSubmission (hanya generic ekstensi pembayaran manual).
 15. PaymentAttempt/provider-order claim, bila use case memvalidasi atau mengakui upaya transaksi provider.
 16. PaymentTransaction, urut UUID menaik bila lebih dari satu.
-PaymentExceptionApplication rows historis hanya diperiksa dalam read-only audit/preflight sebelum rencana migrasi penghapusan; runtime V1 tidak membuat atau mengaplikasikan row baru.
-18. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
-19. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
-20. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
-21. PaymentAllocationAdjustment batch/rows terkait, setelah Refund dan source reservation dikunci.
-22. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu.
-23. RefundPayoutException rows terkait, urut UUID menaik; verifikasi duplicate external transfer mengunci Refund → attempt → exception → upload intent/MediaAsset.
-24. ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
-25. TripExecution (existing row, atau insert di dalam transaksi start).
-26. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-27. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-28. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
-29. Expense rows untuk void atau pemasangan lampiran, urut UUID menaik; MediaAssetUploadIntent lalu MediaAsset dikunci setelah Expense.
-30. FinanceAdjustment original rows untuk reversal, urut UUID menaik. Create adjustment tanpa reversal target tidak mengambil lock sumber operasional.
+    PaymentExceptionApplication rows historis hanya diperiksa dalam read-only audit/preflight sebelum rencana migrasi penghapusan; runtime V1 tidak membuat atau mengaplikasikan row baru.
+17. PaymentTransactionParticipantAllocation rows, urut UUID menaik untuk peserta yang terlibat.
+18. Refund rows yang sudah ada/akan diubah, urut UUID menaik.
+19. RefundPaymentTransactionSource rows terkait, urut UUID menaik.
+20. PaymentAllocationAdjustment batch/rows terkait, setelah Refund dan source reservation dikunci.
+21. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu.
+22. RefundPayoutException rows terkait, urut UUID menaik; verifikasi duplicate external transfer mengunci Refund → attempt → exception → upload intent/MediaAsset.
+23. ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
+24. TripExecution (existing row, atau insert di dalam transaksi start).
+25. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+26. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
+27. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+28. Expense rows untuk void atau pemasangan lampiran, urut UUID menaik; MediaAssetUploadIntent lalu MediaAsset dikunci setelah Expense.
+29. FinanceAdjustment original rows untuk reversal, urut UUID menaik. Create adjustment tanpa reversal target tidak mengambil lock sumber operasional.
 
 #### 2.3 Urutan lock khusus Legal Hold dan Retention
 
@@ -811,6 +857,7 @@ Transaksi harus singkat. Query yang melakukan scan besar, upload file, pengirima
 #### 3.1 Kontrak key
 
 Operasi mutatif dari klien publik atau provider wajib menerima/membentuk idempotency key dengan scope yang jelas. Record mengikat:
+
 - scope operasi dan identitas pemanggil;
 - idempotency key;
 - hash payload kanonis (untuk payload publik yang memuat PII gunakan keyed HMAC, bukan hash tanpa kunci yang memungkinkan tebakan offline);
@@ -844,6 +891,7 @@ Unique constraint tetap diperlukan sebagai pertahanan database, karena idempoten
 #### 4.1 Validasi sebelum transaksi
 
 Aplikasi memvalidasi format request dan menghitung kalkulasi awal dari sumber tepercaya:
+
 - Produk berstatus dapat dipesan dan bertipe OPEN_TRIP.
 - Departure milik produk yang sama, aktif, berada dalam booking window, dan belum ditutup.
 - Paket harga berlaku untuk produk dan periode pemesanan.
@@ -909,6 +957,7 @@ Booker dapat mengisi seluruh formulir peserta dalam satu sesi checkout. Setiap p
 #### 5.1 Request bukan Booking
 
 PrivateTripRequest menyimpan kebutuhan pelanggan. Pembuatan request:
+
 - tidak membuat Booking;
 - tidak membuat PaymentObligation;
 - tidak mengunci atau mengalokasikan kapasitas;
@@ -931,6 +980,7 @@ Admin membuat revisi penawaran baru yang memuat ruang lingkup, rincian biaya, ma
 > **Bukan workflow NUN ADVENTURE V1.** Rincian transaksi di bawah dipertahankan sebagai dokumentasi historis untuk persistence PrivateTripRequest/PrivateTripOffer. V1 tidak menerima Offer atau mengonversi Offer menjadi Booking. Pemesanan Private Trip publik menggunakan Departure + PricePackage tier dan checkout Booking standar, sama seperti kontrak V1 lainnya.
 
 Dalam satu transaksi (alur legacy):
+
 1. Klaim idempotency key penerimaan.
 2. Kunci PrivateTripRequest, lalu PrivateTripOffer.
 3. Validasi bahwa Offer milik Request yang benar, Request belum CONVERTED/CANCELLED/CLOSED, Offer berstatus SENT, `valid_until > database transaction time`, belum diterima, pelanggan berhak menerimanya, serta jadwal, agreed participant_count, Meeting Point, dan itinerary yang disepakati sudah terisi pada snapshot. Pemeriksaan waktu database tetap otoritatif meskipun pekerja latar belum sempat menandai Offer EXPIRED.
@@ -1005,13 +1055,13 @@ collectibleBalance = SUM remainingAmount peserta ACTIVE. Peserta CANCELLED/FORFE
 ### 8. Pembatalan dan refund
 
 #### 8.1 Pembatalan Booking
+
 V1 tidak menyediakan public refund request form. Pelanggan menghubungi Admin melalui kanal resmi (telepon/WhatsApp); Admin mencatat permintaan dan alasan di Dashboard. Backend membuat `RefundPolicyCalculationSnapshot` tidak dapat diubah per peserta dan menghitung `requested_amount` dari policy version, `paid_share_amount`, dan persentase policy; nominal tidak dikirim/ditentukan pelanggan atau Admin. `days_before_departure` adalah selisih tanggal kalender lokal `DATE(departure_at AT TIME ZONE policy_timezone) - DATE(cancellation_effective_at AT TIME ZONE policy_timezone)`; H-0 berarti kedua tanggal lokal sama. `eligible_amount = ROUND(paid_share_amount * refund_percentage / 100, 0)` memakai PostgreSQL NUMERIC rounding ke Rupiah bulat dengan half-up (nilai positif tepat setengah dibulatkan naik). Admin hanya dapat menyetujui tepat nominal hasil perhitungan atau menolak permintaan. Status PAID hanya ditetapkan setelah satu RefundPayout sukses dengan amount tepat sama dengan approved_amount, payout_reference, dan proof_media_asset_id tersedia; UNIQUE (refund_id) membatasi satu payout sukses, sedangkan percobaan ulang gagal dicatat pada RefundPayoutAttempt.
-
-
 
 Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan tidak otomatis mengubah status Booking, melepas kapasitas, atau membuat payout.
 
 **Pengajuan cancellation:**
+
 1. Untuk scope PARTICIPANT, baca assignment Departure ACTIVE peserta sasaran; untuk scope BOOKING, kumpulkan seluruh Departure aktif peserta. Kunci Departure unik dengan UUID menaik, lalu Booking dan participants/assignments, kemudian validasi ulang scope/status.
 2. Kunci CapacityAllocation terkait, kemudian BookingParticipant sasaran untuk scope PARTICIPANT atau seluruh peserta untuk scope BOOKING (urut UUID menaik) sesuai urutan lock kanonis.
 3. Tentukan `scope_type` BOOKING atau PARTICIPANT; scope PARTICIPANT wajib menyertakan `participant_id` yang berada pada Booking tersebut, sedangkan scope BOOKING wajib mengirim `participant_id = NULL`.
@@ -1020,6 +1070,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 6. BookingParticipant, Booking, dan CapacityAllocation tidak berubah hanya karena request dibuat.
 
 **Keputusan cancellation:**
+
 1. Kumpulkan Departure dari assignment ACTIVE peserta yang terdampak, kunci Departure unik dengan UUID menaik, lalu Booking dan participants/assignments; jangan memakai bookings.departure_id sebagai pointer jadwal aktif setelah split.
 2. Kunci CapacityAllocation, BookingParticipant rows yang terlibat, BookingCancellationRequest, lalu PaymentObligation bila ada, mengikuti urutan lock kanonis.
 3. Validasi kewenangan reviewer, status request, waktu keberangkatan, scope, dan aturan pembatalan.
@@ -1044,6 +1095,7 @@ Untuk pembatalan peserta yang disetujui, peserta terkait menjadi `CANCELLED`; pa
 Refund memiliki lifecycle tersendiri: REQUESTED → APPROVED/REJECTED → PROCESSING → PAID atau CANCELLED sesuai kebijakan final. Kegagalan transfer adalah status attempt, bukan kegagalan terminal kewajiban Refund. Timeout/hasil provider yang tidak pasti menjadi attempt UNKNOWN (bukan FAILED); selama UNKNOWN, Refund tetap PROCESSING dan attempt baru dilarang sampai status eksternal direkonsiliasi menjadi SUCCEEDED atau FAILED.
 
 Saat menyetujui:
+
 1. Semua operasi yang membuat/mengubah komitmen refund atau backing allocation memakai satu lock order: PaymentObligation → seluruh PaymentTransaction sumber (UUID menaik) → seluruh PaymentTransactionParticipantAllocation terkait (UUID menaik) → seluruh Refund yang sudah/akan memakai allocation tersebut (UUID menaik) → RefundPaymentTransactionSource rows (UUID menaik) → PaymentAllocationAdjustment rows (UUID menaik); adjustment batch identity tetap append-only dan tidak perlu dikunci terpisah karena Booking lock menserialisasi penulisan batch. Untuk cancellation, Departure dan Booking dikunci lebih dahulu sebelum urutan payment ini. Lock set harus mencakup seluruh Refund REQUESTED/APPROVED/PROCESSING/PAID yang menunjuk allocation sumber, bukan hanya Refund yang sedang diproses.
 2. Setiap PaymentTransaction sumber wajib memiliki alokasi untuk peserta Refund yang sama; transaksi milik peserta lain tidak boleh menjadi sumber Refund. Saat Refund REQUESTED dibuat, `refund_payment_transaction_sources` mengikat source_amount per transaksi dan menjadi reservation/commitment terhadap refundable share; total source_amount per Refund harus sama dengan nominal eligible `requested_amount` hasil policy snapshot. Saat APPROVED, `approved_amount` wajib sama persis dengan `requested_amount`; Admin tidak dapat menurunkan/menaikkan nominal atau membuat amendment discretionary. Koreksi hanya melalui pembatalan/penolakan dan evaluasi ulang policy/sumber melalui use case terotorisasi.
 3. Hitung source commitment seluruh Refund berstatus REQUESTED, APPROVED, PROCESSING, PAID, termasuk Refund yang dibuat bersamaan; REJECTED/CANCELLED tidak lagi mengunci refundable ceiling setelah terminal transition commit.
@@ -1078,6 +1130,7 @@ Reschedule adalah perpindahan satu atau beberapa peserta dari satu Booking ke De
 - Jika reschedule rombongan, backend mengevaluasi setiap peserta sendiri; hanya peserta yang eligible dan memenuhi syarat pembayaran dipindahkan. Peserta lain tetap di Departure masing-masing.
 
 Dalam satu transaksi perintah reschedule:
+
 1. Klaim IdempotencyRecord; Admin mengattestasi pemohon telah diverifikasi melalui nomor WhatsApp terdaftar/prosedur setara; simpan requester_verified_at dan requester_verification_method dari server. Catat request_received_at dari pesan WhatsApp dan recorded_at server terpisah. Klasifikasi jalur dihitung backend dari request_received_at terhadap Departure aktif asal; Admin tidak mengirim enum jalur otoritatif.
 2. Kunci seluruh Departure asal/tujuan dalam urutan UUID menaik, lalu Booking, peserta target, assignment, PaymentObligation, CapacityAllocation, dan membership; baca ulang eligibility setelah lock.
 3. Pastikan tiap peserta belum FORFEITED/CANCELLED, belum memiliki assignment sequence 2, masih memiliki tepat satu assignment ACTIVE, serta target memenuhi seluruh compatibility/published/availability/window/capacity checks.
@@ -1102,12 +1155,12 @@ PaymentObligation tetap satu per Booking. BALANCE PaymentAttempt/PaymentTransact
 9. `Operations.CompleteExecution` mengunci Departure → Booking rows (UUID menaik) → CapacityAllocation rows → BookingParticipant rows (UUID menaik) → TripExecution. Operations menulis TripExecution; ia memanggil `Scheduling.CompleteDeparture` untuk status Departure dan `Booking.CompleteForDeparture` untuk Booking CONFIRMED dengan allocation ACTIVE. Booking menulis BookingStatusHistory. Seluruh command ports memakai transaction context yang sama; tidak ada Operations direct write ke tabel Booking/Scheduling. Abort mengubah TripExecution melalui Operations dan memanggil `Scheduling.AbortDeparture` untuk status Departure; tidak ada Booking/Payment side effect otomatis. Departure History bukan efek otomatis dari execution close.
 10. Abort mengubah TripExecution ABORTED melalui Operations dan Departure ABORTED melalui Scheduling.AbortDeparture dalam satu transaksi. History difinalisasi kemudian melalui use case Admin terpisah. Abort tidak otomatis mengubah Booking, PaymentObligation, PaymentTransaction, Refund, atau CapacityAllocation. Penanganan peserta dan remedy komersial setelah trip dimulai lalu dihentikan merupakan SOP/internal NUN di luar workflow Core; Core tidak mengotomatisasi refund, kompensasi, reschedule, atau perubahan kapasitas.
 
-
 ### 11. Booking expiry dan pekerja latar
 
 Expiry transaksi Midtrans yang dikonfigurasi/dikembalikan dan diverifikasi setelah merchant onboarding disimpan pada `PaymentAttempt.provider_expires_at`; kolom legacy `payment_instructions.valid_until` bukan sumber expiry provider. Tidak boleh mengasumsikan `issued_at + 15 minutes`. Jika provider menyatakan transaksi expired, proses expiry mengunci Booking/Departure/PaymentAttempt sesuai urutan lock kanonis, memeriksa Get Status dan timestamp transaksi provider, lalu mengubah Booking menjadi `EXPIRED`, menandai PaymentAttempt terminal sesuai status penyedia pembayaran, dan mengubah CapacityAllocation menjadi `RELEASED` secara atomik/idempoten tepat satu kali. Callback yang terlambat tidak otomatis berarti pembayaran terlambat. Tidak ada reaktivasi Booking atau reacquisition kapasitas otomatis. Business deadline peserta tetap merupakan policy terpisah yang dimiliki [Aturan Bisnis](../business/BusinessRules.md).
 
 Worker:
+
 1. Memilih kandidat yang due dengan query terindeks dan `FOR UPDATE SKIP LOCKED`.
 2. Memvalidasi ulang deadline dan status setelah lock.
 3. Mengunci Departure lalu Booking mengikuti urutan kanonis; bila diperlukan, ambil kandidat tanpa lock terlebih dahulu kemudian jalankan transaksi per Booking.
@@ -1135,6 +1188,7 @@ Rekonsiliasi Finance adalah catatan pencocokan dan kontrol antara statement deng
 #### 13.1 Fakta keuangan kanonis
 
 Tidak ada receipt exception yang dapat diaplikasikan pada NUN V1. Inflow hanya dihitung dari PaymentTransaction yang dibentuk melalui fakta Midtrans tervalidasi; row PaymentExceptionApplication historis tidak menjadi sumber dana atau inflow.
+
 - Kas refund keluar yang diakui hanya bersumber dari RefundPayout sukses yang telah di-commit (maksimal satu per Refund sesuai kontrak V1). RefundPayoutAttempt berstatus PENDING/FAILED bukan fakta kas keluar. Attempt SUCCEEDED direpresentasikan oleh RefundPayout yang terhubung; jangan menghitung kedua row.
 - ReconciliationRecord adalah snapshot/match tidak dapat diubah antara statement dan satu source. Record ini tidak membuat, mengakui, membalikkan, atau mengubah kas; tidak boleh mengubah state PaymentTransaction, RefundPayout, Refund, PaymentObligation, atau Booking. ReconciliationRecord tidak pernah ditambahkan ke total inflow/outflow yang diakui.
 - Model baca Finance harus menampilkan ukuran secara terpisah: nilai Booking, dana masuk PaymentTransaction yang diakui, RefundPayout berhasil, RefundPayoutException VERIFIED (pengeluaran dana refund pengecualian), PaymentException RETURN_FUNDS yang berhasil, bukti PaymentException yang belum terselesaikan, serta status/selisih rekonsiliasi. Exception-return outflow hanya bersumber dari resolution RETURN_FUNDS final setelah transfer sukses; exceptional refund cash-out hanya dari RefundPayoutException VERIFIED. Exception pending/rejected dan payout attempt pending/failed/unknown dikecualikan. Jangan menyimpulkan kas dari nilai Booking, submission, payout attempt, receipt exception yang sudah diaplikasikan, atau row rekonsiliasi.
@@ -1142,6 +1196,7 @@ Tidak ada receipt exception yang dapat diaplikasikan pada NUN V1. Inflow hanya d
 #### 13.2 Identitas sumber dan baris statement deterministik
 
 Setiap baris rekonsiliasi harus menunjuk tepat satu source kanonis:
+
 - `source_type=PAYMENT_TRANSACTION` dengan tepat satu `payment_transaction_id`; atau
 - `source_type=REFUND_PAYOUT` dengan tepat satu `refund_payout_id`; atau
 - `source_type=REFUND_PAYOUT_EXCEPTION` dengan tepat satu `refund_payout_exception_id` yang menunjuk RefundPayoutException VERIFIED; atau
@@ -1166,18 +1221,18 @@ Setiap statement line bank/provider yang diimpor atau dimasukkan manual memiliki
 
 Ringkasan Finance terdiri dari metrik operasional yang diberi label terpisah, bukan satu angka aditif “total revenue/cash”. Seluruh source menggunakan IDR sehingga metrik tidak dikelompokkan per currency dan seluruh nominal ditampilkan sebagai Rupiah bulat.
 
-| Metrik | Source kanonis dan basis tanggal | Perhitungan / pengecualian |
-|---|---|---|
-| Nilai Booking | Booking; `Booking.created_at` | Jumlah snapshot harga Booking untuk status Booking yang dipilih. Ini nilai komersial yang dibukukan, bukan recognized revenue atau kas diterima. Scope status harus selalu ditampilkan. |
-| Inflow diakui | PaymentTransaction committed; `received_at` | Jumlahkan setiap PaymentTransaction satu kali. Kecualikan PaymentSubmission, receipt PaymentException, provider event, dan row rekonsiliasi. |
-| Refund outflow diakui | RefundPayout sukses; `paid_at` | Jumlahkan nominal setiap payout tidak dapat diubah yang sukses satu kali dan maksimal satu payout per Refund. Kecualikan request/approved amount Refund dan seluruh RefundPayoutAttempt yang tidak sukses (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE). |
-| Exceptional refund cash-out | RefundPayoutException berstatus VERIFIED; `transferred_at` | Jumlahkan transfer eksternal tambahan yang telah diverifikasi secara terpisah dari refund outflow normal; exception PENDING_REVIEW/REJECTED dan row attempt dikecualikan. |
-| PaymentException return cash-out | PaymentExceptionResolution final dengan `resolution_code=RETURN_FUNDS`; `resolved_at` | Jumlahkan hanya setelah transfer sukses dan proof/reference wajib tersimpan. Return attempt PENDING/FAILED dikecualikan. |
-| Outstanding obligation | PaymentObligation; basis filter due date | Untuk collectible outstanding, jumlahkan `remainingAmount` hanya dari BookingParticipant ACTIVE. Jangan memakai gross `amount_due - total PaymentTransaction` setelah peserta FORFEITED/CANCELLED. Ini receivable/balance operasional, bukan kas; obligation terminal/non-payable dikecualikan sesuai mesin status. |
-| Expense tercatat | Expense; `occurred_at` | Jumlahkan hanya status RECORDED. Expense VOIDED dikecualikan; jumlah/nilainya boleh ditampilkan terpisah. |
-| Finance adjustments | FinanceAdjustment; `created_at` | Jumlahkan row adjustment bertanda sebagai metrik pelaporan terpisah dalam IDR. Jangan tambahkan ke inflow diakui, refund outflow, expense, nilai Booking, atau outstanding obligation. |
-| Antrean PaymentException | PaymentException; `received_at` dan status terkini | Tampilkan jumlah/nominal exception per status sebagai metrik antrean operasional. Ini bukan metrik kas dan tidak boleh ditambahkan ke total PaymentTransaction. Jangan menghitung nilai unresolved hanya dengan mengurangi application/RETURN_FUNDS tanpa memperhitungkan resolusi terminal CLOSE_DUPLICATE/CLOSE_INVALID. |
-| Status rekonsiliasi | ReconciliationRecord; `reconciled_at` | Tampilkan matched/partial/unmatched/discrepancy secara terpisah sebagai metrik kontrol; nominal yang direkonsiliasi tidak pernah ditambahkan ke kas source. |
+| Metrik                           | Source kanonis dan basis tanggal                                                      | Perhitungan / pengecualian                                                                                                                                                                                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nilai Booking                    | Booking; `Booking.created_at`                                                         | Jumlah snapshot harga Booking untuk status Booking yang dipilih. Ini nilai komersial yang dibukukan, bukan recognized revenue atau kas diterima. Scope status harus selalu ditampilkan.                                                                                                                                    |
+| Inflow diakui                    | PaymentTransaction committed; `received_at`                                           | Jumlahkan setiap PaymentTransaction satu kali. Kecualikan PaymentSubmission, receipt PaymentException, provider event, dan row rekonsiliasi.                                                                                                                                                                               |
+| Refund outflow diakui            | RefundPayout sukses; `paid_at`                                                        | Jumlahkan nominal setiap payout tidak dapat diubah yang sukses satu kali dan maksimal satu payout per Refund. Kecualikan request/approved amount Refund dan seluruh RefundPayoutAttempt yang tidak sukses (PENDING/UNKNOWN/FAILED/EXTERNAL_DUPLICATE).                                                                     |
+| Exceptional refund cash-out      | RefundPayoutException berstatus VERIFIED; `transferred_at`                            | Jumlahkan transfer eksternal tambahan yang telah diverifikasi secara terpisah dari refund outflow normal; exception PENDING_REVIEW/REJECTED dan row attempt dikecualikan.                                                                                                                                                  |
+| PaymentException return cash-out | PaymentExceptionResolution final dengan `resolution_code=RETURN_FUNDS`; `resolved_at` | Jumlahkan hanya setelah transfer sukses dan proof/reference wajib tersimpan. Return attempt PENDING/FAILED dikecualikan.                                                                                                                                                                                                   |
+| Outstanding obligation           | PaymentObligation; basis filter due date                                              | Untuk collectible outstanding, jumlahkan `remainingAmount` hanya dari BookingParticipant ACTIVE. Jangan memakai gross `amount_due - total PaymentTransaction` setelah peserta FORFEITED/CANCELLED. Ini receivable/balance operasional, bukan kas; obligation terminal/non-payable dikecualikan sesuai mesin status.        |
+| Expense tercatat                 | Expense; `occurred_at`                                                                | Jumlahkan hanya status RECORDED. Expense VOIDED dikecualikan; jumlah/nilainya boleh ditampilkan terpisah.                                                                                                                                                                                                                  |
+| Finance adjustments              | FinanceAdjustment; `created_at`                                                       | Jumlahkan row adjustment bertanda sebagai metrik pelaporan terpisah dalam IDR. Jangan tambahkan ke inflow diakui, refund outflow, expense, nilai Booking, atau outstanding obligation.                                                                                                                                     |
+| Antrean PaymentException         | PaymentException; `received_at` dan status terkini                                    | Tampilkan jumlah/nominal exception per status sebagai metrik antrean operasional. Ini bukan metrik kas dan tidak boleh ditambahkan ke total PaymentTransaction. Jangan menghitung nilai unresolved hanya dengan mengurangi application/RETURN_FUNDS tanpa memperhitungkan resolusi terminal CLOSE_DUPLICATE/CLOSE_INVALID. |
+| Status rekonsiliasi              | ReconciliationRecord; `reconciled_at`                                                 | Tampilkan matched/partial/unmatched/discrepancy secara terpisah sebagai metrik kontrol; nominal yang direkonsiliasi tidak pernah ditambahkan ke kas source.                                                                                                                                                                |
 
 Filter tanggal mengikuti basis tanggal tiap metrik, bukan satu timestamp bersama. Response harus menyebut basis tanggal dan currency tetap IDR. Satu source record maksimal muncul satu kali pada tiap metrik; join terhadap relasi one-to-many harus mengagregasi tiap source secara terpisah sebelum join untuk mencegah row multiplication. Report tidak boleh menjumlahkan total lintas currency.
 
@@ -1247,22 +1302,22 @@ Pengarsipan Finance memiliki dua tahap yang tersimpan secara permanen. Worker pe
 
 ### 17. Matriks rollback dan hasil yang diharapkan
 
-| Skenario | Hasil wajib |
-|---|---|
-| Kuota tidak cukup | Tidak ada Booking, allocation, atau counter berubah |
-| Error setelah counter dialokasikan sebelum commit | Seluruh transaksi rollback; counter kembali |
-| Idempotency key dan payload sama | Hasil awal dikembalikan tanpa duplikasi |
-| Idempotency key sama, payload berbeda | Konflik; tidak ada perubahan |
-| Dua penerimaan offer bersamaan | Satu Booking saja |
-| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja |
-| PaymentException receipt ditolak/tidak dapat diterapkan | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
-| Pembatalan diulang | Counter tidak berkurang dua kali |
-| Refund approval bersamaan | Total komitmen tidak melebihi batas pembayaran |
-| Reschedule tujuan penuh | Booking dan alokasi asal tidak berubah |
-| Expiry pekerja latar berjalan paralel | Satu transisi EXPIRED dan satu pelepasan |
-| Email/provider gagal setelah commit | Transaksi bisnis tetap commit; Outbox percobaan ulang |
-| Webhook provider duplikat | Tidak ada PaymentTransaction kedua |
-| Harga katalog berubah | Snapshot transaksi lama tetap identik |
+| Skenario                                                            | Hasil wajib                                                          |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Kuota tidak cukup                                                   | Tidak ada Booking, allocation, atau counter berubah                  |
+| Error setelah counter dialokasikan sebelum commit                   | Seluruh transaksi rollback; counter kembali                          |
+| Idempotency key dan payload sama                                    | Hasil awal dikembalikan tanpa duplikasi                              |
+| Idempotency key sama, payload berbeda                               | Konflik; tidak ada perubahan                                         |
+| Dua penerimaan offer bersamaan                                      | Satu Booking saja                                                    |
+| Dua callback/provider event pembayaran yang sama diterima bersamaan | Satu pengakuan dan satu PaymentTransaction saja                      |
+| PaymentException receipt ditolak/tidak dapat diterapkan             | Tidak ada PaymentTransaction; receipt dan resolusinya tetap tercatat |
+| Pembatalan diulang                                                  | Counter tidak berkurang dua kali                                     |
+| Refund approval bersamaan                                           | Total komitmen tidak melebihi batas pembayaran                       |
+| Reschedule tujuan penuh                                             | Booking dan alokasi asal tidak berubah                               |
+| Expiry pekerja latar berjalan paralel                               | Satu transisi EXPIRED dan satu pelepasan                             |
+| Email/provider gagal setelah commit                                 | Transaksi bisnis tetap commit; Outbox percobaan ulang                |
+| Webhook provider duplikat                                           | Tidak ada PaymentTransaction kedua                                   |
+| Harga katalog berubah                                               | Snapshot transaksi lama tetap identik                                |
 
 ### 18. Matriks pengujian konkurensi dan integrasi
 
@@ -1295,7 +1350,6 @@ skenario pengujian, transaction/concurrency acceptance, CI/release gate, dan sig
 
 TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Setiap mutasi sumber yang memengaruhi proyeksi TravelProduct harus, dalam transaksi yang sama, membangun revision DRAFT baru untuk setiap TravelProduct terdampak. Sumber product-scoped mencakup editorial, relasi destinasi/kategori, itinerary, PricePackage/tier, inclusion/exclusion, mapping dan fee MeetingPoint, ProductAddOn/eligibility, serta asosiasi media produk. Perubahan master MeetingPoint atau AddOn yang dipakai bersama dapat berdampak pada beberapa TravelProduct; seluruh aggregate terdampak harus dikunci dan memperoleh revision baru secara atomik. Revision sebelumnya tidak diubah; draft aktif lama menjadi DISCARDED, Review hanya berlaku untuk revision ID yang tepat, dan published revision tetap immutable. Perubahan status scan/delivery asset dan ketersediaan Departure tetap mengikuti lifecycle pemiliknya dan tidak otomatis membuat revision konten.
 
-
 ## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
 
 - Role manusia V1 tetap hanya OWNER dan ADMIN. Owner menetapkan permission granular per akun ADMIN; Admin A dan Admin B dapat memiliki hak berbeda. Pernyataan lama tentang mapping ADMIN seragam untuk semua akun dinyatakan digantikan. Tidak dibuat role manusia baru per staf.
@@ -1319,9 +1373,7 @@ TravelProductRevision adalah batas konsistensi konten dan penawaran publik. Seti
 
 TravelProduct memiliki publication state (DRAFT/PUBLISHED/UNPUBLISHED) dan availability state (ON/OFF) yang independen. OFF wajib menyimpan reason, changed_at, changed_by; OFF tidak mengubah published_revision_id/current_draft_revision_id. Public eligibility memerlukan publication PUBLISHED dan availability ON. Revision baru dapat dibuat, di-review, dan dipublish saat OFF tanpa mengubah availability.
 
-
 **Koreksi lintas-lifecycle reschedule:** setiap referensi historis yang menyebut satu allocation aktif, satu Departure aktif, satu reschedule per Booking, atau satu BALANCE transaction aggregate harus dibaca sesuai model terbaru pada §6, §7, dan §9: assignment/membership per peserta, allocation per cohort Booking+Departure, satu reschedule per peserta, dan BALANCE aggregate hanya untuk satu active cohort atau participant-scoped setelah split di bawah satu PaymentObligation.
-
 
 ## Kebijakan nominal IDR bulat (keputusan Owner 2026-12-27)
 

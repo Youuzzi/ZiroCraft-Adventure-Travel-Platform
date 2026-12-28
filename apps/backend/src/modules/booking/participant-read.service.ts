@@ -2,7 +2,10 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { PaymentAllocationService, minorUnitsToMoney } from '../payment/payment-allocation.service.js';
+import {
+  PaymentAllocationService,
+  minorUnitsToMoney,
+} from '../payment/payment-allocation.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
 
 export type ParticipantReadFilters = {
@@ -26,7 +29,11 @@ type ParticipantRow = {
   currency: string;
 };
 
-type ParticipantPiiRow = { participantId: string; participantName: string; phoneCiphertext: string | null };
+type ParticipantPiiRow = {
+  participantId: string;
+  participantName: string;
+  phoneCiphertext: string | null;
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(['ACTIVE', 'CANCELLED', 'FORFEITED']);
@@ -47,7 +54,7 @@ export class ParticipantReadService {
     context: AuditRequestContext,
   ) {
     const filters = this.normalize(input);
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const joins = [
         'FROM booking_participants participant',
         'INNER JOIN bookings booking ON booking.id = participant.booking_id AND booking.confirmed_at IS NOT NULL',
@@ -84,7 +91,9 @@ export class ParticipantReadService {
             'ORDER BY departure.starts_at ASC NULLS LAST, booking.booking_reference ASC, participant.participant_reference ASC',
             'LIMIT $5::integer OFFSET $6::integer',
           ].join(' '),
-          ...args, filters.limit, filters.offset,
+          ...args,
+          filters.limit,
+          filters.offset,
         ),
         tx.$queryRawUnsafe<Array<{ total: bigint }>>(
           ['SELECT count(*)::bigint AS total', joins, 'WHERE ' + where].join(' '),
@@ -96,22 +105,27 @@ export class ParticipantReadService {
       for (const row of rows) {
         if (row.participantStatus !== 'ACTIVE' || remainingByBooking.has(row.bookingId)) continue;
         const shares = await this.allocation.getRemainingActiveParticipantShares(tx, row.bookingId);
-        remainingByBooking.set(row.bookingId, new Map(shares.map(share => [share.participantId, share.amountMinor] as const)));
+        remainingByBooking.set(
+          row.bookingId,
+          new Map(shares.map((share) => [share.participantId, share.amountMinor] as const)),
+        );
       }
 
-      const piiRows = includePii && rows.length > 0
-        ? await tx.$queryRawUnsafe<ParticipantPiiRow[]>(
-            'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
-              'FROM booking_participants WHERE id = ANY($1::uuid[])',
-            rows.map(row => row.participantId),
-          )
-        : [];
-      const piiById = new Map(piiRows.map(row => [row.participantId, row] as const));
+      const piiRows =
+        includePii && rows.length > 0
+          ? await tx.$queryRawUnsafe<ParticipantPiiRow[]>(
+              'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
+                'FROM booking_participants WHERE id = ANY($1::uuid[])',
+              rows.map((row) => row.participantId),
+            )
+          : [];
+      const piiById = new Map(piiRows.map((row) => [row.participantId, row] as const));
 
-      const data = rows.map(row => {
-        const remaining = row.participantStatus === 'ACTIVE'
-          ? remainingByBooking.get(row.bookingId)?.get(row.participantId) ?? 0n
-          : null;
+      const data = rows.map((row) => {
+        const remaining =
+          row.participantStatus === 'ACTIVE'
+            ? (remainingByBooking.get(row.bookingId)?.get(row.participantId) ?? 0n)
+            : null;
         const pii = piiById.get(row.participantId);
         return {
           participantId: row.participantId,
@@ -125,7 +139,8 @@ export class ParticipantReadService {
           participantName: pii?.participantName ?? null,
           phone: pii?.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
           remainingAmount: remaining === null ? null : minorUnitsToMoney(remaining),
-          paymentStatus: remaining === null ? 'NOT_COLLECTIBLE' : remaining > 0n ? 'BALANCE_DUE' : 'PAID',
+          paymentStatus:
+            remaining === null ? 'NOT_COLLECTIBLE' : remaining > 0n ? 'BALANCE_DUE' : 'PAID',
           currency: row.currency,
         };
       });
@@ -167,7 +182,8 @@ export class ParticipantReadService {
 
   private normalize(input: ParticipantReadFilters) {
     const q = input.q?.trim() || null;
-    if (q !== null && q.length > 120) throw new BadRequestException({ code: 'PARTICIPANT_FILTER_QUERY_INVALID' });
+    if (q !== null && q.length > 120)
+      throw new BadRequestException({ code: 'PARTICIPANT_FILTER_QUERY_INVALID' });
     if (input.departureId !== undefined && !UUID.test(input.departureId)) {
       throw new BadRequestException({ code: 'PARTICIPANT_FILTER_DEPARTURE_INVALID' });
     }
@@ -176,12 +192,18 @@ export class ParticipantReadService {
     }
     const limit = input.limit === undefined ? 50 : Number(input.limit);
     const offset = input.offset === undefined ? 0 : Number(input.offset);
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100
-      || !Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
+    if (
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 100 ||
+      !Number.isSafeInteger(offset) ||
+      offset < 0 ||
+      offset > 1_000_000
+    ) {
       throw new BadRequestException({ code: 'PARTICIPANT_FILTER_PAGINATION_INVALID' });
     }
     return {
-      q: q === null ? null : '%' + q.replace(/[\\%_]/g, value => '\\' + value) + '%',
+      q: q === null ? null : '%' + q.replace(/[\\%_]/g, (value) => '\\' + value) + '%',
       departureId: input.departureId ?? null,
       status: input.status ?? null,
       limit,

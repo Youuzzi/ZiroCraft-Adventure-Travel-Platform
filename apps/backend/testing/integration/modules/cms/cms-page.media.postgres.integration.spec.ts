@@ -19,7 +19,9 @@ const slug = `cms-page-media-${userId}`;
 const idempotencyKey = `cms-page-media-create-${userId}`;
 const checksum = 'a'.repeat(64);
 const context = () => ({
-  requestId: randomUUID(), sourceIp: '127.0.0.1', userAgent: 'cms-page-media-postgres-integration',
+  requestId: randomUUID(),
+  sourceIp: '127.0.0.1',
+  userAgent: 'cms-page-media-postgres-integration',
 });
 const snapshot = (withHero: boolean) => ({
   schemaVersion: 1,
@@ -67,7 +69,7 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
   afterAll(async () => {
     try {
       await publicReadDatabase.disconnect();
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         if (pageId) {
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='PAGE' AND entity_id=${pageId}::uuid`;
@@ -94,33 +96,59 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
   });
 
   it('pins associations to each immutable revision and gates publish and public delivery', async () => {
-    const initial = await pages.create({
-      slug, templateKey: 'ABOUT', contentSnapshot: snapshot(true),
-    }, userId, idempotencyKey, context());
+    const initial = await pages.create(
+      {
+        slug,
+        templateKey: 'ABOUT',
+        contentSnapshot: snapshot(true),
+      },
+      userId,
+      idempotencyKey,
+      context(),
+    );
     pageId = initial.pageId;
 
-    const attached = await pages.updateDraft(pageId, initial.revisionId!, snapshot(true), [{
-      mediaAssetId, usageRole: 'HERO', sortOrder: 0, altText: 'Pemandangan petualangan NUN',
-      caption: 'Perjalanan bersama NUN ADVENTURE',
-    }], userId, context());
+    const attached = await pages.updateDraft(
+      pageId,
+      initial.revisionId!,
+      snapshot(true),
+      [
+        {
+          mediaAssetId,
+          usageRole: 'HERO',
+          sortOrder: 0,
+          altText: 'Pemandangan petualangan NUN',
+          caption: 'Perjalanan bersama NUN ADVENTURE',
+        },
+      ],
+      userId,
+      context(),
+    );
 
     const adminAfterAttach = await pages.getAdmin(pageId);
     expect(adminAfterAttach.draft).toMatchObject({
-      mediaAssociations: [{
-        mediaAssetId, usageRole: 'HERO', sortOrder: 0,
-        altText: 'Pemandangan petualangan NUN', caption: 'Perjalanan bersama NUN ADVENTURE',
-      }],
+      mediaAssociations: [
+        {
+          mediaAssetId,
+          usageRole: 'HERO',
+          sortOrder: 0,
+          altText: 'Pemandangan petualangan NUN',
+          caption: 'Perjalanan bersama NUN ADVENTURE',
+        },
+      ],
     });
 
-    await expect(pages.publish(pageId, attached.revisionId, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'CMS_PAGE_PUBLISH_MEDIA_NOT_READY' } });
+    await expect(
+      pages.publish(pageId, attached.revisionId, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'CMS_PAGE_PUBLISH_MEDIA_NOT_READY' } });
 
     await db.$executeRaw`
       UPDATE media_assets SET visibility='PUBLIC', updated_at=clock_timestamp()
       WHERE id=${mediaAssetId}::uuid
     `;
-    await expect(pages.publish(pageId, attached.revisionId, userId, context()))
-      .rejects.toMatchObject({ response: { code: 'CMS_PAGE_PUBLISH_MEDIA_NOT_READY' } });
+    await expect(
+      pages.publish(pageId, attached.revisionId, userId, context()),
+    ).rejects.toMatchObject({ response: { code: 'CMS_PAGE_PUBLISH_MEDIA_NOT_READY' } });
 
     await db.$executeRaw`
       INSERT INTO media_asset_variants (
@@ -137,10 +165,13 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
 
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { objectVersion: string };
-      return new Response(JSON.stringify({
-        url: 'https://cdn.example.test/media/' + encodeURIComponent(body.objectVersion),
-        objectVersion: body.objectVersion,
-      }), { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response(
+        JSON.stringify({
+          url: 'https://cdn.example.test/media/' + encodeURIComponent(body.objectVersion),
+          objectVersion: body.objectVersion,
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -151,20 +182,32 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
     const publicPage = await pages.getPublicPage(slug);
     expect(publicPage).toMatchObject({
       revisionId: publishedRevisionId,
-      media: [{
-        url: 'https://cdn.example.test/media/' + encodeURIComponent(displayVersion),
-        usageRole: 'HERO', altText: 'Pemandangan petualangan NUN',
-        caption: 'Perjalanan bersama NUN ADVENTURE', sortOrder: 0,
-      }],
+      media: [
+        {
+          url: 'https://cdn.example.test/media/' + encodeURIComponent(displayVersion),
+          usageRole: 'HERO',
+          altText: 'Pemandangan petualangan NUN',
+          caption: 'Perjalanan bersama NUN ADVENTURE',
+          sortOrder: 0,
+        },
+      ],
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
-      mediaAssetId, profile: 'PUBLIC_DISPLAY',
+      mediaAssetId,
+      profile: 'PUBLIC_DISPLAY',
       storageKey: 'private/derived/' + mediaAssetId + '/display',
       objectVersion: displayVersion,
     });
 
-    const detached = await pages.updateDraft(pageId, publishedRevisionId, snapshot(false), [], userId, context());
+    const detached = await pages.updateDraft(
+      pageId,
+      publishedRevisionId,
+      snapshot(false),
+      [],
+      userId,
+      context(),
+    );
     const adminAfterDetach = await pages.getAdmin(pageId);
     expect(adminAfterDetach.draft).toMatchObject({ mediaAssociations: [] });
     expect(adminAfterDetach.published).toMatchObject({
@@ -173,7 +216,10 @@ describe.skipIf(!enabled)('CMS Page revision media PostgreSQL integration', () =
 
     const republished = await pages.publish(pageId, detached.revisionId, userId, context());
     expect(republished.status).toBe('PUBLISHED');
-    await expect(pages.getPublicPage(slug)).resolves.toMatchObject({ revisionId: detached.revisionId, media: [] });
+    await expect(pages.getPublicPage(slug)).resolves.toMatchObject({
+      revisionId: detached.revisionId,
+      media: [],
+    });
 
     const historical = await db.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM page_revision_media

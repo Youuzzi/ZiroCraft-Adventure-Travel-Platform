@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowedMutationOrigin, isMidtransWebhookRequest, isProviderWebhookRequest, parseCorsOrigins } from '../../../src/security/origin-policy.js';
+import {
+  isAllowedMutationOrigin,
+  isMidtransWebhookRequest,
+  isProviderWebhookRequest,
+  parseCorsOrigins,
+} from '../../../src/security/origin-policy.js';
 
 describe('isAllowedMutationOrigin', () => {
   const allowlist = ['https://admin.nunadventure.com', 'http://localhost:3000'];
@@ -10,25 +15,42 @@ describe('isAllowedMutationOrigin', () => {
   });
 
   it('allows an exact configured Origin', () => {
-    expect(isAllowedMutationOrigin('POST', 'https://admin.nunadventure.com', undefined, allowlist)).toBe(true);
+    expect(
+      isAllowedMutationOrigin('POST', 'https://admin.nunadventure.com', undefined, allowlist),
+    ).toBe(true);
   });
 
   it('uses Referer only when Origin is absent', () => {
-    expect(isAllowedMutationOrigin('PATCH', undefined, 'https://admin.nunadventure.com/settings/profile', allowlist)).toBe(true);
+    expect(
+      isAllowedMutationOrigin(
+        'PATCH',
+        undefined,
+        'https://admin.nunadventure.com/settings/profile',
+        allowlist,
+      ),
+    ).toBe(true);
   });
 
   it('rejects missing, null, malformed, and untrusted origins', () => {
     expect(isAllowedMutationOrigin('POST', undefined, undefined, allowlist)).toBe(false);
     expect(isAllowedMutationOrigin('POST', 'null', undefined, allowlist)).toBe(false);
     expect(isAllowedMutationOrigin('POST', undefined, 'not a url', allowlist)).toBe(false);
-    expect(isAllowedMutationOrigin('DELETE', 'https://evil.example', undefined, allowlist)).toBe(false);
+    expect(isAllowedMutationOrigin('DELETE', 'https://evil.example', undefined, allowlist)).toBe(
+      false,
+    );
   });
 
   it('does not fall back to Referer when a supplied Origin is invalid', () => {
-    expect(isAllowedMutationOrigin('POST', 'https://evil.example', 'https://admin.nunadventure.com', allowlist)).toBe(false);
+    expect(
+      isAllowedMutationOrigin(
+        'POST',
+        'https://evil.example',
+        'https://admin.nunadventure.com',
+        allowlist,
+      ),
+    ).toBe(false);
   });
 });
-
 
 describe('isProviderWebhookRequest', () => {
   it('exempts only exact provider POST routes', () => {
@@ -41,10 +63,18 @@ describe('isProviderWebhookRequest', () => {
 
 describe('isMidtransWebhookRequest', () => {
   it('exempts only the exact provider POST route from browser Origin checks', () => {
-    expect(isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications')).toBe(true);
-    expect(isMidtransWebhookRequest('GET', '/api/v1/public/payments/midtrans/notifications')).toBe(false);
-    expect(isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications/')).toBe(false);
-    expect(isMidtransWebhookRequest('POST', '/api/v1/public/bookings/ABC/payment-attempts')).toBe(false);
+    expect(isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications')).toBe(
+      true,
+    );
+    expect(isMidtransWebhookRequest('GET', '/api/v1/public/payments/midtrans/notifications')).toBe(
+      false,
+    );
+    expect(
+      isMidtransWebhookRequest('POST', '/api/v1/public/payments/midtrans/notifications/'),
+    ).toBe(false);
+    expect(isMidtransWebhookRequest('POST', '/api/v1/public/bookings/ABC/payment-attempts')).toBe(
+      false,
+    );
   });
 });
 

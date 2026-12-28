@@ -3,6 +3,7 @@
 > Dokumen induk untuk seluruh aturan, keputusan bisnis yang telah disetujui, alur layanan, dan batas operasional NUN ADVENTURE V1. Keputusan Owner yang tercantum di sini merupakan baseline; perubahan hanya dilakukan setelah persetujuan keputusan baru.
 
 ## 1. Prinsip alur
+
 - Setiap proses memiliki aktor, prasyarat, hasil, dan kondisi gagal.
 - Status pemesanan berbeda dari status pembayaran.
 - Jadwal memiliki kapasitas; pemesanan mengalokasikan kapasitas melalui operasi atomik.
@@ -20,6 +21,7 @@
    > Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
    >
    > Berikut gambaran perjalanan yang ingin saya rencanakan:
+   >
    > - Tujuan/gunung:
    > - Tanggal rencana:
    > - Jumlah peserta:
@@ -89,6 +91,7 @@ V1 hanya mendukung FULL atau DP tepat 50% diikuti satu kali pelunasan. Cicilan t
 7. Pembatalan operator dan Departure ABORTED ditangani sesuai pembagian tanggung jawab NUN dan Core pada §12.2.6 dan §12.2.13.
 
 ## 7. Operasional perjalanan
+
 1. Jadwal yang memenuhi syarat ditampilkan dalam daftar keberangkatan.
 2. Admin meninjau manifest peserta serta total pembayaran, saldo, dan status pembayaran pada tingkat Booking; sistem tidak menampilkan status pembayaran individual peserta.
 3. Panduan packing/perlengkapan peserta ditulis sebagai konten editorial pada paket di CMS yang sudah ada; tidak ada checklist kesiapan internal atau evidence center.
@@ -146,6 +149,7 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 ### 12.2 Keputusan bisnis yang telah disetujui
 
 #### 12.2.1 Produk dan ruang lingkup
+
 - Produk adalah Adventure Tour Operator Platform; ZiroCraft memiliki dan memelihara Core yang reusable dan brand-neutral. NUN ADVENTURE adalah klien/reference implementation pertama.
 - Open Trip dan Private Trip adalah dua model partisipasi. Camping dan One Day Trip adalah format/pengalaman perjalanan. Nama resmi format perjalanan satu hari adalah One Day Trip; istilah atau label alternatif lain tidak digunakan dalam produk, CMS, website, maupun dokumentasi NUN.
 - V1 tidak mencakup merchandise, penyewaan alat mandiri, transportasi/armada mandiri, rental kendaraan, atau inventaris/reservasi penginapan mandiri.
@@ -153,12 +157,13 @@ Dokumen ini menjadi indeks tunggal keputusan bisnis klien dan batas tanggung jaw
 - Satu Booking berisi satu produk utama, satu Departure, banyak peserta, dan nol atau lebih Add-on opsional yang melekat pada perjalanan; tidak ada multi-trip cart V1.
 - Harga paket adalah harga dasar pilihan paket, bukan harga yang diganti oleh pilihan Meeting Point. Harga mulai yang ditampilkan pada katalog adalah harga Paket A (`price_packages.base_amount`), bukan biaya Meeting Point atau Add-on. Subtotal standar per peserta adalah harga paket yang dipilih + biaya Meeting Point per peserta. Add-on hanya ditambahkan bila dipilih, mengikuti satuan dan kuantitas yang disahkan untuk Add-on tersebut; jangan menganggap semua Add-on otomatis per peserta. Total Booking dihitung dari subtotal peserta dan biaya Add-on terpilih sesuai unit masing-masing. Nominal seluruh komponen ditetapkan Admin/Owner; sistem hanya memvalidasi pilihan dan menghitung total dari konfigurasi server.
 - Untuk produk Private Trip yang tersedia di katalog publik, Admin mengonfigurasi nominal harga per peserta berdasarkan jumlah peserta atau rentang jumlah peserta. Tier harus eksplisit, tidak tumpang tindih, dan mencakup jumlah peserta yang dapat dipesan; satu paket dapat memiliki beberapa tier. Sistem memilih tier yang cocok dengan participantCount, lalu mengalikan harga per peserta dengan jumlah peserta. Private Trip katalog dapat dipesan mulai satu peserta. Permintaan tujuan khusus di luar katalog ditangani langsung oleh NUN di luar sistem V1.
-Admin mengatur kapasitas maksimum setiap Departure sesuai keputusan operasional NUN. Kapasitas adalah batas alokasi slot dan informasi ketersediaan, bukan target/minimum peserta keberangkatan. Sistem menghitung peserta terdaftar dan slot tersedia, tetapi tidak menetapkan jumlah minimum, tidak menilai apakah jumlah peserta sudah cukup, dan tidak membatalkan atau mengubah keputusan keberangkatan. Owner/NUN sepenuhnya menentukan apakah Departure tetap berangkat dan berapa peserta yang dianggap cukup.
+  Admin mengatur kapasitas maksimum setiap Departure sesuai keputusan operasional NUN. Kapasitas adalah batas alokasi slot dan informasi ketersediaan, bukan target/minimum peserta keberangkatan. Sistem menghitung peserta terdaftar dan slot tersedia, tetapi tidak menetapkan jumlah minimum, tidak menilai apakah jumlah peserta sudah cukup, dan tidak membatalkan atau mengubah keputusan keberangkatan. Owner/NUN sepenuhnya menentukan apakah Departure tetap berangkat dan berapa peserta yang dianggap cukup.
 - Meeting Point wajib dipilih dari opsi yang tersedia untuk paket dan Departure. Biayanya merupakan komponen tambahan terhadap harga paket; biaya nol tetap sah bila Admin/Owner menetapkan tidak ada tambahan biaya untuk kombinasi tersebut.
 - Add-on sepenuhnya opsional. Add-on yang tidak dipilih tidak dibuat sebagai BookingAddOn dan tidak boleh masuk ke total harga. Add-on yang dipilih harus tersedia untuk produk, aktif, dan memenuhi aturan kuantitas/harga. Add-on yang sudah termasuk dalam PackageInclusion tidak boleh ditagihkan lagi untuk manfaat yang sama.
 - Setiap Add-on memiliki satuan penagihan sesuai jenis layanan/barangnya; satuan tidak dipaksakan sama untuk seluruh Add-on. Satuan V1 yang disetujui adalah `PER_PARTICIPANT`, `PER_BOOKING`, `PER_UNIT`, dan `PER_GUIDE`. Admin/Owner menetapkan satuan dan nominal harga; untuk Add-on per unit/per guide Admin juga menetapkan batas kuantitas yang dapat dipesan. Kuantitas per peserta berada pada rentang 0 sampai jumlah peserta Booking; customer memasukkan jumlah peserta yang membutuhkan layanan tanpa wajib memilih identitas peserta tertentu. Kuantitas per Booking tetap 1 ketika dipilih. Kuantitas per unit/per guide berada pada rentang minimum/maksimum konfigurasi Admin. Add-on yang tidak dipilih tidak menghasilkan biaya atau BookingAddOn. Add-on hanya dapat dipilih bila aktif dan tersedia untuk kombinasi produk/paket serta Departure yang dipesan; backend memvalidasi ulang ketersediaan dan kuantitas saat checkout. Ketersediaan bukan inventaris atau reservasi aset; V1 tidak membangun stock/fulfillment system. Booking snapshot menyimpan Add-on terpilih, satuan, kuantitas, harga satuan, dan subtotal.
 
 #### 12.2.2 Arsitektur, CMS, dan website
+
 - Instalasi klien berdiri sendiri dengan backend, database, deployment, domain, dan kredensial sendiri. Tidak ada shared operational database lintas klien untuk V1.
 - Contoh domain deployment yang direncanakan: `nunadventure.com` (situs web publik), `admin.nunadventure.com` (satu Admin Dashboard), dan `api.nunadventure.com` (API). Domain resmi final dikonfirmasi saat onboarding deployment; Finance tetap modul di Admin Dashboard, bukan aplikasi/subdomain tersendiri.
 - CMS adalah structured content management dengan template/field tetap, bukan page builder. Admin mengelola konten melalui workspace yang mengelompokkan informasi sesuai tugas, menampilkan detail lanjutan saat diperlukan, serta menyediakan draft, preview, dan publish. Owner/Admin tidak mengatur layout bebas, komponen, warna, tipografi, spacing, atau design system antarmuka pengguna. Produk perjalanan dan paket tetap dikelola pada Catalog/Pricing Admin workspace, bukan sebagai CMS Page.
@@ -168,12 +173,14 @@ Admin mengatur kapasitas maksimum setiap Departure sesuai keputusan operasional 
 - Isolasi tujuan media dan batas teknis penggunaan media merupakan tanggung jawab engineering ZiroCraft; NUN menetapkan staf nyata yang memerlukan akses, sedangkan ZiroCraft menyediakan permission dan penegakannya. Penetapan staf tidak mengubah batas tujuan media pada database.
 
 #### 12.2.3 Akun awal dan akses
+
 - Setiap instalasi NUN memiliki tepat satu akun bootstrap Owner yang nyata dan menjadi milik NUN.
 - Tidak membuat akun dummy, akun contoh, atau akun tambahan palsu.
 - Owner mengaktifkan akun melalui provisioning aman dengan kredensial unik/sekali pakai; tidak ada kata sandi bawaan yang sama untuk semua instalasi. Owner kemudian mengundang/membuat Admin dan staf.
 - ZiroCraft merancang RBAC, permission, backend guards, default-deny, MFA/step-up, session security, dan audit. NUN hanya menetapkan orang/staf nyata yang perlu diberi akses sesuai tanggung jawab.
 
 #### 12.2.4 Booking dan peserta
+
 - Setiap peserta adalah record individual dengan stable opaque participant reference; peserta tidak digabung berdasarkan nama/NIK. Booker dan peserta adalah peran yang dapat berbeda.
 - Data Pemesan wajib: nama lengkap sesuai KTP, nomor WhatsApp (format 08/62/+62 dinormalisasi), dan email.
 - Data per peserta wajib: nama lengkap sesuai KTP, tanggal lahir, NIK 16 digit (untuk kebijakan WNI-only V1), gender, nomor WhatsApp peserta, serta nama, hubungan, dan nomor kontak darurat. Field alamat selalu tersedia pada formulir Booking; kewajibannya mengikuti pengaturan `participantRequirements.registeredAddressRequired` pada published Trip revision. `hikingBookingCode` tetap opsional saat checkout dan dapat dilengkapi Admin setelah kode resmi diterima NUN. Nomor WhatsApp/email pemesan juga wajib.
@@ -208,6 +215,7 @@ Kontak privasi menggunakan kanal resmi NUN pada §12.2.14. Kontak tersebut menja
 Alamat peserta merupakan data operasional yang selalu tersedia pada formulir Booking yang dikelola langsung oleh frontend dan backend; struktur serta validasinya bukan bagian dari CMS dan tidak dapat diedit melalui CMS. Pada setiap Trip, Admin dapat mengaktifkan atau menonaktifkan `Wajib isi alamat` ketika membuat atau mengedit Trip. Jika aktif, alamat wajib diisi oleh setiap peserta; jika nonaktif, alamat boleh dikosongkan. Default Trip baru adalah nonaktif. Pengaturan disimpan dalam revision Trip dan berlaku setelah revision tersebut dipublikasikan. NUN menjelaskan kebutuhan operasional seperti penjemputan melalui deskripsi Trip; sistem tidak memeriksa atau menegakkan peraturan destinasi.
 
 #### 12.2.4.3 Referensi Booking/peserta dan konfirmasi WhatsApp
+
 - Satu rombongan memiliki satu `booking_reference` utama. Setiap `BookingParticipant` memiliki satu `participant_reference` unik, stabil, dan opaque yang ditampilkan sebagai **Kode Peserta**. Implementasi yang sudah ada menghasilkan referensi acak berprefiks `PAX`; format tampilan final tetap mengikuti implementasi dan tidak boleh memakai urutan peserta yang mudah ditebak.
 - Kode peserta melekat pada record peserta, bukan pada Departure. Kode tidak berubah saat peserta reschedule, dan bukan password, token akses, atau bukti otorisasi. Kode hanya membantu Admin menemukan peserta; sebelum mengubah data/jadwal, Admin wajib memverifikasi permintaan melalui nomor WhatsApp peserta yang tercatat atau proses verifikasi operasional yang setara.
 - Setelah pembayaran awal Booking (DP 50% atau FULL 100%) diverifikasi dan Booking menjadi `CONFIRMED`, sistem mengirim pesan WhatsApp transaksional kepada setiap peserta melalui nomor WhatsApp yang diisi pada biodata peserta. Pesan individual berisi nama penerima, Kode Booking utama, Trip, Departure saat ini, dan hanya Kode Peserta penerima. Pesan tidak boleh mengungkap kode peserta lain.
@@ -222,6 +230,7 @@ Alamat peserta merupakan data operasional yang selalu tersedia pada formulir Boo
 - WhatsApp Automation hanya mengirim pesan transaksional yang tercantum pada daftar template V1 di atas: konfirmasi pembayaran per peserta, pengingat sisa pembayaran H-7/H-3, pemberitahuan FORFEITED setelah status final H-2, dan informasi keberangkatan yang disetujui Owner. Koordinasi PRE_TRIP umum, undangan grup, perubahan jadwal/reschedule, konsultasi Private Trip, dan komunikasi kru tetap dilakukan Admin secara manual; tidak ada blast pemasaran atau workflow attendance.
 
 #### 12.2.5 Pembayaran
+
 - Seluruh proses pembayaran pelanggan berlangsung di website NUN dalam alur Booking/Checkout yang sama. Setelah Booking dibuat, pelanggan tetap berada di website untuk melihat instruksi pembayaran, memilih metode yang tersedia, dan memeriksa status pembayaran. NUN V1 menggunakan Midtrans; pelanggan tidak mengunggah bukti transfer/payment proof ke sistem. V1 tidak menggunakan tautan pembayaran terpisah atau mengharuskan pelanggan berpindah ke situs lain untuk menyelesaikan proses pembayaran.
 - Halaman/instruksi pembayaran adalah halaman website NUN yang terhubung ke Booking, bukan URL pembayaran eksternal yang dikirim lewat WhatsApp/email. Integrasi provider harus mengikuti prinsip pengalaman tetap di website; jangan mengasumsikan halaman pembayaran terkelola/arah ulang eksternal.
 - Rencana pembayaran V1 hanya `FULL` 100% atau `DEPOSIT_AND_BALANCE` dengan DP tepat **50%**, lalu satu kali pelunasan seluruh sisa collectibleBalance peserta ACTIVE. Tidak ada persentase DP lain, nominal bebas, atau cicilan tahap ketiga. Booker hanya memilih `paymentPlan`; backend menghitung DP 50% dari total Booking dan client tidak mengirim `depositPercentage`/ `depositAmount`. Jika peserta CANCELLED/FORFEITED, unpaid remainingAmount miliknya dikeluarkan dari collectibleBalance dan tidak dialihkan ke peserta ACTIVE lain; paid-share mengikuti kebijakan pembatalan/forfeiture masing-masing.
@@ -239,12 +248,14 @@ Alamat peserta merupakan data operasional yang selalu tersedia pada formulir Boo
 - **Retensi abandoned checkout:** jika tidak ada pembayaran awal yang berhasil diakui, data personal Booker dan detail personal peserta dibersihkan 7 hari setelah checkout dinyatakan kedaluwarsa atau PaymentAttempt terakhir dinyatakan terminal/expired oleh status provider yang telah diverifikasi—gunakan waktu kedaluwarsa/terminal yang otoritatif, bukan waktu browser. Sebelum cleanup, rekonsiliasi harus memastikan tidak ada pembayaran sukses yang tertunda, status UNKNOWN, atau exception yang belum selesai. Status ambigu/unresolved menunda cleanup. Pertahankan tombstone non-PII dan referensi provider/amount/stage minimum yang diperlukan untuk idempotensi, rekonsiliasi, audit, dan kewajiban hukum/finansial; jangan menghapus PaymentTransaction atau bukti finansial yang wajib dipertahankan. Kebijakan 7 hari ini khusus abandoned checkout yang tidak pernah menghasilkan pembayaran sukses, bukan TTL untuk Booking yang telah dibayar atau retensi peserta setelah Trip.
 
 #### 12.2.6 Pembatalan oleh NUN
+
 - Jika NUN membatalkan trip karena cuaca/force majeure/kuota tidak terpenuhi atau alasan pembatalan operator yang tercakup dalam keputusan ini, pelanggan memilih: refund 100% dari dana yang telah diterima tanpa potongan, atau reschedule ke tanggal lain tanpa biaya tambahan.
 - Ini tidak menetapkan kebijakan pembatalan yang diminta peserta sendiri.
 
 #### 12.2.7 Pembatalan yang diminta peserta
 
 Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti acuan Tigadewa Adventure.
+
 - Dasar persentase refund adalah nominal yang benar-benar telah dibayarkan peserta yang membatalkan, bukan total harga Booking.
 - H-14 atau lebih awal: refund 100% dari nominal yang telah dibayarkan.
 - H-13 sampai H-7: refund 50% dari nominal yang telah dibayarkan.
@@ -267,12 +278,15 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 - Untuk semua perpindahan yang targetnya lebih dari H-3, deadline pelunasan mengikuti H-3 Departure pengganti. Jika target sudah H-3 atau lebih dekat, sisa kewajiban peserta harus lunas dan terverifikasi sebelum perpindahan.
 - Perpindahan peserta, riwayat Departure asal/tujuan, penggunaan jatah reschedule, snapshot harga, alokasi pembayaran, deadline pelunasan, serta kapasitas asal/tujuan harus tercatat konsisten, atomik, dan idempoten. Jika reschedule rombongan diproses, backend hanya memindahkan peserta yang masih eligible; peserta yang tidak eligible tetap pada Departure asal.
 - Model teknis wajib mempertahankan satu PaymentObligation agregat per Booking dan fakta transaksi provider agregat; jangan membuat child Booking atau transaksi provider individual secara ad hoc. Assignment aktif per peserta, membership capacity per cohort, dan BALANCE participant-scoped mengikuti kontrak D3–D5; keputusan desain tersebut telah ditetapkan.
+
 #### 12.2.8 Kanal operasional refund
+
 - V1 tidak menyediakan public refund request form. Pelanggan menghubungi kanal resmi NUN; Admin mencatat dan memproses permintaan di Dashboard.
 - Persetujuan Refund, attempt pencairan, dan pencairan yang benar-benar berhasil merupakan fakta terpisah. Pencairan manual dicatat dengan referensi dan bukti transfer.
 - Finance V1 merupakan pencatatan dan rekonsiliasi operasional, bukan ERP/buku besar umum/sistem akuntansi penuh.
 
 #### 12.2.9 Kedaluwarsa Booking dan pelunasan H-3
+
 - **Expiry transaksi Midtrans:** masa berlaku transaksi awal FULL/DEPOSIT adalah parameter integrasi provider yang harus mengikuti konfigurasi dan response Midtrans setelah merchant onboarding. TTL 15 menit berasal dari rancangan instruksi transfer manual lama dan tidak menjadi kebijakan bisnis V1 yang otomatis dibawa ke Midtrans. Backend hanya menetapkan expiry dari konfigurasi/response provider yang terverifikasi; jangan mengarang atau meng-hardcode 15 menit sebelum bukti sandbox/provider tersedia.
 - Jika provider menyatakan transaksi expired, backend memeriksa status terkini melalui callback tervalidasi/Get Status, lalu merekonsiliasi Booking dan melepas CapacityAllocation tepat satu kali secara atomik/idempoten. Callback yang datang terlambat tidak otomatis berarti pembayaran terlambat; timestamp transaksi provider yang terautentikasi menjadi dasar keputusan. Deadline pelunasan H-3 adalah keputusan bisnis terpisah dan tetap berlaku.
 - **Pembayaran terlambat:** pembayaran yang benar-benar terjadi setelah deadline tidak mengaktifkan kembali Booking secara otomatis. Sistem menandainya untuk rekonsiliasi; Admin memeriksa status transaksi dan ketersediaan kapasitas. Jika tidak dapat dipenuhi, dana ditangani melalui prosedur refund yang berlaku. Callback terlambat yang membuktikan transaksi provider berhasil sebelum deadline harus dibedakan dari pembayaran yang benar-benar dilakukan setelah deadline.
@@ -282,6 +296,7 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 - Aturan H-3 berbeda dari expiry transaksi provider pada pembayaran awal FULL/DEPOSIT. H-3 forfeiture hanya dijalankan jika Departure masih `PUBLISHED` pada deadline; jika NUN membatalkan/menutup Departure, kebijakan pembatalan NUN pada §12.2.6 berlaku, sedangkan Departure ABORTED mengikuti batas operasional §12.2.13 dan tidak memicu forfeiture otomatis.
 
 #### 12.2.10 Operasional PRE_TRIP dan roster kru
+
 - operasional PRE_TRIP V1 hanya memakai konten editorial paket yang sudah ada untuk panduan peserta; koordinasi peserta/kru tetap offline. Tidak ada PRE_TRIP checklist, readiness, evidence center, approval, atau READY gate.
 - Roster kru V1 menyediakan pencatatan sederhana per Departure di Admin: CrewProfile, label peran bebas, dan catatan operasional opsional. Konfirmasi/availability tetap offline; tidak ada role catalogue, multi-role/overlap/buffer engine, atau handoff otomatis.
 - Departure History dapat menyimpan snapshot nama tampilan kru dan label peran untuk kebutuhan catatan, tetapi tidak menyimpan nomor telepon pribadi. Snapshot peserta tetap hanya menyimpan referensi peserta terdaftar tanpa nama/NIK/dokumen atau status kehadiran.
@@ -290,6 +305,7 @@ Keputusan refund peserta dikonfirmasi Owner pada 9 Desember 2026 dan mengikuti a
 #### 12.2.11 Direktori Tim dan Pemandu
 
 Keputusan penambahan direktori publik Tim/Pemandu disetujui Owner pada 10 Desember 2026 dan termasuk dalam nilai proyek Rp7.800.000 sebagai bagian CMS terstruktur.
+
 - Website memiliki halaman daftar tim dengan filter kategori Guide, Asisten, Porter, Dokumenter, dan Admin; kartu profil; serta halaman detail profil.
 - Profil dikelola Admin melalui CMS, termasuk foto, nama, jabatan, biografi, pengalaman, jumlah trip, statistik rating/review, spesialisasi, sertifikasi/kredensial, status publikasi, dan urutan tampilan.
 - Statistik rating/review, pengalaman, dan trip count pada V1 merupakan nilai editorial yang diinput/diverifikasi Admin; tidak ada sistem review pelanggan atau agregasi otomatis.
@@ -316,6 +332,7 @@ Owner telah memberikan akun Instagram nunadventure, TikTok nunadventureindonesia
 Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut merupakan materi onboarding, konfigurasi, atau gerbang operasional; bukan alasan untuk membuka ulang keputusan yang telah disetujui.
 
 #### 12.3.1 Onboarding merchant dan deployment
+
 - Merchant identity dan settlement account Midtrans adalah milik Owner. Pendaftaran/verifikasi merchant menggunakan identitas dan dokumen usaha Owner; rekening settlement menggunakan rekening atas nama Owner.
 - Integrasi Midtrans otomatis termasuk dalam harga pembangunan yang disepakati. Metode yang dapat digunakan mengikuti hasil aktivasi merchant dan ketersediaan pada akun NUN; biaya transaksi/provider ditanggung NUN. Metode tidak boleh ditampilkan sebagai aktif sebelum onboarding, konfigurasi, webhook, dan pengujian selesai.
 - Domain dan hosting berada di luar harga pembangunan Rp7.800.000 dan dibayar terpisah oleh NUN. Domain resmi final dikonfirmasi pada onboarding deployment.
@@ -324,6 +341,7 @@ Tidak ada keputusan bisnis V1 yang saat ini menahan desain Core. Butir berikut m
 - Alamat publik NUN belum dikonfirmasi dan tidak boleh ditampilkan sebagai alamat resmi sebelum Owner menyetujuinya.
 
 #### 12.3.2 Informasi operasional yang tidak memblokir desain
+
 - SLA pengembalian dana tidak dijanjikan sebagai komitmen publik sampai NUN menentukan target. Finance V1 tetap mencatat persetujuan dan payout aktual tanpa mengotomatisasi janji SLA.
 - Admin/Owner NUN menetapkan nominal biaya tambahan Meeting Point untuk setiap kombinasi paket dan Meeting Point. Nilai nol berarti tidak ada biaya tambahan; biaya Meeting Point tidak menggantikan harga paket. Satuan biaya Meeting Point mengikuti harga per peserta pada kontrak harga V1.
 - Persetujuan dasar hukum formal, kategori retensi finansial, dan pengecualian lain mengikuti kebijakan privasi §12.2.4.1 dan harus diperoleh sebelum policy terkait diaktifkan.
@@ -345,7 +363,6 @@ Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah 
 4. Revision draft sebelumnya tidak diedit. Jika masih aktif, revision tersebut menjadi DISCARDED sesuai lifecycle, kemudian revision baru menjadi current draft. Published revision dan Booking snapshot historis tidak berubah.
 5. Review hanya sah untuk revision draft yang sama. Mutasi berikutnya menghasilkan revision ID baru sehingga Review lama tidak dapat digunakan untuk Publish revision baru.
 6. Ketersediaan Departure, kapasitas, booking window, status scan media, dan delivery-revocation latch adalah state operasional/keamanan yang diperiksa terpisah; bukan perubahan konten produk yang otomatis membuat revision baru.
-
 
 ## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
 
@@ -373,8 +390,6 @@ Keputusan bisnis yang tercantum dalam dokumen ini merupakan baseline yang telah 
 Status operasional Trip terpisah dari status publikasi revision. ON berarti Trip boleh ditampilkan kepada publik apabila revision berstatus PUBLISHED; tidak ada label ON/OFF yang ditampilkan pada website publik. OFF menyembunyikan Trip dari katalog, filter, pencarian, rekomendasi, halaman detail publik/URL lama, dan seluruh entry point Departure/checkout untuk Booking baru. OFF tidak mengubah status publikasi, published revision, draft revision, konten, media, Departure, maupun Booking yang sudah ada.
 
 Owner/Admin dengan permission per akun dapat mengubah availability melalui workspace CMS. Alasan wajib diisi (8–240 karakter), tindakan memerlukan permission catalog.product.availability.manage dan fresh step-up, serta dicatat di Audit Log. Mengaktifkan kembali hanya mengubah availability menjadi ON; tidak memublikasikan draft atau mengubah revision. Draft yang belum dipublish tetap tidak terlihat meskipun availability ON. OFF tidak membatalkan Booking atau pembayaran yang sudah ada dan tidak membuat keputusan keberangkatan otomatis.
-
-
 
 ## 12.2.14 Kebijakan mata uang dan nominal Rupiah
 

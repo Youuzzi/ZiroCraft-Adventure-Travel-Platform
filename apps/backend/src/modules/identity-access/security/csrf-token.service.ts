@@ -29,7 +29,11 @@ export class CsrfTokenService implements OnModuleInit {
       .digest('base64url');
   }
 
-  verifyForCookie(cookieName: string, cookieToken: string, suppliedToken: string | undefined): boolean {
+  verifyForCookie(
+    cookieName: string,
+    cookieToken: string,
+    suppliedToken: string | undefined,
+  ): boolean {
     if (
       !cookieName ||
       !cookieToken ||

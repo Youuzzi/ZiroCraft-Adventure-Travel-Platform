@@ -44,13 +44,23 @@ function scanEventAssetId(payload: unknown, aggregateId: string): string {
 function errorCode(error: unknown): string {
   if (error instanceof HttpException) {
     const response = error.getResponse();
-    if (response && typeof response === 'object' && 'code' in response
-      && typeof response.code === 'string' && /^[A-Z0-9_]{1,120}$/.test(response.code)) {
+    if (
+      response &&
+      typeof response === 'object' &&
+      'code' in response &&
+      typeof response.code === 'string' &&
+      /^[A-Z0-9_]{1,120}$/.test(response.code)
+    ) {
       return response.code;
     }
   }
-  if (error && typeof error === 'object' && 'code' in error
-    && typeof error.code === 'string' && /^[A-Z][0-9]{4}$/.test(error.code)) {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    /^[A-Z][0-9]{4}$/.test(error.code)
+  ) {
     return error.code;
   }
   return error instanceof Error && /^[A-Z0-9_]{1,120}$/.test(error.message)
@@ -73,15 +83,22 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    if (await isRuntimeMaintenanceActive()) { this.enabled = false; return; }
+    if (await isRuntimeMaintenanceActive()) {
+      this.enabled = false;
+      return;
+    }
     const configured = mediaScannerIsConfigured();
     const databaseUrl = process.env.MEDIA_SCANNER_DATABASE_URL?.trim();
     if (!configured && !databaseUrl) {
-      this.logger.warn('Media scan worker is paused; configure the dedicated scanner database identity and scanner gateway');
+      this.logger.warn(
+        'Media scan worker is paused; configure the dedicated scanner database identity and scanner gateway',
+      );
       return;
     }
     if (!configured || !databaseUrl) {
-      throw new Error('MEDIA_SCANNER_DATABASE_URL and a complete scanner adapter configuration are required');
+      throw new Error(
+        'MEDIA_SCANNER_DATABASE_URL and a complete scanner adapter configuration are required',
+      );
     }
 
     await this.database.connect(databaseUrl);
@@ -98,14 +115,19 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
     this.timer = undefined;
     this.enabled = false;
     const deadline = Date.now() + 120_000;
-    while (this.running && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 25));
+    while (this.running && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 25));
     if (this.running) throw new Error('BACKUP_WORKER_DRAIN_TIMEOUT');
     await this.database.disconnect();
   }
 
-  async resumeAfterMaintenance(): Promise<void> { await this.onModuleInit(); }
+  async resumeAfterMaintenance(): Promise<void> {
+    await this.onModuleInit();
+  }
 
-  async onModuleDestroy(): Promise<void> { await this.pauseForMaintenance(); }
+  async onModuleDestroy(): Promise<void> {
+    await this.pauseForMaintenance();
+  }
   async processPendingBatch(): Promise<void> {
     if (!this.enabled || this.running) return;
     this.running = true;
@@ -129,13 +151,15 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         WHERE message.id = candidates.id
         RETURNING message.id, message.aggregate_id, message.payload, message.attempt_count
       `;
-      await Promise.all(claimed.map(async message => {
-        try {
-          await this.processMessage(message);
-        } catch {
-          this.logger.error('Media scan message could not be finalized; message=' + message.id);
-        }
-      }));
+      await Promise.all(
+        claimed.map(async (message) => {
+          try {
+            await this.processMessage(message);
+          } catch {
+            this.logger.error('Media scan message could not be finalized; message=' + message.id);
+          }
+        }),
+      );
     } finally {
       this.running = false;
     }
@@ -159,7 +183,11 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         await this.markProcessed(message.id);
         return;
       }
-      if (asset.storage_delete_reserved_at || asset.storage_delete_started_at || asset.storage_deleted_at) {
+      if (
+        asset.storage_delete_reserved_at ||
+        asset.storage_delete_started_at ||
+        asset.storage_deleted_at
+      ) {
         await this.markCancelled(message.id);
         return;
       }
@@ -167,7 +195,8 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       if (!asset.storage_object_version) throw new Error('MEDIA_SCAN_OBJECT_VERSION_MISSING');
 
       const sizeBytes = Number(asset.size_bytes);
-      if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1) throw new Error('MEDIA_SCAN_ASSET_METADATA_INVALID');
+      if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1)
+        throw new Error('MEDIA_SCAN_ASSET_METADATA_INVALID');
 
       const result = await this.scanner.scanObject({
         storageKey: asset.storage_key,
@@ -188,7 +217,7 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
     result: MediaScanResult,
   ): Promise<void> {
     const db = this.database.client;
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       const messages = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM outbox_messages
         WHERE id = ${message.id}::uuid AND status = 'PROCESSING' AND lease_owner = ${this.workerId}
@@ -218,7 +247,11 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
         return;
       }
       if (current.scan_status !== 'PENDING_SCAN') throw new Error('MEDIA_SCAN_STATE_CHANGED');
-      if (current.storage_delete_reserved_at || current.storage_delete_started_at || current.storage_deleted_at) {
+      if (
+        current.storage_delete_reserved_at ||
+        current.storage_delete_started_at ||
+        current.storage_deleted_at
+      ) {
         await tx.$executeRaw`
           UPDATE outbox_messages SET status = 'CANCELLED',
             lease_owner = NULL, lease_until = NULL, last_error = NULL
@@ -303,12 +336,15 @@ export class MediaScanWorker implements OnModuleInit, OnModuleDestroy {
       'MEDIA_SCANNER_NOT_CONFIGURED',
     ]);
     const scannerHttpStatus = code.startsWith('MEDIA_SCANNER_HTTP_')
-      ? code.slice('MEDIA_SCANNER_HTTP_'.length) : undefined;
-    const permanentScannerHttpFailure = scannerHttpStatus !== undefined
-      && ['400', '401', '403', '404', '410', '413', '415', '422'].includes(scannerHttpStatus);
-    const deadLetter = permanentFailures.has(code) || permanentScannerHttpFailure || message.attempt_count >= 8;
+      ? code.slice('MEDIA_SCANNER_HTTP_'.length)
+      : undefined;
+    const permanentScannerHttpFailure =
+      scannerHttpStatus !== undefined &&
+      ['400', '401', '403', '404', '410', '413', '415', '422'].includes(scannerHttpStatus);
+    const deadLetter =
+      permanentFailures.has(code) || permanentScannerHttpFailure || message.attempt_count >= 8;
     const delaySeconds = Math.min(3_600, 2 ** Math.min(message.attempt_count, 10));
-    await this.database.client.$transaction(async tx => {
+    await this.database.client.$transaction(async (tx) => {
       await tx.$executeRaw`
         UPDATE outbox_messages SET status = ${deadLetter ? 'DEAD_LETTER' : 'RETRY_WAIT'},
           available_at = NOW() + (${delaySeconds} * INTERVAL '1 second'),

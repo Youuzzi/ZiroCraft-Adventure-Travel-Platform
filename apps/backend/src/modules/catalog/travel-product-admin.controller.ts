@@ -1,4 +1,19 @@
-import { Body, Controller, Get, Header, Headers, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, StreamableFile, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -10,10 +25,19 @@ import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import {
-  CreateTravelProductDto, PreviewTravelProductRevisionDto, PublishTravelProductRevisionDto, UnpublishTravelProductDto,
-  ReplaceProductDestinationsDto, ReplaceProductExperienceCategoriesDto,
-  ReplaceProductFacilitiesDto, ReplaceProductRequirementsDto, ReplaceProductSafetyNoticesDto,
-  ReplaceTravelProductMediaDto, ReviewTravelProductRevisionDto, UpdateTravelProductDraftDto, SetTravelProductAvailabilityDto,
+  CreateTravelProductDto,
+  PreviewTravelProductRevisionDto,
+  PublishTravelProductRevisionDto,
+  UnpublishTravelProductDto,
+  ReplaceProductDestinationsDto,
+  ReplaceProductExperienceCategoriesDto,
+  ReplaceProductFacilitiesDto,
+  ReplaceProductRequirementsDto,
+  ReplaceProductSafetyNoticesDto,
+  ReplaceTravelProductMediaDto,
+  ReviewTravelProductRevisionDto,
+  UpdateTravelProductDraftDto,
+  SetTravelProductAvailabilityDto,
 } from './dto/travel-product-admin.dto.js';
 import { TravelProductAdminService } from './travel-product-admin.service.js';
 import { TravelProductPreviewMediaService } from './travel-product-preview-media.service.js';
@@ -21,7 +45,10 @@ import { TravelProductPreviewMediaService } from './travel-product-preview-media
 @Controller('admin/catalog/travel-products')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class TravelProductAdminController {
-  constructor(private readonly products: TravelProductAdminService, private readonly previewMediaService: TravelProductPreviewMediaService) {}
+  constructor(
+    private readonly products: TravelProductAdminService,
+    private readonly previewMediaService: TravelProductPreviewMediaService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -44,8 +71,11 @@ export class TravelProductAdminController {
     return {
       data: result.items,
       meta: {
-        page: result.page, pageSize: result.pageSize, totalItems: result.total,
-        totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId,
+        page: result.page,
+        pageSize: result.pageSize,
+        totalItems: result.total,
+        totalPages: Math.ceil(result.total / result.pageSize),
+        requestId: request.requestId,
       },
     };
   }
@@ -71,7 +101,13 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.setAvailability(productId, body, user.userId, key ?? '', auditRequestContext(request));
+    const data = await this.products.setAvailability(
+      productId,
+      body,
+      user.userId,
+      key ?? '',
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -85,7 +121,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.create(body, user.userId, key ?? '', auditRequestContext(request));
+    const data = await this.products.create(
+      body,
+      user.userId,
+      key ?? '',
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -109,7 +150,11 @@ export class TravelProductAdminController {
     @Param('mediaAssetId', ParseUUIDPipe) mediaAssetId: string,
     @Query('revisionId', ParseUUIDPipe) revisionId: string,
   ) {
-    const media = await this.previewMediaService.streamPreviewMedia(productId, revisionId, mediaAssetId);
+    const media = await this.previewMediaService.streamPreviewMedia(
+      productId,
+      revisionId,
+      mediaAssetId,
+    );
     return new StreamableFile(media.body, {
       type: media.mimeType,
       disposition: 'inline',
@@ -120,14 +165,10 @@ export class TravelProductAdminController {
   @Get(':productId')
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('catalog.product.read')
-  async get(
-    @Param('productId', ParseUUIDPipe) productId: string,
-    @Req() request: ApiRequest,
-  ) {
+  async get(@Param('productId', ParseUUIDPipe) productId: string, @Req() request: ApiRequest) {
     const data = await this.products.get(productId);
     return { data, meta: { requestId: request.requestId } };
   }
-
 
   @Post(':productId/preview')
   @HttpCode(200)
@@ -153,7 +194,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.publish(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.publish(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -168,7 +214,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.unpublish(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.unpublish(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -184,12 +235,14 @@ export class TravelProductAdminController {
     @Req() request: ApiRequest,
   ) {
     const data = await this.products.review(
-      productId, body.revisionId, user.userId, key ?? '', auditRequestContext(request),
+      productId,
+      body.revisionId,
+      user.userId,
+      key ?? '',
+      auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
   }
-
-
 
   @Put(':productId/destinations')
   @UseGuards(CsrfGuard)
@@ -201,7 +254,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceDestinations(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceDestinations(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -215,7 +273,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceExperienceCategories(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceExperienceCategories(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -229,7 +292,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceFacilities(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceFacilities(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -243,7 +311,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceRequirements(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceRequirements(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -257,7 +330,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceSafetyNotices(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceSafetyNotices(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -271,7 +349,12 @@ export class TravelProductAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.products.replaceMedia(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.products.replaceMedia(
+      productId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -287,7 +370,11 @@ export class TravelProductAdminController {
     @Req() request: ApiRequest,
   ) {
     const data = await this.products.updateDraft(
-      productId, body, user.userId, key ?? '', auditRequestContext(request),
+      productId,
+      body,
+      user.userId,
+      key ?? '',
+      auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
   }

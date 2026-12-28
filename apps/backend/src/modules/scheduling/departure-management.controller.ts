@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -44,7 +56,6 @@ export class DepartureManagementController {
     return this.departures.update(id, body, key, user.userId, auditRequestContext(request));
   }
 
-
   @Put(':id/meeting-points')
   @UseGuards(CsrfGuard)
   @Header('Cache-Control', 'no-store')
@@ -56,7 +67,13 @@ export class DepartureManagementController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.departures.replaceMeetingPoints(id, body, key, user.userId, auditRequestContext(request));
+    return this.departures.replaceMeetingPoints(
+      id,
+      body,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Get(':id')
@@ -76,7 +93,13 @@ export class DepartureManagementController {
     @Query('to') to: string | undefined,
     @Query('status') status: string | undefined,
   ) {
-    const filters: { product?: string; pricePackage?: string; from?: string; to?: string; status?: string } = {};
+    const filters: {
+      product?: string;
+      pricePackage?: string;
+      from?: string;
+      to?: string;
+      status?: string;
+    } = {};
     if (product !== undefined) filters.product = product;
     if (pricePackage !== undefined) filters.pricePackage = pricePackage;
     if (from !== undefined) filters.from = from;

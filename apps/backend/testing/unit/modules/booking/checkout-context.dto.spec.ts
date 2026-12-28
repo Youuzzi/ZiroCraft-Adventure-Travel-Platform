@@ -17,7 +17,9 @@ describe('checkout context cookie', () => {
     const name = checkoutContextCookieName();
     const token = Buffer.alloc(32, 17).toString('base64url');
     expect(readCheckoutContextToken(name + '=' + token)).toBe(token);
-    expect(readCheckoutContextToken(name + '=' + token + '; ' + name + '=' + token)).toBeUndefined();
+    expect(
+      readCheckoutContextToken(name + '=' + token + '; ' + name + '=' + token),
+    ).toBeUndefined();
     expect(readCheckoutContextToken(name + '=not-a-token')).toBeUndefined();
     expect(readCheckoutContextToken('other=' + token)).toBeUndefined();
   });

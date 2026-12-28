@@ -27,22 +27,41 @@ let departureManifestReadCalls = 0;
 let participantPermitReadCalls = 0;
 let participantPermitWriteCalls = 0;
 let authPermissions = [
-  'system.backup.read', 'system.backup.create', 'system.backup.download', 'system.backup.restore',
-  'scheduling.departure.read', 'operations.crew.roster.read', 'operations.crew.roster.manage',
-  'operations.manifest.read', 'participant.pii.read', 'participant.permit.read',
-  'participant.permit.manage', 'crew.read', 'crew.manage',
+  'system.backup.read',
+  'system.backup.create',
+  'system.backup.download',
+  'system.backup.restore',
+  'scheduling.departure.read',
+  'operations.crew.roster.read',
+  'operations.crew.roster.manage',
+  'operations.manifest.read',
+  'participant.pii.read',
+  'participant.permit.read',
+  'participant.permit.manage',
+  'crew.read',
+  'crew.manage',
 ];
 let restoreJob = null;
 const crewProfiles = [];
 const crewRoster = [];
-const manifestParticipants = [{
-  bookingReference: 'NUN-B-MANIFEST-E2E', participantReference: 'NUN-P-MANIFEST-E2E',
-  fullName: 'Peserta Manifest E2E', phoneMasked: '••••6789', intakeComplete: true,
-}];
-const permitParticipants = [{
-  participantReference: 'NUN-P-PERMIT-E2E', bookingReference: 'NUN-B-PERMIT-E2E',
-  hikingBookingCode: null, updatedAt: '2026-12-26T10:00:00.123456Z', recorded: false,
-}];
+const manifestParticipants = [
+  {
+    bookingReference: 'NUN-B-MANIFEST-E2E',
+    participantReference: 'NUN-P-MANIFEST-E2E',
+    fullName: 'Peserta Manifest E2E',
+    phoneMasked: '••••6789',
+    intakeComplete: true,
+  },
+];
+const permitParticipants = [
+  {
+    participantReference: 'NUN-P-PERMIT-E2E',
+    bookingReference: 'NUN-B-PERMIT-E2E',
+    hikingBookingCode: null,
+    updatedAt: '2026-12-26T10:00:00.123456Z',
+    recorded: false,
+  },
+];
 const departure = {
   id: DEPARTURE_ID,
   departureReference: 'DEP-E2E-001',
@@ -62,14 +81,26 @@ const departure = {
   meetingPoints: [],
 };
 const now = '2026-12-23T10:00:00.000Z';
-const backupJobs = [{
-  id: '44444444-4444-4444-8444-444444444444',
-  kind: 'BACKUP', status: 'SUCCEEDED', createdAt: now, updatedAt: now,
-  backupId: BACKUP_ID, bundleBytes: 1024, bundleSha256: 'a'.repeat(64), failureCode: null,
-}];
+const backupJobs = [
+  {
+    id: '44444444-4444-4444-8444-444444444444',
+    kind: 'BACKUP',
+    status: 'SUCCEEDED',
+    createdAt: now,
+    updatedAt: now,
+    backupId: BACKUP_ID,
+    bundleBytes: 1024,
+    bundleSha256: 'a'.repeat(64),
+    failureCode: null,
+  },
+];
 
 function sendJson(response, status, value, headers = {}) {
-  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+  response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...headers,
+  });
   response.end(JSON.stringify(value));
 }
 
@@ -84,7 +115,10 @@ const apiServer = createServer(async (request, response) => {
   if (origin === WEB_ORIGIN) {
     response.setHeader('Access-Control-Allow-Origin', WEB_ORIGIN);
     response.setHeader('Access-Control-Allow-Credentials', 'true');
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Idempotency-Key');
+    response.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, X-CSRF-Token, Idempotency-Key',
+    );
     response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     response.setHeader('Vary', 'Origin');
   }
@@ -98,10 +132,15 @@ const apiServer = createServer(async (request, response) => {
   const path = url.pathname.replace(/^\/api\/v1/, '');
   if (request.method === 'GET' && path === '/auth/me') {
     sendJson(response, 200, {
-      user: { id: '11111111-1111-4111-8111-111111111111', email: 'owner@nunadventure.test', displayName: 'NUN Owner' },
+      user: {
+        id: '11111111-1111-4111-8111-111111111111',
+        email: 'owner@nunadventure.test',
+        displayName: 'NUN Owner',
+      },
       permissions: authPermissions,
       isOwner: false,
-      mfaEnabled: true, csrfToken: 'e2e-csrf-token',
+      mfaEnabled: true,
+      csrfToken: 'e2e-csrf-token',
     });
     return;
   }
@@ -118,12 +157,17 @@ const apiServer = createServer(async (request, response) => {
     sendJson(response, 200, { data: departure });
     return;
   }
-  if (request.method === 'GET' && path === `/admin/operations/departures/${DEPARTURE_ID}/manifest`) {
+  if (
+    request.method === 'GET' &&
+    path === `/admin/operations/departures/${DEPARTURE_ID}/manifest`
+  ) {
     departureManifestReadCalls += 1;
     sendJson(response, 200, {
       departure: {
-        id: DEPARTURE_ID, departureReference: departure.departureReference,
-        startsAt: departure.startsAt, status: departure.status,
+        id: DEPARTURE_ID,
+        departureReference: departure.departureReference,
+        startsAt: departure.startsAt,
+        status: departure.status,
       },
       registeredCount: manifestParticipants.length,
       participants: manifestParticipants,
@@ -133,23 +177,37 @@ const apiServer = createServer(async (request, response) => {
   if (request.method === 'GET' && path === `/admin/operations/departures/${DEPARTURE_ID}/permits`) {
     participantPermitReadCalls += 1;
     sendJson(response, 200, {
-      departure: { id: DEPARTURE_ID, departureReference: departure.departureReference, startsAt: departure.startsAt },
+      departure: {
+        id: DEPARTURE_ID,
+        departureReference: departure.departureReference,
+        startsAt: departure.startsAt,
+      },
       participants: permitParticipants,
     });
     return;
   }
-  if (request.method === 'PUT' && path === `/admin/operations/departures/${DEPARTURE_ID}/permits/NUN-P-PERMIT-E2E`) {
+  if (
+    request.method === 'PUT' &&
+    path === `/admin/operations/departures/${DEPARTURE_ID}/permits/NUN-P-PERMIT-E2E`
+  ) {
     const body = JSON.parse((await readBody(request)).toString('utf8'));
     if (body.expectedUpdatedAt !== permitParticipants[0].updatedAt || !body.hikingBookingCode) {
       sendJson(response, 409, { error: { code: 'PARTICIPANT_PERMIT_VERSION_CONFLICT' } });
       return;
     }
     participantPermitWriteCalls += 1;
-    permitParticipants[0] = { ...permitParticipants[0], hikingBookingCode: body.hikingBookingCode, updatedAt: '2026-12-26T10:01:00.654321Z', recorded: true };
+    permitParticipants[0] = {
+      ...permitParticipants[0],
+      hikingBookingCode: body.hikingBookingCode,
+      updatedAt: '2026-12-26T10:01:00.654321Z',
+      recorded: true,
+    };
     sendJson(response, 200, { operationId: '99999999-9999-4999-8999-999999999999' });
     return;
   }
-  const rosterPath = path.match(/^\/admin\/operations\/departures\/([0-9a-f-]+)\/crew-roster(?:\/([0-9a-f-]+))?$/);
+  const rosterPath = path.match(
+    /^\/admin\/operations\/departures\/([0-9a-f-]+)\/crew-roster(?:\/([0-9a-f-]+))?$/,
+  );
   if (rosterPath && rosterPath[1] === DEPARTURE_ID && request.method === 'GET' && !rosterPath[2]) {
     crewRosterReadCalls += 1;
     sendJson(response, 200, crewRoster);
@@ -157,7 +215,10 @@ const apiServer = createServer(async (request, response) => {
   }
   if (request.method === 'GET' && path === '/admin/crew') {
     const status = new URL(request.url ?? '/', API_ORIGIN).searchParams.get('status');
-    const items = status === 'ACTIVE' ? crewProfiles.filter(profile => profile.status === 'ACTIVE') : crewProfiles;
+    const items =
+      status === 'ACTIVE'
+        ? crewProfiles.filter((profile) => profile.status === 'ACTIVE')
+        : crewProfiles;
     sendJson(response, 200, items);
     return;
   }
@@ -169,9 +230,13 @@ const apiServer = createServer(async (request, response) => {
     }
     crewProfileCreateCalls += 1;
     const profile = {
-      id: '99999999-9999-4999-8999-999999999999', fullName: body.fullName,
-      publicBio: body.publicBio ?? null, status: 'ACTIVE', version: 1,
-      createdAt: now, updatedAt: now,
+      id: '99999999-9999-4999-8999-999999999999',
+      fullName: body.fullName,
+      publicBio: body.publicBio ?? null,
+      status: 'ACTIVE',
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
     };
     crewProfiles.push(profile);
     sendJson(response, 201, { id: profile.id });
@@ -179,16 +244,24 @@ const apiServer = createServer(async (request, response) => {
   }
   if (rosterPath && rosterPath[1] === DEPARTURE_ID && request.method === 'POST' && !rosterPath[2]) {
     const body = JSON.parse((await readBody(request)).toString('utf8'));
-    const profile = crewProfiles.find(item => item.id === body.crewProfileId && item.status === 'ACTIVE');
+    const profile = crewProfiles.find(
+      (item) => item.id === body.crewProfileId && item.status === 'ACTIVE',
+    );
     if (!request.headers['idempotency-key'] || !profile || !body.roleLabel) {
       sendJson(response, 422, { error: { code: 'E2E_CREW_ROSTER_REQUEST_INVALID' } });
       return;
     }
     crewRosterCreateCalls += 1;
     const entry = {
-      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', departureId: DEPARTURE_ID,
-      crewProfileId: profile.id, crewName: profile.fullName, roleLabel: body.roleLabel,
-      notes: body.notes ?? null, version: 1, createdAt: now, updatedAt: now,
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      departureId: DEPARTURE_ID,
+      crewProfileId: profile.id,
+      crewName: profile.fullName,
+      roleLabel: body.roleLabel,
+      notes: body.notes ?? null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
     };
     crewRoster.push(entry);
     sendJson(response, 201, { id: entry.id });
@@ -196,7 +269,7 @@ const apiServer = createServer(async (request, response) => {
   }
   if (rosterPath && rosterPath[1] === DEPARTURE_ID && rosterPath[2] && request.method === 'PUT') {
     const body = JSON.parse((await readBody(request)).toString('utf8'));
-    const entry = crewRoster.find(item => item.id === rosterPath[2]);
+    const entry = crewRoster.find((item) => item.id === rosterPath[2]);
     if (!request.headers['idempotency-key'] || !entry || entry.version !== body.expectedVersion) {
       sendJson(response, 409, { error: { code: 'E2E_CREW_ROSTER_VERSION_CONFLICT' } });
       return;
@@ -209,12 +282,17 @@ const apiServer = createServer(async (request, response) => {
     sendJson(response, 200, { id: entry.id });
     return;
   }
-  if (rosterPath && rosterPath[1] === DEPARTURE_ID && rosterPath[2] && request.method === 'DELETE') {
+  if (
+    rosterPath &&
+    rosterPath[1] === DEPARTURE_ID &&
+    rosterPath[2] &&
+    request.method === 'DELETE'
+  ) {
     if (!request.headers['idempotency-key']) {
       sendJson(response, 400, { error: { code: 'E2E_IDEMPOTENCY_KEY_REQUIRED' } });
       return;
     }
-    const index = crewRoster.findIndex(item => item.id === rosterPath[2]);
+    const index = crewRoster.findIndex((item) => item.id === rosterPath[2]);
     if (index < 0) {
       sendJson(response, 404, { error: { code: 'CREW_ROSTER_ENTRY_NOT_FOUND' } });
       return;
@@ -226,14 +304,21 @@ const apiServer = createServer(async (request, response) => {
   }
   if (request.method === 'GET' && path === '/admin/system-backups') {
     // Simulate the asynchronous worker completing the queued backup before the UI enables download.
-    const queued = backupJobs.find(job => job.status === 'QUEUED');
+    const queued = backupJobs.find((job) => job.status === 'QUEUED');
     if (queued) {
       Object.assign(queued, {
-        status: 'SUCCEEDED', updatedAt: new Date().toISOString(), backupId: BACKUP_ID,
-        bundleBytes: 1024, bundleSha256: 'a'.repeat(64), failureCode: null,
+        status: 'SUCCEEDED',
+        updatedAt: new Date().toISOString(),
+        backupId: BACKUP_ID,
+        bundleBytes: 1024,
+        bundleSha256: 'a'.repeat(64),
+        failureCode: null,
       });
     }
-    sendJson(response, 200, { items: backupJobs, meta: { limit: 50, offset: 0, total: backupJobs.length } });
+    sendJson(response, 200, {
+      items: backupJobs,
+      meta: { limit: 50, offset: 0, total: backupJobs.length },
+    });
     return;
   }
   if (request.method === 'GET' && path === '/admin/system-backup-restores') {
@@ -245,8 +330,15 @@ const apiServer = createServer(async (request, response) => {
     await readBody(request);
     backupCreateCalls += 1;
     const job = {
-      id: '66666666-6666-4666-8666-666666666666', kind: 'BACKUP', status: 'QUEUED',
-      createdAt: now, updatedAt: now, backupId: null, bundleBytes: null, bundleSha256: null, failureCode: null,
+      id: '66666666-6666-4666-8666-666666666666',
+      kind: 'BACKUP',
+      status: 'QUEUED',
+      createdAt: now,
+      updatedAt: now,
+      backupId: null,
+      bundleBytes: null,
+      bundleSha256: null,
+      failureCode: null,
     };
     backupJobs.unshift(job);
     sendJson(response, 202, { data: job });
@@ -266,17 +358,29 @@ const apiServer = createServer(async (request, response) => {
   }
   if (request.method === 'POST' && path === '/admin/system-backup-restores/uploads') {
     const body = await readBody(request);
-    if (!request.headers['content-type']?.includes('multipart/form-data') || !body.includes(Buffer.from('synthetic-zcbak-fixture'))) {
+    if (
+      !request.headers['content-type']?.includes('multipart/form-data') ||
+      !body.includes(Buffer.from('synthetic-zcbak-fixture'))
+    ) {
       sendJson(response, 400, { error: { code: 'E2E_MULTIPART_UPLOAD_INVALID' } });
       return;
     }
     uploadCount += 1;
     restoreJob = {
-      id: RESTORE_ID, kind: 'RESTORE', status: 'VERIFIED', createdAt: now, updatedAt: now,
-      backupId: BACKUP_ID, bundleBytes: body.length, applicationVersion: '0.1.0', schemaVersion: '20261223',
-      restoreCompatible: true, restoreAvailable: uploadCount === 1,
+      id: RESTORE_ID,
+      kind: 'RESTORE',
+      status: 'VERIFIED',
+      createdAt: now,
+      updatedAt: now,
+      backupId: BACKUP_ID,
+      bundleBytes: body.length,
+      applicationVersion: '0.1.0',
+      schemaVersion: '20261223',
+      restoreCompatible: true,
+      restoreAvailable: uploadCount === 1,
       restoreUnavailableReason: uploadCount === 1 ? null : 'SYSTEM_BACKUP_RESTORE_UNAVAILABLE',
-      failureCode: null, quarantinedOutboxCount: null,
+      failureCode: null,
+      quarantinedOutboxCount: null,
     };
     sendJson(response, 202, { data: restoreJob });
     return;
@@ -289,35 +393,55 @@ const apiServer = createServer(async (request, response) => {
       return;
     }
     restoreJob = { ...restoreJob, status: 'QUEUED', updatedAt: new Date().toISOString() };
-    sendJson(response, 202, { data: restoreJob }, {
-      'Set-Cookie': `${RECOVERY_COOKIE}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`,
-    });
+    sendJson(
+      response,
+      202,
+      { data: restoreJob },
+      {
+        'Set-Cookie': `${RECOVERY_COOKIE}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=14400`,
+      },
+    );
     return;
   }
-  const statusMatch = path.match(/^\/admin\/system-backup-restores\/([0-9a-f-]+)\/recovery-status$/);
+  const statusMatch = path.match(
+    /^\/admin\/system-backup-restores\/([0-9a-f-]+)\/recovery-status$/,
+  );
   if (request.method === 'GET' && statusMatch) {
     recoveryStatusCalls += 1;
     if (request.headers.cookie?.includes(RECOVERY_COOKIE) !== true) {
       sendJson(response, 403, { error: { code: 'SYSTEM_BACKUP_RECOVERY_CAPABILITY_INVALID' } });
       return;
     }
-    restoreJob = { ...restoreJob, status: 'AWAITING_OWNER_SIGNOFF', updatedAt: new Date().toISOString(), quarantinedOutboxCount: 2 };
+    restoreJob = {
+      ...restoreJob,
+      status: 'AWAITING_OWNER_SIGNOFF',
+      updatedAt: new Date().toISOString(),
+      quarantinedOutboxCount: 2,
+    };
     sendJson(response, 200, { data: restoreJob, maintenancePhase: 'AWAITING_OWNER_SIGNOFF' });
     return;
   }
   const signOffMatch = path.match(/^\/admin\/system-backup-restores\/([0-9a-f-]+)\/sign-off$/);
   if (request.method === 'POST' && signOffMatch) {
     const body = JSON.parse((await readBody(request)).toString('utf8'));
-    if (request.headers.cookie?.includes(RECOVERY_COOKIE) !== true
-      || Object.keys(body).length !== 8 || Object.values(body).some(value => value !== true)) {
+    if (
+      request.headers.cookie?.includes(RECOVERY_COOKIE) !== true ||
+      Object.keys(body).length !== 8 ||
+      Object.values(body).some((value) => value !== true)
+    ) {
       sendJson(response, 400, { error: { code: 'E2E_SIGNOFF_REQUIREMENTS_NOT_MET' } });
       return;
     }
     signOffCalls += 1;
     restoreJob = { ...restoreJob, status: 'RELEASED', updatedAt: new Date().toISOString() };
-    sendJson(response, 200, { data: restoreJob }, {
-      'Set-Cookie': '__Host-nun-restore=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
-    });
+    sendJson(
+      response,
+      200,
+      { data: restoreJob },
+      {
+        'Set-Cookie': '__Host-nun-restore=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+      },
+    );
     return;
   }
   sendJson(response, 404, { error: { code: 'E2E_ROUTE_NOT_FOUND', path, method: request.method } });
@@ -350,16 +474,18 @@ try {
   // Start Next.js from the same project root where Rush writes .next.
   const webRoot = resolve(process.cwd(), 'apps/frontend');
   const nextCliPath = resolve(webRoot, 'node_modules/next/dist/bin/next');
-  webProcess = spawn(process.execPath, [
-    nextCliPath, 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT),
-  ], {
-    cwd: webRoot,
-    env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  webProcess.stdout.on('data', chunk => process.stdout.write(chunk));
-  webProcess.stderr.on('data', chunk => process.stderr.write(chunk));
-  webProcess.once('exit', code => {
+  webProcess = spawn(
+    process.execPath,
+    [nextCliPath, 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT)],
+    {
+      cwd: webRoot,
+      env: { ...process.env, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
+  webProcess.stdout.on('data', (chunk) => process.stdout.write(chunk));
+  webProcess.stderr.on('data', (chunk) => process.stderr.write(chunk));
+  webProcess.once('exit', (code) => {
     if (code !== null && code !== 0) process.exitCode = code;
   });
 
@@ -368,20 +494,29 @@ try {
     if (webProcess.exitCode !== null) throw new Error('NEXT_SERVER_EXITED_BEFORE_READY');
     try {
       const response = await fetch(WEB_ORIGIN + '/dashboard/system-backup');
-      if (response.status < 500) { ready = true; break; }
-    } catch { /* Wait for Next.js to listen. */ }
-    await new Promise(resolveWait => setTimeout(resolveWait, 1000));
+      if (response.status < 500) {
+        ready = true;
+        break;
+      }
+    } catch {
+      /* Wait for Next.js to listen. */
+    }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 1000));
   }
   if (!ready) throw new Error('NEXT_SERVER_START_TIMEOUT');
 
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
-  page.on('pageerror', error => { throw error; });
+  page.on('pageerror', (error) => {
+    throw error;
+  });
   await page.goto(WEB_ORIGIN + '/dashboard/system-backup');
   await page.getByRole('heading', { name: 'Backup & Pemulihan' }).waitFor({ timeout: 30_000 });
 
-  const createForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Buat backup baru' }) });
+  const createForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'Buat backup baru' }) });
   await createForm.getByLabel(/Alasan backup/).fill('Browser E2E backup acceptance.');
   await createForm.getByLabel('Kode MFA').fill('123456');
   await createForm.getByRole('button', { name: 'Buat backup' }).click();
@@ -391,12 +526,20 @@ try {
   const readyDownload = page.getByRole('button', { name: 'Unduh file' }).first();
   await readyDownload.waitFor({ state: 'visible', timeout: 15_000 });
   await readyDownload.waitFor({ state: 'attached', timeout: 15_000 });
-  await page.waitForFunction(() => {
-    const button = [...document.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Unduh file');
-    return button instanceof HTMLButtonElement && !button.disabled;
-  }, undefined, { timeout: 20_000 });
+  await page.waitForFunction(
+    () => {
+      const button = [...document.querySelectorAll('button')].find(
+        (item) => item.textContent?.trim() === 'Unduh file',
+      );
+      return button instanceof HTMLButtonElement && !button.disabled;
+    },
+    undefined,
+    { timeout: 20_000 },
+  );
   await readyDownload.click();
-  const downloadForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Konfirmasi unduh backup' }) });
+  const downloadForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'Konfirmasi unduh backup' }) });
   await downloadForm.getByLabel(/Alasan unduh/).fill('Browser E2E protected download.');
   await downloadForm.getByLabel('Kode MFA').fill('123456');
   const downloadPromise = page.waitForEvent('download');
@@ -408,55 +551,79 @@ try {
 
   const uploadForm = page.locator('form').filter({ has: page.locator('input[type="file"]') });
   await uploadForm.locator('input[type="file"]').setInputFiles({
-    name: 'nun-backup-e2e.zcbak', mimeType: 'application/octet-stream',
+    name: 'nun-backup-e2e.zcbak',
+    mimeType: 'application/octet-stream',
     buffer: Buffer.from('synthetic-zcbak-fixture'),
   });
   await uploadForm.getByLabel(/Alasan upload/).fill('Browser E2E restore upload.');
   await uploadForm.getByLabel('Kode MFA').fill('123456');
   await uploadForm.getByRole('button', { name: 'Upload dan verifikasi file' }).click();
-  await page.getByRole('status').filter({ hasText: 'File berhasil diverifikasi dan lolos preflight' }).waitFor();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'File berhasil diverifikasi dan lolos preflight' })
+    .waitFor();
 
   await page.getByRole('button', { name: 'Tinjau dan konfirmasi restore' }).click();
-  const confirmForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Konfirmasi pemulihan sistem' }) });
-  await confirmForm.getByLabel(/Alasan restore/).fill('Browser E2E controlled restore confirmation.');
-  await confirmForm.getByLabel(new RegExp('Ketik tepat: RESTORE ' + BACKUP_ID)).fill('RESTORE ' + BACKUP_ID);
+  const confirmForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'Konfirmasi pemulihan sistem' }) });
+  await confirmForm
+    .getByLabel(/Alasan restore/)
+    .fill('Browser E2E controlled restore confirmation.');
+  await confirmForm
+    .getByLabel(new RegExp('Ketik tepat: RESTORE ' + BACKUP_ID))
+    .fill('RESTORE ' + BACKUP_ID);
   await confirmForm.getByLabel('Kode MFA').fill('123456');
   await confirmForm.getByRole('button', { name: 'Mulai pemulihan' }).click();
 
-  await page.getByRole('heading', { name: 'Pemeriksaan sebelum membuka sistem' }).waitFor({ timeout: 15_000 });
+  await page
+    .getByRole('heading', { name: 'Pemeriksaan sebelum membuka sistem' })
+    .waitFor({ timeout: 15_000 });
   const recoveryCookies = await context.cookies(API_ORIGIN);
-  const recoveryCookie = recoveryCookies.find(cookie => cookie.name === '__Host-nun-restore');
-  if (!recoveryCookie?.httpOnly || !recoveryCookie.secure
-    || String(recoveryCookie.sameSite).toLowerCase() !== 'strict') {
-    throw new Error('RECOVERY_COOKIE_SECURITY_ATTRIBUTES_INVALID: ' + JSON.stringify(recoveryCookie ?? null));
+  const recoveryCookie = recoveryCookies.find((cookie) => cookie.name === '__Host-nun-restore');
+  if (
+    !recoveryCookie?.httpOnly ||
+    !recoveryCookie.secure ||
+    String(recoveryCookie.sameSite).toLowerCase() !== 'strict'
+  ) {
+    throw new Error(
+      'RECOVERY_COOKIE_SECURITY_ATTRIBUTES_INVALID: ' + JSON.stringify(recoveryCookie ?? null),
+    );
   }
   const checks = page.locator('input[type="checkbox"]');
-  if (await checks.count() !== 8) throw new Error('RESTORE_SIGNOFF_CHECKLIST_COUNT_INVALID');
+  if ((await checks.count()) !== 8) throw new Error('RESTORE_SIGNOFF_CHECKLIST_COUNT_INVALID');
   for (let index = 0; index < 8; index += 1) await checks.nth(index).check();
   await page.getByRole('button', { name: 'Setujui pemeriksaan dan buka sistem' }).click();
-  await page.getByRole('status').filter({ hasText: 'Pemulihan disetujui dan sistem dibuka kembali' }).waitFor();
-  if (signOffCalls !== 1 || recoveryStatusCalls < 1) throw new Error('RESTORE_SIGNOFF_FLOW_INVALID');
-  if (await page.evaluate(() => window.localStorage.getItem('nun-restore-job-id')) !== null) {
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Pemulihan disetujui dan sistem dibuka kembali' })
+    .waitFor();
+  if (signOffCalls !== 1 || recoveryStatusCalls < 1)
+    throw new Error('RESTORE_SIGNOFF_FLOW_INVALID');
+  if ((await page.evaluate(() => window.localStorage.getItem('nun-restore-job-id'))) !== null) {
     throw new Error('RESTORE_JOB_ID_NOT_CLEARED_AFTER_SIGNOFF');
   }
 
   const recoveryPollsBeforeReload = recoveryStatusCalls;
   await page.reload();
   await page.getByRole('heading', { name: 'Backup & Pemulihan' }).waitFor();
-  await new Promise(resolveWait => setTimeout(resolveWait, 1000));
+  await new Promise((resolveWait) => setTimeout(resolveWait, 1000));
   if (recoveryStatusCalls !== recoveryPollsBeforeReload) {
     throw new Error('COMPLETED_RESTORE_POLLED_AFTER_RELOAD');
   }
 
   await uploadForm.locator('input[type="file"]').setInputFiles({
-    name: 'restore-unavailable-e2e.zcbak', mimeType: 'application/octet-stream',
+    name: 'restore-unavailable-e2e.zcbak',
+    mimeType: 'application/octet-stream',
     buffer: Buffer.from('synthetic-zcbak-fixture'),
   });
-  await uploadForm.getByLabel(/Alasan upload/).fill('Browser E2E unavailable deployment preflight.');
+  await uploadForm
+    .getByLabel(/Alasan upload/)
+    .fill('Browser E2E unavailable deployment preflight.');
   await uploadForm.getByLabel('Kode MFA').fill('123456');
   await uploadForm.getByRole('button', { name: 'Upload dan verifikasi file' }).click();
   await page.getByRole('status').filter({ hasText: 'SYSTEM_BACKUP_RESTORE_UNAVAILABLE' }).waitFor();
-  if (await page.getByRole('button', { name: 'Tinjau dan konfirmasi restore' }).count() !== 0) {
+  if ((await page.getByRole('button', { name: 'Tinjau dan konfirmasi restore' }).count()) !== 0) {
     throw new Error('RESTORE_UNAVAILABLE_DEPLOYMENT_EXPOSED_CONFIRM_ACTION');
   }
 
@@ -474,15 +641,21 @@ try {
   await page.getByRole('heading', { name: 'Manifest peserta' }).first().waitFor();
   await page.getByText('Peserta Manifest E2E', { exact: true }).waitFor();
   await page.getByText('••••6789', { exact: true }).waitFor();
-  if (departureManifestReadCalls !== 2) throw new Error('DEPARTURE_MANIFEST_WORKSPACE_READ_FLOW_INVALID');
+  if (departureManifestReadCalls !== 2)
+    throw new Error('DEPARTURE_MANIFEST_WORKSPACE_READ_FLOW_INVALID');
   await page.goto(WEB_ORIGIN + '/dashboard/permits');
   await page.getByRole('heading', { name: 'Permits' }).waitFor();
   await page.getByText('Belum dicatat', { exact: true }).waitFor();
   await page.getByLabel('Kode izin NUN-P-PERMIT-E2E').fill('IZIN-E2E-001');
-  page.once('dialog', dialog => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Simpan kode' }).click();
-  await page.getByRole('status').filter({ hasText: 'Kode izin peserta berhasil dicatat' }).waitFor();
-  await page.waitForFunction(() => Array.from(document.querySelectorAll('input')).some((input) => input.value === 'IZIN-E2E-001'));
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Kode izin peserta berhasil dicatat' })
+    .waitFor();
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('input')).some((input) => input.value === 'IZIN-E2E-001'),
+  );
   if (participantPermitReadCalls !== 2 || participantPermitWriteCalls !== 1) {
     throw new Error('PARTICIPANT_PERMIT_RECORD_FLOW_INVALID');
   }
@@ -493,15 +666,28 @@ try {
   const authorizedPermitReadCalls = participantPermitReadCalls;
   authPermissions = ['scheduling.departure.read'];
   await page.goto(WEB_ORIGIN + '/dashboard/permits');
-  await page.getByText('Workspace Permits memerlukan izin participant.permit.read dan scheduling.departure.read.').waitFor();
+  await page
+    .getByText(
+      'Workspace Permits memerlukan izin participant.permit.read dan scheduling.departure.read.',
+    )
+    .waitFor();
   if (participantPermitReadCalls !== authorizedPermitReadCalls) {
     throw new Error('PARTICIPANT_PERMIT_READ_REQUEST_SENT_WITHOUT_PERMISSION');
   }
   authPermissions = [
-    'system.backup.read', 'system.backup.create', 'system.backup.download', 'system.backup.restore',
-    'scheduling.departure.read', 'operations.crew.roster.read', 'operations.crew.roster.manage',
-    'operations.manifest.read', 'participant.pii.read', 'participant.permit.read', 'participant.permit.manage',
-    'crew.read', 'crew.manage',
+    'system.backup.read',
+    'system.backup.create',
+    'system.backup.download',
+    'system.backup.restore',
+    'scheduling.departure.read',
+    'operations.crew.roster.read',
+    'operations.crew.roster.manage',
+    'operations.manifest.read',
+    'participant.pii.read',
+    'participant.permit.read',
+    'participant.permit.manage',
+    'crew.read',
+    'crew.manage',
   ];
   await page.goto(WEB_ORIGIN + '/dashboard/schedules');
   await page.getByRole('heading', { name: 'Jadwal keberangkatan' }).waitFor();
@@ -510,41 +696,62 @@ try {
   await page.getByRole('heading', { name: 'Manifest peserta' }).waitFor();
   const manifestReadsBeforeRefresh = departureManifestReadCalls;
   await page.getByRole('button', { name: 'Muat ulang manifest' }).click();
-  await page.getByText('Belum ada peserta terdaftar yang memenuhi syarat untuk Departure ini.').waitFor();
+  await page
+    .getByText('Belum ada peserta terdaftar yang memenuhi syarat untuk Departure ini.')
+    .waitFor();
   if (departureManifestReadCalls !== manifestReadsBeforeRefresh + 1) {
     throw new Error('DEPARTURE_MANIFEST_REFRESH_FLOW_INVALID');
   }
   await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
 
   await page.getByText('Buat CrewProfile aktif').click();
-  const profileForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Buat CrewProfile' }) });
+  const profileForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Buat CrewProfile' }) });
   await profileForm.getByLabel('Nama kru').fill('Kru Browser Test');
-  await profileForm.getByLabel(/Bio operasional/).fill('Profil operasional untuk pengujian browser.');
+  await profileForm
+    .getByLabel(/Bio operasional/)
+    .fill('Profil operasional untuk pengujian browser.');
   await profileForm.getByRole('button', { name: 'Buat CrewProfile' }).click();
   await page.getByRole('status').filter({ hasText: 'CrewProfile aktif berhasil dibuat' }).waitFor();
   if (crewProfileCreateCalls !== 1) throw new Error('CREW_PROFILE_CREATE_FLOW_INVALID');
 
-  const rosterCreateForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Tambahkan kru' }) });
-  await rosterCreateForm.getByLabel('CrewProfile aktif').selectOption('99999999-9999-4999-8999-999999999999');
+  const rosterCreateForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'Tambahkan kru' }) });
+  await rosterCreateForm
+    .getByLabel('CrewProfile aktif')
+    .selectOption('99999999-9999-4999-8999-999999999999');
   await rosterCreateForm.getByLabel('Peran (1–80 karakter)').fill('Pemandu');
   await rosterCreateForm.getByLabel(/Catatan operasional/).fill('Bertemu di titik kumpul.');
   await rosterCreateForm.getByRole('button', { name: 'Tambahkan ke roster' }).click();
-  await page.getByRole('status').filter({ hasText: 'Kru berhasil ditambahkan ke roster Departure' }).waitFor();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Kru berhasil ditambahkan ke roster Departure' })
+    .waitFor();
   await page.getByRole('listitem').getByText('Kru Browser Test', { exact: true }).waitFor();
   if (crewRosterCreateCalls !== 1) throw new Error('CREW_ROSTER_CREATE_FLOW_INVALID');
 
   await page.getByRole('button', { name: 'Ubah' }).click();
-  const rosterEditForm = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Ubah roster: Kru Browser Test' }) });
+  const rosterEditForm = page
+    .locator('form')
+    .filter({ has: page.getByRole('heading', { name: 'Ubah roster: Kru Browser Test' }) });
   await rosterEditForm.getByLabel('Peran (1–80 karakter)').fill('Pemandu utama');
   await rosterEditForm.getByLabel(/Catatan operasional/).fill('Catatan diperbarui.');
   await rosterEditForm.getByRole('button', { name: 'Simpan perubahan' }).click();
-  await page.getByRole('status').filter({ hasText: 'Peran dan catatan roster berhasil diperbarui' }).waitFor();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Peran dan catatan roster berhasil diperbarui' })
+    .waitFor();
   await page.getByText('Pemandu utama', { exact: true }).waitFor();
   if (crewRosterUpdateCalls !== 1) throw new Error('CREW_ROSTER_UPDATE_FLOW_INVALID');
 
-  page.once('dialog', dialog => dialog.accept());
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Hapus' }).click();
-  await page.getByRole('status').filter({ hasText: 'Kru berhasil dihapus dari roster Departure' }).waitFor();
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'Kru berhasil dihapus dari roster Departure' })
+    .waitFor();
   await page.getByText('Belum ada kru yang ditambahkan ke Departure ini.').waitFor();
   if (crewRosterDeleteCalls !== 1) throw new Error('CREW_ROSTER_DELETE_FLOW_INVALID');
 
@@ -555,16 +762,24 @@ try {
   await page.getByRole('heading', { name: 'Jadwal keberangkatan' }).waitFor({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Kelola Departure' }).click();
   await page.getByText('Membaca roster memerlukan izin operations.crew.roster.read.').waitFor();
-  await page.getByText('Membaca manifest memerlukan izin operations.manifest.read dan participant.pii.read.').waitFor();
+  await page
+    .getByText(
+      'Membaca manifest memerlukan izin operations.manifest.read dan participant.pii.read.',
+    )
+    .waitFor();
   if (crewRosterReadCalls !== authorizedRosterReadCalls) {
     throw new Error('CREW_ROSTER_READ_REQUEST_SENT_WITHOUT_PERMISSION');
   }
-  if (await page.getByRole('button', { name: 'Muat ulang roster' }).count() !== 0) {
+  if ((await page.getByRole('button', { name: 'Muat ulang roster' }).count()) !== 0) {
     throw new Error('CREW_ROSTER_REFRESH_SHOWN_WITHOUT_READ_PERMISSION');
   }
 
   await page.goto(WEB_ORIGIN + '/dashboard/manifest');
-  await page.getByText('Workspace Manifest memerlukan izin scheduling.departure.read, operations.manifest.read, dan participant.pii.read.').waitFor();
+  await page
+    .getByText(
+      'Workspace Manifest memerlukan izin scheduling.departure.read, operations.manifest.read, dan participant.pii.read.',
+    )
+    .waitFor();
   if (departureManifestReadCalls !== authorizedManifestReadCalls) {
     throw new Error('DEPARTURE_MANIFEST_REQUEST_SENT_WITHOUT_PERMISSION');
   }
@@ -572,28 +787,40 @@ try {
     throw new Error('DEPARTURE_MANIFEST_READ_REQUEST_SENT_WITHOUT_PERMISSION');
   }
 
-  console.log(JSON.stringify({
-    result: 'OWNER_BACKUP_RESTORE_CREW_ROSTER_AND_DEPARTURE_MANIFEST_BROWSER_E2E_PASSED',
-    backupCreateCalls, downloadCalls, uploadCount, recoveryStatusCalls, signOffCalls,
-    crewProfileCreateCalls, crewRosterReadCalls, crewRosterCreateCalls, crewRosterUpdateCalls, crewRosterDeleteCalls,
-    departureManifestReadCalls, participantPermitReadCalls, participantPermitWriteCalls,
-    deniedRosterReadSkipped: true,
-    deniedManifestReadSkipped: true,
-    recoveryCookieHttpOnly: recoveryCookie.httpOnly,
-    recoveryCookieSecure: recoveryCookie.secure,
-    recoveryCookieSameSite: recoveryCookie.sameSite,
-    completedRestoreJobIdCleared: true,
-    unavailableDeploymentFailClosed: true,
-  }));
+  console.log(
+    JSON.stringify({
+      result: 'OWNER_BACKUP_RESTORE_CREW_ROSTER_AND_DEPARTURE_MANIFEST_BROWSER_E2E_PASSED',
+      backupCreateCalls,
+      downloadCalls,
+      uploadCount,
+      recoveryStatusCalls,
+      signOffCalls,
+      crewProfileCreateCalls,
+      crewRosterReadCalls,
+      crewRosterCreateCalls,
+      crewRosterUpdateCalls,
+      crewRosterDeleteCalls,
+      departureManifestReadCalls,
+      participantPermitReadCalls,
+      participantPermitWriteCalls,
+      deniedRosterReadSkipped: true,
+      deniedManifestReadSkipped: true,
+      recoveryCookieHttpOnly: recoveryCookie.httpOnly,
+      recoveryCookieSecure: recoveryCookie.secure,
+      recoveryCookieSameSite: recoveryCookie.sameSite,
+      completedRestoreJobIdCleared: true,
+      unavailableDeploymentFailClosed: true,
+    }),
+  );
 } finally {
   await browser?.close().catch(() => undefined);
   if (webProcess && webProcess.exitCode === null) {
     webProcess.kill('SIGTERM');
     await Promise.race([
-      new Promise(resolveExit => webProcess.once('exit', resolveExit)),
-      new Promise(resolveWait => setTimeout(resolveWait, 10_000)),
+      new Promise((resolveExit) => webProcess.once('exit', resolveExit)),
+      new Promise((resolveWait) => setTimeout(resolveWait, 10_000)),
     ]);
     if (webProcess.exitCode === null) webProcess.kill('SIGKILL');
   }
-  if (serverStarted) await new Promise(resolveClose => apiServer.close(resolveClose));
+  if (serverStarted) await new Promise((resolveClose) => apiServer.close(resolveClose));
 }

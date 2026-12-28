@@ -24,7 +24,9 @@ describe('SiteConfigurationMediaAssociationDto', () => {
       mediaAssetId: '00000000-0000-4000-8000-000000000001',
       usageRole: 'BRAND_LOGO',
     });
-    expect((await validate(invalidRole)).some(error => error.property === 'usageRole')).toBe(true);
-    expect((await validate(missingAlt)).some(error => error.property === 'altText')).toBe(true);
+    expect((await validate(invalidRole)).some((error) => error.property === 'usageRole')).toBe(
+      true,
+    );
+    expect((await validate(missingAlt)).some((error) => error.property === 'altText')).toBe(true);
   });
 });

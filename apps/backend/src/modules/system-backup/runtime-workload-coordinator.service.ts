@@ -13,7 +13,10 @@ import { FinanceExportArtifactStorage } from '../finance-overview/finance-export
 
 @Injectable()
 export class RuntimeWorkloadCoordinator {
-  private readonly workers: Array<{ pauseForMaintenance(): Promise<void>; resumeAfterMaintenance(): Promise<void> | void }>;
+  private readonly workers: Array<{
+    pauseForMaintenance(): Promise<void>;
+    resumeAfterMaintenance(): Promise<void> | void;
+  }>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -29,7 +32,17 @@ export class RuntimeWorkloadCoordinator {
     private readonly financeExportStorage: FinanceExportArtifactStorage,
   ) {
     // Pause in dependency order; resume in reverse so DB connections return before the worker.
-    this.workers = [identityEmail, mediaScan, mediaCleanup, mediaVariant, mediaCache, paymentH3, whatsapp, financeExportWorker, financeExportDatabases];
+    this.workers = [
+      identityEmail,
+      mediaScan,
+      mediaCleanup,
+      mediaVariant,
+      mediaCache,
+      paymentH3,
+      whatsapp,
+      financeExportWorker,
+      financeExportDatabases,
+    ];
   }
 
   async pauseWorkers(): Promise<void> {
@@ -64,7 +77,11 @@ export class RuntimeWorkloadCoordinator {
       for (const worker of [...this.workers].reverse()) await worker.resumeAfterMaintenance();
     } catch (error) {
       for (const worker of [...this.workers].reverse()) {
-        try { await worker.pauseForMaintenance(); } catch { /* Keep the maintenance fence closed on partial resume. */ }
+        try {
+          await worker.pauseForMaintenance();
+        } catch {
+          /* Keep the maintenance fence closed on partial resume. */
+        }
       }
       throw error;
     }

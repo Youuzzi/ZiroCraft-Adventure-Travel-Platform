@@ -48,7 +48,10 @@ export class MfaService {
     private readonly totp: TotpService,
   ) {}
 
-  async startEnrollment(user: AuthenticatedUser, context: AuditRequestContext): Promise<{
+  async startEnrollment(
+    user: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{
     credentialId: string;
     secret: string;
     otpauthUrl: string;
@@ -174,7 +177,7 @@ export class MfaService {
       if (matchedCounter === null) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: user.userId,
+          actorUserId: user.userId,
           action: 'MFA_ENROLLMENT_VERIFY',
           entityType: 'MFA_CREDENTIAL',
           entityId: credential.id,
@@ -328,7 +331,7 @@ export class MfaService {
       if (!matched || matched.counter === null) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: session.user_id,
+          actorUserId: session.user_id,
           action: 'AUTH_MFA_VERIFY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -352,7 +355,7 @@ export class MfaService {
       if (consumedCounter !== 1) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: session.user_id,
+          actorUserId: session.user_id,
           action: 'AUTH_MFA_VERIFY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -443,7 +446,7 @@ export class MfaService {
       if (!recoveryCode) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: session.user_id,
+          actorUserId: session.user_id,
           action: 'AUTH_MFA_RECOVERY',
           entityType: 'SESSION',
           entityId: session.session_id,
@@ -639,7 +642,7 @@ export class MfaService {
       if (!matched || matched.counter === null) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: user.userId,
+          actorUserId: user.userId,
           action: 'AUTH_MFA_STEP_UP',
           entityType: 'SESSION',
           entityId: user.sessionId,
@@ -663,7 +666,7 @@ export class MfaService {
       if (consumedCounter !== 1) {
         await this.audit.record(tx, {
           actorType: 'HUMAN',
-        actorUserId: user.userId,
+          actorUserId: user.userId,
           action: 'AUTH_MFA_STEP_UP',
           entityType: 'SESSION',
           entityId: user.sessionId,

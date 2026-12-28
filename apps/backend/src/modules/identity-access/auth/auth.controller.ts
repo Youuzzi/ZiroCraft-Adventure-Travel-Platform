@@ -39,10 +39,21 @@ export class AuthController {
     @Body() body: LoginDto,
     @Req() request: ApiRequest,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: { id: string; email: string; displayName: string }; expiresAt: string; mfaRequired: boolean; csrfToken: string }> {
+  ): Promise<{
+    user: { id: string; email: string; displayName: string };
+    expiresAt: string;
+    mfaRequired: boolean;
+    csrfToken: string;
+  }> {
     const context = auditRequestContext(request);
     this.csrf.assertConfigured();
-    await this.rateLimit.consume('AUTH_LOGIN', body.email, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'AUTH_LOGIN',
+      body.email,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     const session = await this.auth.login(body.email, body.password, context);
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     response.setHeader('Set-Cookie', buildSessionCookie(session.token, maxAge));
@@ -75,7 +86,13 @@ export class AuthController {
   getCurrentUser(
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
-  ): { user: { id: string; email: string; displayName: string }; permissions: string[]; isOwner: boolean; mfaEnabled: boolean; csrfToken: string } {
+  ): {
+    user: { id: string; email: string; displayName: string };
+    permissions: string[];
+    isOwner: boolean;
+    mfaEnabled: boolean;
+    csrfToken: string;
+  } {
     return {
       user: {
         id: user.userId,

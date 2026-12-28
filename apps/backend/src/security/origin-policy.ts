@@ -27,16 +27,18 @@ export function isAllowedMutationOrigin(
 
 /** Exact provider webhook routes exempt from browser Origin validation; each route must authenticate its provider signature. */
 export function isProviderWebhookRequest(method: string, path: string): boolean {
-  return method.toUpperCase() === 'POST' && (
-    path === '/api/v1/public/payments/midtrans/notifications' ||
-    path === '/api/v1/public/whatsapp/webhook'
+  return (
+    method.toUpperCase() === 'POST' &&
+    (path === '/api/v1/public/payments/midtrans/notifications' ||
+      path === '/api/v1/public/whatsapp/webhook')
   );
 }
 
 /** @deprecated Prefer isProviderWebhookRequest for all provider callbacks. */
 export function isMidtransWebhookRequest(method: string, path: string): boolean {
-  return method.toUpperCase() === 'POST'
-    && path === '/api/v1/public/payments/midtrans/notifications';
+  return (
+    method.toUpperCase() === 'POST' && path === '/api/v1/public/payments/midtrans/notifications'
+  );
 }
 
 export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) {
@@ -49,12 +51,14 @@ export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) 
       next();
       return;
     }
-    if (!isAllowedMutationOrigin(
-      request.method,
-      request.headers.origin,
-      request.headers.referer,
-      allowedOrigins,
-    )) {
+    if (
+      !isAllowedMutationOrigin(
+        request.method,
+        request.headers.origin,
+        request.headers.referer,
+        allowedOrigins,
+      )
+    ) {
       response.status(403).json({
         statusCode: 403,
         code: 'ORIGIN_NOT_ALLOWED',
@@ -65,7 +69,6 @@ export function createOriginPolicyMiddleware(allowedOrigins: readonly string[]) 
     next();
   };
 }
-
 
 /**
  * Parse a comma-separated CORS allowlist as concrete serialized HTTP(S) origins.
@@ -80,7 +83,9 @@ export function parseCorsOrigins(value: string | undefined): string[] {
 
   for (const origin of origins) {
     if (origin === 'null' || origin.includes('*')) {
-      throw new Error('CORS_ORIGINS entries must be exact HTTP(S) origins; wildcard and null are not allowed');
+      throw new Error(
+        'CORS_ORIGINS entries must be exact HTTP(S) origins; wildcard and null are not allowed',
+      );
     }
 
     let parsed: URL;
@@ -96,7 +101,9 @@ export function parseCorsOrigins(value: string | undefined): string[] {
       parsed.password !== '' ||
       parsed.origin !== origin
     ) {
-      throw new Error('CORS_ORIGINS entries must be exact HTTP(S) origins without credentials, paths, query, or fragments');
+      throw new Error(
+        'CORS_ORIGINS entries must be exact HTTP(S) origins without credentials, paths, query, or fragments',
+      );
     }
   }
 

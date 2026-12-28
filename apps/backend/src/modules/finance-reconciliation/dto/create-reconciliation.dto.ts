@@ -1,7 +1,19 @@
-import { IsDateString, IsIn, IsString, IsUUID, Length, MaxLength, MinLength, Matches } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsString,
+  IsUUID,
+  Length,
+  MaxLength,
+  MinLength,
+  Matches,
+} from 'class-validator';
 
 export const RECONCILIATION_SOURCE_TYPES = [
-  'PAYMENT_TRANSACTION', 'REFUND_PAYOUT', 'REFUND_PAYOUT_EXCEPTION', 'PAYMENT_EXCEPTION_RETURN',
+  'PAYMENT_TRANSACTION',
+  'REFUND_PAYOUT',
+  'REFUND_PAYOUT_EXCEPTION',
+  'PAYMENT_EXCEPTION_RETURN',
 ] as const;
 
 export class CreateReconciliationDto {

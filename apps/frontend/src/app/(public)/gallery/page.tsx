@@ -4,7 +4,10 @@ import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
 import { visualAssets } from '@/lib/visual-assets';
 import { ApiError } from '@/lib/api/client';
-import { getPublishedContentPage, getPublishedPageMediaList } from '@/modules/website-content/public-page-content';
+import {
+  getPublishedContentPage,
+  getPublishedPageMediaList,
+} from '@/modules/website-content/public-page-content';
 
 const gallery = [
   {
@@ -89,7 +92,8 @@ export default async function GalleryPage() {
   const displayGallery = cmsGallery.length
     ? cmsGallery.map((item, index) => {
         const layout = galleryLayouts[index % galleryLayouts.length];
-        const caption = item.caption?.trim() || item.altText?.trim() || 'Dokumentasi perjalanan NUN ADVENTURE';
+        const caption =
+          item.caption?.trim() || item.altText?.trim() || 'Dokumentasi perjalanan NUN ADVENTURE';
         return {
           src: item.url,
           alt: item.altText?.trim() || caption,
@@ -100,7 +104,9 @@ export default async function GalleryPage() {
           unoptimized: true,
         };
       })
-    : publishedHomeResolved ? [] : gallery;
+    : publishedHomeResolved
+      ? []
+      : gallery;
 
   return (
     <main id="main-content">
@@ -142,25 +148,32 @@ export default async function GalleryPage() {
             </div>
           </div>
 
-          {displayGallery.length ? <div className="grid gap-x-6 gap-y-10 md:grid-cols-12 md:gap-y-14">
-            {displayGallery.map((photo, index) => (
-              <article key={photo.src} className={photo.className}>
-                <EditorialPhoto
-                  {...photo}
-                  className="h-full"
-                  frameClassName={photo.frameClassName}
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  unoptimized={'unoptimized' in photo ? photo.unoptimized : false}
-                />
-                <div className="mt-3 flex items-center justify-between gap-4">
-                  <h3 className="font-editorial text-xl text-ink">{photo.title}</h3>
-                  <span className="text-xs tabular-nums text-ink-muted">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div> : <p className="border-t border-slate-300 py-8 text-sm text-ink-secondary">Belum ada foto galeri yang diterbitkan. Silakan kunjungi kembali setelah NUN ADVENTURE memublikasikan foto terbaru.</p>}
+          {displayGallery.length ? (
+            <div className="grid gap-x-6 gap-y-10 md:grid-cols-12 md:gap-y-14">
+              {displayGallery.map((photo, index) => (
+                <article key={photo.src} className={photo.className}>
+                  <EditorialPhoto
+                    {...photo}
+                    className="h-full"
+                    frameClassName={photo.frameClassName}
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    unoptimized={'unoptimized' in photo ? photo.unoptimized : false}
+                  />
+                  <div className="mt-3 flex items-center justify-between gap-4">
+                    <h3 className="font-editorial text-xl text-ink">{photo.title}</h3>
+                    <span className="text-xs tabular-nums text-ink-muted">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="border-t border-slate-300 py-8 text-sm text-ink-secondary">
+              Belum ada foto galeri yang diterbitkan. Silakan kunjungi kembali setelah NUN ADVENTURE
+              memublikasikan foto terbaru.
+            </p>
+          )}
         </div>
       </section>
 

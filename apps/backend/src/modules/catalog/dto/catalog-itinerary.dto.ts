@@ -1,7 +1,15 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsISO8601, IsInt, IsOptional, IsString, IsUUID,
-  MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  IsArray,
+  IsISO8601,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 
 export class ItineraryItemInputDto {

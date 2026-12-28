@@ -51,7 +51,10 @@ type LockedContextRow = {
 };
 type LockedSlotRow = { id: string; slot_number: number; booking_id: string | null };
 type ExpiryRow = { expires_at: Date; absolute_expires_at: Date };
-type CheckoutContextTransaction = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
+type CheckoutContextTransaction = Pick<
+  PrismaService,
+  '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'
+>;
 type CreatedContext = {
   contextId: string;
   checkoutKind: string;
@@ -82,32 +85,34 @@ export class CheckoutContextService {
     this.validateBody(body);
 
     const requestHash = createHash('sha256')
-      .update(JSON.stringify({
-        checkoutKind: body.checkoutKind,
-        departureId: body.departureId,
-        participantCount: body.participantCount,
-      }))
+      .update(
+        JSON.stringify({
+          checkoutKind: body.checkoutKind,
+          departureId: body.departureId,
+          participantCount: body.participantCount,
+        }),
+      )
       .digest('hex');
     const requestContext = auditRequestContext(request);
     const prior = await this.prisma.$queryRawUnsafe<IdempotencyRow[]>(
-      'SELECT request_hash, response_reference::text AS response_reference, expires_at, '
-        + '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired '
-        + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
+      'SELECT request_hash, response_reference::text AS response_reference, expires_at, ' +
+        '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired ' +
+        'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2',
       IDEMPOTENCY_SCOPE,
       key,
     );
     if (!prior[0]) await this.assertDepartureEligible(body);
 
-    const created = await this.prisma.$transaction(async tx => {
+    const created = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRawUnsafe(
         'SELECT pg_advisory_xact_lock(hashtextextended($1, 0)) IS NULL AS acquired',
         IDEMPOTENCY_SCOPE + ':' + key,
       );
 
       const existing = await tx.$queryRawUnsafe<IdempotencyRow[]>(
-        'SELECT request_hash, response_reference::text AS response_reference, expires_at, '
-          + '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired '
-          + 'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
+        'SELECT request_hash, response_reference::text AS response_reference, expires_at, ' +
+          '(expires_at IS NOT NULL AND expires_at <= clock_timestamp()) AS is_expired ' +
+          'FROM idempotency_records WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
         IDEMPOTENCY_SCOPE,
         key,
       );
@@ -128,15 +133,15 @@ export class CheckoutContextService {
       const token = this.createContextToken(contextId);
       const tokenHash = this.hashContextToken(token);
       const rows = await tx.$queryRawUnsafe<ExpiryRow[]>(
-        'INSERT INTO public_checkout_contexts ('
-          + 'id, context_token_hash, checkout_kind, departure_id, participant_count, status, '
-          + 'expires_at, absolute_expires_at, last_activity_at, created_at, updated_at'
-          + ') VALUES ('
-          + '$1::uuid, $2, $3, $4::uuid, $5, $6, '
-          + 'clock_timestamp() + INTERVAL \'30 minutes\', '
-          + 'clock_timestamp() + INTERVAL \'2 hours\', '
-          + 'clock_timestamp(), clock_timestamp(), clock_timestamp()'
-          + ') RETURNING expires_at, absolute_expires_at',
+        'INSERT INTO public_checkout_contexts (' +
+          'id, context_token_hash, checkout_kind, departure_id, participant_count, status, ' +
+          'expires_at, absolute_expires_at, last_activity_at, created_at, updated_at' +
+          ') VALUES (' +
+          '$1::uuid, $2, $3, $4::uuid, $5, $6, ' +
+          "clock_timestamp() + INTERVAL '30 minutes', " +
+          "clock_timestamp() + INTERVAL '2 hours', " +
+          'clock_timestamp(), clock_timestamp(), clock_timestamp()' +
+          ') RETURNING expires_at, absolute_expires_at',
         contextId,
         tokenHash,
         body.checkoutKind,
@@ -144,19 +149,20 @@ export class CheckoutContextService {
         body.participantCount,
         'ACTIVE',
       );
-      if (!rows[0]) throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREATE_FAILED' });
+      if (!rows[0])
+        throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREATE_FAILED' });
 
       const slots = await tx.$queryRawUnsafe<SlotRow[]>(
-        'INSERT INTO checkout_participant_slots (checkout_context_id, slot_number) '
-          + 'SELECT $1::uuid, slot_number FROM generate_series(1, $2::integer) AS slot_number '
-          + 'RETURNING id::text AS id, slot_number',
+        'INSERT INTO checkout_participant_slots (checkout_context_id, slot_number) ' +
+          'SELECT $1::uuid, slot_number FROM generate_series(1, $2::integer) AS slot_number ' +
+          'RETURNING id::text AS id, slot_number',
         contextId,
         body.participantCount,
       );
 
       await tx.$executeRawUnsafe(
-        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at) '
-          + 'VALUES ($1, $2, $3, $4::uuid, clock_timestamp() + INTERVAL \'24 hours\')',
+        'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, expires_at) ' +
+          "VALUES ($1, $2, $3, $4::uuid, clock_timestamp() + INTERVAL '24 hours')",
         IDEMPOTENCY_SCOPE,
         key,
         requestHash,
@@ -185,10 +191,12 @@ export class CheckoutContextService {
         checkoutKind: body.checkoutKind,
         departureId: body.departureId,
         participantCount: body.participantCount,
-        participantSlots: slots.sort((left, right) => left.slot_number - right.slot_number).map(slot => ({
-          checkoutParticipantSlotId: slot.id,
-          slotNumber: slot.slot_number,
-        })),
+        participantSlots: slots
+          .sort((left, right) => left.slot_number - right.slot_number)
+          .map((slot) => ({
+            checkoutParticipantSlotId: slot.id,
+            slotNumber: slot.slot_number,
+          })),
         expiresAt: rows[0].expires_at,
         absoluteExpiresAt: rows[0].absolute_expires_at,
         token,
@@ -223,20 +231,24 @@ export class CheckoutContextService {
     if (
       !/^[A-Za-z0-9_-]{43}$/.test(token) ||
       Buffer.from(token, 'base64url').length !== 32 ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(expectedDepartureId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        expectedDepartureId,
+      ) ||
       !Number.isSafeInteger(expectedParticipantCount) ||
       expectedParticipantCount < 1 ||
       expectedSlotIds.length !== expectedParticipantCount ||
-      expectedSlotIds.some(id => !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) ||
+      expectedSlotIds.some(
+        (id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id),
+      ) ||
       new Set(expectedSlotIds).size !== expectedSlotIds.length
     ) {
       throw new BadRequestException({ code: 'CHECKOUT_CONTEXT_REQUEST_INVALID' });
     }
 
     const contexts = await tx.$queryRawUnsafe<LockedContextRow[]>(
-      'SELECT id::text AS id, checkout_kind, departure_id::text AS departure_id, '
-        + 'participant_count, status, booking_id::text AS booking_id, expires_at, absolute_expires_at '
-        + 'FROM public_checkout_contexts WHERE context_token_hash = $1 FOR UPDATE',
+      'SELECT id::text AS id, checkout_kind, departure_id::text AS departure_id, ' +
+        'participant_count, status, booking_id::text AS booking_id, expires_at, absolute_expires_at ' +
+        'FROM public_checkout_contexts WHERE context_token_hash = $1 FOR UPDATE',
       this.hashContextToken(token),
     );
     const context = contexts[0];
@@ -260,33 +272,34 @@ export class CheckoutContextService {
     if (isActive) await this.assertAvailabilityForCheckout(tx, expectedDepartureId);
 
     const refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
-      'UPDATE public_checkout_contexts '
-        + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
-        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
-        + 'WHERE id = $1::uuid AND status = $2 '
-        + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
-        + 'RETURNING expires_at, absolute_expires_at',
+      'UPDATE public_checkout_contexts ' +
+        "SET expires_at = LEAST(clock_timestamp() + INTERVAL '30 minutes', absolute_expires_at), " +
+        'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() ' +
+        'WHERE id = $1::uuid AND status = $2 ' +
+        'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() ' +
+        'RETURNING expires_at, absolute_expires_at',
       context.id,
       context.status,
     );
     if (!refreshed[0]) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_EXPIRED' });
 
     const slots = await tx.$queryRawUnsafe<LockedSlotRow[]>(
-      'SELECT slot.id::text AS id, slot.slot_number, participant.booking_id::text AS booking_id '
-        + 'FROM checkout_participant_slots slot '
-        + 'LEFT JOIN booking_participants participant '
-        + 'ON participant.checkout_participant_slot_id = slot.id '
-        + 'WHERE slot.checkout_context_id = $1::uuid '
-        + 'ORDER BY slot.slot_number FOR UPDATE OF slot',
+      'SELECT slot.id::text AS id, slot.slot_number, participant.booking_id::text AS booking_id ' +
+        'FROM checkout_participant_slots slot ' +
+        'LEFT JOIN booking_participants participant ' +
+        'ON participant.checkout_participant_slot_id = slot.id ' +
+        'WHERE slot.checkout_context_id = $1::uuid ' +
+        'ORDER BY slot.slot_number FOR UPDATE OF slot',
       context.id,
     );
     if (
       slots.length !== expectedParticipantCount ||
-      slots.some((slot, index) =>
-        slot.slot_number !== index + 1 ||
-        !expectedSlotIds.includes(slot.id) ||
-        (isActive && slot.booking_id !== null) ||
-        (isCompletedReplay && slot.booking_id !== options.expectedBookingId)
+      slots.some(
+        (slot, index) =>
+          slot.slot_number !== index + 1 ||
+          !expectedSlotIds.includes(slot.id) ||
+          (isActive && slot.booking_id !== null) ||
+          (isCompletedReplay && slot.booking_id !== options.expectedBookingId),
       )
     ) {
       throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOTS_NOT_USABLE' });
@@ -301,7 +314,7 @@ export class CheckoutContextService {
       bookingId: context.booking_id,
       expiresAt: refreshed[0].expires_at,
       absoluteExpiresAt: refreshed[0].absolute_expires_at,
-      participantSlots: slots.map(slot => ({
+      participantSlots: slots.map((slot) => ({
         checkoutParticipantSlotId: slot.id,
         slotNumber: slot.slot_number,
       })),
@@ -321,23 +334,23 @@ export class CheckoutContextService {
     }
 
     const completed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-      'UPDATE public_checkout_contexts context '
-        + 'SET status = \'COMPLETED\', booking_id = $2::uuid, completed_at = clock_timestamp(), '
-        + 'expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
-        + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
-        + 'WHERE context.id = $1::uuid AND context.status = \'ACTIVE\' AND context.booking_id IS NULL '
-        + 'AND context.expires_at > clock_timestamp() AND context.absolute_expires_at > clock_timestamp() '
-        + 'AND context.participant_count = ('
-        + ' SELECT COUNT(*) FROM checkout_participant_slots slot '
-        + ' WHERE slot.checkout_context_id = context.id'
-        + ') '
-        + 'AND context.participant_count = ('
-        + ' SELECT COUNT(*) FROM checkout_participant_slots slot '
-        + ' JOIN booking_participants participant '
-        + ' ON participant.checkout_participant_slot_id = slot.id '
-        + ' WHERE slot.checkout_context_id = context.id AND participant.booking_id = $2::uuid'
-        + ') '
-        + 'RETURNING context.id::text AS id',
+      'UPDATE public_checkout_contexts context ' +
+        "SET status = 'COMPLETED', booking_id = $2::uuid, completed_at = clock_timestamp(), " +
+        "expires_at = LEAST(clock_timestamp() + INTERVAL '30 minutes', absolute_expires_at), " +
+        'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() ' +
+        "WHERE context.id = $1::uuid AND context.status = 'ACTIVE' AND context.booking_id IS NULL " +
+        'AND context.expires_at > clock_timestamp() AND context.absolute_expires_at > clock_timestamp() ' +
+        'AND context.participant_count = (' +
+        ' SELECT COUNT(*) FROM checkout_participant_slots slot ' +
+        ' WHERE slot.checkout_context_id = context.id' +
+        ') ' +
+        'AND context.participant_count = (' +
+        ' SELECT COUNT(*) FROM checkout_participant_slots slot ' +
+        ' JOIN booking_participants participant ' +
+        ' ON participant.checkout_participant_slot_id = slot.id ' +
+        ' WHERE slot.checkout_context_id = context.id AND participant.booking_id = $2::uuid' +
+        ') ' +
+        'RETURNING context.id::text AS id',
       contextId,
       bookingId,
     );
@@ -352,9 +365,9 @@ export class CheckoutContextService {
     body: CreateCheckoutContextDto,
   ): Promise<CreatedContext> {
     const contexts = await tx.$queryRawUnsafe<ContextRow[]>(
-      'SELECT checkout_kind, departure_id::text AS departure_id, participant_count, status, '
-        + 'booking_id::text AS booking_id, context_token_hash, expires_at, absolute_expires_at '
-        + 'FROM public_checkout_contexts WHERE id = $1::uuid FOR UPDATE',
+      'SELECT checkout_kind, departure_id::text AS departure_id, participant_count, status, ' +
+        'booking_id::text AS booking_id, context_token_hash, expires_at, absolute_expires_at ' +
+        'FROM public_checkout_contexts WHERE id = $1::uuid FOR UPDATE',
       contextId,
     );
     const context = contexts[0];
@@ -371,25 +384,27 @@ export class CheckoutContextService {
     const expectedHash = this.hashContextToken(token);
     const storedHash = Buffer.from(context.context_token_hash);
     if (storedHash.length !== expectedHash.length || !timingSafeEqual(storedHash, expectedHash)) {
-      throw new InternalServerErrorException({ code: 'CHECKOUT_CONTEXT_CREDENTIAL_INTEGRITY_FAILED' });
+      throw new InternalServerErrorException({
+        code: 'CHECKOUT_CONTEXT_CREDENTIAL_INTEGRITY_FAILED',
+      });
     }
 
     let refreshed: ExpiryRow[];
     if (context.status === 'ACTIVE') {
       refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
-        'UPDATE public_checkout_contexts '
-          + 'SET expires_at = LEAST(clock_timestamp() + INTERVAL \'30 minutes\', absolute_expires_at), '
-          + 'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() '
-          + 'WHERE id = $1::uuid AND status = \'ACTIVE\' '
-          + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() '
-          + 'RETURNING expires_at, absolute_expires_at',
+        'UPDATE public_checkout_contexts ' +
+          "SET expires_at = LEAST(clock_timestamp() + INTERVAL '30 minutes', absolute_expires_at), " +
+          'last_activity_at = clock_timestamp(), updated_at = clock_timestamp() ' +
+          "WHERE id = $1::uuid AND status = 'ACTIVE' " +
+          'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp() ' +
+          'RETURNING expires_at, absolute_expires_at',
         contextId,
       );
     } else if (context.status === 'COMPLETED' && context.booking_id) {
       refreshed = await tx.$queryRawUnsafe<ExpiryRow[]>(
-        'SELECT expires_at, absolute_expires_at FROM public_checkout_contexts '
-          + 'WHERE id = $1::uuid AND status = \'COMPLETED\' AND booking_id IS NOT NULL '
-          + 'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp()',
+        'SELECT expires_at, absolute_expires_at FROM public_checkout_contexts ' +
+          "WHERE id = $1::uuid AND status = 'COMPLETED' AND booking_id IS NOT NULL " +
+          'AND expires_at > clock_timestamp() AND absolute_expires_at > clock_timestamp()',
         contextId,
       );
     } else {
@@ -398,8 +413,8 @@ export class CheckoutContextService {
     if (!refreshed[0]) throw new ConflictException({ code: 'CHECKOUT_CONTEXT_EXPIRED' });
 
     const slots = await tx.$queryRawUnsafe<SlotRow[]>(
-      'SELECT id::text AS id, slot_number FROM checkout_participant_slots '
-        + 'WHERE checkout_context_id = $1::uuid ORDER BY slot_number',
+      'SELECT id::text AS id, slot_number FROM checkout_participant_slots ' +
+        'WHERE checkout_context_id = $1::uuid ORDER BY slot_number',
       contextId,
     );
     if (slots.length !== body.participantCount) {
@@ -411,7 +426,7 @@ export class CheckoutContextService {
       checkoutKind: context.checkout_kind,
       departureId: context.departure_id ?? body.departureId,
       participantCount: context.participant_count,
-      participantSlots: slots.map(slot => ({
+      participantSlots: slots.map((slot) => ({
         checkoutParticipantSlotId: slot.id,
         slotNumber: slot.slot_number,
       })),
@@ -437,7 +452,7 @@ export class CheckoutContextService {
     if (result.data.capacityAvailable < requiredCapacityUnits) {
       throw new ConflictException({ code: 'DEPARTURE_CAPACITY_INSUFFICIENT' });
     }
-    const eligiblePackageIds = result.data.packages.map(item => item.pricePackageId);
+    const eligiblePackageIds = result.data.packages.map((item) => item.pricePackageId);
     const hasEligibleTier = await this.departures.hasEligibleParticipantCount(
       body.departureId,
       eligiblePackageIds,
@@ -448,13 +463,16 @@ export class CheckoutContextService {
     }
   }
 
-  private async assertAvailabilityForCheckout(tx: CheckoutContextTransaction, departureId: string): Promise<void> {
+  private async assertAvailabilityForCheckout(
+    tx: CheckoutContextTransaction,
+    departureId: string,
+  ): Promise<void> {
     const rows = await tx.$queryRawUnsafe<Array<{ departure_id: string }>>(
-      'SELECT departure.id::text AS departure_id '
-        + 'FROM departures departure '
-        + 'INNER JOIN travel_products product ON product.id = departure.travel_product_id '
-        + 'WHERE departure.id = $1::uuid AND product.availability_status = \'ON\' '
-        + 'FOR SHARE OF departure, product',
+      'SELECT departure.id::text AS departure_id ' +
+        'FROM departures departure ' +
+        'INNER JOIN travel_products product ON product.id = departure.travel_product_id ' +
+        "WHERE departure.id = $1::uuid AND product.availability_status = 'ON' " +
+        'FOR SHARE OF departure, product',
       departureId,
     );
     if (!rows[0]) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
@@ -464,7 +482,9 @@ export class CheckoutContextService {
     if (
       !body ||
       !['OPEN_TRIP_BOOKING', 'PRIVATE_TRIP_BOOKING'].includes(body.checkoutKind) ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.departureId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        body.departureId,
+      ) ||
       !Number.isSafeInteger(body.participantCount) ||
       body.participantCount < 1
     ) {

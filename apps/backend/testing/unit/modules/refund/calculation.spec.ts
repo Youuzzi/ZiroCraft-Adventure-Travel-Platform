@@ -9,29 +9,39 @@ import {
 
 describe('refund policy calendar-day evaluation', () => {
   it('uses Asia/Jakarta calendar dates rather than elapsed 24-hour periods', () => {
-    expect(calculateDaysBeforeDeparture(
-      new Date('2027-01-01T00:30:00.000Z'),
-      new Date('2026-12-31T16:59:00.000Z'),
-    )).toBe(1);
+    expect(
+      calculateDaysBeforeDeparture(
+        new Date('2027-01-01T00:30:00.000Z'),
+        new Date('2026-12-31T16:59:00.000Z'),
+      ),
+    ).toBe(1);
   });
 
   it('returns H-0 when both instants fall on the same Jakarta calendar date', () => {
-    expect(calculateDaysBeforeDeparture(
-      new Date('2027-01-01T15:59:00.000Z'),
-      new Date('2026-12-31T17:01:00.000Z'),
-    )).toBe(0);
+    expect(
+      calculateDaysBeforeDeparture(
+        new Date('2027-01-01T15:59:00.000Z'),
+        new Date('2026-12-31T17:01:00.000Z'),
+      ),
+    ).toBe(0);
   });
 
   it('rejects cancellation effective dates after the Departure date', () => {
-    expect(() => calculateDaysBeforeDeparture(
-      new Date('2027-01-01T00:00:00.000Z'),
-      new Date('2027-01-01T00:01:00.000Z'),
-    )).toThrow('REFUND_CANCELLATION_AFTER_DEPARTURE');
+    expect(() =>
+      calculateDaysBeforeDeparture(
+        new Date('2027-01-01T00:00:00.000Z'),
+        new Date('2027-01-01T00:01:00.000Z'),
+      ),
+    ).toThrow('REFUND_CANCELLATION_AFTER_DEPARTURE');
   });
 
   it('rejects invalid timestamps and invalid timezone identifiers', () => {
-    expect(() => calculateDaysBeforeDeparture(new Date('invalid'), new Date())).toThrow('REFUND_TIMESTAMP_INVALID');
-    expect(() => calculateDaysBeforeDeparture(new Date(), new Date(), 'Not/A_Timezone')).toThrow('REFUND_POLICY_TIMEZONE_INVALID');
+    expect(() => calculateDaysBeforeDeparture(new Date('invalid'), new Date())).toThrow(
+      'REFUND_TIMESTAMP_INVALID',
+    );
+    expect(() => calculateDaysBeforeDeparture(new Date(), new Date(), 'Not/A_Timezone')).toThrow(
+      'REFUND_POLICY_TIMEZONE_INVALID',
+    );
   });
 });
 
@@ -52,7 +62,9 @@ describe('refund policy amount calculation', () => {
   it('rejects invalid money and percentage precision/ranges', () => {
     expect(() => moneyToMinorUnits('1.01')).toThrow('REFUND_MONEY_INVALID');
     expect(() => moneyToMinorUnits('1000000000000')).toThrow('REFUND_MONEY_INVALID');
-    expect(() => calculateEligibleRefundAmount('10.00', '100.0001')).toThrow('REFUND_PERCENTAGE_INVALID');
+    expect(() => calculateEligibleRefundAmount('10.00', '100.0001')).toThrow(
+      'REFUND_PERCENTAGE_INVALID',
+    );
     expect(() => calculateEligibleRefundAmount('10.00', '-1')).toThrow('REFUND_PERCENTAGE_INVALID');
     expect(minorUnitsToMoney(123400n)).toBe('1234');
   });
@@ -76,10 +88,14 @@ describe('refund policy rule selection', () => {
   });
 
   it('fails closed when no rule or overlapping rules match', () => {
-    expect(() => selectRefundPolicyRule(20, rules.slice(1))).toThrow('REFUND_POLICY_RULE_MATCH_NOT_UNIQUE');
-    expect(() => selectRefundPolicyRule(10, [
-      { minDaysBeforeDeparture: 7, maxDaysBeforeDeparture: 13, refundPercentage: '50' },
-      { minDaysBeforeDeparture: 10, maxDaysBeforeDeparture: null, refundPercentage: '75' },
-    ])).toThrow('REFUND_POLICY_RULE_MATCH_NOT_UNIQUE');
+    expect(() => selectRefundPolicyRule(20, rules.slice(1))).toThrow(
+      'REFUND_POLICY_RULE_MATCH_NOT_UNIQUE',
+    );
+    expect(() =>
+      selectRefundPolicyRule(10, [
+        { minDaysBeforeDeparture: 7, maxDaysBeforeDeparture: 13, refundPercentage: '50' },
+        { minDaysBeforeDeparture: 10, maxDaysBeforeDeparture: null, refundPercentage: '75' },
+      ]),
+    ).toThrow('REFUND_POLICY_RULE_MATCH_NOT_UNIQUE');
   });
 });

@@ -51,7 +51,9 @@ export default async function DashboardPage() {
     {
       label: 'Paket perjalanan',
       href: '/dashboard/packages',
-      detail: apiMode ? 'API katalog belum tersedia' : 'Cari fixture yang juga digunakan katalog publik',
+      detail: apiMode
+        ? 'API katalog belum tersedia'
+        : 'Cari fixture yang juga digunakan katalog publik',
     },
     {
       label: 'Booking demo',
@@ -61,16 +63,24 @@ export default async function DashboardPage() {
     {
       label: 'Jadwal dan kapasitas',
       href: '/dashboard/schedules',
-      detail: apiMode ? 'Departure dan kapasitas dari backend' : 'Belum ada data operasional untuk ditampilkan',
+      detail: apiMode
+        ? 'Departure dan kapasitas dari backend'
+        : 'Belum ada data operasional untuk ditampilkan',
     },
-    { label: 'Finance', href: '/dashboard/finance', detail: apiMode ? 'Expense tercatat dari backend' : 'Nilai transaksi tidak disimulasikan' },
+    {
+      label: 'Finance',
+      href: '/dashboard/finance',
+      detail: apiMode ? 'Expense tercatat dari backend' : 'Nilai transaksi tidak disimulasikan',
+    },
   ].filter((item) => !apiMode || item.href !== '/dashboard/bookings');
 
   return (
     <div className="space-y-8">
       <section className="flex flex-col justify-between gap-5 border-b border-slate-300 pb-7 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-forest">{apiMode ? 'Ruang kerja · ADMIN' : 'Ruang kerja · DEMO'}</p>
+          <p className="text-sm font-medium text-forest">
+            {apiMode ? 'Ruang kerja · ADMIN' : 'Ruang kerja · DEMO'}
+          </p>
           <h1 className="mt-2 font-editorial text-3xl text-ink sm:text-4xl">NUN ADVENTURE</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-secondary">
             {apiMode
@@ -82,7 +92,8 @@ export default async function DashboardPage() {
           href={apiMode ? '/dashboard/team' : '/dashboard/packages'}
           className="inline-flex min-h-11 items-center justify-center gap-2 bg-brand-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          {apiMode ? 'Lihat direktori tim' : 'Buka katalog demo'} <ArrowRight size={16} aria-hidden="true" />
+          {apiMode ? 'Lihat direktori tim' : 'Buka katalog demo'}{' '}
+          <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>
 
@@ -109,7 +120,9 @@ export default async function DashboardPage() {
       <section className="grid gap-8 border-t border-slate-300 pt-6 xl:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="text-sm font-medium text-forest">Modul workspace</p>
-          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Status integrasi modul.' : 'Data pratinjau yang tersedia.'}</h2>
+          <h2 className="mt-2 font-editorial text-2xl text-ink">
+            {apiMode ? 'Status integrasi modul.' : 'Data pratinjau yang tersedia.'}
+          </h2>
           <div className="mt-5 divide-y divide-slate-200 border-y border-slate-200">
             {overviewLinks.map((item) => (
               <Link
@@ -132,8 +145,12 @@ export default async function DashboardPage() {
         </div>
 
         <aside className="border-l-2 border-accent bg-surface p-5 sm:p-6">
-          <p className="text-xs font-semibold text-forest">{apiMode ? 'Integrasi bertahap' : 'Preview only'}</p>
-          <h2 className="mt-2 font-editorial text-2xl text-ink">{apiMode ? 'Sebagian modul operasional tersedia.' : 'Belum ada tindakan operasional.'}</h2>
+          <p className="text-xs font-semibold text-forest">
+            {apiMode ? 'Integrasi bertahap' : 'Preview only'}
+          </p>
+          <h2 className="mt-2 font-editorial text-2xl text-ink">
+            {apiMode ? 'Sebagian modul operasional tersedia.' : 'Belum ada tindakan operasional.'}
+          </h2>
           <p className="mt-3 text-sm leading-6 text-ink-secondary">
             {apiMode
               ? 'Frontend tidak membuat transaksi atau data contoh. Jadwal dan Expense ditampilkan dari API; Booking, checkout, Payment, dan Refund tetap nonaktif sampai workflow backend terkait selesai.'

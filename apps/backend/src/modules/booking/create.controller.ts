@@ -16,10 +16,7 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
-import {
-  checkoutContextCookieName,
-  readCheckoutContextToken,
-} from './checkout-context.dto.js';
+import { checkoutContextCookieName, readCheckoutContextToken } from './checkout-context.dto.js';
 import { CreateBookingDto } from './create.dto.js';
 import { CreateBookingService } from './create.service.js';
 
@@ -45,9 +42,10 @@ export class CreateBookingController {
   ) {
     this.csrf.assertConfigured();
     const checkoutToken = readCheckoutContextToken(request.headers.cookie);
-    if (!checkoutToken || !this.csrf.verifyForCookie(
-      checkoutContextCookieName(), checkoutToken, csrfToken,
-    )) {
+    if (
+      !checkoutToken ||
+      !this.csrf.verifyForCookie(checkoutContextCookieName(), checkoutToken, csrfToken)
+    ) {
       throw new ForbiddenException({ code: 'CHECKOUT_CSRF_INVALID' });
     }
     const context = auditRequestContext(request);
@@ -62,8 +60,12 @@ export class CreateBookingController {
     response.setHeader('Set-Cookie', result.accessCookie);
     const bookingReference = String(result.data.bookingReference);
     const bookingCsrfToken = this.csrf.createForCookie(
-      this.publicAccess.bookingCookieName(bookingReference), result.accessToken,
+      this.publicAccess.bookingCookieName(bookingReference),
+      result.accessToken,
     );
-    return { data: result.data, meta: { requestId: request.requestId, csrfToken: bookingCsrfToken } };
+    return {
+      data: result.data,
+      meta: { requestId: request.requestId, csrfToken: bookingCsrfToken },
+    };
   }
 }

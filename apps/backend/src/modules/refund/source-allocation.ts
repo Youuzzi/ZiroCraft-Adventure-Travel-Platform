@@ -24,26 +24,35 @@ export function allocateRefundSourcesFifo(
   if (requested <= 0n) throw new Error('REFUND_SOURCE_AMOUNT_MUST_BE_POSITIVE');
 
   const seen = new Set<string>();
-  const ordered = candidates.map(candidate => {
-    const id = candidate.paymentTransactionId.toLowerCase();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
-      throw new Error('REFUND_SOURCE_TRANSACTION_ID_INVALID');
-    }
-    if (seen.has(id)) throw new Error('REFUND_SOURCE_TRANSACTION_DUPLICATE');
-    seen.add(id);
-    const receivedAt = candidate.receivedAt.getTime();
-    if (!Number.isFinite(receivedAt)) throw new Error('REFUND_SOURCE_RECEIVED_AT_INVALID');
-    const netAllocated = moneyToMinorUnits(candidate.netAllocatedAmount);
-    const reserved = moneyToMinorUnits(candidate.reservedAmount);
-    if (reserved > netAllocated) throw new Error('REFUND_SOURCE_RESERVATION_EXCEEDS_ALLOCATION');
-    return {
-      paymentTransactionId: id,
-      receivedAt,
-      available: netAllocated - reserved,
-    };
-  }).filter(candidate => candidate.available > 0n)
-    .sort((left, right) => left.receivedAt - right.receivedAt
-      || (left.paymentTransactionId < right.paymentTransactionId ? -1 : left.paymentTransactionId > right.paymentTransactionId ? 1 : 0));
+  const ordered = candidates
+    .map((candidate) => {
+      const id = candidate.paymentTransactionId.toLowerCase();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+        throw new Error('REFUND_SOURCE_TRANSACTION_ID_INVALID');
+      }
+      if (seen.has(id)) throw new Error('REFUND_SOURCE_TRANSACTION_DUPLICATE');
+      seen.add(id);
+      const receivedAt = candidate.receivedAt.getTime();
+      if (!Number.isFinite(receivedAt)) throw new Error('REFUND_SOURCE_RECEIVED_AT_INVALID');
+      const netAllocated = moneyToMinorUnits(candidate.netAllocatedAmount);
+      const reserved = moneyToMinorUnits(candidate.reservedAmount);
+      if (reserved > netAllocated) throw new Error('REFUND_SOURCE_RESERVATION_EXCEEDS_ALLOCATION');
+      return {
+        paymentTransactionId: id,
+        receivedAt,
+        available: netAllocated - reserved,
+      };
+    })
+    .filter((candidate) => candidate.available > 0n)
+    .sort(
+      (left, right) =>
+        left.receivedAt - right.receivedAt ||
+        (left.paymentTransactionId < right.paymentTransactionId
+          ? -1
+          : left.paymentTransactionId > right.paymentTransactionId
+            ? 1
+            : 0),
+    );
 
   let remaining = requested;
   const allocations: RefundSourceAllocation[] = [];

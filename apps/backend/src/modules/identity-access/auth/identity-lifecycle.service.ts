@@ -40,7 +40,9 @@ interface IdentityTokenRow {
 }
 
 function digest(value: unknown): string {
-  return createHash('sha256').update(JSON.stringify(value) ?? 'null').digest('hex');
+  return createHash('sha256')
+    .update(JSON.stringify(value) ?? 'null')
+    .digest('hex');
 }
 function tokenDigest(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');
@@ -90,7 +92,15 @@ export class IdentityLifecycleService {
   ) {}
 
   async getRoleCatalog() {
-    const roles = await this.prisma.$queryRaw<Array<{ code: string; name: string; description: string | null; is_system: boolean; permission_codes: string[] }>>`
+    const roles = await this.prisma.$queryRaw<
+      Array<{
+        code: string;
+        name: string;
+        description: string | null;
+        is_system: boolean;
+        permission_codes: string[];
+      }>
+    >`
       SELECT role.code, role.name, role.description, role.is_system,
         COALESCE(array_agg(permission.code ORDER BY permission.code)
           FILTER (WHERE permission.code IS NOT NULL), ARRAY[]::varchar[]) AS permission_codes
@@ -101,8 +111,11 @@ export class IdentityLifecycleService {
       ORDER BY role.code
     `;
     return roles.map((role) => ({
-      code: role.code, name: role.name, description: role.description,
-      isSystem: role.is_system, delegable: role.code === 'ADMIN',
+      code: role.code,
+      name: role.name,
+      description: role.description,
+      isSystem: role.is_system,
+      delegable: role.code === 'ADMIN',
       permissions: role.permission_codes,
     }));
   }
@@ -113,7 +126,9 @@ export class IdentityLifecycleService {
     `;
     const user = users[0];
     if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
-    const roles = await this.prisma.$queryRaw<Array<{ code: string; name: string; assigned_at: Date }>>`
+    const roles = await this.prisma.$queryRaw<
+      Array<{ code: string; name: string; assigned_at: Date }>
+    >`
       SELECT role.code, role.name, assignment.created_at AS assigned_at
       FROM user_roles assignment
       INNER JOIN roles role ON role.id = assignment.role_id
@@ -121,16 +136,30 @@ export class IdentityLifecycleService {
       ORDER BY role.code
     `;
     return {
-      userId: user.id, status: user.status,
-      roles: roles.map((role) => ({ code: role.code, name: role.name, assignedAt: role.assigned_at })),
+      userId: user.id,
+      status: user.status,
+      roles: roles.map((role) => ({
+        code: role.code,
+        name: role.name,
+        assignedAt: role.assigned_at,
+      })),
     };
   }
 
-  async grantRole(userId: string, roleCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async grantRole(
+    userId: string,
+    roleCode: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     const code = this.requireDelegableRoleCode(roleCode);
     const normalizedReason = reason.trim();
-    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
-    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240)
+      throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
+    if (userId === actorId)
+      throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.role.grant:${actorId}`;
     const requestHash = digest({ userId, roleCode: code, reason: normalizedReason });
@@ -148,10 +177,17 @@ export class IdentityLifecycleService {
       `;
       if (inserted[0]) {
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_GRANTED',
-          entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
-          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-          reason: normalizedReason, metadata: { roleCode: code },
+          actorType: 'HUMAN',
+          actorUserId: actorId,
+          action: 'IDENTITY_ROLE_GRANTED',
+          entityType: 'USER',
+          entityId: userId,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason: normalizedReason,
+          metadata: { roleCode: code },
         });
       }
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
@@ -159,11 +195,20 @@ export class IdentityLifecycleService {
     });
   }
 
-  async revokeRole(userId: string, roleCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async revokeRole(
+    userId: string,
+    roleCode: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     const code = this.requireDelegableRoleCode(roleCode);
     const normalizedReason = reason.trim();
-    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
-    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240)
+      throw new BadRequestException({ code: 'IDENTITY_ROLE_REASON_INVALID' });
+    if (userId === actorId)
+      throw new ForbiddenException({ code: 'IDENTITY_ROLE_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.role.revoke:${actorId}`;
     const requestHash = digest({ userId, roleCode: code, reason: normalizedReason });
@@ -179,7 +224,9 @@ export class IdentityLifecycleService {
         RETURNING user_id
       `;
       if (!deleted[0]) throw new ConflictException({ code: 'IDENTITY_ROLE_GRANT_NOT_FOUND' });
-      const revokedPermissionGrants = await tx.$queryRaw<Array<{ id: string; permission_code: string }>>`
+      const revokedPermissionGrants = await tx.$queryRaw<
+        Array<{ id: string; permission_code: string }>
+      >`
         UPDATE user_permission_grants grant_row
         SET revoked_at = NOW(), revoked_by_user_id = ${actorId}::uuid
         FROM permissions permission
@@ -190,18 +237,31 @@ export class IdentityLifecycleService {
       `;
       for (const grant of revokedPermissionGrants) {
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_REVOKED',
-          entityType: 'USER_PERMISSION_GRANT', entityId: grant.id, outcome: 'SUCCESS',
-          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          actorType: 'HUMAN',
+          actorUserId: actorId,
+          action: 'IDENTITY_PERMISSION_REVOKED',
+          entityType: 'USER_PERMISSION_GRANT',
+          entityId: grant.id,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
           reason: normalizedReason,
           metadata: { targetUserId: userId, permissionCode: grant.permission_code, roleCode: code },
         });
       }
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_REVOKED',
-        entityType: 'USER', entityId: userId, outcome: 'SUCCESS',
-        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        reason: normalizedReason, metadata: { roleCode: code },
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_ROLE_REVOKED',
+        entityType: 'USER',
+        entityId: userId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: normalizedReason,
+        metadata: { roleCode: code },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
       return { userId, roleCode: code, revoked: true };
@@ -209,29 +269,44 @@ export class IdentityLifecycleService {
   }
 
   async listAdminUsers() {
-    return this.prisma.$queryRawUnsafe<Array<{
-      id: string; email: string; display_name: string; status: string;
-      created_at: Date; active_permission_count: number;
-    }>>(
-      "SELECT u.id, u.email, u.display_name, u.status, u.created_at, " +
-      "COUNT(g.id) FILTER (WHERE g.revoked_at IS NULL)::int AS active_permission_count " +
-      "FROM users u INNER JOIN user_roles ur ON ur.user_id = u.id " +
-      "INNER JOIN roles r ON r.id = ur.role_id AND r.code = 'ADMIN' AND r.is_system = true " +
-      "LEFT JOIN user_permission_grants g ON g.user_id = u.id " +
-      "GROUP BY u.id, u.email, u.display_name, u.status, u.created_at " +
-      "ORDER BY u.created_at DESC, u.id"
-    ).then(rows => rows.map(row => ({
-      userId: row.id, email: row.email, displayName: row.display_name,
-      status: row.status, createdAt: row.created_at,
-      activePermissionCount: row.active_permission_count,
-    })));
+    return this.prisma
+      .$queryRawUnsafe<
+        Array<{
+          id: string;
+          email: string;
+          display_name: string;
+          status: string;
+          created_at: Date;
+          active_permission_count: number;
+        }>
+      >(
+        'SELECT u.id, u.email, u.display_name, u.status, u.created_at, ' +
+          'COUNT(g.id) FILTER (WHERE g.revoked_at IS NULL)::int AS active_permission_count ' +
+          'FROM users u INNER JOIN user_roles ur ON ur.user_id = u.id ' +
+          "INNER JOIN roles r ON r.id = ur.role_id AND r.code = 'ADMIN' AND r.is_system = true " +
+          'LEFT JOIN user_permission_grants g ON g.user_id = u.id ' +
+          'GROUP BY u.id, u.email, u.display_name, u.status, u.created_at ' +
+          'ORDER BY u.created_at DESC, u.id',
+      )
+      .then((rows) =>
+        rows.map((row) => ({
+          userId: row.id,
+          email: row.email,
+          displayName: row.display_name,
+          status: row.status,
+          createdAt: row.created_at,
+          activePermissionCount: row.active_permission_count,
+        })),
+      );
   }
 
   async getPermissionCatalog() {
-    const permissions = await this.prisma.$queryRawUnsafe<Array<{ code: string; description: string | null }>>(
-      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code"
+    const permissions = await this.prisma.$queryRawUnsafe<
+      Array<{ code: string; description: string | null }>
+    >(
+      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code",
     );
-    return permissions.map(permission => ({
+    return permissions.map((permission) => ({
       ...permission,
       grantable: isAdminDelegatablePermissionCode(permission.code),
     }));
@@ -240,120 +315,176 @@ export class IdentityLifecycleService {
   async getUserPermissionAssignments(userId: string) {
     const users = await this.prisma.$queryRawUnsafe<Array<{ id: string; status: string }>>(
       "SELECT u.id, u.status FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true)",
-      userId
+      userId,
     );
     if (!users[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
-    const permissions = await this.prisma.$queryRawUnsafe<Array<{
-      code: string; description: string | null; grant_id: string | null;
-      granted_at: Date | null; granted_by_user_id: string | null;
-    }>>(
+    const permissions = await this.prisma.$queryRawUnsafe<
+      Array<{
+        code: string;
+        description: string | null;
+        grant_id: string | null;
+        granted_at: Date | null;
+        granted_by_user_id: string | null;
+      }>
+    >(
       "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE p.code NOT LIKE 'identity.%' AND p.code NOT LIKE 'system.backup.%' ORDER BY p.code",
-      userId
+      userId,
     );
     return {
       userId,
       status: users[0].status,
-      permissions: permissions.map(row => ({
-        code: row.code, description: row.description,
+      permissions: permissions.map((row) => ({
+        code: row.code,
+        description: row.description,
         grantable: isAdminDelegatablePermissionCode(row.code),
         granted: row.grant_id !== null,
-        ...(row.grant_id ? { grantId: row.grant_id, grantedAt: row.granted_at, grantedByUserId: row.granted_by_user_id } : {}),
+        ...(row.grant_id
+          ? {
+              grantId: row.grant_id,
+              grantedAt: row.granted_at,
+              grantedByUserId: row.granted_by_user_id,
+            }
+          : {}),
       })),
     };
   }
 
-  async grantUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async grantUserPermission(
+    userId: string,
+    permissionCode: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (!isAdminDelegatablePermissionCode(code)) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
-    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
-    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
+    if (!isAdminDelegatablePermissionCode(code))
+      throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240)
+      throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
+    if (userId === actorId)
+      throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = 'identity.permission.grant:' + actorId;
     const requestHash = digest({ userId, permissionCode: code, reason: normalizedReason });
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       await this.lockIdempotency(tx, scope, idempotencyKey);
       const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
       if (replay) return { userId: replay.response_reference, permissionCode: code, granted: true };
       const actors = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR SHARE",
-        actorId
+        actorId,
       );
       if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
       const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status IN ('ACTIVE','INVITED') AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
-        userId
+        userId,
       );
       if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
       const permission = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "SELECT id FROM permissions WHERE code = $1",
-        code
+        'SELECT id FROM permissions WHERE code = $1',
+        code,
       );
       if (!permission[0]) throw new NotFoundException({ code: 'IDENTITY_PERMISSION_NOT_FOUND' });
       const existing = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "SELECT id FROM user_permission_grants WHERE user_id = $1::uuid AND permission_id = $2::uuid AND revoked_at IS NULL FOR UPDATE",
-        userId, permission[0].id
+        'SELECT id FROM user_permission_grants WHERE user_id = $1::uuid AND permission_id = $2::uuid AND revoked_at IS NULL FOR UPDATE',
+        userId,
+        permission[0].id,
       );
       if (existing[0]) {
         await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
         return { userId, permissionCode: code, granted: true, alreadyGranted: true };
       }
       const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "INSERT INTO user_permission_grants (user_id, permission_id, granted_by_user_id, reason, created_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, NOW()) RETURNING id",
-        userId, permission[0].id, actorId, normalizedReason
+        'INSERT INTO user_permission_grants (user_id, permission_id, granted_by_user_id, reason, created_at) VALUES ($1::uuid, $2::uuid, $3::uuid, $4, NOW()) RETURNING id',
+        userId,
+        permission[0].id,
+        actorId,
+        normalizedReason,
       );
       if (!inserted[0]) throw new ConflictException({ code: 'IDENTITY_PERMISSION_GRANT_FAILED' });
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_GRANTED',
-        entityType: 'USER_PERMISSION_GRANT', entityId: inserted[0].id, outcome: 'SUCCESS',
-        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        reason: normalizedReason, metadata: { targetUserId: userId, permissionCode: code },
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_PERMISSION_GRANTED',
+        entityType: 'USER_PERMISSION_GRANT',
+        entityId: inserted[0].id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: normalizedReason,
+        metadata: { targetUserId: userId, permissionCode: code },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
       return { userId, permissionCode: code, grantId: inserted[0].id, granted: true };
     });
   }
 
-  async revokeUserPermission(userId: string, permissionCode: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async revokeUserPermission(
+    userId: string,
+    permissionCode: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code) || code.startsWith('identity.') || code.startsWith('system.backup.')) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
-    if (normalizedReason.length < 8 || normalizedReason.length > 240) throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
-    if (userId === actorId) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
+    if (
+      !/^[a-z][a-z0-9_.]{2,99}$/.test(code) ||
+      code.startsWith('identity.') ||
+      code.startsWith('system.backup.')
+    )
+      throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    if (normalizedReason.length < 8 || normalizedReason.length > 240)
+      throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
+    if (userId === actorId)
+      throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_SELF_TARGET_DENIED' });
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = 'identity.permission.revoke:' + actorId;
     const requestHash = digest({ userId, permissionCode: code, reason: normalizedReason });
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       await this.lockIdempotency(tx, scope, idempotencyKey);
       const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
       if (replay) return { userId: replay.response_reference, permissionCode: code, revoked: true };
       const actors = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR SHARE",
-        actorId
+        actorId,
       );
       if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
       const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
-        userId
+        userId,
       );
       if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
       const grants = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "SELECT g.id FROM user_permission_grants g JOIN permissions p ON p.id = g.permission_id WHERE g.user_id = $1::uuid AND p.code = $2 AND g.revoked_at IS NULL FOR UPDATE",
-        userId, code
+        'SELECT g.id FROM user_permission_grants g JOIN permissions p ON p.id = g.permission_id WHERE g.user_id = $1::uuid AND p.code = $2 AND g.revoked_at IS NULL FOR UPDATE',
+        userId,
+        code,
       );
       const grant = grants[0];
       if (!grant) throw new ConflictException({ code: 'IDENTITY_PERMISSION_GRANT_NOT_FOUND' });
       await tx.$executeRawUnsafe(
-        "UPDATE user_permission_grants SET revoked_at = NOW(), revoked_by_user_id = $2::uuid WHERE id = $1::uuid AND revoked_at IS NULL",
-        grant.id, actorId
+        'UPDATE user_permission_grants SET revoked_at = NOW(), revoked_by_user_id = $2::uuid WHERE id = $1::uuid AND revoked_at IS NULL',
+        grant.id,
+        actorId,
       );
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_PERMISSION_REVOKED',
-        entityType: 'USER_PERMISSION_GRANT', entityId: grant.id, outcome: 'SUCCESS',
-        requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        reason: normalizedReason, metadata: { targetUserId: userId, permissionCode: code },
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_PERMISSION_REVOKED',
+        entityType: 'USER_PERMISSION_GRANT',
+        entityId: grant.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: normalizedReason,
+        metadata: { targetUserId: userId, permissionCode: code },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
       return { userId, permissionCode: code, grantId: grant.id, revoked: true };
@@ -366,7 +497,12 @@ export class IdentityLifecycleService {
     return code;
   }
 
-  private async assertRoleDelegationAuthority(tx: IdentityTransaction, actorId: string, targetUserId: string, roleCode: string): Promise<{ roleId: string }> {
+  private async assertRoleDelegationAuthority(
+    tx: IdentityTransaction,
+    actorId: string,
+    targetUserId: string,
+    roleCode: string,
+  ): Promise<{ roleId: string }> {
     const actors = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM users WHERE id = ${actorId}::uuid AND status = 'ACTIVE' FOR SHARE
     `;
@@ -423,12 +559,21 @@ export class IdentityLifecycleService {
     const actorReference = input.actorReference.trim();
     const emailParts = email.split('@');
     const emailDomain = emailParts[1] ?? '';
-    if (emailParts.length !== 2 || !emailParts[0] || !emailDomain.includes('.')
-      || emailDomain.startsWith('.') || emailDomain.endsWith('.') || email.length > 320
-      || !displayName || displayName.length > 160 || !reason || reason.length > 240
-      || !/^[A-Za-z0-9._:-]{8,160}$/.test(operationReference)
-      || !/^[A-Za-z0-9._:-]{2,120}$/.test(installationReference)
-      || !/^[A-Za-z0-9._:-]{2,160}$/.test(actorReference)) {
+    if (
+      emailParts.length !== 2 ||
+      !emailParts[0] ||
+      !emailDomain.includes('.') ||
+      emailDomain.startsWith('.') ||
+      emailDomain.endsWith('.') ||
+      email.length > 320 ||
+      !displayName ||
+      displayName.length > 160 ||
+      !reason ||
+      reason.length > 240 ||
+      !/^[A-Za-z0-9._:-]{8,160}$/.test(operationReference) ||
+      !/^[A-Za-z0-9._:-]{2,120}$/.test(installationReference) ||
+      !/^[A-Za-z0-9._:-]{2,160}$/.test(actorReference)
+    ) {
       throw new BadRequestException({ code: 'FIRST_OWNER_BOOTSTRAP_INPUT_INVALID' });
     }
     this.assertEmailDeliveryConfigured();
@@ -473,7 +618,8 @@ export class IdentityLifecycleService {
       const existingUsers = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users WHERE normalized_email = ${normalizedEmail} LIMIT 1
       `;
-      if (existingUsers[0]) throw new ConflictException({ code: 'IDENTITY_EMAIL_ALREADY_REGISTERED' });
+      if (existingUsers[0])
+        throw new ConflictException({ code: 'IDENTITY_EMAIL_ALREADY_REGISTERED' });
 
       const users = await tx.$queryRaw<IdentityUserRow[]>`
         INSERT INTO users (email, normalized_email, display_name, password_hash, status, created_at, updated_at)
@@ -553,7 +699,12 @@ export class IdentityLifecycleService {
       const user = users[0];
       if (!user) throw new ConflictException({ code: 'IDENTITY_INVITATION_CREATE_FAILED' });
 
-      const adminAuthority = await this.assertRoleDelegationAuthority(tx, actorId, user.id, 'ADMIN');
+      const adminAuthority = await this.assertRoleDelegationAuthority(
+        tx,
+        actorId,
+        user.id,
+        'ADMIN',
+      );
       const roleGrant = await tx.$queryRaw<Array<{ user_id: string }>>`
         INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
         VALUES (${user.id}::uuid, ${adminAuthority.roleId}::uuid, ${actorId}::uuid, NOW())
@@ -562,10 +713,17 @@ export class IdentityLifecycleService {
       `;
       if (roleGrant[0]) {
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actorId, action: 'IDENTITY_ROLE_GRANTED',
-          entityType: 'USER', entityId: user.id, outcome: 'SUCCESS',
-          requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-          reason, metadata: { roleCode: 'ADMIN', source: 'STAFF_INVITATION' },
+          actorType: 'HUMAN',
+          actorUserId: actorId,
+          action: 'IDENTITY_ROLE_GRANTED',
+          entityType: 'USER',
+          entityId: user.id,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason,
+          metadata: { roleCode: 'ADMIN', source: 'STAFF_INVITATION' },
         });
       }
 
@@ -584,11 +742,23 @@ export class IdentityLifecycleService {
         metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
-      return { id: user.id, email: user.email, displayName: user.display_name, status: user.status, invitationExpiresAt: issued.expiresAt };
+      return {
+        id: user.id,
+        email: user.email,
+        displayName: user.display_name,
+        status: user.status,
+        invitationExpiresAt: issued.expiresAt,
+      };
     });
   }
 
-  async resendInvitation(userId: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async resendInvitation(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     this.assertEmailDeliveryConfigured();
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.user.invite.resend:${actorId}`;
@@ -612,18 +782,36 @@ export class IdentityLifecycleService {
       await this.cancelQueuedIdentityEmails(tx, userId, 'IDENTITY_INVITATION_EMAIL');
       const issued = await this.issueInvitation(tx, user, actorId);
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actorId,
-        action: 'IDENTITY_INVITATION_RESENT', entityType: 'USER', entityId: user.id,
-        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
-        userAgent: context.userAgent, reason: reason.trim(),
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_INVITATION_RESENT',
+        entityType: 'USER',
+        entityId: user.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: reason.trim(),
         metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
-      return { id: user.id, email: user.email, displayName: user.display_name, status: user.status, invitationExpiresAt: issued.expiresAt };
+      return {
+        id: user.id,
+        email: user.email,
+        displayName: user.display_name,
+        status: user.status,
+        invitationExpiresAt: issued.expiresAt,
+      };
     });
   }
 
-  async revokeInvitation(userId: string, reason: string, key: string | undefined, actorId: string, context: AuditRequestContext) {
+  async revokeInvitation(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.user.invite.revoke:${actorId}`;
     const requestHash = digest({ userId, reason: reason.trim() });
@@ -644,34 +832,44 @@ export class IdentityLifecycleService {
       `;
       await this.cancelQueuedIdentityEmails(tx, userId, 'IDENTITY_INVITATION_EMAIL');
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actorId,
-        action: 'IDENTITY_INVITATION_REVOKED', entityType: 'USER', entityId: user.id,
-        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp,
-        userAgent: context.userAgent, reason: reason.trim(),
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'IDENTITY_INVITATION_REVOKED',
+        entityType: 'USER',
+        entityId: user.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: reason.trim(),
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.id);
       return { id: user.id, revoked: true };
     });
   }
 
-  async acceptInvitation(token: string, password: string, context: AuditRequestContext): Promise<{ accepted: true }> {
+  async acceptInvitation(
+    token: string,
+    password: string,
+    context: AuditRequestContext,
+  ): Promise<{ accepted: true }> {
     passwordPolicy(password);
     const passwordHash = await this.passwordHasher.hash(password);
     const hash = tokenDigest(token);
     try {
       return await this.prisma.$transaction(async (tx) => {
-      const references = await tx.$queryRaw<Array<{ user_id: string }>>`
+        const references = await tx.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id FROM user_invitations WHERE token_hash = ${hash} LIMIT 1
       `;
-      const userId = references[0]?.user_id;
-      if (!userId) throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
-      const accounts = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+        const userId = references[0]?.user_id;
+        if (!userId) throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+        const accounts = await tx.$queryRaw<Array<{ id: string; status: string }>>`
         SELECT id, status FROM users WHERE id = ${userId}::uuid FOR UPDATE
       `;
-      if (!accounts[0] || accounts[0].status !== 'INVITED') {
-        throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
-      }
-      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
+        if (!accounts[0] || accounts[0].status !== 'INVITED') {
+          throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+        }
+        const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
         SELECT i.id, i.user_id, i.email_normalized, i.expires_at, i.consumed_at, i.revoked_at,
           u.status, (u.email_verified_at IS NOT NULL) AS email_verified,
           (u.normalized_email = i.email_normalized) AS email_matches
@@ -679,36 +877,58 @@ export class IdentityLifecycleService {
         WHERE i.token_hash = ${hash} AND i.user_id = ${userId}::uuid
         FOR UPDATE OF i
       `;
-      const invitation = tokens[0];
-      if (!invitation || invitation.status !== 'INVITED' || invitation.email_matches !== true ||
-          invitation.consumed_at || invitation.revoked_at || invitation.expires_at <= new Date()) {
-        throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
-      }
-      const updatedUsers = await tx.$executeRaw`
+        const invitation = tokens[0];
+        if (
+          !invitation ||
+          invitation.status !== 'INVITED' ||
+          invitation.email_matches !== true ||
+          invitation.consumed_at ||
+          invitation.revoked_at ||
+          invitation.expires_at <= new Date()
+        ) {
+          throw new UnauthorizedException({ code: 'INVITATION_INVALID_OR_EXPIRED' });
+        }
+        const updatedUsers = await tx.$executeRaw`
         UPDATE users SET password_hash = ${passwordHash}, status = 'ACTIVE',
           email_verified_at = NOW(), updated_at = NOW()
         WHERE id = ${invitation.user_id}::uuid AND status = 'INVITED'
       `;
-      if (updatedUsers !== 1) throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
-      const consumedTokens = await tx.$executeRaw`
+        if (updatedUsers !== 1)
+          throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
+        const consumedTokens = await tx.$executeRaw`
         UPDATE user_invitations SET consumed_at = NOW()
         WHERE id = ${invitation.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
-      if (consumedTokens !== 1) throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
-      await this.audit.record(tx, {
-        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.invitation-acceptance',
-        action: 'IDENTITY_INVITATION_ACCEPTED', entityType: 'USER', entityId: invitation.user_id,
-        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        metadata: { invitationId: invitation.id },
-      });
+        if (consumedTokens !== 1)
+          throw new ConflictException({ code: 'INVITATION_ACCEPTANCE_CONFLICT' });
+        await this.audit.record(tx, {
+          actorType: 'SYSTEM_WORKER',
+          actorUserId: null,
+          actorReference: 'identity.invitation-acceptance',
+          action: 'IDENTITY_INVITATION_ACCEPTED',
+          entityType: 'USER',
+          entityId: invitation.user_id,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          metadata: { invitationId: invitation.id },
+        });
         return { accepted: true };
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         await this.audit.record(this.prisma, {
-          actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.invitation-acceptance',
-          action: 'IDENTITY_INVITATION_ACCEPT_DENIED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),
-          outcome: 'DENIED', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          actorType: 'SYSTEM_WORKER',
+          actorUserId: null,
+          actorReference: 'identity.invitation-acceptance',
+          action: 'IDENTITY_INVITATION_ACCEPT_DENIED',
+          entityType: 'AUTHENTICATION_ATTEMPT',
+          entityId: randomUUID(),
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
           reason: 'INVALID_OR_EXPIRED_INVITATION_TOKEN',
         });
       }
@@ -716,10 +936,15 @@ export class IdentityLifecycleService {
     }
   }
 
-  async requestPasswordReset(emailInput: string, context: AuditRequestContext): Promise<{ accepted: true }> {
+  async requestPasswordReset(
+    emailInput: string,
+    context: AuditRequestContext,
+  ): Promise<{ accepted: true }> {
     const startedAt = performance.now();
     const normalizedEmail = emailInput.trim().toLowerCase();
-    const scopeDigest = createHmac('sha256', this.rateLimitKey()).update(normalizedEmail).digest('hex');
+    const scopeDigest = createHmac('sha256', this.rateLimitKey())
+      .update(normalizedEmail)
+      .digest('hex');
     const candidateToken = randomBytes(32).toString('base64url');
     this.assertEmailDeliveryConfigured();
     const candidateHash = tokenDigest(candidateToken);
@@ -750,12 +975,26 @@ export class IdentityLifecycleService {
           INSERT INTO password_reset_tokens (user_id, email_normalized, token_hash, expires_at)
           VALUES (${user.id}::uuid, ${normalizedEmail}, ${candidateHash}, ${expiresAt})
         `;
-        await this.enqueueIdentityEmail(tx, user.id, user.email, 'PASSWORD_RESET', candidateToken, expiresAt);
+        await this.enqueueIdentityEmail(
+          tx,
+          user.id,
+          user.email,
+          'PASSWORD_RESET',
+          candidateToken,
+          expiresAt,
+        );
       }
       await this.audit.record(tx, {
-        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-request',
-        action: 'PASSWORD_RESET_REQUESTED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),
-        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+        actorType: 'SYSTEM_WORKER',
+        actorUserId: null,
+        actorReference: 'identity.password-reset-request',
+        action: 'PASSWORD_RESET_REQUESTED',
+        entityType: 'AUTHENTICATION_ATTEMPT',
+        entityId: randomUUID(),
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
         metadata: { subjectScopeDigest: scopeDigest },
       });
     });
@@ -764,24 +1003,30 @@ export class IdentityLifecycleService {
     return { accepted: true };
   }
 
-  async confirmPasswordReset(token: string, newPassword: string, context: AuditRequestContext): Promise<{ reset: true }> {
+  async confirmPasswordReset(
+    token: string,
+    newPassword: string,
+    context: AuditRequestContext,
+  ): Promise<{ reset: true }> {
     passwordPolicy(newPassword);
     const passwordHash = await this.passwordHasher.hash(newPassword);
     const hash = tokenDigest(token);
     try {
       return await this.prisma.$transaction(async (tx) => {
-      const references = await tx.$queryRaw<Array<{ user_id: string }>>`
+        const references = await tx.$queryRaw<Array<{ user_id: string }>>`
         SELECT user_id FROM password_reset_tokens WHERE token_hash = ${hash} LIMIT 1
       `;
-      const userId = references[0]?.user_id;
-      if (!userId) throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
-      const accounts = await tx.$queryRaw<Array<{ id: string; status: string; email_verified_at: Date | null }>>`
+        const userId = references[0]?.user_id;
+        if (!userId) throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+        const accounts = await tx.$queryRaw<
+          Array<{ id: string; status: string; email_verified_at: Date | null }>
+        >`
         SELECT id, status, email_verified_at FROM users WHERE id = ${userId}::uuid FOR UPDATE
       `;
-      if (!accounts[0] || accounts[0].status !== 'ACTIVE' || !accounts[0].email_verified_at) {
-        throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
-      }
-      const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
+        if (!accounts[0] || accounts[0].status !== 'ACTIVE' || !accounts[0].email_verified_at) {
+          throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+        }
+        const tokens = await tx.$queryRaw<IdentityTokenRow[]>`
         SELECT p.id, p.user_id, p.email_normalized, p.expires_at, p.consumed_at, p.revoked_at,
           u.status, (u.email_verified_at IS NOT NULL) AS email_verified,
           (u.normalized_email = p.email_normalized) AS email_matches
@@ -789,44 +1034,65 @@ export class IdentityLifecycleService {
         WHERE p.token_hash = ${hash} AND p.user_id = ${userId}::uuid
         FOR UPDATE OF p
       `;
-      const reset = tokens[0];
-      if (!reset || reset.status !== 'ACTIVE' || reset.email_verified !== true ||
-          reset.email_matches !== true || reset.consumed_at || reset.revoked_at || reset.expires_at <= new Date()) {
-        throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
-      }
-      const updatedUsers = await tx.$executeRaw`
+        const reset = tokens[0];
+        if (
+          !reset ||
+          reset.status !== 'ACTIVE' ||
+          reset.email_verified !== true ||
+          reset.email_matches !== true ||
+          reset.consumed_at ||
+          reset.revoked_at ||
+          reset.expires_at <= new Date()
+        ) {
+          throw new UnauthorizedException({ code: 'PASSWORD_RESET_INVALID_OR_EXPIRED' });
+        }
+        const updatedUsers = await tx.$executeRaw`
         UPDATE users SET password_hash = ${passwordHash}, updated_at = NOW()
         WHERE id = ${reset.user_id}::uuid AND status = 'ACTIVE' AND email_verified_at IS NOT NULL
       `;
-      if (updatedUsers !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
-      const consumedTokens = await tx.$executeRaw`
+        if (updatedUsers !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
+        const consumedTokens = await tx.$executeRaw`
         UPDATE password_reset_tokens SET consumed_at = NOW()
         WHERE id = ${reset.id}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
       `;
-      if (consumedTokens !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
-      await tx.$executeRaw`
+        if (consumedTokens !== 1) throw new ConflictException({ code: 'PASSWORD_RESET_CONFLICT' });
+        await tx.$executeRaw`
         UPDATE password_reset_tokens SET revoked_at = NOW()
         WHERE user_id = ${reset.user_id}::uuid AND id <> ${reset.id}::uuid
           AND consumed_at IS NULL AND revoked_at IS NULL
       `;
-      await tx.$executeRaw`
+        await tx.$executeRaw`
         UPDATE sessions SET revoked_at = NOW()
         WHERE user_id = ${reset.user_id}::uuid AND revoked_at IS NULL
       `;
-      await this.audit.record(tx, {
-        actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-confirmation',
-        action: 'PASSWORD_RESET_COMPLETED', entityType: 'USER', entityId: reset.user_id,
-        outcome: 'SUCCESS', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
-        metadata: { resetTokenId: reset.id, sessionsRevoked: true },
-      });
-      return { reset: true };
+        await this.audit.record(tx, {
+          actorType: 'SYSTEM_WORKER',
+          actorUserId: null,
+          actorReference: 'identity.password-reset-confirmation',
+          action: 'PASSWORD_RESET_COMPLETED',
+          entityType: 'USER',
+          entityId: reset.user_id,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          metadata: { resetTokenId: reset.id, sessionsRevoked: true },
+        });
+        return { reset: true };
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         await this.audit.record(this.prisma, {
-          actorType: 'SYSTEM_WORKER', actorUserId: null, actorReference: 'identity.password-reset-confirmation',
-          action: 'PASSWORD_RESET_DENIED', entityType: 'AUTHENTICATION_ATTEMPT', entityId: randomUUID(),
-          outcome: 'DENIED', requestId: context.requestId, sourceIp: context.sourceIp, userAgent: context.userAgent,
+          actorType: 'SYSTEM_WORKER',
+          actorUserId: null,
+          actorReference: 'identity.password-reset-confirmation',
+          action: 'PASSWORD_RESET_DENIED',
+          entityType: 'AUTHENTICATION_ATTEMPT',
+          entityId: randomUUID(),
+          outcome: 'DENIED',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
           reason: 'INVALID_OR_EXPIRED_RESET_TOKEN',
         });
       }
@@ -854,7 +1120,11 @@ export class IdentityLifecycleService {
     }
   }
 
-  private async issueInvitation(tx: IdentityTransaction, user: IdentityUserRow, actorId: string | null) {
+  private async issueInvitation(
+    tx: IdentityTransaction,
+    user: IdentityUserRow,
+    actorId: string | null,
+  ) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + invitationTtlHours() * 60 * 60 * 1000);
     const rows = await tx.$queryRaw<Array<{ id: string }>>`
@@ -864,14 +1134,36 @@ export class IdentityLifecycleService {
     `;
     const invitationId = rows[0]?.id as string | undefined;
     if (!invitationId) throw new ConflictException({ code: 'INVITATION_CREATE_FAILED' });
-    await this.enqueueIdentityEmail(tx, user.id, user.email, 'IDENTITY_INVITATION', token, expiresAt);
+    await this.enqueueIdentityEmail(
+      tx,
+      user.id,
+      user.email,
+      'IDENTITY_INVITATION',
+      token,
+      expiresAt,
+    );
     return { id: invitationId, expiresAt };
   }
 
-  private async enqueueIdentityEmail(tx: IdentityTransaction, userId: string, email: string, template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET', token: string, expiresAt: Date) {
-    const envelope = sealIdentityDeliveryPayload({ recipient: email, template, token, expiresAt: expiresAt.toISOString() });
+  private async enqueueIdentityEmail(
+    tx: IdentityTransaction,
+    userId: string,
+    email: string,
+    template: 'IDENTITY_INVITATION' | 'PASSWORD_RESET',
+    token: string,
+    expiresAt: Date,
+  ) {
+    const envelope = sealIdentityDeliveryPayload({
+      recipient: email,
+      template,
+      token,
+      expiresAt: expiresAt.toISOString(),
+    });
     const outboxId = randomUUID();
-    const eventType = template === 'IDENTITY_INVITATION' ? 'IDENTITY_INVITATION_EMAIL' : 'IDENTITY_PASSWORD_RESET_EMAIL';
+    const eventType =
+      template === 'IDENTITY_INVITATION'
+        ? 'IDENTITY_INVITATION_EMAIL'
+        : 'IDENTITY_PASSWORD_RESET_EMAIL';
     await tx.$executeRaw`
       INSERT INTO outbox_messages (
         id, deduplication_key, event_type, event_version, aggregate_type, aggregate_id,
@@ -901,17 +1193,23 @@ export class IdentityLifecycleService {
 
   private requireIdempotencyKey(key: string | undefined): string {
     const value = key?.trim();
-    if (!value || value.length > 200) throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
+    if (!value || value.length > 200)
+      throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     return value;
   }
   private rateLimitKey(): Buffer {
     const encoded = process.env.RATE_LIMIT_HMAC_KEY;
     if (!encoded) throw new Error('RATE_LIMIT_HMAC_KEY must be configured');
     const key = Buffer.from(encoded, 'base64');
-    if (key.length !== 32) throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
+    if (key.length !== 32)
+      throw new Error('RATE_LIMIT_HMAC_KEY must be a base64-encoded 32-byte key');
     return key;
   }
-  private async lockIdempotency(tx: IdentityTransaction, scope: string, key: string): Promise<void> {
+  private async lockIdempotency(
+    tx: IdentityTransaction,
+    scope: string,
+    key: string,
+  ): Promise<void> {
     await tx.$queryRaw<Array<{ locked: number }>>`
       WITH lock AS MATERIALIZED (
         SELECT pg_advisory_xact_lock(hashtextextended(${scope + ':' + key}, 0))
@@ -919,7 +1217,12 @@ export class IdentityLifecycleService {
       SELECT 1::int AS locked FROM lock
     `;
   }
-  private async findIdempotency(tx: IdentityTransaction, scope: string, key: string, requestHash: string): Promise<IdempotencyRow | null> {
+  private async findIdempotency(
+    tx: IdentityTransaction,
+    scope: string,
+    key: string,
+    requestHash: string,
+  ): Promise<IdempotencyRow | null> {
     const rows = await tx.$queryRaw<IdempotencyRow[]>`
       SELECT request_hash, response_reference FROM idempotency_records
       WHERE scope = ${scope} AND idempotency_key = ${key} AND (expires_at IS NULL OR expires_at > NOW())
@@ -931,7 +1234,13 @@ export class IdentityLifecycleService {
     }
     return rows[0];
   }
-  private async saveIdempotency(tx: IdentityTransaction, scope: string, key: string, requestHash: string, reference: string): Promise<void> {
+  private async saveIdempotency(
+    tx: IdentityTransaction,
+    scope: string,
+    key: string,
+    requestHash: string,
+    reference: string,
+  ): Promise<void> {
     await tx.$executeRaw`
       INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference)
       VALUES (${scope}, ${key}, ${requestHash}, ${reference}::uuid)
@@ -954,5 +1263,4 @@ export class IdentityLifecycleService {
       invitationExpiresAt: invitation.expires_at,
     };
   }
-
 }

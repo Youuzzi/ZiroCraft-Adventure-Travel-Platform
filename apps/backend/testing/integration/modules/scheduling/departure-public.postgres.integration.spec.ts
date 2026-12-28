@@ -22,22 +22,28 @@ const snapshot = {
   content: { title: 'Public Departure Integration', description: 'Published snapshot fixture.' },
   destinations: [],
   experienceCategories: [],
-  packages: [{
-    id: packageId,
-    code: 'A',
-    name: 'Paket Publik A',
-    currency: 'IDR',
-    tiers: [{ id: tierId, minParticipants: 1, maxParticipants: 10, unitAmount: '100000.00' }],
-    meetingPoints: [{
-      id: meetingPointId,
-      code: 'MP-PUBLIC',
-      name: 'Meeting Point Publik',
-      address: 'Bekasi',
-      additionalFeePerParticipant: '0.00',
+  packages: [
+    {
+      id: packageId,
+      code: 'A',
+      name: 'Paket Publik A',
       currency: 'IDR',
-    }],
-    itineraries: [{ id: itineraryId, title: 'Itinerary Publik', summary: null, durationDays: 1, days: [] }],
-  }],
+      tiers: [{ id: tierId, minParticipants: 1, maxParticipants: 10, unitAmount: '100000.00' }],
+      meetingPoints: [
+        {
+          id: meetingPointId,
+          code: 'MP-PUBLIC',
+          name: 'Meeting Point Publik',
+          address: 'Bekasi',
+          additionalFeePerParticipant: '0.00',
+          currency: 'IDR',
+        },
+      ],
+      itineraries: [
+        { id: itineraryId, title: 'Itinerary Publik', summary: null, durationDays: 1, days: [] },
+      ],
+    },
+  ],
 };
 
 describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () => {
@@ -47,7 +53,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
   beforeAll(async () => {
     await db.$connect();
     service = new DeparturePublicService(db);
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       // Build a coherent published fixture while bypassing unrelated source lifecycle
       // triggers. The public read query itself runs with normal constraints/triggers.
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
@@ -127,7 +133,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
   });
 
   afterAll(async () => {
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`DELETE FROM departure_meeting_points WHERE id = ANY(ARRAY[${mappingId}::uuid, ${legacyGroupMappingId}::uuid])`;
       await tx.$executeRaw`DELETE FROM departures WHERE id = ANY(ARRAY[${departureId}::uuid, ${legacyGroupDepartureId}::uuid])`;
@@ -150,19 +156,23 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
     expect(result.data.departureId).toBe(departureId);
     expect(result.data.productTitle).toBe('Public Departure Integration');
     expect(result.data.capacityAvailable).toBe(8);
-    expect(result.data.packages).toEqual([{
-      pricePackageId: packageId,
-      code: 'A',
-      name: 'Paket Publik A',
-      currency: 'IDR',
-      meetingPoints: [{
-        meetingPointId,
-        code: 'MP-PUBLIC',
-        name: 'Meeting Point Publik',
-        address: 'Bekasi',
-        itineraryVariantId: itineraryId,
-      }],
-    }]);
+    expect(result.data.packages).toEqual([
+      {
+        pricePackageId: packageId,
+        code: 'A',
+        name: 'Paket Publik A',
+        currency: 'IDR',
+        meetingPoints: [
+          {
+            meetingPointId,
+            code: 'MP-PUBLIC',
+            name: 'Meeting Point Publik',
+            address: 'Bekasi',
+            itineraryVariantId: itineraryId,
+          },
+        ],
+      },
+    ]);
     expect(JSON.stringify(result)).not.toContain('capacity_allocations');
     expect(JSON.stringify(result)).not.toContain('identity_reference_ciphertext');
     expect(JSON.stringify(result)).not.toContain('participant_id');
@@ -172,10 +182,12 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
     await expect(service.get(legacyGroupDepartureId)).rejects.toMatchObject({
       response: { code: 'DEPARTURE_NOT_FOUND' },
     });
-    await expect(service.hasEligibleParticipantCount(legacyGroupDepartureId, [packageId], 2)).resolves.toBe(false);
+    await expect(
+      service.hasEligibleParticipantCount(legacyGroupDepartureId, [packageId], 2),
+    ).resolves.toBe(false);
     const listed = await service.list({ travelProductId: productId });
-    expect(listed.data.map(item => item.departureId)).toContain(departureId);
-    expect(listed.data.map(item => item.departureId)).not.toContain(legacyGroupDepartureId);
+    expect(listed.data.map((item) => item.departureId)).toContain(departureId);
+    expect(listed.data.map((item) => item.departureId)).not.toContain(legacyGroupDepartureId);
   });
 
   it('applies product/package/date filters to public list', async () => {
@@ -185,7 +197,7 @@ describe.skipIf(!enabled)('DeparturePublicService PostgreSQL integration', () =>
       from: new Date(Date.now() + 9 * 24 * 60 * 60 * 1000).toISOString(),
       to: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
     });
-    expect(result.data.map(row => row.departureId)).toContain(departureId);
+    expect(result.data.map((row) => row.departureId)).toContain(departureId);
   });
 
   it('does not expose a mapping without an active itinerary variant', async () => {

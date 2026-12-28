@@ -36,12 +36,18 @@ describe('Finance export database identities', () => {
   });
 
   it('accepts only the exact connected database identity', () => {
-    expect(() => assertFinanceExportDatabaseRole(FINANCE_EXPORT_QUEUE_ROLE, FINANCE_EXPORT_QUEUE_ROLE)).not.toThrow();
-    expect(() => assertFinanceExportDatabaseRole(FINANCE_EXPORT_READER_ROLE, FINANCE_EXPORT_READER_ROLE)).not.toThrow();
-    expect(() => assertFinanceExportDatabaseRole('api_owner', FINANCE_EXPORT_READER_ROLE))
-      .toThrow('FINANCE_EXPORT_DATABASE_ROLE_MISMATCH');
-    expect(() => assertFinanceExportDatabaseRole(undefined, FINANCE_EXPORT_QUEUE_ROLE))
-      .toThrow('FINANCE_EXPORT_DATABASE_ROLE_MISMATCH');
+    expect(() =>
+      assertFinanceExportDatabaseRole(FINANCE_EXPORT_QUEUE_ROLE, FINANCE_EXPORT_QUEUE_ROLE),
+    ).not.toThrow();
+    expect(() =>
+      assertFinanceExportDatabaseRole(FINANCE_EXPORT_READER_ROLE, FINANCE_EXPORT_READER_ROLE),
+    ).not.toThrow();
+    expect(() => assertFinanceExportDatabaseRole('api_owner', FINANCE_EXPORT_READER_ROLE)).toThrow(
+      'FINANCE_EXPORT_DATABASE_ROLE_MISMATCH',
+    );
+    expect(() => assertFinanceExportDatabaseRole(undefined, FINANCE_EXPORT_QUEUE_ROLE)).toThrow(
+      'FINANCE_EXPORT_DATABASE_ROLE_MISMATCH',
+    );
   });
 
   it('keeps dedicated connections closed when startup detects an active maintenance marker', async () => {
@@ -74,10 +80,14 @@ describe('Finance export database identities', () => {
     const service = new FinanceExportDatabaseConnections();
 
     await service.onModuleInit();
-    await expect(service.pauseForMaintenance()).rejects.toThrow('FINANCE_EXPORT_DATABASE_DISCONNECT_FAILED');
+    await expect(service.pauseForMaintenance()).rejects.toThrow(
+      'FINANCE_EXPORT_DATABASE_DISCONNECT_FAILED',
+    );
     expect(service.isConnected).toBe(false);
     expect(() => service.queue).toThrow('FINANCE_EXPORT_QUEUE_DATABASE_UNAVAILABLE');
-    await expect(service.connect()).rejects.toThrow('FINANCE_EXPORT_DATABASE_DISCONNECT_UNCONFIRMED');
+    await expect(service.connect()).rejects.toThrow(
+      'FINANCE_EXPORT_DATABASE_DISCONNECT_UNCONFIRMED',
+    );
 
     await service.pauseForMaintenance();
     expect(queue.$disconnect).toHaveBeenCalledTimes(2);

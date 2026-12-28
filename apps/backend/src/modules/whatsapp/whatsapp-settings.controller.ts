@@ -1,4 +1,14 @@
-import { BadRequestException, Body, Controller, Get, Header, Post, Put, Req, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
@@ -15,7 +25,9 @@ export class WhatsAppSettingsController {
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async get() { return { data: await this.settings.getSettings() }; }
+  async get() {
+    return { data: await this.settings.getSettings() };
+  }
 
   @Post('connection-test')
   @UseGuards(CsrfGuard, StepUpGuard)
@@ -23,7 +35,9 @@ export class WhatsAppSettingsController {
   @Header('Cache-Control', 'private, no-store')
   async testConnection(@Req() request: ApiRequest) {
     if (!request.auth?.userId) throw new BadRequestException({ code: 'WHATSAPP_ACTOR_REQUIRED' });
-    return { data: await this.settings.testConnection(request.auth.userId, auditRequestContext(request)) };
+    return {
+      data: await this.settings.testConnection(request.auth.userId, auditRequestContext(request)),
+    };
   }
 
   @Put('automation')
@@ -34,6 +48,12 @@ export class WhatsAppSettingsController {
     if (typeof body?.enabled !== 'boolean' || !request.auth?.userId) {
       throw new BadRequestException({ code: 'WHATSAPP_AUTOMATION_SETTING_INVALID' });
     }
-    return { data: await this.settings.setAutomationEnabled(body.enabled, request.auth.userId, auditRequestContext(request)) };
+    return {
+      data: await this.settings.setAutomationEnabled(
+        body.enabled,
+        request.auth.userId,
+        auditRequestContext(request),
+      ),
+    };
   }
 }

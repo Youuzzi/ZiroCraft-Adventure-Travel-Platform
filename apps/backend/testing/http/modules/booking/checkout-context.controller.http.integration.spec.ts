@@ -20,7 +20,10 @@ describe('Public checkout context HTTP route', () => {
     vi.resetAllMocks();
     rateLimit.consume.mockResolvedValue(undefined);
     contexts.create.mockImplementation(async (_body, _key, _request, response) => {
-      response.setHeader('Set-Cookie', 'zc_checkout_context=opaque; Path=/; HttpOnly; SameSite=Lax');
+      response.setHeader(
+        'Set-Cookie',
+        'zc_checkout_context=opaque; Path=/; HttpOnly; SameSite=Lax',
+      );
       return {
         contextId: randomUUID(),
         checkoutKind: 'OPEN_TRIP_BOOKING',
@@ -44,11 +47,15 @@ describe('Public checkout context HTTP route', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.use((request: Request & { requestId?: string }, _response: Response, next: NextFunction) => {
-      request.requestId = randomUUID();
-      next();
-    });
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.use(
+      (request: Request & { requestId?: string }, _response: Response, next: NextFunction) => {
+        request.requestId = randomUUID();
+        next();
+      },
+    );
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address() as { port: number };
     baseUrl = 'http://127.0.0.1:' + address.port;

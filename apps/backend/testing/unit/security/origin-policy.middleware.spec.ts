@@ -26,10 +26,12 @@ describe('Origin policy middleware', () => {
     middleware(request, response as never, next);
 
     expect(response.status).toHaveBeenCalledWith(403);
-    expect(response.json).toHaveBeenCalledWith(expect.objectContaining({
-      code: 'ORIGIN_NOT_ALLOWED',
-      requestId: 'req-missing',
-    }));
+    expect(response.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'ORIGIN_NOT_ALLOWED',
+        requestId: 'req-missing',
+      }),
+    );
     expect(next).not.toHaveBeenCalled();
   });
 

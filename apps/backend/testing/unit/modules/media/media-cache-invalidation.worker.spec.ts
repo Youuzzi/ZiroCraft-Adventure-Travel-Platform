@@ -6,7 +6,14 @@ import type { MediaPublicDeliveryGateway } from '../../../../src/modules/media/m
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const assetId2 = '22222222-2222-4222-8222-222222222222';
-interface TestMessage { id: string; aggregate_type: string; aggregate_id: string; event_type: string; payload: unknown; attempt_count: number; }
+interface TestMessage {
+  id: string;
+  aggregate_type: string;
+  aggregate_id: string;
+  event_type: string;
+  payload: unknown;
+  attempt_count: number;
+}
 const approvedMessage: TestMessage = {
   id: '33333333-3333-4333-8333-333333333333',
   aggregate_type: 'MEDIA_ASSET',
@@ -20,23 +27,28 @@ const versions = [
   { storage_object_version: 'display-version-001' },
 ];
 
-function setup(options: {
-  messages?: TestMessage[];
-  pageAssets?: Array<{ media_asset_id: string }>;
-  siteAssets?: Array<{ media_asset_id: string }>;
-  catalogAssets?: Array<{ media_asset_id: string }>;
-  teamAssets?: Array<{ media_asset_id: string }>;
-  variantVersions?: typeof versions;
-} = {}) {
+function setup(
+  options: {
+    messages?: TestMessage[];
+    pageAssets?: Array<{ media_asset_id: string }>;
+    siteAssets?: Array<{ media_asset_id: string }>;
+    catalogAssets?: Array<{ media_asset_id: string }>;
+    teamAssets?: Array<{ media_asset_id: string }>;
+    variantVersions?: typeof versions;
+  } = {},
+) {
   const messages = options.messages ?? [approvedMessage];
   const query = vi.fn(async (strings: TemplateStringsArray) => {
     const sql = strings.join(' ');
     if (sql.includes('WITH candidates')) return messages;
     if (sql.includes('FROM media_asset_variants')) return options.variantVersions ?? versions;
-    if (sql.includes('FROM page_revision_media')) return options.pageAssets ?? [{ media_asset_id: assetId }, { media_asset_id: assetId2 }];
+    if (sql.includes('FROM page_revision_media'))
+      return options.pageAssets ?? [{ media_asset_id: assetId }, { media_asset_id: assetId2 }];
     if (sql.includes('FROM site_configuration_revision_media')) return options.siteAssets ?? [];
-    if (sql.includes('FROM travel_product_revision_media')) return options.catalogAssets ?? [{ media_asset_id: assetId }];
-    if (sql.includes('FROM team_member_profile_revision_media')) return options.teamAssets ?? [{ media_asset_id: assetId2 }];
+    if (sql.includes('FROM travel_product_revision_media'))
+      return options.catalogAssets ?? [{ media_asset_id: assetId }];
+    if (sql.includes('FROM team_member_profile_revision_media'))
+      return options.teamAssets ?? [{ media_asset_id: assetId2 }];
     if (sql.includes('FROM outbox_messages')) return [{ id: approvedMessage.id }];
     return [];
   });
@@ -50,17 +62,29 @@ function setup(options: {
   const database = {
     connect: vi.fn(async () => undefined),
     disconnect: vi.fn(async () => undefined),
-    get client() { return client; },
+    get client() {
+      return client;
+    },
   } as unknown as MediaCacheInvalidationDatabase;
   const gateway = {
     invalidateMediaAsset: vi.fn(async () => undefined),
   } as unknown as MediaPublicDeliveryGateway;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
-  return { worker: new MediaCacheInvalidationWorker(database, gateway, audit), database, gateway, audit, query, execute };
+  return {
+    worker: new MediaCacheInvalidationWorker(database, gateway, audit),
+    database,
+    gateway,
+    audit,
+    query,
+    execute,
+  };
 }
 
 function configure() {
-  vi.stubEnv('MEDIA_CACHE_INVALIDATION_DATABASE_URL', 'postgresql://media_cache_invalidation_worker:ci@localhost:5432/zirocraft_travel');
+  vi.stubEnv(
+    'MEDIA_CACHE_INVALIDATION_DATABASE_URL',
+    'postgresql://media_cache_invalidation_worker:ci@localhost:5432/zirocraft_travel',
+  );
   vi.stubEnv('MEDIA_PUBLIC_DELIVERY_GATEWAY_URL', 'https://delivery.example.invalid/');
   vi.stubEnv('MEDIA_PUBLIC_DELIVERY_GATEWAY_API_KEY', 'ci-delivery-key');
 }
@@ -80,9 +104,14 @@ describe('MediaCacheInvalidationWorker', () => {
       objectVersions: ['thumbnail-version-001', 'display-version-001'],
       idempotencyKey: 'media-cache-invalidation:' + approvedMessage.id + ':' + assetId,
     });
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'MEDIA_PUBLIC_CACHE_INVALIDATED', entityId: assetId, outcome: 'SUCCESS',
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'MEDIA_PUBLIC_CACHE_INVALIDATED',
+        entityId: assetId,
+        outcome: 'SUCCESS',
+      }),
+    );
     expect(execute).toHaveBeenCalledOnce();
     await worker.onModuleDestroy();
     expect(database.disconnect).toHaveBeenCalledOnce();
@@ -91,23 +120,31 @@ describe('MediaCacheInvalidationWorker', () => {
   it('resolves all revision-associated assets for CMS content publication and unpublication', async () => {
     configure();
     const message = {
-      ...approvedMessage, aggregate_type: 'PAGE', aggregate_id: '44444444-4444-4444-8444-444444444444',
-      event_type: 'cms.content.unpublished.v1', payload: { revisionId: '55555555-5555-4555-8555-555555555555' },
+      ...approvedMessage,
+      aggregate_type: 'PAGE',
+      aggregate_id: '44444444-4444-4444-8444-444444444444',
+      event_type: 'cms.content.unpublished.v1',
+      payload: { revisionId: '55555555-5555-4555-8555-555555555555' },
     };
     const { worker, gateway } = setup({ messages: [message] });
 
     await worker.onModuleInit();
 
     expect(gateway.invalidateMediaAsset).toHaveBeenCalledTimes(2);
-    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId }));
-    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId2 }));
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaAssetId: assetId }),
+    );
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaAssetId: assetId2 }),
+    );
     await worker.onModuleDestroy();
   });
 
   it('resolves all revision-associated assets for Catalog TravelProduct publication lifecycle events', async () => {
     configure();
     const message: TestMessage = {
-      ...approvedMessage, aggregate_type: 'TRAVEL_PRODUCT',
+      ...approvedMessage,
+      aggregate_type: 'TRAVEL_PRODUCT',
       aggregate_id: '44444444-4444-4444-8444-444444444444',
       event_type: 'catalog.travel_product.unpublished.v1',
       payload: { revisionId: '55555555-5555-4555-8555-555555555555' },
@@ -116,8 +153,12 @@ describe('MediaCacheInvalidationWorker', () => {
 
     await worker.onModuleInit();
 
-    expect(query.mock.calls.some(call => call[0].join(' ').includes('travel_product_revision_media'))).toBe(true);
-    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId }));
+    expect(
+      query.mock.calls.some((call) => call[0].join(' ').includes('travel_product_revision_media')),
+    ).toBe(true);
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaAssetId: assetId }),
+    );
     await worker.onModuleDestroy();
   });
 
@@ -130,27 +171,46 @@ describe('MediaCacheInvalidationWorker', () => {
       event_type: 'cms.team_member.reordered.v1',
       payload: { profileId: '77777777-7777-4777-8777-777777777777' },
     };
-    const { worker, gateway, query } = setup({ messages: [message], teamAssets: [{ media_asset_id: assetId2 }] });
+    const { worker, gateway, query } = setup({
+      messages: [message],
+      teamAssets: [{ media_asset_id: assetId2 }],
+    });
 
     await worker.onModuleInit();
 
-    expect(query.mock.calls.some(call => call[0].join(' ').includes('team_member_profile_revision_media'))).toBe(true);
-    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(expect.objectContaining({ mediaAssetId: assetId2 }));
+    expect(
+      query.mock.calls.some((call) =>
+        call[0].join(' ').includes('team_member_profile_revision_media'),
+      ),
+    ).toBe(true);
+    expect(gateway.invalidateMediaAsset).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaAssetId: assetId2 }),
+    );
     await worker.onModuleDestroy();
   });
 
   it('dead-letters unsupported CMS aggregate types instead of silently skipping invalidation', async () => {
     configure();
-    const message = { ...approvedMessage, aggregate_type: 'UNKNOWN', event_type: 'cms.content.unpublished.v1' };
-    const { worker, gateway, audit, execute } = setup({ messages: [message] as Array<typeof approvedMessage> });
+    const message = {
+      ...approvedMessage,
+      aggregate_type: 'UNKNOWN',
+      event_type: 'cms.content.unpublished.v1',
+    };
+    const { worker, gateway, audit, execute } = setup({
+      messages: [message] as Array<typeof approvedMessage>,
+    });
 
     await worker.onModuleInit();
 
     expect(gateway.invalidateMediaAsset).not.toHaveBeenCalled();
     expect(execute).toHaveBeenCalledOnce();
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'MEDIA_PUBLIC_CACHE_INVALIDATION_DEAD_LETTERED', outcome: 'FAILED',
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'MEDIA_PUBLIC_CACHE_INVALIDATION_DEAD_LETTERED',
+        outcome: 'FAILED',
+      }),
+    );
     await worker.onModuleDestroy();
   });
 

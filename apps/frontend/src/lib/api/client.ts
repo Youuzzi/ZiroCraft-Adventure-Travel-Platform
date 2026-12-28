@@ -21,12 +21,11 @@ function updateCsrfToken(payload: unknown): void {
   const record = payload as Record<string, unknown>;
   const rootToken = record['csrfToken'];
   const meta = record['meta'];
-  const metaToken = meta && typeof meta === 'object' && !Array.isArray(meta)
-    ? (meta as Record<string, unknown>)['csrfToken']
-    : undefined;
-  const token = typeof rootToken === 'string' && rootToken.length > 0
-    ? rootToken
-    : metaToken;
+  const metaToken =
+    meta && typeof meta === 'object' && !Array.isArray(meta)
+      ? (meta as Record<string, unknown>)['csrfToken']
+      : undefined;
+  const token = typeof rootToken === 'string' && rootToken.length > 0 ? rootToken : metaToken;
   if (typeof token === 'string' && token.length > 0) csrfToken = token;
 }
 
@@ -63,9 +62,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   if (!response.ok) {
     const error =
-      payload && typeof payload === 'object' && 'error' in payload
-        ? payload.error
-        : undefined;
+      payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
     const code =
       error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
         ? error.code
@@ -94,18 +91,23 @@ export function apiUploadRequest<T>(
     if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
     headers.forEach((value, name) => request.setRequestHeader(name, value));
 
-    request.upload.addEventListener('progress', event => {
-      options.onProgress?.(event.lengthComputable && event.total > 0
-        ? Math.min(100, Math.round((event.loaded / event.total) * 100))
-        : null);
+    request.upload.addEventListener('progress', (event) => {
+      options.onProgress?.(
+        event.lengthComputable && event.total > 0
+          ? Math.min(100, Math.round((event.loaded / event.total) * 100))
+          : null,
+      );
     });
     request.addEventListener('load', () => {
       const payload: unknown = request.response;
       updateCsrfToken(payload);
       if (request.status < 200 || request.status >= 300) {
-        const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
-        const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
-          ? error.code : 'REQUEST_FAILED';
+        const error =
+          payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+        const code =
+          error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+            ? error.code
+            : 'REQUEST_FAILED';
         reject(new ApiError(request.status, code));
         return;
       }
@@ -132,9 +134,7 @@ export async function apiBlobRequest(path: string): Promise<Blob> {
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => undefined);
     const error =
-      payload && typeof payload === 'object' && 'error' in payload
-        ? payload.error
-        : undefined;
+      payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
     const code =
       error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
         ? error.code
@@ -143,7 +143,7 @@ export async function apiBlobRequest(path: string): Promise<Blob> {
   }
 
   const contentType = response.headers.get('content-type') ?? '';
-  if (!['image/jpeg', 'image/png'].some(type => contentType.toLowerCase().startsWith(type))) {
+  if (!['image/jpeg', 'image/png'].some((type) => contentType.toLowerCase().startsWith(type))) {
     throw new ApiError(415, 'UNSUPPORTED_PREVIEW_MEDIA_TYPE');
   }
   return response.blob();
@@ -151,7 +151,10 @@ export async function apiBlobRequest(path: string): Promise<Blob> {
 
 export async function apiFileRequest(path: string, body: unknown): Promise<Blob> {
   if (!API_BASE_URL) throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
-  const headers = new Headers({ Accept: 'application/octet-stream', 'Content-Type': 'application/json' });
+  const headers = new Headers({
+    Accept: 'application/octet-stream',
+    'Content-Type': 'application/json',
+  });
   if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
   const response = await fetch(`${API_BASE_URL.replace(/\/$/, '')}${path}`, {
     method: 'POST',
@@ -162,16 +165,23 @@ export async function apiFileRequest(path: string, body: unknown): Promise<Blob>
   });
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => undefined);
-    const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
-    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'REQUEST_FAILED';
+    const error =
+      payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+    const code =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'REQUEST_FAILED';
     throw new ApiError(response.status, code);
   }
-  if (!(response.headers.get('content-type') ?? '').toLowerCase().startsWith('application/octet-stream')) {
+  if (
+    !(response.headers.get('content-type') ?? '')
+      .toLowerCase()
+      .startsWith('application/octet-stream')
+  ) {
     throw new ApiError(415, 'UNSUPPORTED_DOWNLOAD_MEDIA_TYPE');
   }
   return response.blob();
 }
-
 
 export async function apiCsvDownloadRequest(path: string): Promise<Blob> {
   if (!API_BASE_URL) throw new Error('NEXT_PUBLIC_API_BASE_URL is not configured.');
@@ -183,9 +193,12 @@ export async function apiCsvDownloadRequest(path: string): Promise<Blob> {
   });
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => undefined);
-    const error = payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
-    const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
-      ? error.code : 'REQUEST_FAILED';
+    const error =
+      payload && typeof payload === 'object' && 'error' in payload ? payload.error : undefined;
+    const code =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : 'REQUEST_FAILED';
     throw new ApiError(response.status, code);
   }
   if (!(response.headers.get('content-type') ?? '').toLowerCase().startsWith('text/csv')) {

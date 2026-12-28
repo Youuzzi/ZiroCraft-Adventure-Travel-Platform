@@ -90,27 +90,81 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     `;
     const targetId = users[0]!.id;
     const grantKey = `m2b-role-grant-${randomUUID()}`;
-    const granted = await first.grantRole(targetId, 'ADMIN', 'Penugasan Admin CMS untuk staf.', grantKey, actorId, context());
+    const granted = await first.grantRole(
+      targetId,
+      'ADMIN',
+      'Penugasan Admin CMS untuk staf.',
+      grantKey,
+      actorId,
+      context(),
+    );
     expect(granted).toEqual({ userId: targetId, roleCode: 'ADMIN', granted: true });
-    expect(await first.grantRole(targetId, 'ADMIN', 'Penugasan Admin CMS untuk staf.', grantKey, actorId, context())).toEqual(granted);
+    expect(
+      await first.grantRole(
+        targetId,
+        'ADMIN',
+        'Penugasan Admin CMS untuk staf.',
+        grantKey,
+        actorId,
+        context(),
+      ),
+    ).toEqual(granted);
     const assignment = await firstDb.$queryRaw<Array<{ code: string }>>`
       SELECT role.code FROM user_roles assignment INNER JOIN roles role ON role.id = assignment.role_id
       WHERE assignment.user_id = ${targetId}::uuid AND role.code = 'ADMIN'
     `;
     expect(assignment).toHaveLength(1);
-    expect((await first.getRoleCatalog()).find((role) => role.code === 'ADMIN')).toMatchObject({ delegable: true });
-    expect((await first.getUserRoleAssignments(targetId)).roles.map((role) => role.code)).toContain('ADMIN');
+    expect((await first.getRoleCatalog()).find((role) => role.code === 'ADMIN')).toMatchObject({
+      delegable: true,
+    });
+    expect((await first.getUserRoleAssignments(targetId)).roles.map((role) => role.code)).toContain(
+      'ADMIN',
+    );
     const grantAudits = await firstDb.$queryRaw<Array<{ count: bigint }>>`
       SELECT COUNT(*)::bigint AS count FROM audit_events WHERE entity_id = ${targetId}::uuid AND action = 'IDENTITY_ROLE_GRANTED'
     `;
     expect(Number(grantAudits[0]?.count ?? 0)).toBe(1);
-    await expect(first.grantRole(targetId, 'ADMIN', 'Reason berbeda untuk key sama.', grantKey, actorId, context())).rejects.toThrow();
-    await expect(first.grantRole(targetId, 'OWNER', 'Tidak boleh memberikan Owner.', `m2b-role-owner-${randomUUID()}`, actorId, context())).rejects.toThrow();
+    await expect(
+      first.grantRole(
+        targetId,
+        'ADMIN',
+        'Reason berbeda untuk key sama.',
+        grantKey,
+        actorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      first.grantRole(
+        targetId,
+        'OWNER',
+        'Tidak boleh memberikan Owner.',
+        `m2b-role-owner-${randomUUID()}`,
+        actorId,
+        context(),
+      ),
+    ).rejects.toThrow();
 
     const revokeKey = `m2b-role-revoke-${randomUUID()}`;
-    const revoked = await first.revokeRole(targetId, 'ADMIN', 'Pencabutan akses Admin staf.', revokeKey, actorId, context());
+    const revoked = await first.revokeRole(
+      targetId,
+      'ADMIN',
+      'Pencabutan akses Admin staf.',
+      revokeKey,
+      actorId,
+      context(),
+    );
     expect(revoked).toEqual({ userId: targetId, roleCode: 'ADMIN', revoked: true });
-    expect(await first.revokeRole(targetId, 'ADMIN', 'Pencabutan akses Admin staf.', revokeKey, actorId, context())).toEqual(revoked);
+    expect(
+      await first.revokeRole(
+        targetId,
+        'ADMIN',
+        'Pencabutan akses Admin staf.',
+        revokeKey,
+        actorId,
+        context(),
+      ),
+    ).toEqual(revoked);
     const remaining = await firstDb.$queryRaw<Array<{ user_id: string }>>`
       SELECT user_id FROM user_roles WHERE user_id = ${targetId}::uuid AND role_id = (SELECT id FROM roles WHERE code = 'ADMIN')
     `;
@@ -119,11 +173,23 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       SELECT action FROM audit_events WHERE entity_id = ${targetId}::uuid
         AND action IN ('IDENTITY_ROLE_GRANTED', 'IDENTITY_ROLE_REVOKED') ORDER BY action
     `;
-    expect(roleAudits.map((row) => row.action).sort()).toEqual(['IDENTITY_ROLE_GRANTED', 'IDENTITY_ROLE_REVOKED']);
+    expect(roleAudits.map((row) => row.action).sort()).toEqual([
+      'IDENTITY_ROLE_GRANTED',
+      'IDENTITY_ROLE_REVOKED',
+    ]);
   }, 30_000);
 
   it('denies self-targeting, non-privileged actors, and non-assignable users', async () => {
-    await expect(first.grantRole(actorId, 'ADMIN', 'Self assignment is denied.', `m2b-role-self-${randomUUID()}`, actorId, context())).rejects.toThrow();
+    await expect(
+      first.grantRole(
+        actorId,
+        'ADMIN',
+        'Self assignment is denied.',
+        `m2b-role-self-${randomUUID()}`,
+        actorId,
+        context(),
+      ),
+    ).rejects.toThrow();
     const nonOwnerEmail = `m2b-role-noauth-${randomUUID()}@example.invalid`;
     const nonOwners = await firstDb.$queryRaw<Array<{ id: string }>>`
       INSERT INTO users (email, normalized_email, display_name, password_hash, status)
@@ -134,13 +200,31 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       INSERT INTO users (email, normalized_email, display_name, password_hash, status)
       VALUES (${targetEmail}, ${targetEmail.toLowerCase()}, 'Second Role Target', '!', 'ACTIVE') RETURNING id
     `;
-    await expect(first.grantRole(targets[0]!.id, 'ADMIN', 'Unauthorized role grant.', `m2b-role-denied-${randomUUID()}`, nonOwners[0]!.id, context())).rejects.toThrow();
+    await expect(
+      first.grantRole(
+        targets[0]!.id,
+        'ADMIN',
+        'Unauthorized role grant.',
+        `m2b-role-denied-${randomUUID()}`,
+        nonOwners[0]!.id,
+        context(),
+      ),
+    ).rejects.toThrow();
     const suspendedEmail = `m2b-role-suspended-${randomUUID()}@example.invalid`;
     const suspended = await firstDb.$queryRaw<Array<{ id: string }>>`
       INSERT INTO users (email, normalized_email, display_name, password_hash, status)
       VALUES (${suspendedEmail}, ${suspendedEmail.toLowerCase()}, 'Suspended Target', '!', 'SUSPENDED') RETURNING id
     `;
-    await expect(first.grantRole(suspended[0]!.id, 'ADMIN', 'Suspended target is denied.', `m2b-role-suspended-key-${randomUUID()}`, actorId, context())).rejects.toThrow();
+    await expect(
+      first.grantRole(
+        suspended[0]!.id,
+        'ADMIN',
+        'Suspended target is denied.',
+        `m2b-role-suspended-key-${randomUUID()}`,
+        actorId,
+        context(),
+      ),
+    ).rejects.toThrow();
   }, 30_000);
 
   it('accepts an invitation once, rolls back on audit failure, and keeps delivery token encrypted', async () => {
@@ -159,7 +243,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       context(),
     );
     expect(replay.id).toBe(created.id);
-    expect((await first.getUserRoleAssignments(created.id)).roles.map((role) => role.code)).toContain('ADMIN');
+    expect(
+      (await first.getUserRoleAssignments(created.id)).roles.map((role) => role.code),
+    ).toContain('ADMIN');
     expect((await first.listAdminUsers()).some((user) => user.userId === created.id)).toBe(true);
 
     const deliveries = await firstDb.$queryRaw<Array<{ payload: IdentityDeliveryEnvelope }>>`
@@ -171,8 +257,12 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     const delivery = decryptPayload(envelope);
     expect(JSON.stringify(envelope)).not.toContain(delivery.token);
 
-    await expect(first.acceptInvitation(delivery.token, 'InvitePassword#2026!', context('not-an-ip'))).rejects.toThrow();
-    const beforeRetry = await firstDb.$queryRaw<Array<{ status: string; consumed_at: Date | null }>>`
+    await expect(
+      first.acceptInvitation(delivery.token, 'InvitePassword#2026!', context('not-an-ip')),
+    ).rejects.toThrow();
+    const beforeRetry = await firstDb.$queryRaw<
+      Array<{ status: string; consumed_at: Date | null }>
+    >`
       SELECT u.status, i.consumed_at FROM users u
       INNER JOIN user_invitations i ON i.user_id = u.id
       WHERE u.id = ${created.id}::uuid
@@ -185,7 +275,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       second.acceptInvitation(delivery.token, 'InvitePassword#2026!', context()),
     ]);
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    const afterAccept = await firstDb.$queryRaw<Array<{ status: string; consumed_at: Date | null; email_verified_at: Date | null }>>`
+    const afterAccept = await firstDb.$queryRaw<
+      Array<{ status: string; consumed_at: Date | null; email_verified_at: Date | null }>
+    >`
       SELECT u.status, i.consumed_at, u.email_verified_at FROM users u
       INNER JOIN user_invitations i ON i.user_id = u.id
       WHERE u.id = ${created.id}::uuid
@@ -203,15 +295,25 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       actorId,
       context(),
     );
-    const initial = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+    const initial = await firstDb.$queryRaw<
+      Array<{ id: string; payload: IdentityDeliveryEnvelope }>
+    >`
       SELECT o.id, o.payload FROM outbox_messages o
       WHERE o.aggregate_id = ${created.id}::uuid AND o.event_type = 'IDENTITY_INVITATION_EMAIL'
       ORDER BY o.created_at DESC LIMIT 1
     `;
     const initialToken = decryptPayload(initial[0]!.payload).token;
 
-    await first.resendInvitation(created.id, 'Replacement invitation requested', `m2b-resend-${randomUUID()}`, actorId, context());
-    const replacement = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope; status: string }>>`
+    await first.resendInvitation(
+      created.id,
+      'Replacement invitation requested',
+      `m2b-resend-${randomUUID()}`,
+      actorId,
+      context(),
+    );
+    const replacement = await firstDb.$queryRaw<
+      Array<{ id: string; payload: IdentityDeliveryEnvelope; status: string }>
+    >`
       SELECT id, payload, status FROM outbox_messages
       WHERE aggregate_id = ${created.id}::uuid AND event_type = 'IDENTITY_INVITATION_EMAIL'
       ORDER BY created_at DESC LIMIT 1
@@ -221,17 +323,27 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     `;
     expect(superseded[0]?.status).toBe('CANCELLED');
     expect(JSON.stringify(superseded[0]?.payload)).not.toContain(initialToken);
-    await expect(first.acceptInvitation(initialToken, 'InvitePassword#2026!', context())).rejects.toThrow();
+    await expect(
+      first.acceptInvitation(initialToken, 'InvitePassword#2026!', context()),
+    ).rejects.toThrow();
 
     const replacementToken = decryptPayload(replacement[0]!.payload).token;
-    await first.revokeInvitation(created.id, 'Invitation withdrawn by administrator', `m2b-revoke-${randomUUID()}`, actorId, context());
+    await first.revokeInvitation(
+      created.id,
+      'Invitation withdrawn by administrator',
+      `m2b-revoke-${randomUUID()}`,
+      actorId,
+      context(),
+    );
     const replacementHash = createHash('sha256').update(replacementToken, 'utf8').digest('hex');
     const revoked = await firstDb.$queryRaw<Array<{ revoked_at: Date | null }>>`
       SELECT revoked_at FROM user_invitations
       WHERE user_id = ${created.id}::uuid AND token_hash = ${replacementHash}
     `;
     expect(revoked[0]?.revoked_at).not.toBeNull();
-    await expect(first.acceptInvitation(replacementToken, 'InvitePassword#2026!', context())).rejects.toThrow();
+    await expect(
+      first.acceptInvitation(replacementToken, 'InvitePassword#2026!', context()),
+    ).rejects.toThrow();
     const replacementOutbox = await firstDb.$queryRaw<Array<{ status: string; payload: unknown }>>`
       SELECT status, payload FROM outbox_messages WHERE id = ${replacement[0]!.id}::uuid
     `;
@@ -255,14 +367,18 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     `;
 
     await first.requestPasswordReset(email, context());
-    const firstDelivery = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+    const firstDelivery = await firstDb.$queryRaw<
+      Array<{ id: string; payload: IdentityDeliveryEnvelope }>
+    >`
       SELECT id, payload FROM outbox_messages
       WHERE aggregate_id = ${userId}::uuid AND event_type = 'IDENTITY_PASSWORD_RESET_EMAIL'
       ORDER BY created_at DESC LIMIT 1
     `;
     const firstToken = decryptPayload(firstDelivery[0]!.payload).token;
     await first.requestPasswordReset(email, context());
-    const deliveries = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+    const deliveries = await firstDb.$queryRaw<
+      Array<{ id: string; payload: IdentityDeliveryEnvelope }>
+    >`
       SELECT id, payload FROM outbox_messages
       WHERE aggregate_id = ${userId}::uuid AND event_type = 'IDENTITY_PASSWORD_RESET_EMAIL'
       ORDER BY created_at DESC LIMIT 1
@@ -272,12 +388,18 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     `;
     expect(supersededReset[0]?.status).toBe('CANCELLED');
     expect(JSON.stringify(supersededReset[0]?.payload)).not.toContain(firstToken);
-    await expect(first.confirmPasswordReset(firstToken, 'ResetPassword#2026!', context())).rejects.toThrow();
+    await expect(
+      first.confirmPasswordReset(firstToken, 'ResetPassword#2026!', context()),
+    ).rejects.toThrow();
     const delivery = decryptPayload(deliveries[0]!.payload);
     const activeResetHash = createHash('sha256').update(delivery.token, 'utf8').digest('hex');
 
-    await expect(first.confirmPasswordReset(delivery.token, 'ResetPassword#2026!', context('not-an-ip'))).rejects.toThrow();
-    const rolledBack = await firstDb.$queryRaw<Array<{ password_hash: string; consumed_at: Date | null; revoked_at: Date | null }>>`
+    await expect(
+      first.confirmPasswordReset(delivery.token, 'ResetPassword#2026!', context('not-an-ip')),
+    ).rejects.toThrow();
+    const rolledBack = await firstDb.$queryRaw<
+      Array<{ password_hash: string; consumed_at: Date | null; revoked_at: Date | null }>
+    >`
       SELECT u.password_hash, t.consumed_at, s.revoked_at
       FROM users u
       INNER JOIN password_reset_tokens t ON t.user_id = u.id
@@ -293,7 +415,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       second.confirmPasswordReset(delivery.token, 'ResetPassword#2026!', context()),
     ]);
     expect(outcomes.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    const finalState = await firstDb.$queryRaw<Array<{ password_hash: string; consumed_at: Date | null; revoked_at: Date | null }>>`
+    const finalState = await firstDb.$queryRaw<
+      Array<{ password_hash: string; consumed_at: Date | null; revoked_at: Date | null }>
+    >`
       SELECT u.password_hash, t.consumed_at, s.revoked_at
       FROM users u
       INNER JOIN password_reset_tokens t ON t.user_id = u.id
@@ -309,15 +433,32 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     const originalNodeEnv = process.env.NODE_ENV;
     const originalDeliveryUrl = process.env.IDENTITY_EMAIL_DELIVERY_URL;
     const originalDeliveryApiKey = process.env.IDENTITY_EMAIL_DELIVERY_API_KEY;
-    const received: Array<{ authorization: string | undefined; idempotencyKey: string | undefined; body: { to: string; template: DeliveryPayload['template']; token: string; expiresAt: string } }> = [];
+    const received: Array<{
+      authorization: string | undefined;
+      idempotencyKey: string | undefined;
+      body: { to: string; template: DeliveryPayload['template']; token: string; expiresAt: string };
+    }> = [];
     const server = createServer((request, response) => {
       let body = '';
-      request.on('data', (chunk: Buffer) => { body += chunk.toString('utf8'); });
+      request.on('data', (chunk: Buffer) => {
+        body += chunk.toString('utf8');
+      });
       request.on('end', () => {
         received.push({
-          authorization: typeof request.headers.authorization === 'string' ? request.headers.authorization : undefined,
-          idempotencyKey: typeof request.headers['x-idempotency-key'] === 'string' ? request.headers['x-idempotency-key'] : undefined,
-          body: JSON.parse(body) as { to: string; template: DeliveryPayload['template']; token: string; expiresAt: string },
+          authorization:
+            typeof request.headers.authorization === 'string'
+              ? request.headers.authorization
+              : undefined,
+          idempotencyKey:
+            typeof request.headers['x-idempotency-key'] === 'string'
+              ? request.headers['x-idempotency-key']
+              : undefined,
+          body: JSON.parse(body) as {
+            to: string;
+            template: DeliveryPayload['template'];
+            token: string;
+            expiresAt: string;
+          },
         });
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(JSON.stringify({ id: 'm2b-test-provider-reference' }));
@@ -341,7 +482,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
         actorId,
         context(),
       );
-      const outboxRows = await firstDb.$queryRaw<Array<{ id: string; payload: IdentityDeliveryEnvelope }>>`
+      const outboxRows = await firstDb.$queryRaw<
+        Array<{ id: string; payload: IdentityDeliveryEnvelope }>
+      >`
         SELECT id, payload FROM outbox_messages
         WHERE aggregate_id = ${created.id}::uuid AND event_type = 'IDENTITY_INVITATION_EMAIL'
         ORDER BY created_at DESC LIMIT 1
@@ -377,7 +520,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
         token: expectedPayload.token,
         expiresAt: expectedPayload.expiresAt,
       });
-      const deliveryRows = await firstDb.$queryRaw<Array<{ status: string; provider_reference: string; attempt_status: string }>>`
+      const deliveryRows = await firstDb.$queryRaw<
+        Array<{ status: string; provider_reference: string; attempt_status: string }>
+      >`
         SELECT d.status, d.provider_reference, a.status AS attempt_status
         FROM notification_deliveries d
         INNER JOIN notification_delivery_attempts a ON a.notification_delivery_id = d.id
@@ -402,5 +547,4 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       else process.env.IDENTITY_EMAIL_DELIVERY_API_KEY = originalDeliveryApiKey;
     }
   }, 30_000);
-
 });

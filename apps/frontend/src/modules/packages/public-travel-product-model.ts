@@ -12,7 +12,16 @@ export type PublicTravelProductSummary = {
   experienceCategories: { id: string; slug: string; name: string }[];
 };
 
-export type PublicTravelProduct = Pick<PublicTravelProductSummary, 'id' | 'slug' | 'participationType' | 'revisionId' | 'revisionNumber' | 'destinations' | 'experienceCategories'> & {
+export type PublicTravelProduct = Pick<
+  PublicTravelProductSummary,
+  | 'id'
+  | 'slug'
+  | 'participationType'
+  | 'revisionId'
+  | 'revisionNumber'
+  | 'destinations'
+  | 'experienceCategories'
+> & {
   publishedAt: string | null;
   participantRequirements?: { registeredAddressRequired: boolean };
   schemaVersion: number;
@@ -36,25 +45,59 @@ export type PublicTravelProduct = Pick<PublicTravelProductSummary, 'id' | 'slug'
     terms: string | null;
     pricingUnit: 'PER_PARTICIPANT';
     currency: string;
-    tiers: { id: string; minParticipants: number; maxParticipants: number | null; unitAmount: string }[];
+    tiers: {
+      id: string;
+      minParticipants: number;
+      maxParticipants: number | null;
+      unitAmount: string;
+    }[];
     inclusions: { title: string; description: string | null; sortOrder: number }[];
     exclusions: { title: string; description: string | null; sortOrder: number }[];
-    meetingPoints: { id: string; code: string; name: string; address: string; additionalFeePerParticipant: string | null; currency: string }[];
+    meetingPoints: {
+      id: string;
+      code: string;
+      name: string;
+      address: string;
+      additionalFeePerParticipant: string | null;
+      currency: string;
+    }[];
     addOns: {
-      productAddOnId: string; addOnId: string; code: string; name: string;
+      productAddOnId: string;
+      addOnId: string;
+      code: string;
+      name: string;
       pricingUnit: 'PER_PARTICIPANT' | 'PER_BOOKING' | 'PER_UNIT' | 'PER_GUIDE';
-      unitAmount: string; currency: string; minQuantity: number; maxQuantity: number | null;
+      unitAmount: string;
+      currency: string;
+      minQuantity: number;
+      maxQuantity: number | null;
       eligibleDepartureIds: string[];
     }[];
     itineraries: {
-      id: string; title: string; summary: string | null; durationDays: number;
+      id: string;
+      title: string;
+      summary: string | null;
+      durationDays: number;
       days: {
-        dayNumber: number; title: string; description: string | null;
-        items: { sortOrder: number; timeLabel: string | null; title: string; description: string | null }[];
+        dayNumber: number;
+        title: string;
+        description: string | null;
+        items: {
+          sortOrder: number;
+          timeLabel: string | null;
+          title: string;
+          description: string | null;
+        }[];
       }[];
     }[];
   }[];
-  media: { url: string; usageRole: string; altText: string | null; caption: string | null; sortOrder: number }[];
+  media: {
+    url: string;
+    usageRole: string;
+    altText: string | null;
+    caption: string | null;
+    sortOrder: number;
+  }[];
 };
 
 export type PublicTravelProductRepository = {

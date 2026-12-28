@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -56,7 +66,12 @@ export class CatalogMediaController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.media.createCatalogUploadIntent(body, user.userId, idempotencyKey ?? '', auditRequestContext(request));
+    return this.media.createCatalogUploadIntent(
+      body,
+      user.userId,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
+    );
   }
 
   @Post(':mediaAssetId/complete')
@@ -68,7 +83,11 @@ export class CatalogMediaController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.media.completeCatalogUpload(mediaAssetId, user.userId, auditRequestContext(request));
+    return this.media.completeCatalogUpload(
+      mediaAssetId,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post(':mediaAssetId/rescan')
@@ -83,7 +102,11 @@ export class CatalogMediaController {
     @Req() request: ApiRequest,
   ) {
     return this.library.requestCatalogRescan(
-      mediaAssetId, user.userId, body.reason, idempotencyKey ?? '', auditRequestContext(request),
+      mediaAssetId,
+      user.userId,
+      body.reason,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
     );
   }
 
@@ -100,8 +123,13 @@ export class CatalogMediaController {
     @Req() request: ApiRequest,
   ) {
     return this.visibility.makeCatalogMediaPublic(
-      mediaAssetId, user,
-      { reason: body.reason, expectedUpdatedAt: body.expectedUpdatedAt, idempotencyKey: idempotencyKey ?? '' },
+      mediaAssetId,
+      user,
+      {
+        reason: body.reason,
+        expectedUpdatedAt: body.expectedUpdatedAt,
+        idempotencyKey: idempotencyKey ?? '',
+      },
       auditRequestContext(request),
     );
   }

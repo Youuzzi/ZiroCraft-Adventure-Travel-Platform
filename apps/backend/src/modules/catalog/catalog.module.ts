@@ -23,7 +23,28 @@ import { CatalogItineraryService } from './catalog-itinerary.service.js';
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, CatalogItineraryController, TravelProductPublicController, DestinationPublicController, TravelProductAdminController],
-  providers: [CatalogSourceService, MeetingPointPricingService, AddOnPricingService, PricePackageService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, DestinationPublicService, TravelProductAdminService, TravelProductPreviewMediaService],
+  controllers: [
+    CatalogMediaController,
+    CatalogSourceController,
+    CatalogPricingController,
+    CatalogItineraryController,
+    TravelProductPublicController,
+    DestinationPublicController,
+    TravelProductAdminController,
+  ],
+  providers: [
+    CatalogSourceService,
+    MeetingPointPricingService,
+    AddOnPricingService,
+    PricePackageService,
+    CatalogItineraryService,
+    TravelProductSnapshotRegistry,
+    TravelProductSnapshotBuilder,
+    TravelProductRevisionCoordinator,
+    TravelProductPublicService,
+    DestinationPublicService,
+    TravelProductAdminService,
+    TravelProductPreviewMediaService,
+  ],
 })
 export class CatalogModule {}

@@ -79,7 +79,13 @@ describe('CrewRosterService', () => {
     });
 
     await expect(
-      service.create(departureId, { crewProfileId, roleLabel: 'Guide' }, 'same-key', actorUserId, requestContext),
+      service.create(
+        departureId,
+        { crewProfileId, roleLabel: 'Guide' },
+        'same-key',
+        actorUserId,
+        requestContext,
+      ),
     ).resolves.toEqual({ id: entryId });
 
     expect(queryRaw).toHaveBeenCalledTimes(2);
@@ -96,7 +102,13 @@ describe('CrewRosterService', () => {
     });
 
     await expect(
-      service.create(departureId, { crewProfileId, roleLabel: 'Guide' }, 'same-key', actorUserId, requestContext),
+      service.create(
+        departureId,
+        { crewProfileId, roleLabel: 'Guide' },
+        'same-key',
+        actorUserId,
+        requestContext,
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -111,7 +123,13 @@ describe('CrewRosterService', () => {
     });
 
     await expect(
-      service.create(departureId, { crewProfileId, roleLabel: 'Guide' }, 'inactive-key', actorUserId, requestContext),
+      service.create(
+        departureId,
+        { crewProfileId, roleLabel: 'Guide' },
+        'inactive-key',
+        actorUserId,
+        requestContext,
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
@@ -124,14 +142,16 @@ describe('CrewRosterService', () => {
       if (sql.includes('FROM departures')) return [{ id: departureId }];
       if (sql.includes('FROM departure_crew_roster_entries')) {
         entryReads += 1;
-        return [{
-          id: entryId,
-          departure_id: departureId,
-          crew_profile_id: crewProfileId,
-          role_label: 'Guide',
-          notes: null,
-          version: entryReads === 1 ? 1 : 2,
-        }];
+        return [
+          {
+            id: entryId,
+            departure_id: departureId,
+            crew_profile_id: crewProfileId,
+            role_label: 'Guide',
+            notes: null,
+            version: entryReads === 1 ? 1 : 2,
+          },
+        ];
       }
       if (sql.includes('FROM crew_profiles')) {
         return [{ id: crewProfileId, full_name: 'Crew Member', status: 'ACTIVE' }];
@@ -156,107 +176,139 @@ describe('CrewRosterService', () => {
 
   it('updates a roster entry with expectedVersion and an atomic audit event', async () => {
     const entry = {
-      id: entryId, departure_id: departureId, crew_profile_id: crewProfileId,
-      role_label: 'Guide', notes: null, version: 1,
+      id: entryId,
+      departure_id: departureId,
+      crew_profile_id: crewProfileId,
+      role_label: 'Guide',
+      notes: null,
+      version: 1,
     };
-    const { service, executeRaw, audit } = makeService(sql => {
+    const { service, executeRaw, audit } = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
       if (sql.includes('FROM departures')) return [{ id: departureId }];
-      if (sql.includes('FROM crew_profiles')) return [{ id: crewProfileId, full_name: 'Crew Member', status: 'ACTIVE' }];
+      if (sql.includes('FROM crew_profiles'))
+        return [{ id: crewProfileId, full_name: 'Crew Member', status: 'ACTIVE' }];
       if (sql.includes('FROM departure_crew_roster_entries') && sql.includes('id <>')) return [];
       if (sql.includes('FROM departure_crew_roster_entries')) return [entry];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(service.update(
-      departureId, entryId, { roleLabel: 'Lead Guide', expectedVersion: 1 },
-      'update-roster-key', actorUserId, requestContext,
-    )).resolves.toEqual({ id: entryId });
+    await expect(
+      service.update(
+        departureId,
+        entryId,
+        { roleLabel: 'Lead Guide', expectedVersion: 1 },
+        'update-roster-key',
+        actorUserId,
+        requestContext,
+      ),
+    ).resolves.toEqual({ id: entryId });
     expect(executeRaw).toHaveBeenCalledOnce();
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'OPERATIONS_CREW_ROSTER_UPDATED',
-      entityId: entryId,
-      metadata: expect.objectContaining({ departureId, version: 2 }),
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'OPERATIONS_CREW_ROSTER_UPDATED',
+        entityId: entryId,
+        metadata: expect.objectContaining({ departureId, version: 2 }),
+      }),
+    );
   });
 
   it('removes a roster entry and writes an administrative audit event', async () => {
     const entry = {
-      id: entryId, departure_id: departureId, crew_profile_id: crewProfileId,
-      role_label: 'Guide', notes: null, version: 1,
+      id: entryId,
+      departure_id: departureId,
+      crew_profile_id: crewProfileId,
+      role_label: 'Guide',
+      notes: null,
+      version: 1,
     };
-    const { service, executeRaw, audit } = makeService(sql => {
+    const { service, executeRaw, audit } = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
       if (sql.includes('FROM departures')) return [{ id: departureId }];
-      if (sql.includes('FROM crew_profiles')) return [{ id: crewProfileId, full_name: 'Crew Member', status: 'ACTIVE' }];
+      if (sql.includes('FROM crew_profiles'))
+        return [{ id: crewProfileId, full_name: 'Crew Member', status: 'ACTIVE' }];
       if (sql.includes('FROM departure_crew_roster_entries')) return [entry];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(service.remove(
-      departureId, entryId, 'delete-roster-key', actorUserId, requestContext,
-    )).resolves.toEqual({ id: entryId, deleted: true });
+    await expect(
+      service.remove(departureId, entryId, 'delete-roster-key', actorUserId, requestContext),
+    ).resolves.toEqual({ id: entryId, deleted: true });
     expect(executeRaw).toHaveBeenCalledOnce();
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'OPERATIONS_CREW_ROSTER_DELETED',
-      entityId: entryId,
-      metadata: { departureId },
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'OPERATIONS_CREW_ROSTER_DELETED',
+        entityId: entryId,
+        metadata: { departureId },
+      }),
+    );
   });
 
   it('replays an exact roster delete without repeating the delete or audit', async () => {
     const hash = createHash('sha256')
       .update(JSON.stringify({ departureId, entryId, operation: 'DELETE' }))
       .digest('hex');
-    const { service, queryRaw, executeRaw, audit } = makeService(sql => {
+    const { service, queryRaw, executeRaw, audit } = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [];
       if (sql.includes('FROM idempotency_records')) {
         return [{ request_hash: hash, response_reference: entryId }];
       }
       throw new Error(`Unexpected SQL during delete replay: ${sql}`);
     });
-    await expect(service.remove(
-      departureId, entryId, 'same-delete-key', actorUserId, requestContext,
-    )).resolves.toEqual({ id: entryId, deleted: true });
+    await expect(
+      service.remove(departureId, entryId, 'same-delete-key', actorUserId, requestContext),
+    ).resolves.toEqual({ id: entryId, deleted: true });
     expect(queryRaw).toHaveBeenCalledTimes(2);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-
   it('binds roster update and delete to the exact requested Departure', async () => {
     const otherDepartureId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-    const update = makeService(sql => {
+    const update = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
       if (sql.includes('FROM departures')) return [{ id: otherDepartureId }];
       if (sql.includes('FROM departure_crew_roster_entries')) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(update.service.update(
-      otherDepartureId, entryId, { roleLabel: 'Guide', expectedVersion: 1 },
-      'cross-departure-update', actorUserId, requestContext,
-    )).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      update.service.update(
+        otherDepartureId,
+        entryId,
+        { roleLabel: 'Guide', expectedVersion: 1 },
+        'cross-departure-update',
+        actorUserId,
+        requestContext,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(update.executeRaw).not.toHaveBeenCalled();
     expect(update.audit.record).not.toHaveBeenCalled();
 
-    const remove = makeService(sql => {
+    const remove = makeService((sql) => {
       if (sql.includes('INSERT INTO idempotency_records')) return [{ id: 'idempotency-record' }];
       if (sql.includes('FROM departures')) return [{ id: otherDepartureId }];
       if (sql.includes('FROM departure_crew_roster_entries')) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
-    await expect(remove.service.remove(
-      otherDepartureId, entryId, 'cross-departure-delete', actorUserId, requestContext,
-    )).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      remove.service.remove(
+        otherDepartureId,
+        entryId,
+        'cross-departure-delete',
+        actorUserId,
+        requestContext,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(remove.executeRaw).not.toHaveBeenCalled();
     expect(remove.audit.record).not.toHaveBeenCalled();
   });
 
   it('does not return roster rows for an unknown Departure', async () => {
-    const { service, queryRaw } = makeService(sql => {
+    const { service, queryRaw } = makeService((sql) => {
       if (sql.includes('FROM departures')) return [];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
     await expect(service.list(departureId)).rejects.toBeInstanceOf(NotFoundException);
     expect(queryRaw).toHaveBeenCalledOnce();
   });
-
 });

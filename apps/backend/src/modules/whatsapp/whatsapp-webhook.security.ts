@@ -3,7 +3,11 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class WhatsAppWebhookSecurity {
-  verifyChallenge(mode: string | undefined, token: string | undefined, challenge: string | undefined): string | null {
+  verifyChallenge(
+    mode: string | undefined,
+    token: string | undefined,
+    challenge: string | undefined,
+  ): string | null {
     const expected = process.env.WHATSAPP_VERIFY_TOKEN?.trim();
     if (
       mode !== 'subscribe' ||

@@ -11,9 +11,14 @@ export function isAtLeast17(dateOfBirth: string, now = new Date()): boolean {
     birthDate.getUTCFullYear() !== year ||
     birthDate.getUTCMonth() !== month - 1 ||
     birthDate.getUTCDate() !== day
-  ) return false;
+  )
+    return false;
 
   const jakartaNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  const cutoff = Date.UTC(jakartaNow.getUTCFullYear() - 17, jakartaNow.getUTCMonth(), jakartaNow.getUTCDate());
+  const cutoff = Date.UTC(
+    jakartaNow.getUTCFullYear() - 17,
+    jakartaNow.getUTCMonth(),
+    jakartaNow.getUTCDate(),
+  );
   return birthDate.getTime() <= cutoff;
 }

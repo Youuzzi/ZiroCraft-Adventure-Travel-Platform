@@ -1,7 +1,11 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { assertCreateBookingPayload, assertParticipantAddressRequirement, CreateBookingDto } from '../../../../src/modules/booking/create.dto.js';
+import {
+  assertCreateBookingPayload,
+  assertParticipantAddressRequirement,
+  CreateBookingDto,
+} from '../../../../src/modules/booking/create.dto.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const participant = (slot: string) => ({
@@ -17,16 +21,22 @@ const participant = (slot: string) => ({
   emergencyContact: { name: 'Kontak Darurat', relationship: 'Orang Tua', phone: '081234567891' },
 });
 const valid = () => ({
-  travelProductId: uuid(1), departureId: uuid(2), pricePackageId: uuid(3), meetingPointId: uuid(4),
+  travelProductId: uuid(1),
+  departureId: uuid(2),
+  pricePackageId: uuid(3),
+  meetingPointId: uuid(4),
   booker: { fullName: 'Pemesan NUN', email: 'pemesan@example.com', phone: '081234567890' },
-  participantCount: 1, participants: [participant(uuid(5))], bookerAttestationVersion: 'NUN_WNI_GROUP_DATA_V1',
-  addOns: [{ addOnId: uuid(6), quantity: 0 }], paymentPlan: 'FULL',
+  participantCount: 1,
+  participants: [participant(uuid(5))],
+  bookerAttestationVersion: 'NUN_WNI_GROUP_DATA_V1',
+  addOns: [{ addOnId: uuid(6), quantity: 0 }],
+  paymentPlan: 'FULL',
 });
 
 describe('CreateBookingDto', () => {
   it('accepts the documented V1 checkout payload and nested values', () => {
     const dto = plainToInstance(CreateBookingDto, valid());
-    expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
+    expect(validateSync(dto, { whitelist: true }).map((error) => error.property)).toEqual([]);
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
   });
 
@@ -37,7 +47,7 @@ describe('CreateBookingDto', () => {
     expect(registeredAddress).toBe('Jl. Contoh Nomor 10, Bekasi');
     const payload = { ...input, participants: [participantWithoutAddress] };
     const dto = plainToInstance(CreateBookingDto, payload);
-    expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
+    expect(validateSync(dto, { whitelist: true }).map((error) => error.property)).toEqual([]);
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
     expect(() => assertParticipantAddressRequirement(dto, false)).not.toThrow();
     expect(() => assertParticipantAddressRequirement(dto, true)).toThrowError();
@@ -50,7 +60,7 @@ describe('CreateBookingDto', () => {
     expect(hikingBookingCode).toBe('');
     const payload = { ...input, participants: [participantWithoutPermitCode] };
     const dto = plainToInstance(CreateBookingDto, payload);
-    expect(validateSync(dto, { whitelist: true }).map(error => error.property)).toEqual([]);
+    expect(validateSync(dto, { whitelist: true }).map((error) => error.property)).toEqual([]);
     expect(() => assertCreateBookingPayload(dto)).not.toThrow();
   });
 
@@ -60,7 +70,7 @@ describe('CreateBookingDto', () => {
     input.participants[0]!.gender = 'OTHER';
     input.participants[0]!.phone = 'not-a-phone';
     const errors = validateSync(plainToInstance(CreateBookingDto, input), { whitelist: true });
-    expect(errors.some(error => error.property === 'participants')).toBe(true);
+    expect(errors.some((error) => error.property === 'participants')).toBe(true);
   });
 
   it('requires participantCount to match the immutable slot list', () => {
@@ -83,7 +93,11 @@ describe('CreateBookingDto', () => {
     const input = valid();
     input.bookerAttestationVersion = 'BOOKER_CHECKOUT_V1';
     const dto = plainToInstance(CreateBookingDto, input);
-    expect(validateSync(dto, { whitelist: true }).some(error => error.property === 'bookerAttestationVersion')).toBe(true);
+    expect(
+      validateSync(dto, { whitelist: true }).some(
+        (error) => error.property === 'bookerAttestationVersion',
+      ),
+    ).toBe(true);
     expect(() => assertCreateBookingPayload(dto)).toThrowError();
   });
 
@@ -92,6 +106,10 @@ describe('CreateBookingDto', () => {
     const { bookerAttestationVersion, ...payload } = input;
     expect(bookerAttestationVersion).toBe('NUN_WNI_GROUP_DATA_V1');
     const dto = plainToInstance(CreateBookingDto, payload);
-    expect(validateSync(dto, { whitelist: true }).some(error => error.property === 'bookerAttestationVersion')).toBe(true);
+    expect(
+      validateSync(dto, { whitelist: true }).some(
+        (error) => error.property === 'bookerAttestationVersion',
+      ),
+    ).toBe(true);
   });
 });

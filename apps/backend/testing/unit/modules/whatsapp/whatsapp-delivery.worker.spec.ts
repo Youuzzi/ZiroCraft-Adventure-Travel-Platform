@@ -12,7 +12,9 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
   const txQuery = vi.fn(async (sql: string, ...args: unknown[]) => {
     if (sql.includes('UPDATE outbox_messages message SET status =')) {
-      return options.enabled === false && args[0] === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1' ? [{ id: messageId }] : [];
+      return options.enabled === false && args[0] === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1'
+        ? [{ id: messageId }]
+        : [];
     }
     return [];
   });
@@ -21,33 +23,42 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const query = vi.fn(async (sql: string) => {
     if (sql.includes('WITH candidate AS')) {
       if (options.enabled === false && eventType === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1') return [];
-      return query.mock.calls.filter(call => call[0].includes('WITH candidate AS')).length === 1
+      return query.mock.calls.filter((call) => call[0].includes('WITH candidate AS')).length === 1
         ? [{ id: messageId, attempt_count: 1, event_type: eventType }]
         : [];
     }
     if (sql.includes('SELECT message.event_type, message.payload')) {
-      return [{
-        id: deliveryId, event_type: eventType,
-        payload: { templateName: 'booking_confirmation', languageCode: 'id' },
-      }];
+      return [
+        {
+          id: deliveryId,
+          event_type: eventType,
+          payload: { templateName: 'booking_confirmation', languageCode: 'id' },
+        },
+      ];
     }
-    if (sql.includes('SELECT COALESCE((SELECT setting_value')) return [{ enabled: options.enabled ?? true }];
+    if (sql.includes('SELECT COALESCE((SELECT setting_value'))
+      return [{ enabled: options.enabled ?? true }];
     return [];
   });
   const execute = vi.fn(async () => 1);
   const prisma = {
     $queryRawUnsafe: query,
     $executeRawUnsafe: execute,
-    $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx)),
+    $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+      callback(tx),
+    ),
   };
   const deliveries = {
     revealForActiveLease: vi.fn().mockResolvedValue('+6281234567890'),
     revealForfeitedParticipantRecipient: vi.fn().mockResolvedValue({
-      participantId: '33333333-3333-4333-8333-333333333333', recipient: '+6281234567890',
+      participantId: '33333333-3333-4333-8333-333333333333',
+      recipient: '+6281234567890',
     }),
     createPending: vi.fn().mockResolvedValue({ notificationDeliveryId: deliveryId }),
   };
-  const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: '44444444-4444-4444-8444-444444444444' }) };
+  const outbox = {
+    enqueue: vi.fn().mockResolvedValue({ outboxMessageId: '44444444-4444-4444-8444-444444444444' }),
+  };
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
   const worker = new WhatsAppDeliveryWorker(
     prisma as unknown as PrismaService,
@@ -64,14 +75,13 @@ describe('WhatsAppDeliveryWorker', () => {
     await f.worker.processBatch();
 
     expect(f.txQuery).toHaveBeenCalledWith(
-      expect.stringContaining("message.event_type = $1"),
+      expect.stringContaining('message.event_type = $1'),
       'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
       'whatsapp.automation.enabled',
     );
-    expect(f.txExecute).toHaveBeenCalledWith(
-      expect.stringContaining("SET status = 'CANCELLED'"),
-      [messageId],
-    );
+    expect(f.txExecute).toHaveBeenCalledWith(expect.stringContaining("SET status = 'CANCELLED'"), [
+      messageId,
+    ]);
     expect(f.client.sendTemplate).not.toHaveBeenCalled();
   });
 
@@ -79,7 +89,11 @@ describe('WhatsAppDeliveryWorker', () => {
     const f = fixture({ eventType: 'WHATSAPP_MANUAL_TEMPLATE_V1', enabled: false });
     await f.worker.processBatch();
 
-    expect(f.deliveries.revealForActiveLease).toHaveBeenCalledWith(expect.anything(), deliveryId, expect.stringMatching(/^whatsapp:/));
+    expect(f.deliveries.revealForActiveLease).toHaveBeenCalledWith(
+      expect.anything(),
+      deliveryId,
+      expect.stringMatching(/^whatsapp:/),
+    );
     expect(f.client.sendTemplate).toHaveBeenCalledOnce();
     expect(f.client.sendTemplate).toHaveBeenCalledWith({
       recipient: '+6281234567890',
@@ -103,25 +117,35 @@ describe('WhatsAppDeliveryWorker', () => {
       await f.worker.processBatch();
 
       expect(f.deliveries.revealForfeitedParticipantRecipient).toHaveBeenCalledWith(
-        expect.anything(), messageId, expect.stringMatching(/^whatsapp:/),
+        expect.anything(),
+        messageId,
+        expect.stringMatching(/^whatsapp:/),
       );
-      expect(f.outbox.enqueue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-        deduplicationKey: 'whatsapp:participant-forfeited:33333333-3333-4333-8333-333333333333',
-        eventType: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
-        aggregateType: 'BOOKING_PARTICIPANT',
-        payload: { templateName: 'participant_forfeited', languageCode: 'id' },
-      }));
+      expect(f.outbox.enqueue).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          deduplicationKey: 'whatsapp:participant-forfeited:33333333-3333-4333-8333-333333333333',
+          eventType: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+          aggregateType: 'BOOKING_PARTICIPANT',
+          payload: { templateName: 'participant_forfeited', languageCode: 'id' },
+        }),
+      );
       expect(f.deliveries.createPending).toHaveBeenCalledWith(
-        expect.anything(), '44444444-4444-4444-8444-444444444444', '+6281234567890',
+        expect.anything(),
+        '44444444-4444-4444-8444-444444444444',
+        '+6281234567890',
       );
       expect(f.txExecute).toHaveBeenCalledWith(
-        expect.stringContaining("SET status = 'PROCESSED'"), messageId,
-        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/),
+        expect.stringContaining("SET status = 'PROCESSED'"),
+        messageId,
+        'booking.participant.forfeited.v1',
+        expect.stringMatching(/^whatsapp:/),
       );
     } finally {
       if (previousName === undefined) delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME;
       else process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME = previousName;
-      if (previousLanguage === undefined) delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE;
       else process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
@@ -132,8 +156,11 @@ describe('WhatsAppDeliveryWorker', () => {
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
     expect(f.deliveries.createPending).not.toHaveBeenCalled();
     expect(f.execute).toHaveBeenCalledWith(
-      expect.stringContaining("SET status = 'PROCESSED'"), messageId,
-      'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/), 'AUTOMATION_DISABLED',
+      expect.stringContaining("SET status = 'PROCESSED'"),
+      messageId,
+      'booking.participant.forfeited.v1',
+      expect.stringMatching(/^whatsapp:/),
+      'AUTOMATION_DISABLED',
     );
   });
 
@@ -148,14 +175,16 @@ describe('WhatsAppDeliveryWorker', () => {
       expect(f.outbox.enqueue).not.toHaveBeenCalled();
       expect(f.deliveries.revealForfeitedParticipantRecipient).not.toHaveBeenCalled();
       expect(f.execute).toHaveBeenCalledWith(
-        expect.stringContaining("SET status = 'PROCESSED'"), messageId,
-        'booking.participant.forfeited.v1', expect.stringMatching(/^whatsapp:/),
+        expect.stringContaining("SET status = 'PROCESSED'"),
+        messageId,
+        'booking.participant.forfeited.v1',
+        expect.stringMatching(/^whatsapp:/),
         'WHATSAPP_FORFEITURE_TEMPLATE_NOT_CONFIGURED',
       );
     } finally {
       if (previousName !== undefined) process.env.WHATSAPP_FORFEITURE_TEMPLATE_NAME = previousName;
-      if (previousLanguage !== undefined) process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+      if (previousLanguage !== undefined)
+        process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
-
 });

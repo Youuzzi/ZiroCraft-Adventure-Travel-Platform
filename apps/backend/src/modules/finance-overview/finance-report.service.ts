@@ -7,8 +7,14 @@ const reportSpecs = {
   'recognized-inflow': { metric: 'recognizedInflow', dateBase: 'recognizedInflow' },
   'outstanding-obligation': { metric: 'outstandingObligation', dateBase: 'outstandingObligation' },
   'refund-outflow': { metric: 'refundOutflow', dateBase: 'refundOutflow' },
-  'exceptional-refund-cash-out': { metric: 'exceptionalRefundCashOut', dateBase: 'exceptionalRefundCashOut' },
-  'payment-exception-return-cash-out': { metric: 'paymentExceptionReturnCashOut', dateBase: 'paymentExceptionReturnCashOut' },
+  'exceptional-refund-cash-out': {
+    metric: 'exceptionalRefundCashOut',
+    dateBase: 'exceptionalRefundCashOut',
+  },
+  'payment-exception-return-cash-out': {
+    metric: 'paymentExceptionReturnCashOut',
+    dateBase: 'paymentExceptionReturnCashOut',
+  },
   'recorded-expenses': { metric: 'recordedExpenses', dateBase: 'recordedExpenses' },
   'finance-adjustments': { metric: 'financeAdjustments', dateBase: 'financeAdjustments' },
   'payment-exception-queue': { metric: 'paymentExceptionQueue', dateBase: 'paymentExceptionQueue' },
@@ -31,10 +37,15 @@ export class FinanceReportService {
     filters: { from?: string; to?: string },
     reader: Pick<PrismaService, '$transaction'>,
   ) {
-    return this.projectReport(reportKey, () => this.overview.getOverviewFromDatabase(reader, filters));
+    return this.projectReport(reportKey, () =>
+      this.overview.getOverviewFromDatabase(reader, filters),
+    );
   }
 
-  private async projectReport(reportKey: string, loadSnapshot: () => Promise<FinanceOverviewSnapshot>) {
+  private async projectReport(
+    reportKey: string,
+    loadSnapshot: () => Promise<FinanceOverviewSnapshot>,
+  ) {
     const spec = reportSpecs[reportKey as FinanceReportKey];
     if (!spec) throw new NotFoundException({ code: 'FINANCE_REPORT_NOT_FOUND' });
 

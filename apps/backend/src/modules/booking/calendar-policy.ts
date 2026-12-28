@@ -5,7 +5,11 @@ export function jakartaCalendarDaysBeforeDeparture(now: Date, departureStartsAt:
   const localNow = new Date(now.getTime() + JAKARTA_OFFSET_MS);
   const localDeparture = new Date(departureStartsAt.getTime() + JAKARTA_OFFSET_MS);
   const nowDay = Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate());
-  const departureDay = Date.UTC(localDeparture.getUTCFullYear(), localDeparture.getUTCMonth(), localDeparture.getUTCDate());
+  const departureDay = Date.UTC(
+    localDeparture.getUTCFullYear(),
+    localDeparture.getUTCMonth(),
+    localDeparture.getUTCDate(),
+  );
   return Math.floor((departureDay - nowDay) / DAY_MS);
 }
 
@@ -15,25 +19,36 @@ export function jakartaCalendarDaysBeforeDeparture(now: Date, departureStartsAt:
  */
 export function h3PaymentDeadlineJakarta(departureStartsAt: Date): Date {
   const localDeparture = new Date(departureStartsAt.getTime() + JAKARTA_OFFSET_MS);
-  return new Date(Date.UTC(
-    localDeparture.getUTCFullYear(),
-    localDeparture.getUTCMonth(),
-    localDeparture.getUTCDate() - 2,
-    -7,
-  ));
+  return new Date(
+    Date.UTC(
+      localDeparture.getUTCFullYear(),
+      localDeparture.getUTCMonth(),
+      localDeparture.getUTCDate() - 2,
+      -7,
+    ),
+  );
 }
 
 /** A balance is timely only when Midtrans confirms receipt strictly before H-2 00:00 WIB. */
 export function isPaymentReceivedBeforeJakartaDeadline(receivedAt: Date, deadline: Date): boolean {
-  return Number.isFinite(receivedAt.getTime()) && Number.isFinite(deadline.getTime())
-    && receivedAt.getTime() < deadline.getTime();
+  return (
+    Number.isFinite(receivedAt.getTime()) &&
+    Number.isFinite(deadline.getTime()) &&
+    receivedAt.getTime() < deadline.getTime()
+  );
 }
 
 export type RescheduleRequestWindow = 'NORMAL' | 'ADMIN_EXCEPTION' | 'REJECTED';
 
 /** Reschedule cutoffs use Jakarta calendar dates, not elapsed 24-hour periods. */
-export function classifyRescheduleRequestWindow(requestReceivedAt: Date, sourceDepartureStartsAt: Date): RescheduleRequestWindow {
-  const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(requestReceivedAt, sourceDepartureStartsAt);
+export function classifyRescheduleRequestWindow(
+  requestReceivedAt: Date,
+  sourceDepartureStartsAt: Date,
+): RescheduleRequestWindow {
+  const daysBeforeDeparture = jakartaCalendarDaysBeforeDeparture(
+    requestReceivedAt,
+    sourceDepartureStartsAt,
+  );
   if (daysBeforeDeparture >= 7 && daysBeforeDeparture <= 14) return 'NORMAL';
   if (daysBeforeDeparture >= 0 && daysBeforeDeparture <= 6) return 'ADMIN_EXCEPTION';
   return 'REJECTED';

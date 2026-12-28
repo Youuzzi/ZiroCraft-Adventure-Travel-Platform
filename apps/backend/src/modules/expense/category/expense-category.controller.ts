@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { auditRequestContext } from '../../../common/request-context.js';
 import { CurrentUser } from '../../identity-access/auth/current-user.decorator.js';
@@ -47,7 +59,13 @@ export class CategoryController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.categories.update(id, body, key, user.userId, auditRequestContext(request));
+    const data = await this.categories.update(
+      id,
+      body,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 }

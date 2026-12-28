@@ -10,9 +10,13 @@ const ctx = { requestId: 'req-1', sourceIp: null, userAgent: null };
 function setup() {
   const tx = { $queryRawUnsafe: vi.fn(), $executeRawUnsafe: vi.fn(), $executeRaw: vi.fn() };
   const builder = { build: vi.fn(async () => ({ schemaVersion: 1 })) };
-  const registry = { validateDraft: vi.fn(value => value) };
+  const registry = { validateDraft: vi.fn((value) => value) };
   const audit = { record: vi.fn(async () => undefined) };
-  const coordinator = new TravelProductRevisionCoordinator(builder as never, registry as never, audit as never);
+  const coordinator = new TravelProductRevisionCoordinator(
+    builder as never,
+    registry as never,
+    audit as never,
+  );
   return { tx, builder, registry, audit, coordinator };
 }
 
@@ -21,28 +25,59 @@ describe('TravelProductRevisionCoordinator', () => {
     const { tx, builder, audit, coordinator } = setup();
     tx.$queryRawUnsafe
       .mockResolvedValueOnce([
-        { id: productB, status: 'DRAFT', current_draft_revision_id: revisionA, published_revision_id: null },
-        { id: productA, status: 'DRAFT', current_draft_revision_id: revisionA, published_revision_id: null },
+        {
+          id: productB,
+          status: 'DRAFT',
+          current_draft_revision_id: revisionA,
+          published_revision_id: null,
+        },
+        {
+          id: productA,
+          status: 'DRAFT',
+          current_draft_revision_id: revisionA,
+          published_revision_id: null,
+        },
       ])
       .mockResolvedValue([{ id: 'row' }])
-      .mockResolvedValueOnce([{ id: revisionA, content_snapshot: {
-        schemaVersion: 1, templateVersion: 1, content: { title: 'Trip', description: 'Description' },
-      }, publication_state: 'DRAFT' }])
+      .mockResolvedValueOnce([
+        {
+          id: revisionA,
+          content_snapshot: {
+            schemaVersion: 1,
+            templateVersion: 1,
+            content: { title: 'Trip', description: 'Description' },
+          },
+          publication_state: 'DRAFT',
+        },
+      ])
       .mockResolvedValueOnce([{ id: revisionA }])
       .mockResolvedValueOnce([{ revision_number: 2 }])
       .mockResolvedValueOnce([{ id: 'new-revision-a' }])
       .mockResolvedValueOnce([{ id: 'new-revision-a' }])
       .mockResolvedValueOnce([{ id: productA }])
-      .mockResolvedValueOnce([{ id: revisionA, content_snapshot: {
-        schemaVersion: 1, templateVersion: 1, content: { title: 'Trip', description: 'Description' },
-      }, publication_state: 'DRAFT' }])
+      .mockResolvedValueOnce([
+        {
+          id: revisionA,
+          content_snapshot: {
+            schemaVersion: 1,
+            templateVersion: 1,
+            content: { title: 'Trip', description: 'Description' },
+          },
+          publication_state: 'DRAFT',
+        },
+      ])
       .mockResolvedValueOnce([{ id: revisionA }])
       .mockResolvedValueOnce([{ revision_number: 3 }])
       .mockResolvedValueOnce([{ id: 'new-revision-b' }])
       .mockResolvedValueOnce([{ id: 'new-revision-b' }])
       .mockResolvedValueOnce([{ id: productB }]);
 
-    const result = await coordinator.refreshDrafts(tx as never, [productB, productA, productA], actor, ctx as never);
+    const result = await coordinator.refreshDrafts(
+      tx as never,
+      [productB, productA, productA],
+      actor,
+      ctx as never,
+    );
 
     expect(result).toHaveLength(2);
     expect(tx.$queryRawUnsafe.mock.calls[0]?.[0]).toContain('ORDER BY id');
@@ -54,11 +89,17 @@ describe('TravelProductRevisionCoordinator', () => {
   it('rejects the entire batch when one impacted product has no revision base', async () => {
     const { tx, builder, audit, coordinator } = setup();
     tx.$queryRawUnsafe.mockResolvedValueOnce([
-      { id: productA, status: 'DRAFT', current_draft_revision_id: null, published_revision_id: null },
+      {
+        id: productA,
+        status: 'DRAFT',
+        current_draft_revision_id: null,
+        published_revision_id: null,
+      },
     ]);
 
-    await expect(coordinator.refreshDrafts(tx as never, [productA], actor, ctx as never))
-      .rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_REVISION_BASE_REQUIRED' } });
+    await expect(
+      coordinator.refreshDrafts(tx as never, [productA], actor, ctx as never),
+    ).rejects.toMatchObject({ response: { code: 'TRAVEL_PRODUCT_REVISION_BASE_REQUIRED' } });
     expect(builder.build).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });

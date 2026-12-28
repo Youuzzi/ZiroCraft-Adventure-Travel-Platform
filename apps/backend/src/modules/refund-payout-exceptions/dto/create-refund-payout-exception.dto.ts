@@ -1,4 +1,12 @@
-import { IsDateString, IsString, Length, Matches, MaxLength, MinLength, IsUUID } from 'class-validator';
+import {
+  IsDateString,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  MinLength,
+  IsUUID,
+} from 'class-validator';
 
 export class CreateRefundPayoutExceptionDto {
   @IsUUID()

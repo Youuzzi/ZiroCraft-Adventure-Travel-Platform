@@ -24,7 +24,10 @@ declare module 'pngjs' {
   export class PNG {
     static sync: {
       read(data: Buffer | Uint8Array, options?: PngReadOptions): DecodedPng;
-      write(image: { width: number; height: number; data: Buffer }, options?: PngWriteOptions): Buffer;
+      write(
+        image: { width: number; height: number; data: Buffer },
+        options?: PngWriteOptions,
+      ): Buffer;
     };
   }
 }

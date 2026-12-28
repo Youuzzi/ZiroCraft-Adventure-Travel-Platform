@@ -20,7 +20,7 @@ export interface VersionedMediaReadTarget extends MediaReadTarget {
 }
 
 function hasControlCharacters(value: string): boolean {
-  return Array.from(value).some(character => character.charCodeAt(0) < 32);
+  return Array.from(value).some((character) => character.charCodeAt(0) < 32);
 }
 
 export interface VerifiedMediaObject {
@@ -40,7 +40,8 @@ export class MediaStorageGateway {
   constructor(@Optional() private readonly local?: LocalFilesystemStorageAdapter) {}
 
   private localAdapter(): LocalFilesystemStorageAdapter {
-    if (!this.local) throw new ServiceUnavailableException({ code: 'MEDIA_LOCAL_STORAGE_NOT_AVAILABLE' });
+    if (!this.local)
+      throw new ServiceUnavailableException({ code: 'MEDIA_LOCAL_STORAGE_NOT_AVAILABLE' });
     return this.local;
   }
 
@@ -56,7 +57,10 @@ export class MediaStorageGateway {
     expiresAt: string;
   }): Promise<MediaUploadTarget> {
     if (this.useLocalAdapter()) return this.localAdapter().createUploadTarget(input);
-    const result = await this.request<MediaUploadTarget>('/v1/upload-targets', { ...input, createOnly: true });
+    const result = await this.request<MediaUploadTarget>('/v1/upload-targets', {
+      ...input,
+      createOnly: true,
+    });
     if (result.method !== 'PUT' && result.method !== 'POST') {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
     }
@@ -66,8 +70,14 @@ export class MediaStorageGateway {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
     }
     for (const [name, value] of Object.entries(result.headers)) {
-      if (!/^(content-type|content-md5|x-amz-[a-z0-9-]+|x-goog-[a-z0-9-]+|x-storage-[a-z0-9-]+)$/i.test(name)
-        || typeof value !== 'string' || value.length > 2000 || hasControlCharacters(value)) {
+      if (
+        !/^(content-type|content-md5|x-amz-[a-z0-9-]+|x-goog-[a-z0-9-]+|x-storage-[a-z0-9-]+)$/i.test(
+          name,
+        ) ||
+        typeof value !== 'string' ||
+        value.length > 2000 ||
+        hasControlCharacters(value)
+      ) {
         throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
       }
     }
@@ -80,81 +90,135 @@ export class MediaStorageGateway {
   }
 
   async verifyUploadedObject(input: {
-    storageKey: string; expectedSizeBytes: number; expectedMimeType: string; expectedChecksumSha256: string;
+    storageKey: string;
+    expectedSizeBytes: number;
+    expectedMimeType: string;
+    expectedChecksumSha256: string;
   }): Promise<VerifiedMediaObject> {
     if (this.useLocalAdapter()) return this.localAdapter().verifyUploadedObject(input);
-    if (!Number.isInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 1
-      || typeof input.expectedMimeType !== 'string' || input.expectedMimeType.length > 160
-      || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(input.expectedMimeType)
-      || !/^[a-f0-9]{64}$/i.test(input.expectedChecksumSha256)) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST' });
+    if (
+      !Number.isInteger(input.expectedSizeBytes) ||
+      input.expectedSizeBytes < 1 ||
+      typeof input.expectedMimeType !== 'string' ||
+      input.expectedMimeType.length > 160 ||
+      !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(input.expectedMimeType) ||
+      !/^[a-f0-9]{64}$/i.test(input.expectedChecksumSha256)
+    ) {
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_INVALID_VERIFICATION_REQUEST',
+      });
     }
     const result = await this.request<VerifiedMediaObject>('/v1/objects/verify-upload', input);
-    if (typeof result.objectVersion !== 'string' || !result.objectVersion.trim() || result.objectVersion.length > 500
-      || hasControlCharacters(result.objectVersion)
-      || result.sizeBytes !== input.expectedSizeBytes
-      || typeof result.mimeType !== 'string' || result.mimeType.length > 160
-      || hasControlCharacters(result.mimeType)
-      || result.mimeType.toLowerCase() !== input.expectedMimeType.toLowerCase()
-      || result.checksumSha256?.toLowerCase() !== input.expectedChecksumSha256.toLowerCase()) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED' });
+    if (
+      typeof result.objectVersion !== 'string' ||
+      !result.objectVersion.trim() ||
+      result.objectVersion.length > 500 ||
+      hasControlCharacters(result.objectVersion) ||
+      result.sizeBytes !== input.expectedSizeBytes ||
+      typeof result.mimeType !== 'string' ||
+      result.mimeType.length > 160 ||
+      hasControlCharacters(result.mimeType) ||
+      result.mimeType.toLowerCase() !== input.expectedMimeType.toLowerCase() ||
+      result.checksumSha256?.toLowerCase() !== input.expectedChecksumSha256.toLowerCase()
+    ) {
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERIFICATION_FAILED',
+      });
     }
     return result;
   }
 
-  async writeDerivedObject(input: { storageKey: string; body: Buffer }): Promise<VerifiedMediaObject> {
+  async writeDerivedObject(input: {
+    storageKey: string;
+    body: Buffer;
+  }): Promise<VerifiedMediaObject> {
     if (this.useLocalAdapter()) return this.localAdapter().writeDerivedObject(input);
-    throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_LOCAL_DERIVED_WRITE_REQUIRED' });
+    throw new ServiceUnavailableException({
+      code: 'MEDIA_STORAGE_GATEWAY_LOCAL_DERIVED_WRITE_REQUIRED',
+    });
   }
 
   async verifyObjectAbsent(input: { storageKey: string }): Promise<void> {
     if (this.useLocalAdapter()) return this.localAdapter().verifyObjectAbsent(input);
-    if (!input.storageKey.startsWith('private/quarantine/')
-      || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_LOOKUP_REQUEST' });
+    if (
+      !input.storageKey.startsWith('private/quarantine/') ||
+      input.storageKey.length > 500 ||
+      hasControlCharacters(input.storageKey)
+    ) {
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_INVALID_LOOKUP_REQUEST',
+      });
     }
-    const result = await this.request<{ storageKey: string; objectVersions: unknown }>('/v1/objects/inspect', input);
-    if (result.storageKey !== input.storageKey || !Array.isArray(result.objectVersions)
-      || result.objectVersions.length !== 0) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED' });
+    const result = await this.request<{ storageKey: string; objectVersions: unknown }>(
+      '/v1/objects/inspect',
+      input,
+    );
+    if (
+      result.storageKey !== input.storageKey ||
+      !Array.isArray(result.objectVersions) ||
+      result.objectVersions.length !== 0
+    ) {
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_OBJECT_ABSENCE_UNCONFIRMED',
+      });
     }
   }
 
   async streamQuarantinedObject(input: {
-    storageKey: string; objectVersion: string; maxSizeBytes: number;
-  }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number; checksumSha256: string }> {
+    storageKey: string;
+    objectVersion: string;
+    maxSizeBytes: number;
+  }): Promise<{
+    body: Readable;
+    mimeType: 'image/jpeg' | 'image/png';
+    sizeBytes: number;
+    checksumSha256: string;
+  }> {
     if (this.useLocalAdapter()) return this.localAdapter().streamQuarantinedObject(input);
     throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_LOCAL_STREAM_REQUIRED' });
   }
 
   async streamVersionedObject(input: {
-    storageKey: string; objectVersion: string; maxSizeBytes: number;
+    storageKey: string;
+    objectVersion: string;
+    maxSizeBytes: number;
   }): Promise<{ body: Readable; mimeType: 'image/jpeg' | 'image/png'; sizeBytes: number | null }> {
     if (this.useLocalAdapter()) return this.localAdapter().streamVersionedObject(input);
     this.assertObjectVersion(input.objectVersion);
-    if (!input.storageKey.startsWith('private/derived/') || input.storageKey.length > 500 || hasControlCharacters(input.storageKey)
-      || !Number.isSafeInteger(input.maxSizeBytes) || input.maxSizeBytes < 1
-      || input.maxSizeBytes > 10 * 1024 * 1024) {
+    if (
+      !input.storageKey.startsWith('private/derived/') ||
+      input.storageKey.length > 500 ||
+      hasControlCharacters(input.storageKey) ||
+      !Number.isSafeInteger(input.maxSizeBytes) ||
+      input.maxSizeBytes < 1 ||
+      input.maxSizeBytes > 10 * 1024 * 1024
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_READ_REQUEST' });
     }
 
     const base = process.env.MEDIA_STORAGE_GATEWAY_URL;
     const key = process.env.MEDIA_STORAGE_GATEWAY_API_KEY;
-    if (!base || !key) throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
+    if (!base || !key)
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
     let endpoint: URL;
     try {
       endpoint = new URL('/v1/object-versions/read', base);
     } catch {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
     }
-    if (endpoint.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && endpoint.hostname === '127.0.0.1')) {
+    if (
+      endpoint.protocol !== 'https:' &&
+      !(process.env.NODE_ENV === 'test' && endpoint.hostname === '127.0.0.1')
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REQUIRES_HTTPS' });
     }
 
     let response: Response;
     try {
       response = await fetch(endpoint, {
-        method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15_000),
+        method: 'POST',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15_000),
         headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
         body: JSON.stringify({ storageKey: input.storageKey, objectVersion: input.objectVersion }),
       });
@@ -168,17 +232,26 @@ export class MediaStorageGateway {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_FAILED' });
     }
 
-    const rawMimeType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+    const rawMimeType = response.headers
+      .get('content-type')
+      ?.split(';', 1)[0]
+      ?.trim()
+      .toLowerCase();
     if (rawMimeType !== 'image/jpeg' && rawMimeType !== 'image/png') {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_UNSAFE_READ_TYPE' });
     }
     const contentEncoding = response.headers.get('content-encoding');
     if (contentEncoding && contentEncoding.toLowerCase() !== 'identity') {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_ENCODING_UNSUPPORTED' });
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_READ_ENCODING_UNSUPPORTED',
+      });
     }
     const lengthHeader = response.headers.get('content-length');
     const sizeBytes = lengthHeader === null ? null : Number(lengthHeader);
-    if (sizeBytes !== null && (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > input.maxSizeBytes)) {
+    if (
+      sizeBytes !== null &&
+      (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > input.maxSizeBytes)
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_READ_SIZE_INVALID' });
     }
 
@@ -193,11 +266,16 @@ export class MediaStorageGateway {
         callback(null, chunk);
       },
     });
-    const body = Readable.fromWeb(response.body as import('node:stream/web').ReadableStream<Uint8Array>).pipe(limiter);
+    const body = Readable.fromWeb(
+      response.body as import('node:stream/web').ReadableStream<Uint8Array>,
+    ).pipe(limiter);
     return { body, mimeType: rawMimeType, sizeBytes };
   }
 
-  async createReadTarget(input: { storageKey: string; expiresAt: string }): Promise<MediaReadTarget> {
+  async createReadTarget(input: {
+    storageKey: string;
+    expiresAt: string;
+  }): Promise<MediaReadTarget> {
     if (this.useLocalAdapter()) return this.localAdapter().createReadTarget(input);
     const result = await this.request<MediaReadTarget>('/v1/read-targets', input);
     this.assertTargetUrl(result.url);
@@ -206,7 +284,9 @@ export class MediaStorageGateway {
   }
 
   async createVersionedReadTarget(input: {
-    storageKey: string; objectVersion: string; expiresAt: string;
+    storageKey: string;
+    objectVersion: string;
+    expiresAt: string;
   }): Promise<VersionedMediaReadTarget> {
     if (this.useLocalAdapter()) return this.localAdapter().createVersionedReadTarget(input);
     this.assertObjectVersion(input.objectVersion);
@@ -214,7 +294,9 @@ export class MediaStorageGateway {
     this.assertTargetUrl(result.url);
     this.assertExpiry(result.expiresAt, input.expiresAt);
     if (result.objectVersion !== input.objectVersion) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH' });
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_MISMATCH',
+      });
     }
     return result;
   }
@@ -222,26 +304,41 @@ export class MediaStorageGateway {
   async deleteObjectVersion(input: { storageKey: string; objectVersion: string }): Promise<void> {
     if (this.useLocalAdapter()) return this.localAdapter().deleteObjectVersion(input);
     this.assertObjectVersion(input.objectVersion);
-    const result = await this.request<{ objectVersion: string; deleted: boolean; alreadyAbsent: boolean }>(
-      '/v1/object-versions/delete', input,
-    );
-    if (result.objectVersion !== input.objectVersion
-      || (result.deleted !== true && result.alreadyAbsent !== true)) {
+    const result = await this.request<{
+      objectVersion: string;
+      deleted: boolean;
+      alreadyAbsent: boolean;
+    }>('/v1/object-versions/delete', input);
+    if (
+      result.objectVersion !== input.objectVersion ||
+      (result.deleted !== true && result.alreadyAbsent !== true)
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_DELETE_UNCONFIRMED' });
     }
   }
 
   private assertObjectVersion(value: unknown): asserts value is string {
-    if (typeof value !== 'string' || !value.trim() || value.length > 500 || hasControlCharacters(value)) {
-      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_REQUIRED' });
+    if (
+      typeof value !== 'string' ||
+      !value.trim() ||
+      value.length > 500 ||
+      hasControlCharacters(value)
+    ) {
+      throw new ServiceUnavailableException({
+        code: 'MEDIA_STORAGE_GATEWAY_OBJECT_VERSION_REQUIRED',
+      });
     }
   }
 
   private assertExpiry(actualValue: string, requestedValue: string): void {
     const actual = new Date(actualValue).getTime();
     const requested = new Date(requestedValue).getTime();
-    if (!Number.isFinite(actual) || !Number.isFinite(requested)
-      || actual <= Date.now() || actual > requested + 5_000) {
+    if (
+      !Number.isFinite(actual) ||
+      !Number.isFinite(requested) ||
+      actual <= Date.now() ||
+      actual > requested + 5_000
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_EXPIRY' });
     }
   }
@@ -249,14 +346,18 @@ export class MediaStorageGateway {
   private async request<T>(path: string, body: unknown): Promise<T> {
     const base = process.env.MEDIA_STORAGE_GATEWAY_URL;
     const key = process.env.MEDIA_STORAGE_GATEWAY_API_KEY;
-    if (!base || !key) throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
+    if (!base || !key)
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
     let endpoint: URL;
     try {
       endpoint = new URL(path, base);
     } catch {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_NOT_CONFIGURED' });
     }
-    if (endpoint.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && endpoint.hostname === '127.0.0.1')) {
+    if (
+      endpoint.protocol !== 'https:' &&
+      !(process.env.NODE_ENV === 'test' && endpoint.hostname === '127.0.0.1')
+    ) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REQUIRES_HTTPS' });
     }
     let response: Response;
@@ -274,9 +375,10 @@ export class MediaStorageGateway {
     if (response.status >= 300 && response.status < 400) {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REDIRECT_REJECTED' });
     }
-    if (!response.ok) throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REQUEST_FAILED' });
+    if (!response.ok)
+      throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_REQUEST_FAILED' });
     try {
-      return await response.json() as T;
+      return (await response.json()) as T;
     } catch {
       throw new ServiceUnavailableException({ code: 'MEDIA_STORAGE_GATEWAY_INVALID_RESPONSE' });
     }
@@ -288,8 +390,13 @@ export class MediaStorageGateway {
     }
     try {
       const url = new URL(value);
-      if ((url.protocol !== 'https:' && !(process.env.NODE_ENV === 'test' && url.hostname === '127.0.0.1'))
-        || url.username || url.password || url.hash) {
+      if (
+        (url.protocol !== 'https:' &&
+          !(process.env.NODE_ENV === 'test' && url.hostname === '127.0.0.1')) ||
+        url.username ||
+        url.password ||
+        url.hash
+      ) {
         throw new Error('invalid target URL');
       }
     } catch {

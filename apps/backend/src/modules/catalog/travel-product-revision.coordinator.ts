@@ -6,7 +6,10 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 
-type RevisionExecutor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
+type RevisionExecutor = Pick<
+  PrismaService,
+  '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'
+>;
 type LockedProduct = {
   id: string;
   status: string;
@@ -15,7 +18,10 @@ type LockedProduct = {
 };
 type SourceRevision = { id: string; content_snapshot: unknown; publication_state: string };
 type NewRevision = {
-  id: string; travel_product_id: string; revision_number: number; content_snapshot: unknown;
+  id: string;
+  travel_product_id: string;
+  revision_number: number;
+  content_snapshot: unknown;
 };
 
 @Injectable()
@@ -48,9 +54,14 @@ export class TravelProductRevisionCoordinator {
        FOR UPDATE`,
       ids,
     );
-    if (products.length !== ids.length) throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
+    if (products.length !== ids.length)
+      throw new NotFoundException({ code: 'TRAVEL_PRODUCT_NOT_FOUND' });
 
-    const createdRevisions: Array<{ productId: string; revisionId: string; revisionNumber: number }> = [];
+    const createdRevisions: Array<{
+      productId: string;
+      revisionId: string;
+      revisionNumber: number;
+    }> = [];
     for (const product of products) {
       if (product.status === 'ARCHIVED') {
         throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
@@ -64,11 +75,15 @@ export class TravelProductRevisionCoordinator {
          FROM travel_product_revisions
          WHERE id = $1::uuid AND travel_product_id = $2::uuid
          FOR UPDATE`,
-        baseRevisionId, product.id,
+        baseRevisionId,
+        product.id,
       );
       const base = baseRows[0];
-      if (!base || (product.current_draft_revision_id && base.publication_state !== 'DRAFT')
-        || (!product.current_draft_revision_id && base.publication_state !== 'PUBLISHED')) {
+      if (
+        !base ||
+        (product.current_draft_revision_id && base.publication_state !== 'DRAFT') ||
+        (!product.current_draft_revision_id && base.publication_state !== 'PUBLISHED')
+      ) {
         throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_BASE_INVALID' });
       }
 
@@ -85,9 +100,11 @@ export class TravelProductRevisionCoordinator {
            SET publication_state = 'DISCARDED'
            WHERE id = $1::uuid AND travel_product_id = $2::uuid AND publication_state = 'DRAFT'
            RETURNING id`,
-          product.current_draft_revision_id, product.id,
+          product.current_draft_revision_id,
+          product.id,
         );
-        if (!discarded[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_CONFLICT' });
+        if (!discarded[0])
+          throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_CONFLICT' });
       }
 
       const numberRows = await tx.$queryRawUnsafe<Array<{ revision_number: number }>>(
@@ -95,25 +112,33 @@ export class TravelProductRevisionCoordinator {
         product.id,
       );
       const revisionNumber = numberRows[0]?.revision_number;
-      if (!revisionNumber) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_NUMBER_FAILED' });
+      if (!revisionNumber)
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_NUMBER_FAILED' });
       const revisionId = randomUUID();
       const inserted = await tx.$queryRawUnsafe<NewRevision[]>(
         `INSERT INTO travel_product_revisions
            (id, travel_product_id, revision_number, content_snapshot, publication_state, edited_by_user_id)
          VALUES ($1::uuid, $2::uuid, $3, '{}'::jsonb, 'DRAFT', $4::uuid)
          RETURNING id, travel_product_id, revision_number, content_snapshot`,
-        revisionId, product.id, revisionNumber, actor,
+        revisionId,
+        product.id,
+        revisionNumber,
+        actor,
       );
-      if (!inserted[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_CREATE_FAILED' });
+      if (!inserted[0])
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_CREATE_FAILED' });
 
       const snapshot = await this.builder.build(tx, product.id, revisionId, editorial);
       const saved = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         `UPDATE travel_product_revisions SET content_snapshot = $2::jsonb
          WHERE id = $1::uuid AND travel_product_id = $3::uuid AND publication_state = 'DRAFT'
          RETURNING id`,
-        revisionId, JSON.stringify(snapshot), product.id,
+        revisionId,
+        JSON.stringify(snapshot),
+        product.id,
       );
-      if (!saved[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_SNAPSHOT_FAILED' });
+      if (!saved[0])
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_SNAPSHOT_FAILED' });
 
       const pointer = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         `UPDATE travel_products
@@ -122,14 +147,24 @@ export class TravelProductRevisionCoordinator {
            AND current_draft_revision_id IS NOT DISTINCT FROM $3::uuid
            AND published_revision_id IS NOT DISTINCT FROM $4::uuid
          RETURNING id`,
-        product.id, revisionId, product.current_draft_revision_id, product.published_revision_id,
+        product.id,
+        revisionId,
+        product.current_draft_revision_id,
+        product.published_revision_id,
       );
-      if (!pointer[0]) throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_POINTER_CONFLICT' });
+      if (!pointer[0])
+        throw new ConflictException({ code: 'TRAVEL_PRODUCT_REVISION_POINTER_CONFLICT' });
 
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'TRAVEL_PRODUCT_SOURCE_REVISION_CREATED',
-        entityType: 'TRAVEL_PRODUCT_REVISION', entityId: revisionId, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'TRAVEL_PRODUCT_SOURCE_REVISION_CREATED',
+        entityType: 'TRAVEL_PRODUCT_REVISION',
+        entityId: revisionId,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         metadata: { productId: product.id, baseRevisionId, revisionNumber, sourceMutation: true },
       });
       createdRevisions.push({ productId: product.id, revisionId, revisionNumber });

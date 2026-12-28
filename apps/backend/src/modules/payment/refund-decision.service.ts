@@ -6,11 +6,21 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 
-type IdempotencyRow = { request_hash: string; response_snapshot: Record<string, unknown> | null; expires_at: Date | null };
+type IdempotencyRow = {
+  request_hash: string;
+  response_snapshot: Record<string, unknown> | null;
+  expires_at: Date | null;
+};
 type RefundRow = {
-  id: string; booking_id: string; booking_reference: string; participant_reference: string;
-  booking_participant_id: string; booking_cancellation_request_id: string | null;
-  status: string; requested_amount: string; currency: string;
+  id: string;
+  booking_id: string;
+  booking_reference: string;
+  participant_reference: string;
+  booking_participant_id: string;
+  booking_cancellation_request_id: string | null;
+  status: string;
+  requested_amount: string;
+  currency: string;
 };
 
 const SCOPE = 'payment.refund.decision';
@@ -37,14 +47,18 @@ export class RefundDecisionService {
     if (key.length < 16 || key.length > 128 || !/^[\x21-\x7E]+$/.test(key)) {
       throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     }
-    if (!['APPROVED', 'REJECTED'].includes(input.decision) || reason.length < 8 || reason.length > 240) {
+    if (
+      !['APPROVED', 'REJECTED'].includes(input.decision) ||
+      reason.length < 8 ||
+      reason.length > 240
+    ) {
       throw new BadRequestException({ code: 'REFUND_DECISION_INVALID' });
     }
     const requestHash = createHash('sha256')
       .update(JSON.stringify({ refundId, decision: input.decision, decisionReason: reason }))
       .digest('hex');
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       await tx.$queryRawUnsafe<Array<{ locked: number }>>(
         'SELECT 1::integer AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended($1, 0))) AS advisory_lock',
         SCOPE + ':' + key,
@@ -52,14 +66,17 @@ export class RefundDecisionService {
       const idem = await tx.$queryRawUnsafe<IdempotencyRow[]>(
         'SELECT request_hash, response_snapshot, expires_at FROM idempotency_records ' +
           'WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
-        SCOPE, key,
+        SCOPE,
+        key,
       );
       if (idem[0]) {
-        if (idem[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+        if (idem[0].request_hash !== requestHash)
+          throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
         if (idem[0].expires_at && idem[0].expires_at <= new Date()) {
           throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
         }
-        if (!idem[0].response_snapshot) throw new ConflictException({ code: 'IDEMPOTENCY_RESPONSE_UNAVAILABLE' });
+        if (!idem[0].response_snapshot)
+          throw new ConflictException({ code: 'IDEMPOTENCY_RESPONSE_UNAVAILABLE' });
         return idem[0].response_snapshot;
       }
 
@@ -83,7 +100,8 @@ export class RefundDecisionService {
           'FROM refunds refund JOIN bookings booking ON booking.id = refund.booking_id ' +
           'JOIN booking_participants participant ON participant.id = refund.booking_participant_id ' +
           'AND participant.booking_id = refund.booking_id WHERE refund.id = $1::uuid AND refund.booking_id = $2::uuid FOR UPDATE OF refund',
-        refundId, booking.id,
+        refundId,
+        booking.id,
       );
       const refund = refunds[0];
       if (!refund) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
@@ -91,32 +109,47 @@ export class RefundDecisionService {
         throw new ConflictException({ code: 'REFUND_NOT_DECISION_PENDING' });
       }
       if (input.decision === 'APPROVED' && refund.booking_cancellation_request_id !== null) {
-        const cancellationRows = await tx.$queryRawUnsafe<Array<{
-          status: string; requested_by_type: string; scope_type: string;
-          participant_id: string | null; participant_status: string;
-        }>>(
+        const cancellationRows = await tx.$queryRawUnsafe<
+          Array<{
+            status: string;
+            requested_by_type: string;
+            scope_type: string;
+            participant_id: string | null;
+            participant_status: string;
+          }>
+        >(
           'SELECT cancellation.status, cancellation.requested_by_type, cancellation.scope_type, ' +
             'cancellation.participant_id::text AS participant_id, participant.status AS participant_status ' +
-          'FROM booking_cancellation_requests cancellation ' +
-          'JOIN booking_participants participant ON participant.id = $2::uuid AND participant.booking_id = cancellation.booking_id ' +
-          'WHERE cancellation.id = $1::uuid AND cancellation.booking_id = $3::uuid ' +
-          'FOR UPDATE OF cancellation, participant',
-          refund.booking_cancellation_request_id, refund.booking_participant_id, booking.id,
+            'FROM booking_cancellation_requests cancellation ' +
+            'JOIN booking_participants participant ON participant.id = $2::uuid AND participant.booking_id = cancellation.booking_id ' +
+            'WHERE cancellation.id = $1::uuid AND cancellation.booking_id = $3::uuid ' +
+            'FOR UPDATE OF cancellation, participant',
+          refund.booking_cancellation_request_id,
+          refund.booking_participant_id,
+          booking.id,
         );
         const cancellation = cancellationRows[0];
-        if (!cancellation || cancellation.status !== 'APPROVED' || cancellation.requested_by_type !== 'CUSTOMER'
-          || cancellation.participant_status !== 'CANCELLED'
-          || !['BOOKING', 'PARTICIPANT'].includes(cancellation.scope_type)
-          || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== refund.booking_participant_id)) {
+        if (
+          !cancellation ||
+          cancellation.status !== 'APPROVED' ||
+          cancellation.requested_by_type !== 'CUSTOMER' ||
+          cancellation.participant_status !== 'CANCELLED' ||
+          !['BOOKING', 'PARTICIPANT'].includes(cancellation.scope_type) ||
+          (cancellation.scope_type === 'PARTICIPANT' &&
+            cancellation.participant_id !== refund.booking_participant_id)
+        ) {
           throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
         }
       }
 
       const updated = await tx.$queryRawUnsafe<Array<{ decided_at: Date }>>(
-        'UPDATE refunds SET status = $2::varchar, approved_amount = CASE WHEN $2::varchar = \'APPROVED\' THEN requested_amount ELSE NULL END, ' +
+        "UPDATE refunds SET status = $2::varchar, approved_amount = CASE WHEN $2::varchar = 'APPROVED' THEN requested_amount ELSE NULL END, " +
           'decided_by_user_id = $3::uuid, decided_at = clock_timestamp(), decision_reason = $4 ' +
-          'WHERE id = $1::uuid AND status = \'REQUESTED\' RETURNING decided_at',
-        refundId, input.decision, actorUserId, reason,
+          "WHERE id = $1::uuid AND status = 'REQUESTED' RETURNING decided_at",
+        refundId,
+        input.decision,
+        actorUserId,
+        reason,
       );
       if (!updated[0]) throw new ConflictException({ code: 'REFUND_NOT_DECISION_PENDING' });
 
@@ -134,13 +167,20 @@ export class RefundDecisionService {
       };
       await tx.$executeRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
-          'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
-        SCOPE, key, requestHash, refundId, JSON.stringify(response),
+          "VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL '24 hours')",
+        SCOPE,
+        key,
+        requestHash,
+        refundId,
+        JSON.stringify(response),
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN',
         actorUserId,
-        action: input.decision === 'APPROVED' ? 'PARTICIPANT_REFUND_APPROVED' : 'PARTICIPANT_REFUND_REJECTED',
+        action:
+          input.decision === 'APPROVED'
+            ? 'PARTICIPANT_REFUND_APPROVED'
+            : 'PARTICIPANT_REFUND_REJECTED',
         entityType: 'REFUND',
         entityId: refundId,
         outcome: 'SUCCESS',

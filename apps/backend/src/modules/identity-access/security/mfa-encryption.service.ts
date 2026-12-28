@@ -13,10 +13,7 @@ export class MfaEncryptionService {
     const version = this.getActiveVersion();
     const iv = randomBytes(IV_LENGTH);
     const cipher = createCipheriv('aes-256-gcm', this.getKey(version), iv);
-    const ciphertext = Buffer.concat([
-      cipher.update(plaintext, 'utf8'),
-      cipher.final(),
-    ]);
+    const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
 
     return [
@@ -47,10 +44,7 @@ export class MfaEncryptionService {
 
     const decipher = createDecipheriv('aes-256-gcm', this.getKey(version as KeyVersion), iv);
     decipher.setAuthTag(tag);
-    return Buffer.concat([
-      decipher.update(ciphertext),
-      decipher.final(),
-    ]).toString('utf8');
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
   }
 
   private getActiveVersion(): KeyVersion {

@@ -9,10 +9,11 @@ export class PermissionsGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const required = this.reflector.getAllAndOverride<string[]>(
-      REQUIRED_PERMISSIONS,
-      [context.getHandler(), context.getClass()],
-    ) ?? [];
+    const required =
+      this.reflector.getAllAndOverride<string[]>(REQUIRED_PERMISSIONS, [
+        context.getHandler(),
+        context.getClass(),
+      ]) ?? [];
 
     if (required.length === 0) {
       return true;

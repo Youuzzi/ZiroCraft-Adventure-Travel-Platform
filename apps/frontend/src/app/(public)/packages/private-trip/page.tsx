@@ -47,8 +47,8 @@ export default function PrivateTripPage() {
             </h2>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base sm:leading-7">
               Setiap produk menampilkan detail, harga, paket, dan jadwal yang telah disiapkan.
-              Kebutuhan destinasi di luar katalog dibahas langsung dengan Admin melalui kanal
-              resmi NUN, di luar sistem booking.
+              Kebutuhan destinasi di luar katalog dibahas langsung dengan Admin melalui kanal resmi
+              NUN, di luar sistem booking.
             </p>
             <PrivateTripCatalog />
           </article>

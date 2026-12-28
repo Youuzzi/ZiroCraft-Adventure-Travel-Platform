@@ -25,33 +25,37 @@ function calculation() {
       feePerParticipant: '15000.00',
       currency: 'IDR',
     },
-    addOns: [{
-      addOnId: ADD_ON_ID,
-      productAddOnId: '77777777-7777-4777-8777-777777777777',
-      name: 'Dokumentasi',
-      pricingUnit: 'PER_BOOKING',
-      quantity: 1,
-      unitAmount: '50000.00',
-      currency: 'IDR',
-      minQuantity: 0,
-      maxQuantity: 1,
-    }],
+    addOns: [
+      {
+        addOnId: ADD_ON_ID,
+        productAddOnId: '77777777-7777-4777-8777-777777777777',
+        name: 'Dokumentasi',
+        pricingUnit: 'PER_BOOKING',
+        quantity: 1,
+        unitAmount: '50000.00',
+        currency: 'IDR',
+        minQuantity: 0,
+        maxQuantity: 1,
+      },
+    ],
   });
 }
 
 describe('BookingPriceSnapshotService', () => {
   it('persists immutable header, participant/shared lines and selected BookingAddOn rows through the supplied transaction', async () => {
-    const query = vi.fn()
+    const query = vi
+      .fn()
       .mockResolvedValueOnce([{ id: '88888888-8888-4888-8888-888888888888' }])
       .mockResolvedValue([]);
     const service = new BookingPriceSnapshotService();
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, calculation()))
-      .resolves.toEqual({
-        priceSnapshotId: '88888888-8888-4888-8888-888888888888',
-        lineCount: 5,
-        addOnCount: 1,
-      });
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, calculation()),
+    ).resolves.toEqual({
+      priceSnapshotId: '88888888-8888-4888-8888-888888888888',
+      lineCount: 5,
+      addOnCount: 1,
+    });
 
     expect(query).toHaveBeenCalledTimes(7);
     expect(String(query.mock.calls[0]?.[0])).toContain('INSERT INTO booking_price_snapshots');
@@ -66,8 +70,9 @@ describe('BookingPriceSnapshotService', () => {
     const invalid = calculation();
     invalid.lines[0] = { ...invalid.lines[0]!, participantId: null };
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, invalid))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, invalid),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 
@@ -77,8 +82,9 @@ describe('BookingPriceSnapshotService', () => {
     const invalid = calculation();
     invalid.addOns.push({ ...invalid.addOns[0]! });
 
-    await expect(service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, invalid))
-      .rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create({ $queryRawUnsafe: query } as never, BOOKING_ID, invalid),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 });

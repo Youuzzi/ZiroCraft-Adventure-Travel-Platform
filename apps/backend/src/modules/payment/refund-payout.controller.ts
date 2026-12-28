@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Headers, Header, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -33,15 +43,18 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.listRefunds(
-      {
-        ...(status !== undefined ? { status } : {}),
-        ...(q !== undefined ? { q } : {}),
-        ...(limit !== undefined ? { limit: Number(limit) } : {}),
-        ...(offset !== undefined ? { offset: Number(offset) } : {}),
-      },
-      user.userId, auditRequestContext(request),
-    ).then(result => ({ ...result, meta: { ...result.meta, requestId: request.requestId } }));
+    return this.payouts
+      .listRefunds(
+        {
+          ...(status !== undefined ? { status } : {}),
+          ...(q !== undefined ? { q } : {}),
+          ...(limit !== undefined ? { limit: Number(limit) } : {}),
+          ...(offset !== undefined ? { offset: Number(offset) } : {}),
+        },
+        user.userId,
+        auditRequestContext(request),
+      )
+      .then((result) => ({ ...result, meta: { ...result.meta, requestId: request.requestId } }));
   }
 
   @Get(':refundId/payout-attempts')
@@ -52,8 +65,9 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.listAttempts(refundId, user.userId, auditRequestContext(request))
-      .then(result => ({ data: result.data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .listAttempts(refundId, user.userId, auditRequestContext(request))
+      .then((result) => ({ data: result.data, meta: { requestId: request.requestId } }));
   }
 
   @Post(':refundId/payout-attempts')
@@ -68,8 +82,9 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.createAttempt(refundId, body, key, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .createAttempt(refundId, body, key, user.userId, auditRequestContext(request))
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 
   @Post(':refundId/payout-attempts/:attemptId/proof-upload-intents')
@@ -85,8 +100,16 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.createProofUploadIntent(refundId, attemptId, body, key, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .createProofUploadIntent(
+        refundId,
+        attemptId,
+        body,
+        key,
+        user.userId,
+        auditRequestContext(request),
+      )
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 
   @Post(':refundId/payout-attempts/:attemptId/proof-upload-intents/:uploadIntentId/complete')
@@ -101,8 +124,15 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.completeProofUpload(refundId, attemptId, uploadIntentId, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .completeProofUpload(
+        refundId,
+        attemptId,
+        uploadIntentId,
+        user.userId,
+        auditRequestContext(request),
+      )
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 
   @Post(':refundId/payout-attempts/:attemptId/mark-unknown')
@@ -118,8 +148,9 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.markUnknown(refundId, attemptId, body, key, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .markUnknown(refundId, attemptId, body, key, user.userId, auditRequestContext(request))
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 
   @Post(':refundId/payout-attempts/:attemptId/complete')
@@ -135,8 +166,9 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.completeAttempt(refundId, attemptId, body, key, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .completeAttempt(refundId, attemptId, body, key, user.userId, auditRequestContext(request))
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 
   @Get(':refundId/payouts/:payoutId/proof')
@@ -150,7 +182,8 @@ export class RefundPayoutController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.payouts.proof(refundId, payoutId, reason, user.userId, auditRequestContext(request))
-      .then(data => ({ data, meta: { requestId: request.requestId } }));
+    return this.payouts
+      .proof(refundId, payoutId, reason, user.userId, auditRequestContext(request))
+      .then((data) => ({ data, meta: { requestId: request.requestId } }));
   }
 }

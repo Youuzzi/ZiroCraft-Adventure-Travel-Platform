@@ -8,12 +8,16 @@ import { TravelProductSnapshotRegistry } from '../../../../src/modules/catalog/t
 const enabled = Boolean(process.env.DATABASE_URL);
 const destinationIds = [randomUUID(), randomUUID(), randomUUID()];
 const [eligibleDestinationId, draftOrOffDestinationId, inactiveDestinationId] = destinationIds;
-const destinationSlugs = destinationIds.map((_, index) => `destination-public-${index}-${randomUUID().slice(0, 8)}`);
+const destinationSlugs = destinationIds.map(
+  (_, index) => `destination-public-${index}-${randomUUID().slice(0, 8)}`,
+);
 const mediaAssetId = randomUUID();
 const productIds = [randomUUID(), randomUUID(), randomUUID()];
 const [liveProductId, draftProductId, offProductId] = productIds;
 const revisionIds = productIds.map(() => randomUUID());
-const productSlugs = productIds.map((_, index) => `destination-product-${index}-${randomUUID().slice(0, 8)}`);
+const productSlugs = productIds.map(
+  (_, index) => `destination-product-${index}-${randomUUID().slice(0, 8)}`,
+);
 const objectVersion = 'destination-public-object-v1';
 const checksum = 'a'.repeat(64);
 const mediaStorageKey = `private/original/${mediaAssetId}`;
@@ -25,8 +29,8 @@ const snapshotFor = (ids: string[]) => ({
     shortDescription: 'Published summary from immutable revision.',
     description: 'Published product description.',
   },
-  destinations: ids.map(id => {
-    const index = destinationIds.findIndex(destinationId => destinationId === id);
+  destinations: ids.map((id) => {
+    const index = destinationIds.findIndex((destinationId) => destinationId === id);
     return {
       id,
       slug: destinationSlugs[index]!,
@@ -54,7 +58,7 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
     await db.$connect();
     service = new DestinationPublicService(db, media as never, new TravelProductSnapshotRegistry());
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       // Fixture setup bypasses unrelated audit/lifecycle triggers; constraints and
       // the public read queries remain active.
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
@@ -100,18 +104,30 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
 
       const fixtures = [
         {
-          id: liveProductId!, revisionId: revisionIds[0]!, slug: productSlugs[0]!,
-          status: 'PUBLISHED', availability: 'ON', publication: 'PUBLISHED',
+          id: liveProductId!,
+          revisionId: revisionIds[0]!,
+          slug: productSlugs[0]!,
+          status: 'PUBLISHED',
+          availability: 'ON',
+          publication: 'PUBLISHED',
           destinations: [eligibleDestinationId!, inactiveDestinationId!],
         },
         {
-          id: draftProductId!, revisionId: revisionIds[1]!, slug: productSlugs[1]!,
-          status: 'DRAFT', availability: 'ON', publication: 'DRAFT',
+          id: draftProductId!,
+          revisionId: revisionIds[1]!,
+          slug: productSlugs[1]!,
+          status: 'DRAFT',
+          availability: 'ON',
+          publication: 'DRAFT',
           destinations: [draftOrOffDestinationId!],
         },
         {
-          id: offProductId!, revisionId: revisionIds[2]!, slug: productSlugs[2]!,
-          status: 'PUBLISHED', availability: 'OFF', publication: 'PUBLISHED',
+          id: offProductId!,
+          revisionId: revisionIds[2]!,
+          slug: productSlugs[2]!,
+          status: 'PUBLISHED',
+          availability: 'OFF',
+          publication: 'PUBLISHED',
           destinations: [eligibleDestinationId!, draftOrOffDestinationId!],
         },
       ];
@@ -143,7 +159,7 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
 
   afterAll(async () => {
     try {
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRaw`DELETE FROM destination_media WHERE destination_id = ANY(${destinationIds}::uuid[])`;
         await tx.$executeRaw`DELETE FROM media_asset_variants WHERE media_asset_id = ${mediaAssetId}::uuid`;
@@ -165,15 +181,17 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
       id: eligibleDestinationId,
       slug: destinationSlugs[0],
       name: 'Destination 1',
-      products: [{
-        id: liveProductId,
-        slug: productSlugs[0],
-        title: 'Published Destination Integration Product',
-        shortDescription: 'Published summary from immutable revision.',
-        participationType: 'OPEN_TRIP',
-        startingPrice: null,
-        currency: null,
-      }],
+      products: [
+        {
+          id: liveProductId,
+          slug: productSlugs[0],
+          title: 'Published Destination Integration Product',
+          shortDescription: 'Published summary from immutable revision.',
+          participationType: 'OPEN_TRIP',
+          startingPrice: null,
+          currency: null,
+        },
+      ],
     });
     expect(JSON.stringify(result)).not.toContain(productSlugs[1]);
     expect(JSON.stringify(result)).not.toContain(productSlugs[2]);
@@ -190,7 +208,7 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
     expect(privateResult.total).toBe(0);
     await expect(service.getBySlug(destinationSlugs[0]!)).rejects.toBeInstanceOf(NotFoundException);
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       // Model an externally produced scanner state without violating the
       // production-only scanner identity and transition guard.
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
@@ -199,7 +217,7 @@ describe.skipIf(!enabled)('DestinationPublicService PostgreSQL integration', () 
     const pendingResult = await service.list({});
     expect(pendingResult.total).toBe(0);
 
-    await db.$transaction(async tx => {
+    await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRaw`UPDATE media_assets SET scan_status = 'CLEAN' WHERE id = ${mediaAssetId}::uuid`;
     });

@@ -26,10 +26,26 @@ const source = {
   storage_deleted_at: null,
 };
 const variants: SafeImageVariant[] = [
-  { profile: 'PUBLIC_THUMBNAIL', storageKey: 'private/derived/asset-1/thumb', objectVersion: 'thumb-v1',
-    mimeType: 'image/png', sizeBytes: 12000, checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
-  { profile: 'PUBLIC_DISPLAY', storageKey: 'private/derived/asset-1/display', objectVersion: 'display-v1',
-    mimeType: 'image/png', sizeBytes: 90000, checksumSha256: 'c'.repeat(64), width: 1600, height: 1067 },
+  {
+    profile: 'PUBLIC_THUMBNAIL',
+    storageKey: 'private/derived/asset-1/thumb',
+    objectVersion: 'thumb-v1',
+    mimeType: 'image/png',
+    sizeBytes: 12000,
+    checksumSha256: 'b'.repeat(64),
+    width: 480,
+    height: 320,
+  },
+  {
+    profile: 'PUBLIC_DISPLAY',
+    storageKey: 'private/derived/asset-1/display',
+    objectVersion: 'display-v1',
+    mimeType: 'image/png',
+    sizeBytes: 90000,
+    checksumSha256: 'c'.repeat(64),
+    width: 1600,
+    height: 1067,
+  },
 ];
 
 function setup(payload: unknown = message.payload) {
@@ -51,26 +67,42 @@ function setup(payload: unknown = message.payload) {
   const database = {
     connect: vi.fn(async () => undefined),
     disconnect: vi.fn(async () => undefined),
-    get client() { return client; },
+    get client() {
+      return client;
+    },
   } as unknown as MediaVariantDatabase;
   const processor = {
     inspectAndCreateSafeVariants: vi.fn(async () => ({
       sourceObjectVersion: source.storage_object_version,
       sourceChecksumSha256: source.checksum,
       detectedMimeType: source.mime_type,
-      width: 2400, height: 1600, totalPixels: 3_840_000,
-      exifStripped: true, orientationNormalized: true, variants,
+      width: 2400,
+      height: 1600,
+      totalPixels: 3_840_000,
+      exifStripped: true,
+      orientationNormalized: true,
+      variants,
     })),
   } as unknown as MediaImageProcessingGateway;
   const audit = { record: vi.fn(async () => undefined) } as unknown as AuditService;
-  return { worker: new MediaVariantWorker(database, processor, audit), database, processor, audit, query, execute };
+  return {
+    worker: new MediaVariantWorker(database, processor, audit),
+    database,
+    processor,
+    audit,
+    query,
+    execute,
+  };
 }
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe('MediaVariantWorker', () => {
   it('starts in local filesystem mode without image gateway credentials and commits both variants', async () => {
-    vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', 'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv(
+      'MEDIA_VARIANT_DATABASE_URL',
+      'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel',
+    );
     vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
     const { worker, database, processor, audit, execute } = setup();
 
@@ -85,25 +117,40 @@ describe('MediaVariantWorker', () => {
       expectedChecksumSha256: source.checksum,
     });
     expect(execute).toHaveBeenCalledTimes(3);
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'MEDIA_ASSET_SAFE_VARIANTS_READY', entityId: assetId, outcome: 'SUCCESS',
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'MEDIA_ASSET_SAFE_VARIANTS_READY',
+        entityId: assetId,
+        outcome: 'SUCCESS',
+      }),
+    );
     await worker.onModuleDestroy();
     expect(database.disconnect).toHaveBeenCalledOnce();
   });
 
   it('dead-letters malformed or non-CLEAN transition events without processing bytes', async () => {
-    vi.stubEnv('MEDIA_VARIANT_DATABASE_URL', 'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel');
+    vi.stubEnv(
+      'MEDIA_VARIANT_DATABASE_URL',
+      'postgresql://media_variant_worker:ci@localhost:5432/zirocraft_travel',
+    );
     vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
-    const { worker, processor, execute, audit } = setup({ ...message.payload, toStatus: 'REJECTED' });
+    const { worker, processor, execute, audit } = setup({
+      ...message.payload,
+      toStatus: 'REJECTED',
+    });
 
     await worker.onModuleInit();
 
     expect(processor.inspectAndCreateSafeVariants).not.toHaveBeenCalled();
     expect(execute).toHaveBeenCalledOnce();
-    expect(audit.record).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      action: 'MEDIA_ASSET_VARIANT_DEAD_LETTERED', outcome: 'FAILED',
-    }));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'MEDIA_ASSET_VARIANT_DEAD_LETTERED',
+        outcome: 'FAILED',
+      }),
+    );
     await worker.onModuleDestroy();
   });
 

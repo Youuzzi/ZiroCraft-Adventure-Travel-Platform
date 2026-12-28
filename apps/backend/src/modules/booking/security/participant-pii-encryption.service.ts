@@ -3,8 +3,19 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const VERSIONS = ['v1', 'v2'] as const;
 type KeyVersion = (typeof VERSIONS)[number];
-export type ParticipantPiiPurpose = 'NIK' | 'REGISTERED_ADDRESS' | 'HEALTH_NOTES' | 'WHATSAPP_RECIPIENT' | 'PERMIT_CODE';
-const PURPOSES: readonly ParticipantPiiPurpose[] = ['NIK', 'REGISTERED_ADDRESS', 'HEALTH_NOTES', 'WHATSAPP_RECIPIENT', 'PERMIT_CODE'];
+export type ParticipantPiiPurpose =
+  | 'NIK'
+  | 'REGISTERED_ADDRESS'
+  | 'HEALTH_NOTES'
+  | 'WHATSAPP_RECIPIENT'
+  | 'PERMIT_CODE';
+const PURPOSES: readonly ParticipantPiiPurpose[] = [
+  'NIK',
+  'REGISTERED_ADDRESS',
+  'HEALTH_NOTES',
+  'WHATSAPP_RECIPIENT',
+  'PERMIT_CODE',
+];
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
@@ -13,26 +24,40 @@ const KEY_LENGTH = 32;
 export class ParticipantPiiEncryptionService {
   encrypt(plaintext: string, purpose: ParticipantPiiPurpose): string {
     this.assertPurpose(purpose);
-    if (typeof plaintext !== 'string' || plaintext.length === 0) throw new Error('Participant PII plaintext must not be empty');
+    if (typeof plaintext !== 'string' || plaintext.length === 0)
+      throw new Error('Participant PII plaintext must not be empty');
     const version = this.activeVersion();
     const iv = randomBytes(IV_LENGTH);
     const cipher = createCipheriv('aes-256-gcm', this.key(version), iv);
     cipher.setAAD(Buffer.from(`participant-pii:${version}:${purpose}`, 'utf8'));
     const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
-    return [version, iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), ciphertext.toString('base64url')].join('.');
+    return [
+      version,
+      iv.toString('base64url'),
+      cipher.getAuthTag().toString('base64url'),
+      ciphertext.toString('base64url'),
+    ].join('.');
   }
 
   decrypt(encoded: string, purpose: ParticipantPiiPurpose): string {
     this.assertPurpose(purpose);
-    if (typeof encoded !== 'string' || encoded.length > 1_000_000) throw new Error('Invalid participant PII ciphertext');
+    if (typeof encoded !== 'string' || encoded.length > 1_000_000)
+      throw new Error('Invalid participant PII ciphertext');
     const parts = encoded.split('.');
     if (parts.length !== 4) throw new Error('Unsupported participant PII ciphertext format');
     const [version, encodedIv, encodedTag, encodedCiphertext] = parts;
-    if (!VERSIONS.includes(version as KeyVersion) || !encodedIv || !encodedTag || !encodedCiphertext) throw new Error('Unsupported participant PII ciphertext format');
+    if (
+      !VERSIONS.includes(version as KeyVersion) ||
+      !encodedIv ||
+      !encodedTag ||
+      !encodedCiphertext
+    )
+      throw new Error('Unsupported participant PII ciphertext format');
     const iv = Buffer.from(encodedIv, 'base64url');
     const tag = Buffer.from(encodedTag, 'base64url');
     const ciphertext = Buffer.from(encodedCiphertext, 'base64url');
-    if (iv.length !== IV_LENGTH || tag.length !== TAG_LENGTH || ciphertext.length === 0) throw new Error('Invalid participant PII ciphertext');
+    if (iv.length !== IV_LENGTH || tag.length !== TAG_LENGTH || ciphertext.length === 0)
+      throw new Error('Invalid participant PII ciphertext');
     const keyVersion = version as KeyVersion;
     const decipher = createDecipheriv('aes-256-gcm', this.key(keyVersion), iv);
     decipher.setAAD(Buffer.from(`participant-pii:${keyVersion}:${purpose}`, 'utf8'));
@@ -46,7 +71,8 @@ export class ParticipantPiiEncryptionService {
 
   private activeVersion(): KeyVersion {
     const configured = process.env.PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION ?? 'v1';
-    if (!VERSIONS.includes(configured as KeyVersion)) throw new Error('PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION must be v1 or v2');
+    if (!VERSIONS.includes(configured as KeyVersion))
+      throw new Error('PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION must be v1 or v2');
     return configured as KeyVersion;
   }
 

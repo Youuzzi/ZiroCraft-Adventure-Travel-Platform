@@ -39,8 +39,11 @@ describe('BookingPriceCalculator', () => {
       grandTotal: '230000',
     });
     expect(result.lines).toHaveLength(4);
-    expect(result.lines.every(line => line.allocationScope === 'PARTICIPANT' && line.participantId !== null))
-      .toBe(true);
+    expect(
+      result.lines.every(
+        (line) => line.allocationScope === 'PARTICIPANT' && line.participantId !== null,
+      ),
+    ).toBe(true);
   });
 
   it('applies each approved AddOn unit and stores selected AddOns as booking-shared lines', () => {
@@ -98,10 +101,12 @@ describe('BookingPriceCalculator', () => {
 
     expect(result.grandTotal).toBe('335000');
     expect(result.addOns).toHaveLength(4);
-    expect(result.lines.filter(line => line.lineType === 'ADD_ON')).toHaveLength(4);
-    expect(result.lines.filter(line => line.lineType === 'ADD_ON')
-      .every(line => line.allocationScope === 'BOOKING_SHARED' && line.participantId === null))
-      .toBe(true);
+    expect(result.lines.filter((line) => line.lineType === 'ADD_ON')).toHaveLength(4);
+    expect(
+      result.lines
+        .filter((line) => line.lineType === 'ADD_ON')
+        .every((line) => line.allocationScope === 'BOOKING_SHARED' && line.participantId === null),
+    ).toBe(true);
   });
 
   it('omits zero-quantity AddOns from totals and snapshots', () => {
@@ -109,22 +114,24 @@ describe('BookingPriceCalculator', () => {
       participants: PARTICIPANTS,
       packageTier: PACKAGE_TIER,
       meetingPoint: MEETING_POINT,
-      addOns: [{
-        addOnId: '55555555-5555-4555-8555-555555555555',
-        productAddOnId: '66666666-6666-4666-8666-666666666666',
-        name: 'AddOn opsional',
-        pricingUnit: 'PER_UNIT',
-        quantity: 0,
-        unitAmount: '10000.00',
-        currency: 'IDR',
-        minQuantity: 1,
-        maxQuantity: 2,
-      }],
+      addOns: [
+        {
+          addOnId: '55555555-5555-4555-8555-555555555555',
+          productAddOnId: '66666666-6666-4666-8666-666666666666',
+          name: 'AddOn opsional',
+          pricingUnit: 'PER_UNIT',
+          quantity: 0,
+          unitAmount: '10000.00',
+          currency: 'IDR',
+          minQuantity: 1,
+          maxQuantity: 2,
+        },
+      ],
     });
 
     expect(result.grandTotal).toBe('230000');
     expect(result.addOns).toHaveLength(0);
-    expect(result.lines.filter(line => line.lineType === 'ADD_ON')).toHaveLength(0);
+    expect(result.lines.filter((line) => line.lineType === 'ADD_ON')).toHaveLength(0);
   });
 
   it('calculates whole Rupiah amounts without fractional values', () => {
@@ -132,17 +139,19 @@ describe('BookingPriceCalculator', () => {
       participants: PARTICIPANTS.slice(0, 1),
       packageTier: { ...PACKAGE_TIER, unitAmount: '1' },
       meetingPoint: { ...MEETING_POINT, feePerParticipant: '2' },
-      addOns: [{
-        addOnId: '55555555-5555-4555-8555-555555555555',
-        productAddOnId: '66666666-6666-4666-8666-666666666666',
-        name: 'AddOn kecil',
-        pricingUnit: 'PER_UNIT',
-        quantity: 3,
-        unitAmount: '3',
-        currency: 'IDR',
-        minQuantity: 1,
-        maxQuantity: 3,
-      }],
+      addOns: [
+        {
+          addOnId: '55555555-5555-4555-8555-555555555555',
+          productAddOnId: '66666666-6666-4666-8666-666666666666',
+          name: 'AddOn kecil',
+          pricingUnit: 'PER_UNIT',
+          quantity: 3,
+          unitAmount: '3',
+          currency: 'IDR',
+          minQuantity: 1,
+          maxQuantity: 3,
+        },
+      ],
     });
 
     expect(result.grandTotal).toBe('12');
@@ -197,24 +206,30 @@ describe('BookingPriceCalculator', () => {
       maxQuantity: 1,
     };
 
-    expect(() => calculator.calculate({
-      participants: PARTICIPANTS,
-      packageTier: PACKAGE_TIER,
-      meetingPoint: MEETING_POINT,
-      addOns: [addOn],
-    })).toThrow(BadRequestException);
+    expect(() =>
+      calculator.calculate({
+        participants: PARTICIPANTS,
+        packageTier: PACKAGE_TIER,
+        meetingPoint: MEETING_POINT,
+        addOns: [addOn],
+      }),
+    ).toThrow(BadRequestException);
 
-    expect(() => calculator.calculate({
-      participants: PARTICIPANTS,
-      packageTier: PACKAGE_TIER,
-      meetingPoint: MEETING_POINT,
-      addOns: [addOn, { ...addOn, quantity: 1 }],
-    })).toThrow(BadRequestException);
+    expect(() =>
+      calculator.calculate({
+        participants: PARTICIPANTS,
+        packageTier: PACKAGE_TIER,
+        meetingPoint: MEETING_POINT,
+        addOns: [addOn, { ...addOn, quantity: 1 }],
+      }),
+    ).toThrow(BadRequestException);
 
-    expect(() => calculator.calculate({
-      participants: PARTICIPANTS,
-      packageTier: PACKAGE_TIER,
-      meetingPoint: { ...MEETING_POINT, currency: 'USD' },
-    })).toThrow(BadRequestException);
+    expect(() =>
+      calculator.calculate({
+        participants: PARTICIPANTS,
+        packageTier: PACKAGE_TIER,
+        meetingPoint: { ...MEETING_POINT, currency: 'USD' },
+      }),
+    ).toThrow(BadRequestException);
   });
 });

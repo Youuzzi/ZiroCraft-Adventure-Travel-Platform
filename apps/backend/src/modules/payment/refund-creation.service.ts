@@ -61,17 +61,25 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 function normalizePolicyRules(value: unknown): RefundPolicyRuleInput[] {
   let parsed = value;
   if (typeof parsed === 'string') {
-    try { parsed = JSON.parse(parsed) as unknown; } catch { throw new Error('REFUND_POLICY_SNAPSHOT_INVALID'); }
+    try {
+      parsed = JSON.parse(parsed) as unknown;
+    } catch {
+      throw new Error('REFUND_POLICY_SNAPSHOT_INVALID');
+    }
   }
-  if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('REFUND_POLICY_SNAPSHOT_INVALID');
+  if (!Array.isArray(parsed) || parsed.length === 0)
+    throw new Error('REFUND_POLICY_SNAPSHOT_INVALID');
   return parsed.map((item: unknown) => {
     if (!item || typeof item !== 'object') throw new Error('REFUND_POLICY_SNAPSHOT_INVALID');
     const row = item as Record<string, unknown>;
     const min = row['min_days_before_departure'];
     const max = row['max_days_before_departure'];
     const percentage = row['refund_percentage'];
-    if (typeof min !== 'number' || (max !== null && typeof max !== 'number')
-      || (typeof percentage !== 'string' && typeof percentage !== 'number')) {
+    if (
+      typeof min !== 'number' ||
+      (max !== null && typeof max !== 'number') ||
+      (typeof percentage !== 'string' && typeof percentage !== 'number')
+    ) {
       throw new Error('REFUND_POLICY_SNAPSHOT_INVALID');
     }
     return {
@@ -102,7 +110,12 @@ export class RefundCreationService {
     const key = this.validateIdempotencyKey(idempotencyKey);
     const participantReference = body.participantReference.trim();
     const reason = body.reason.trim();
-    if (!participantReference || participantReference.length > 40 || reason.length < 8 || reason.length > 240) {
+    if (
+      !participantReference ||
+      participantReference.length > 40 ||
+      reason.length < 8 ||
+      reason.length > 240
+    ) {
       throw new BadRequestException({ code: 'REFUND_REQUEST_INVALID' });
     }
     const requestHash = this.hash({
@@ -112,7 +125,7 @@ export class RefundCreationService {
       reason,
     });
 
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const replay = await this.lockIdempotency(tx, key, requestHash);
       if (replay) return replay;
 
@@ -126,15 +139,19 @@ export class RefundCreationService {
           'WHERE participant.booking_id = $1::uuid AND participant.participant_reference = $2 ' +
           'AND cancellation.id = $3::uuid AND assignment.assigned_at <= cancellation.requested_at ' +
           'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at)',
-        bookingId, participantReference, body.bookingCancellationRequestId,
+        bookingId,
+        participantReference,
+        body.bookingCancellationRequestId,
       );
-      if (departurePreflight.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
+      if (departurePreflight.length !== 1)
+        throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
       const preflightDepartureId = departurePreflight[0]!.departure_id;
       const lockedDeparture = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM departures WHERE id = $1::uuid FOR UPDATE',
         preflightDepartureId,
       );
-      if (!lockedDeparture[0]) throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_NOT_FOUND' });
+      if (!lockedDeparture[0])
+        throw new ConflictException({ code: 'REFUND_ACTIVE_DEPARTURE_NOT_FOUND' });
 
       const bookings = await tx.$queryRawUnsafe<BookingRow[]>(
         'SELECT id::text AS id, booking_reference, status, currency FROM bookings WHERE id = $1::uuid FOR UPDATE',
@@ -149,21 +166,28 @@ export class RefundCreationService {
       const participants = await tx.$queryRawUnsafe<ParticipantRow[]>(
         'SELECT id::text AS id, participant_reference, status FROM booking_participants ' +
           'WHERE booking_id = $1::uuid AND participant_reference = $2 FOR UPDATE',
-        bookingId, participantReference,
+        bookingId,
+        participantReference,
       );
       const participant = participants[0];
-      if (!participant) throw new UnprocessableEntityException({ code: 'REFUND_PARTICIPANT_NOT_FOUND' });
+      if (!participant)
+        throw new UnprocessableEntityException({ code: 'REFUND_PARTICIPANT_NOT_FOUND' });
 
       const cancellationRows = await tx.$queryRawUnsafe<CancellationRow[]>(
         'SELECT id::text AS id, scope_type, participant_id::text AS participant_id, status, requested_by_type, requested_at ' +
           'FROM booking_cancellation_requests WHERE id = $1::uuid AND booking_id = $2::uuid FOR UPDATE',
-        body.bookingCancellationRequestId, bookingId,
+        body.bookingCancellationRequestId,
+        bookingId,
       );
       const cancellation = cancellationRows[0];
       if (!cancellation) throw new NotFoundException({ code: 'CANCELLATION_REQUEST_NOT_FOUND' });
-      if (cancellation.requested_by_type !== 'CUSTOMER' || cancellation.status !== 'APPROVED'
-        || (cancellation.scope_type === 'PARTICIPANT' && cancellation.participant_id !== participant.id)
-        || !['PARTICIPANT', 'BOOKING'].includes(cancellation.scope_type)) {
+      if (
+        cancellation.requested_by_type !== 'CUSTOMER' ||
+        cancellation.status !== 'APPROVED' ||
+        (cancellation.scope_type === 'PARTICIPANT' &&
+          cancellation.participant_id !== participant.id) ||
+        !['PARTICIPANT', 'BOOKING'].includes(cancellation.scope_type)
+      ) {
         throw new ConflictException({ code: 'REFUND_CANCELLATION_REQUEST_NOT_APPROVED' });
       }
       if (participant.status !== 'CANCELLED') {
@@ -178,9 +202,12 @@ export class RefundCreationService {
           'WHERE assignment.booking_id = $1::uuid AND assignment.booking_participant_id = $2::uuid ' +
           'AND assignment.assigned_at <= cancellation.requested_at ' +
           'AND (assignment.released_at IS NULL OR assignment.released_at > cancellation.requested_at) FOR UPDATE OF assignment',
-        bookingId, participant.id, cancellation.id,
+        bookingId,
+        participant.id,
+        cancellation.id,
       );
-      if (assignments.length !== 1) throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
+      if (assignments.length !== 1)
+        throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_AMBIGUOUS_OR_MISSING' });
       const assignment = assignments[0]!;
       if (assignment.departure_id !== preflightDepartureId) {
         throw new ConflictException({ code: 'REFUND_DEPARTURE_ASSIGNMENT_CHANGED_RETRY' });
@@ -196,8 +223,11 @@ export class RefundCreationService {
         throw new UnprocessableEntityException({ code: 'REFUND_POLICY_SNAPSHOT_MISSING' });
       }
       let policyRules: RefundPolicyRuleInput[];
-      try { policyRules = normalizePolicyRules(policySnapshot.rules_snapshot); }
-      catch { throw new UnprocessableEntityException({ code: 'REFUND_POLICY_SNAPSHOT_INVALID' }); }
+      try {
+        policyRules = normalizePolicyRules(policySnapshot.rules_snapshot);
+      } catch {
+        throw new UnprocessableEntityException({ code: 'REFUND_POLICY_SNAPSHOT_INVALID' });
+      }
 
       const obligations = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'SELECT id::text AS id FROM payment_obligations WHERE booking_id = $1::uuid FOR UPDATE',
@@ -215,17 +245,23 @@ export class RefundCreationService {
           'ON allocation.payment_transaction_id = pt.id ' +
           'WHERE pt.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
           'ORDER BY pt.id FOR UPDATE OF pt',
-        bookingId, participant.id,
+        bookingId,
+        participant.id,
       );
       await tx.$queryRawUnsafe(
         'SELECT allocation.id FROM payment_transaction_participant_allocations allocation ' +
           'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
           'ORDER BY allocation.id FOR UPDATE',
-        bookingId, participant.id,
+        bookingId,
+        participant.id,
       );
-      const refundRows = await tx.$queryRawUnsafe<Array<{
-        id: string; status: string; booking_cancellation_request_id: string | null;
-      }>>(
+      const refundRows = await tx.$queryRawUnsafe<
+        Array<{
+          id: string;
+          status: string;
+          booking_cancellation_request_id: string | null;
+        }>
+      >(
         'SELECT id::text AS id, status, booking_cancellation_request_id::text AS booking_cancellation_request_id ' +
           'FROM refunds WHERE booking_participant_id = $1::uuid ORDER BY id FOR UPDATE',
         participant.id,
@@ -241,12 +277,13 @@ export class RefundCreationService {
           'JOIN payment_transaction_participant_allocations allocation ON allocation.id = adjustment.allocation_id ' +
           'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
           'ORDER BY adjustment.id FOR UPDATE OF adjustment',
-        bookingId, participant.id,
+        bookingId,
+        participant.id,
       );
-      if (refundRows.some(row => row.booking_cancellation_request_id === cancellation.id)) {
+      if (refundRows.some((row) => row.booking_cancellation_request_id === cancellation.id)) {
         throw new ConflictException({ code: 'REFUND_ALREADY_CREATED_FOR_CANCELLATION' });
       }
-      if (refundRows.some(row => ACTIVE_REFUND_STATUSES.includes(row.status))) {
+      if (refundRows.some((row) => ACTIVE_REFUND_STATUSES.includes(row.status))) {
         throw new ConflictException({ code: 'REFUND_ALREADY_RESERVED_FOR_PARTICIPANT' });
       }
 
@@ -254,40 +291,48 @@ export class RefundCreationService {
         'SELECT COALESCE(SUM(allocation.allocated_amount + COALESCE(adjustments.net_delta, 0)), 0)::numeric(14,2)::text AS paid_share_amount ' +
           'FROM payment_transaction_participant_allocations allocation ' +
           'LEFT JOIN LATERAL (SELECT SUM(amount_delta) AS net_delta FROM payment_allocation_adjustments ' +
-            'WHERE allocation_id = allocation.id) adjustments ON TRUE ' +
+          'WHERE allocation_id = allocation.id) adjustments ON TRUE ' +
           'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid',
-        bookingId, participant.id,
+        bookingId,
+        participant.id,
       );
       const paidShareAmount = paidRows[0]?.paid_share_amount ?? '0.00';
       if (moneyToMinorUnits(paidShareAmount) <= 0n) {
-        throw new UnprocessableEntityException({ code: 'REFUND_NO_RECOGNIZED_PARTICIPANT_PAYMENT' });
+        throw new UnprocessableEntityException({
+          code: 'REFUND_NO_RECOGNIZED_PARTICIPANT_PAYMENT',
+        });
       }
 
-      const sourceRows = await tx.$queryRawUnsafe<Array<{
-        payment_transaction_id: string;
-        transaction_reference: string;
-        received_at: Date;
-        net_allocated_amount: string;
-        reserved_amount: string;
-      }>>(
+      const sourceRows = await tx.$queryRawUnsafe<
+        Array<{
+          payment_transaction_id: string;
+          transaction_reference: string;
+          received_at: Date;
+          net_allocated_amount: string;
+          reserved_amount: string;
+        }>
+      >(
         'SELECT pt.id::text AS payment_transaction_id, pt.transaction_reference, pt.received_at, ' +
           '(allocation.allocated_amount + COALESCE(adjustments.net_delta, 0))::numeric(14,2)::text AS net_allocated_amount, ' +
           'COALESCE(reservations.reserved_amount, 0)::numeric(14,2)::text AS reserved_amount ' +
-        'FROM payment_transactions pt ' +
-        'JOIN payment_transaction_participant_allocations allocation ' +
+          'FROM payment_transactions pt ' +
+          'JOIN payment_transaction_participant_allocations allocation ' +
           'ON allocation.payment_transaction_id = pt.id ' +
-        'LEFT JOIN LATERAL (SELECT SUM(amount_delta) AS net_delta FROM payment_allocation_adjustments ' +
+          'LEFT JOIN LATERAL (SELECT SUM(amount_delta) AS net_delta FROM payment_allocation_adjustments ' +
           'WHERE allocation_id = allocation.id) adjustments ON TRUE ' +
-        'LEFT JOIN LATERAL (SELECT SUM(source.source_amount) AS reserved_amount ' +
+          'LEFT JOIN LATERAL (SELECT SUM(source.source_amount) AS reserved_amount ' +
           'FROM refund_payment_transaction_sources source JOIN refunds reserved_refund ON reserved_refund.id = source.refund_id ' +
           'WHERE source.payment_transaction_id = pt.id AND reserved_refund.booking_participant_id = $2::uuid ' +
-            'AND reserved_refund.status = ANY($3::varchar[])) reservations ON TRUE ' +
-        'WHERE pt.booking_id = $1::uuid AND allocation.booking_id = $1::uuid ' +
+          'AND reserved_refund.status = ANY($3::varchar[])) reservations ON TRUE ' +
+          'WHERE pt.booking_id = $1::uuid AND allocation.booking_id = $1::uuid ' +
           'AND allocation.booking_participant_id = $2::uuid AND allocation.currency = $4::char(3) ' +
-        'ORDER BY pt.received_at ASC, pt.id ASC',
-        bookingId, participant.id, ACTIVE_REFUND_STATUSES, booking.currency,
+          'ORDER BY pt.received_at ASC, pt.id ASC',
+        bookingId,
+        participant.id,
+        ACTIVE_REFUND_STATUSES,
+        booking.currency,
       );
-      const candidates: SourceRow[] = sourceRows.map(row => ({
+      const candidates: SourceRow[] = sourceRows.map((row) => ({
         paymentTransactionId: row.payment_transaction_id,
         transactionReference: row.transaction_reference,
         receivedAt: row.received_at,
@@ -299,22 +344,28 @@ export class RefundCreationService {
       let daysBeforeDeparture: number;
       try {
         daysBeforeDeparture = calculateDaysBeforeDeparture(
-          assignment.starts_at, cancellationEffectiveAt, POLICY_TIME_ZONE,
+          assignment.starts_at,
+          cancellationEffectiveAt,
+          POLICY_TIME_ZONE,
         );
       } catch {
         throw new UnprocessableEntityException({ code: 'REFUND_CANCELLATION_TIME_INVALID' });
       }
       let rule: RefundPolicyRuleInput;
-      try { rule = selectRefundPolicyRule(daysBeforeDeparture, policyRules); }
-      catch { throw new UnprocessableEntityException({ code: 'REFUND_POLICY_RULE_NOT_UNIQUE' }); }
+      try {
+        rule = selectRefundPolicyRule(daysBeforeDeparture, policyRules);
+      } catch {
+        throw new UnprocessableEntityException({ code: 'REFUND_POLICY_RULE_NOT_UNIQUE' });
+      }
       const eligibleAmount = calculateEligibleRefundAmount(paidShareAmount, rule.refundPercentage);
       if (moneyToMinorUnits(eligibleAmount) <= 0n) {
         throw new UnprocessableEntityException({ code: 'REFUND_NOT_ELIGIBLE' });
       }
 
       let allocations: RefundSourceAllocation[];
-      try { allocations = allocateRefundSourcesFifo(eligibleAmount, candidates); }
-      catch (error) {
+      try {
+        allocations = allocateRefundSourcesFifo(eligibleAmount, candidates);
+      } catch (error) {
         if (error instanceof Error && error.message === 'REFUND_SOURCE_BALANCE_INSUFFICIENT') {
           throw new ConflictException({ code: 'REFUND_SOURCE_BALANCE_INSUFFICIENT' });
         }
@@ -326,7 +377,7 @@ export class RefundCreationService {
           'refund_policy_id, refund_policy_version, booking_id, booking_participant_id, departure_id, ' +
           'departure_at, cancellation_effective_at, policy_timezone, days_before_departure, ' +
           'refund_percentage, paid_share_amount, eligible_amount, currency' +
-        ') VALUES ($1::uuid, $2::integer, $3::uuid, $4::uuid, $5::uuid, $6::timestamptz, $7::timestamptz, ' +
+          ') VALUES ($1::uuid, $2::integer, $3::uuid, $4::uuid, $5::uuid, $6::timestamptz, $7::timestamptz, ' +
           '$8, $9::integer, $10::numeric, $11::numeric, $12::numeric, $13) RETURNING id::text AS id',
         policySnapshot.refund_policy_id,
         policySnapshot.policy_version_snapshot,
@@ -343,7 +394,8 @@ export class RefundCreationService {
         booking.currency,
       );
       const policyCalculationSnapshotId = snapshotRows[0]?.id;
-      if (!policyCalculationSnapshotId) throw new Error('REFUND_POLICY_CALCULATION_SNAPSHOT_CREATE_FAILED');
+      if (!policyCalculationSnapshotId)
+        throw new Error('REFUND_POLICY_CALCULATION_SNAPSHOT_CREATE_FAILED');
 
       const refundId = randomUUID();
       await tx.$executeRawUnsafe(
@@ -351,8 +403,8 @@ export class RefundCreationService {
           'id, booking_id, booking_participant_id, payment_obligation_id, refund_policy_snapshot_id, ' +
           'booking_cancellation_request_id, requested_by_type, requested_by_user_id, requested_amount, ' +
           'currency, reason, status, requested_at' +
-        ') VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6::uuid, ' +
-          '\'ADMIN\', $7::uuid, $8::numeric, $9, $10, \'REQUESTED\', clock_timestamp())',
+          ') VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, $6::uuid, ' +
+          "'ADMIN', $7::uuid, $8::numeric, $9, $10, 'REQUESTED', clock_timestamp())",
         refundId,
         bookingId,
         participant.id,
@@ -366,12 +418,14 @@ export class RefundCreationService {
       );
 
       for (const allocation of allocations) {
-        const source = candidates.find(candidate => candidate.paymentTransactionId === allocation.paymentTransactionId);
+        const source = candidates.find(
+          (candidate) => candidate.paymentTransactionId === allocation.paymentTransactionId,
+        );
         if (!source) throw new Error('REFUND_SOURCE_CANDIDATE_MISSING');
         await tx.$executeRawUnsafe(
           'INSERT INTO refund_payment_transaction_sources (' +
             'refund_id, payment_transaction_id, source_amount, currency' +
-          ') VALUES ($1::uuid, $2::uuid, $3::numeric, $4)',
+            ') VALUES ($1::uuid, $2::uuid, $3::numeric, $4)',
           refundId,
           allocation.paymentTransactionId,
           allocation.sourceAmount,
@@ -389,17 +443,21 @@ export class RefundCreationService {
         policyTimezone: POLICY_TIME_ZONE,
         daysBeforeDeparture,
         refundPercentage: rule.refundPercentage,
-        sourceAllocations: allocations.map(item => ({
-          paymentTransactionReference: candidates.find(candidate =>
-            candidate.paymentTransactionId === item.paymentTransactionId,
+        sourceAllocations: allocations.map((item) => ({
+          paymentTransactionReference: candidates.find(
+            (candidate) => candidate.paymentTransactionId === item.paymentTransactionId,
           )!.transactionReference,
           sourceAmount: item.sourceAmount,
         })),
       };
       await tx.$executeRawUnsafe(
         'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
-          'VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL \'24 hours\')',
-        IDEMPOTENCY_SCOPE, key, requestHash, refundId, JSON.stringify(response),
+          "VALUES ($1, $2, $3, $4::uuid, $5::jsonb, clock_timestamp() + INTERVAL '24 hours')",
+        IDEMPOTENCY_SCOPE,
+        key,
+        requestHash,
+        refundId,
+        JSON.stringify(response),
       );
       await this.audit.record(tx, {
         actorType: 'HUMAN',
@@ -450,14 +508,17 @@ export class RefundCreationService {
     const rows = await tx.$queryRawUnsafe<IdempotencyRow[]>(
       'SELECT request_hash, response_snapshot, expires_at FROM idempotency_records ' +
         'WHERE scope = $1 AND idempotency_key = $2 FOR UPDATE',
-      IDEMPOTENCY_SCOPE, key,
+      IDEMPOTENCY_SCOPE,
+      key,
     );
     if (!rows[0]) return null;
-    if (rows[0].request_hash !== requestHash) throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
+    if (rows[0].request_hash !== requestHash)
+      throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
     if (rows[0].expires_at && rows[0].expires_at <= new Date()) {
       throw new ConflictException({ code: 'IDEMPOTENCY_KEY_EXPIRED' });
     }
-    if (!rows[0].response_snapshot) throw new ConflictException({ code: 'IDEMPOTENCY_RESPONSE_UNAVAILABLE' });
+    if (!rows[0].response_snapshot)
+      throw new ConflictException({ code: 'IDEMPOTENCY_RESPONSE_UNAVAILABLE' });
     return rows[0].response_snapshot;
   }
 

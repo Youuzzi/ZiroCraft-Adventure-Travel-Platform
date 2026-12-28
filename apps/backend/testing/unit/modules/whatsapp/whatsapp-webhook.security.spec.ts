@@ -20,9 +20,13 @@ describe('WhatsAppWebhookSecurity', () => {
 
   it('accepts only the configured subscription challenge', () => {
     const security = new WhatsAppWebhookSecurity();
-    expect(security.verifyChallenge('subscribe', 'test-verify-token', 'challenge-123')).toBe('challenge-123');
+    expect(security.verifyChallenge('subscribe', 'test-verify-token', 'challenge-123')).toBe(
+      'challenge-123',
+    );
     expect(security.verifyChallenge('subscribe', 'wrong-token', 'challenge-123')).toBeNull();
-    expect(security.verifyChallenge('unsubscribe', 'test-verify-token', 'challenge-123')).toBeNull();
+    expect(
+      security.verifyChallenge('unsubscribe', 'test-verify-token', 'challenge-123'),
+    ).toBeNull();
     expect(security.verifyChallenge('subscribe', 'test-verify-token', undefined)).toBeNull();
   });
 
@@ -31,7 +35,9 @@ describe('WhatsAppWebhookSecurity', () => {
     const body = Buffer.from('{"entry":[{"id":"business"}]}');
     const signature = createHmac('sha256', 'test-app-secret').update(body).digest('hex');
     expect(security.isValidSignature(body, `sha256=${signature}`)).toBe(true);
-    expect(security.isValidSignature(Buffer.from('{"entry":[]}'), `sha256=${signature}`)).toBe(false);
+    expect(security.isValidSignature(Buffer.from('{"entry":[]}'), `sha256=${signature}`)).toBe(
+      false,
+    );
     expect(security.isValidSignature(body, 'sha1=invalid')).toBe(false);
     expect(security.isValidSignature(undefined, `sha256=${signature}`)).toBe(false);
   });
@@ -46,7 +52,9 @@ describe('WhatsAppWebhookSecurity', () => {
 
   it('rejects oversized bodies and malformed signatures', () => {
     const security = new WhatsAppWebhookSecurity();
-    expect(security.isValidSignature(Buffer.alloc(1_048_577), 'sha256=' + 'a'.repeat(64))).toBe(false);
+    expect(security.isValidSignature(Buffer.alloc(1_048_577), 'sha256=' + 'a'.repeat(64))).toBe(
+      false,
+    );
     expect(security.isValidSignature(Buffer.from('body'), 'sha256=xyz')).toBe(false);
   });
 });

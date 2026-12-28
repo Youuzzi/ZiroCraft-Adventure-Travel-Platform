@@ -12,7 +12,10 @@ function createPublicService(mediaDelivery = {} as MediaDeliveryService) {
 describe('TeamMemberProfilePublicService', () => {
   it('creates the official NUN Private Trip WhatsApp CTA using only the selected member name', () => {
     const service = createPublicService();
-    const buildUrl = Reflect.get(service, 'privateTripWhatsAppUrl') as (number: string, memberName: string) => string;
+    const buildUrl = Reflect.get(service, 'privateTripWhatsAppUrl') as (
+      number: string,
+      memberName: string,
+    ) => string;
     const url = new URL(buildUrl('+6281234567890', 'Sinta'));
 
     expect(url.origin + url.pathname).toBe('https://wa.me/6281234567890');
@@ -30,14 +33,18 @@ describe('TeamMemberProfilePublicService', () => {
     } as unknown as MediaDeliveryService;
     const service = createPublicService(mediaDelivery);
     const resolve = Reflect.get(service, 'resolvePublicTeamMemberMedia') as (input: {
-      teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
+      teamMemberProfileRevisionId: string;
+      mediaAssetId: string;
+      usageRole: string;
     }) => Promise<unknown | null>;
 
-    await expect(resolve.call(service, {
-      teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
-      mediaAssetId: '00000000-0000-4000-8000-000000000002',
-      usageRole: 'PORTRAIT',
-    })).resolves.toBeNull();
+    await expect(
+      resolve.call(service, {
+        teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
+        mediaAssetId: '00000000-0000-4000-8000-000000000002',
+        usageRole: 'PORTRAIT',
+      }),
+    ).resolves.toBeNull();
   });
 
   it('does not hide storage delivery failures as missing Team Directory media', async () => {
@@ -48,22 +55,28 @@ describe('TeamMemberProfilePublicService', () => {
     } as unknown as MediaDeliveryService;
     const service = createPublicService(mediaDelivery);
     const resolve = Reflect.get(service, 'resolvePublicTeamMemberMedia') as (input: {
-      teamMemberProfileRevisionId: string; mediaAssetId: string; usageRole: string;
+      teamMemberProfileRevisionId: string;
+      mediaAssetId: string;
+      usageRole: string;
     }) => Promise<unknown | null>;
 
-    await expect(resolve.call(service, {
-      teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
-      mediaAssetId: '00000000-0000-4000-8000-000000000002',
-      usageRole: 'PORTRAIT',
-    })).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(
+      resolve.call(service, {
+        teamMemberProfileRevisionId: '00000000-0000-4000-8000-000000000001',
+        mediaAssetId: '00000000-0000-4000-8000-000000000002',
+        usageRole: 'PORTRAIT',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('uses the Team Directory revision status column when counting public profiles', async () => {
-    const queryRawUnsafe = vi.fn()
+    const queryRawUnsafe = vi
+      .fn()
       .mockResolvedValueOnce([{ total: 0n }])
       .mockResolvedValueOnce([]);
     const service = new TeamMemberProfilePublicService(
-      { $queryRawUnsafe: queryRawUnsafe } as never, {} as MediaDeliveryService,
+      { $queryRawUnsafe: queryRawUnsafe } as never,
+      {} as MediaDeliveryService,
     );
 
     await expect(service.publicList({})).resolves.toMatchObject({ total: 0, items: [] });
@@ -78,30 +91,35 @@ describe('TeamMemberProfilePublicService', () => {
       altText: null,
       caption: null,
     }));
-    const queryRaw = vi.fn()
-      .mockResolvedValueOnce([{
-        id: '00000000-0000-4000-8000-000000000001',
-        slug: 'sinta',
-        category_code: 'GUIDE',
-        revision_id: '00000000-0000-4000-8000-000000000002',
-        content_snapshot: {
-          displayName: 'Sinta',
-          roleLabel: 'Mountain Guide',
-          biography: 'Experienced guide.',
-          experienceLabel: '12 years',
-          experienceStartYear: 2014,
-          tripCount: 30,
-          ratingValue: 4.9,
-          reviewCount: 12,
-          specialties: ['Mountain trekking'],
-          credentials: [{
-            name: 'Outdoor First Aid',
-            issuer: 'Training Provider',
-            year: 2024,
-            displayNote: 'Valid',
-          }],
+    const queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: '00000000-0000-4000-8000-000000000001',
+          slug: 'sinta',
+          category_code: 'GUIDE',
+          revision_id: '00000000-0000-4000-8000-000000000002',
+          content_snapshot: {
+            displayName: 'Sinta',
+            roleLabel: 'Mountain Guide',
+            biography: 'Experienced guide.',
+            experienceLabel: '12 years',
+            experienceStartYear: 2014,
+            tripCount: 30,
+            ratingValue: 4.9,
+            reviewCount: 12,
+            specialties: ['Mountain trekking'],
+            credentials: [
+              {
+                name: 'Outdoor First Aid',
+                issuer: 'Training Provider',
+                year: 2024,
+                displayNote: 'Valid',
+              },
+            ],
+          },
         },
-      }])
+      ])
       .mockResolvedValueOnce([
         {
           media_asset_id: '00000000-0000-4000-8000-000000000003',

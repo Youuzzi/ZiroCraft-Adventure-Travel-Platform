@@ -12,8 +12,15 @@ export class ClamAvDaemonClient {
     const host = process.env.MEDIA_CLAMAV_HOST?.trim() || '127.0.0.1';
     const rawPort = process.env.MEDIA_CLAMAV_PORT?.trim() || '3310';
     const port = Number(rawPort);
-    if (!host || /[\u0000-\u001f\u007f]/.test(host) || !/^\d{1,5}$/.test(rawPort)
-      || !Number.isInteger(port) || port < 1 || port > 65535) unavailable();
+    if (
+      !host ||
+      /[\u0000-\u001f\u007f]/.test(host) ||
+      !/^\d{1,5}$/.test(rawPort) ||
+      !Number.isInteger(port) ||
+      port < 1 ||
+      port > 65535
+    )
+      unavailable();
     return { host, port };
   }
 
@@ -38,7 +45,7 @@ export class ClamAvDaemonClient {
 
   private async write(socket: Socket, value: Buffer): Promise<void> {
     await new Promise<void>((resolve, reject) => {
-      socket.write(value, error => error ? reject(error) : resolve());
+      socket.write(value, (error) => (error ? reject(error) : resolve()));
     });
   }
 
@@ -73,12 +80,19 @@ export class ClamAvDaemonClient {
 
   async version(): Promise<string> {
     let socket: Socket;
-    try { socket = await this.connect(); }
-    catch { unavailable(); }
+    try {
+      socket = await this.connect();
+    } catch {
+      unavailable();
+    }
     let result: string;
     try {
-      result = await this.response(socket!, () => this.write(socket!, Buffer.from('zVERSION\0', 'ascii')));
-    } catch { unavailable(); }
+      result = await this.response(socket!, () =>
+        this.write(socket!, Buffer.from('zVERSION\0', 'ascii')),
+      );
+    } catch {
+      unavailable();
+    }
     const match = /^ClamAV ([^\u0000\r\n]{1,120})$/.exec(result!);
     if (!match) throw new ServiceUnavailableException({ code: 'MEDIA_SCANNER_INVALID_RESPONSE' });
     return match[1]!;
@@ -86,8 +100,11 @@ export class ClamAvDaemonClient {
 
   async scan(stream: Readable, maxSizeBytes: number): Promise<'CLEAN' | 'REJECTED'> {
     let socket: Socket;
-    try { socket = await this.connect(); }
-    catch { unavailable(); }
+    try {
+      socket = await this.connect();
+    } catch {
+      unavailable();
+    }
     let bytes = 0;
     let result: string;
     try {

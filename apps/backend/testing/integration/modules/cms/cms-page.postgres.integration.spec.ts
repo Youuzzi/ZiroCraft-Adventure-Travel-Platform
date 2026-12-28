@@ -13,7 +13,11 @@ const key = `cms-page-create-${userId}`;
 const originalSlug = `cms-page-${userId}`;
 const renamedSlug = `cms-renamed-${userId}`;
 const finalSlug = `cms-final-${userId}`;
-const context = () => ({ requestId: randomUUID(), sourceIp: '127.0.0.1', userAgent: 'cms-page-postgres-integration' });
+const context = () => ({
+  requestId: randomUUID(),
+  sourceIp: '127.0.0.1',
+  userAgent: 'cms-page-postgres-integration',
+});
 const snapshot = (title: string) => ({
   schemaVersion: 1,
   templateVersion: 1,
@@ -39,7 +43,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
 
   afterAll(async () => {
     try {
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         for (const created of createdPages) {
           await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type='PAGE' AND entity_id=${created.id}::uuid`;
@@ -58,53 +62,76 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
   });
 
   it('creates, revises, previews, publishes, renames, redirects and unpublishes atomically', async () => {
-    const createInput={
+    const createInput = {
       slug: originalSlug,
       templateKey: 'TEAM_DIRECTORY',
       contentSnapshot: snapshot('Tim NUN ADVENTURE'),
     };
-    const concurrentResults=await Promise.all([
-      pages.create(createInput,userId,key,context()),
-      pages.create(createInput,userId,key,context()),
+    const concurrentResults = await Promise.all([
+      pages.create(createInput, userId, key, context()),
+      pages.create(createInput, userId, key, context()),
     ]);
-    const initial=concurrentResults.find(result=>!result.replayed)!;
-    const concurrentReplay=concurrentResults.find(result=>result.replayed)!;
-    expect(concurrentReplay).toEqual({...initial,replayed:true});
+    const initial = concurrentResults.find((result) => !result.replayed)!;
+    const concurrentReplay = concurrentResults.find((result) => result.replayed)!;
+    expect(concurrentReplay).toEqual({ ...initial, replayed: true });
     pageId = initial.pageId;
     createdPages.push({ id: initial.pageId, slug: originalSlug, idempotencyKey: key });
-    if (!('revisionId' in initial)) throw new Error('Initial Page creation did not return its first revision');
+    if (!('revisionId' in initial))
+      throw new Error('Initial Page creation did not return its first revision');
     firstRevisionId = initial.revisionId;
 
     const replay = await pages.create(createInput, userId, key, context());
     expect(replay).toEqual({ ...initial, replayed: true });
 
-    const draft = await pages.updateDraft(pageId, firstRevisionId!, snapshot('Kenali Tim NUN'), undefined, userId, context());
-    await expect(pages.preview(pageId, draft.revisionId, userId, context())).resolves.toMatchObject({
-      slug: originalSlug, content: { title: 'Kenali Tim NUN', intro: 'Konten direktori tim.' },
-    });
+    const draft = await pages.updateDraft(
+      pageId,
+      firstRevisionId!,
+      snapshot('Kenali Tim NUN'),
+      undefined,
+      userId,
+      context(),
+    );
+    await expect(pages.preview(pageId, draft.revisionId, userId, context())).resolves.toMatchObject(
+      {
+        slug: originalSlug,
+        content: { title: 'Kenali Tim NUN', intro: 'Konten direktori tim.' },
+      },
+    );
 
     const published = await pages.publish(pageId, draft.revisionId, userId, context());
     publishedRevisionId = published.revisionId;
     await expect(pages.getPublicPage(originalSlug)).resolves.toMatchObject({
-      slug: originalSlug, templateKey: 'TEAM_DIRECTORY', revisionId: publishedRevisionId,
+      slug: originalSlug,
+      templateKey: 'TEAM_DIRECTORY',
+      revisionId: publishedRevisionId,
     });
 
     await pages.renameSlug(pageId, renamedSlug, publishedRevisionId!, userId, context());
     await pages.renameSlug(pageId, finalSlug, publishedRevisionId!, userId, context());
-    await expect(pages.getPublicPage(originalSlug)).resolves.toEqual({ redirectTo: `/public/pages/${finalSlug}` });
-    await expect(pages.getPublicPage(renamedSlug)).resolves.toEqual({ redirectTo: `/public/pages/${finalSlug}` });
-    await expect(pages.getPublicPage(finalSlug)).resolves.toMatchObject({ slug: finalSlug, revisionId: publishedRevisionId });
+    await expect(pages.getPublicPage(originalSlug)).resolves.toEqual({
+      redirectTo: `/public/pages/${finalSlug}`,
+    });
+    await expect(pages.getPublicPage(renamedSlug)).resolves.toEqual({
+      redirectTo: `/public/pages/${finalSlug}`,
+    });
+    await expect(pages.getPublicPage(finalSlug)).resolves.toMatchObject({
+      slug: finalSlug,
+      revisionId: publishedRevisionId,
+    });
 
     await pages.unpublish(pageId, publishedRevisionId!, userId, context());
     await expect(pages.getPublicPage(finalSlug)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(pages.create(createInput,userId,key,context())).resolves.toEqual({ ...initial, replayed: true });
+    await expect(pages.create(createInput, userId, key, context())).resolves.toEqual({
+      ...initial,
+      replayed: true,
+    });
 
     const auditRows = await db.$queryRaw<Array<{ action: string; count: number }>>`
       SELECT action,count(*)::int AS count FROM audit_events
       WHERE entity_type='PAGE' AND entity_id=${pageId}::uuid
       GROUP BY action
     `;
-    const actions = new Map(auditRows.map(row => [row.action,row.count]));
+    const actions = new Map(auditRows.map((row) => [row.action, row.count]));
     expect(actions.get('CMS_PAGE_CREATED')).toBe(1);
     expect(actions.get('CMS_PAGE_DRAFT_SAVED')).toBe(1);
     expect(actions.get('CMS_PAGE_PREVIEWED')).toBe(1);
@@ -117,7 +144,7 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
       WHERE aggregate_type='PAGE' AND aggregate_id=${pageId}::uuid
       GROUP BY event_type
     `;
-    const events = new Map(outboxRows.map(row => [row.event_type,row.count]));
+    const events = new Map(outboxRows.map((row) => [row.event_type, row.count]));
     expect(events.get('cms.content.published.v1')).toBe(1);
     expect(events.get('cms.content.slug_renamed.v1')).toBe(2);
     expect(events.get('cms.content.unpublished.v1')).toBe(1);
@@ -126,42 +153,86 @@ describe.skipIf(!enabled)('CMS Page PostgreSQL lifecycle integration', () => {
   it.each([
     {
       templateKey: 'HOME' as const,
-      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { hero: { title: 'Beranda NUN' } }, mediaSlots: {} },
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: { hero: { title: 'Beranda NUN' } },
+        mediaSlots: {},
+      },
     },
     {
       templateKey: 'ABOUT' as const,
-      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: {
-        hero: { title: 'Tentang NUN' }, story: { heading: 'Cerita Kami', body: 'Petualangan bersama.' },
-      }, mediaSlots: {} },
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: {
+          hero: { title: 'Tentang NUN' },
+          story: { heading: 'Cerita Kami', body: 'Petualangan bersama.' },
+        },
+        mediaSlots: {},
+      },
     },
     {
       templateKey: 'CONTACT' as const,
-      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Hubungi Kami', intro: 'Tim siap membantu.' }, mediaSlots: {} },
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: { title: 'Hubungi Kami', intro: 'Tim siap membantu.' },
+        mediaSlots: {},
+      },
     },
     {
       templateKey: 'POLICY' as const,
-      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: {
-        title: 'Kebijakan Privasi', sections: [{ heading: 'Data', body: 'Data digunakan untuk operasional.' }],
-      }, mediaSlots: {} },
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: {
+          title: 'Kebijakan Privasi',
+          sections: [{ heading: 'Data', body: 'Data digunakan untuk operasional.' }],
+        },
+        mediaSlots: {},
+      },
     },
     {
       templateKey: 'TEAM_DIRECTORY' as const,
-      contentSnapshot: { schemaVersion: 1, templateVersion: 1, content: { title: 'Tim NUN ADVENTURE' }, mediaSlots: {} },
+      contentSnapshot: {
+        schemaVersion: 1,
+        templateVersion: 1,
+        content: { title: 'Tim NUN ADVENTURE' },
+        mediaSlots: {},
+      },
     },
-  ])('creates, publishes, reads publicly, and unpublishes the $templateKey template', async ({ templateKey, contentSnapshot }) => {
-    const templateSlug = `cms-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
-    const templateKeyIdempotency = `cms-page-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
-    const created = await pages.create({
-      slug: templateSlug, templateKey, contentSnapshot,
-    }, userId, templateKeyIdempotency, context());
-    if (!('revisionId' in created)) throw new Error(`Initial ${templateKey} page did not return its first revision`);
-    createdPages.push({ id: created.pageId, slug: templateSlug, idempotencyKey: templateKeyIdempotency });
+  ])(
+    'creates, publishes, reads publicly, and unpublishes the $templateKey template',
+    async ({ templateKey, contentSnapshot }) => {
+      const templateSlug = `cms-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
+      const templateKeyIdempotency = `cms-page-${templateKey.toLowerCase().replaceAll('_', '-')}-${userId}`;
+      const created = await pages.create(
+        {
+          slug: templateSlug,
+          templateKey,
+          contentSnapshot,
+        },
+        userId,
+        templateKeyIdempotency,
+        context(),
+      );
+      if (!('revisionId' in created))
+        throw new Error(`Initial ${templateKey} page did not return its first revision`);
+      createdPages.push({
+        id: created.pageId,
+        slug: templateSlug,
+        idempotencyKey: templateKeyIdempotency,
+      });
 
-    const published = await pages.publish(created.pageId, created.revisionId, userId, context());
-    await expect(pages.getPublicPage(templateSlug)).resolves.toMatchObject({
-      slug: templateSlug, templateKey, revisionId: published.revisionId,
-    });
-    await pages.unpublish(created.pageId, published.revisionId, userId, context());
-    await expect(pages.getPublicPage(templateSlug)).rejects.toBeInstanceOf(NotFoundException);
-  });
+      const published = await pages.publish(created.pageId, created.revisionId, userId, context());
+      await expect(pages.getPublicPage(templateSlug)).resolves.toMatchObject({
+        slug: templateSlug,
+        templateKey,
+        revisionId: published.revisionId,
+      });
+      await pages.unpublish(created.pageId, published.revisionId, userId, context());
+      await expect(pages.getPublicPage(templateSlug)).rejects.toBeInstanceOf(NotFoundException);
+    },
+  );
 });

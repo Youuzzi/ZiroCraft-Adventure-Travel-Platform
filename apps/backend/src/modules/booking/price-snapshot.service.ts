@@ -158,7 +158,8 @@ export class BookingPriceSnapshotService {
         addOn.currency !== calculation.currency ||
         !this.isMoney(addOn.unitAmount) ||
         !this.isMoney(addOn.subtotal) ||
-        this.toMinorUnits(addOn.unitAmount) * BigInt(addOn.quantity) !== this.toMinorUnits(addOn.subtotal) ||
+        this.toMinorUnits(addOn.unitAmount) * BigInt(addOn.quantity) !==
+          this.toMinorUnits(addOn.subtotal) ||
         addOnIds.has(addOn.addOnId)
       ) {
         throw new BadRequestException({ code: 'BOOKING_PRICE_SNAPSHOT_ADD_ON_INVALID' });

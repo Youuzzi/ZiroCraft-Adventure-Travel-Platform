@@ -1,4 +1,12 @@
-import { IsDateString, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class CreateBookingCancellationRequestDto {
   @IsIn(['BOOKING', 'PARTICIPANT'])

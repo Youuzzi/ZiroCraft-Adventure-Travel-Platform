@@ -24,17 +24,24 @@ describe('RuntimeMaintenanceService exclusive maintenance fence', () => {
       maintenance.enter('22222222-2222-4222-8222-222222222222', 'RESTORE'),
     ]);
 
-    expect(attempts.filter(result => result.status === 'fulfilled')).toHaveLength(1);
-    const rejected = attempts.find(result => result.status === 'rejected');
+    expect(attempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejected = attempts.find((result) => result.status === 'rejected');
     expect(rejected?.status).toBe('rejected');
     if (rejected?.status === 'rejected') {
       expect(rejected.reason).toMatchObject({ message: 'SYSTEM_BACKUP_RESTORE_IN_PROGRESS' });
     }
 
-    const marker = JSON.parse(await readFile(join(temporaryRoot, '.runtime-maintenance.json'), 'utf8')) as {
-      jobId: string; mode: string; phase: string;
+    const marker = JSON.parse(
+      await readFile(join(temporaryRoot, '.runtime-maintenance.json'), 'utf8'),
+    ) as {
+      jobId: string;
+      mode: string;
+      phase: string;
     };
-    expect(['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222']).toContain(marker.jobId);
+    expect([
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+    ]).toContain(marker.jobId);
     expect(marker.mode).toBe('RESTORE');
     expect(marker.phase).toBe('MAINTENANCE_ACTIVE');
     await maintenance.leave();
@@ -45,15 +52,23 @@ describe('RuntimeMaintenanceService exclusive maintenance fence', () => {
     process.env.BACKUP_STORAGE_ROOT = temporaryRoot;
     const directory = temporaryRoot;
     const existing = {
-      version: 1, jobId: '33333333-3333-4333-8333-333333333333',
-      mode: 'RESTORE', phase: 'QUARANTINED',
-      startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      version: 1,
+      jobId: '33333333-3333-4333-8333-333333333333',
+      mode: 'RESTORE',
+      phase: 'QUARANTINED',
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
-    await writeFile(join(directory, '.runtime-maintenance.json'), JSON.stringify(existing), { mode: 0o600 });
+    await writeFile(join(directory, '.runtime-maintenance.json'), JSON.stringify(existing), {
+      mode: 0o600,
+    });
     const maintenance = new RuntimeMaintenanceService();
 
-    await expect(maintenance.enter('44444444-4444-4444-8444-444444444444', 'RESTORE'))
-      .rejects.toThrow('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
-    expect(JSON.parse(await readFile(join(directory, '.runtime-maintenance.json'), 'utf8'))).toEqual(existing);
+    await expect(
+      maintenance.enter('44444444-4444-4444-8444-444444444444', 'RESTORE'),
+    ).rejects.toThrow('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
+    expect(
+      JSON.parse(await readFile(join(directory, '.runtime-maintenance.json'), 'utf8')),
+    ).toEqual(existing);
   });
 });

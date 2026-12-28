@@ -225,9 +225,10 @@ export class AuthService {
       displayName: session.display_name,
       isOwner: session.is_owner,
       // First Owner bootstrap policy: no privileged permissions before TOTP enrollment is verified.
-      permissions: session.is_owner && !session.mfa_enabled
-        ? []
-        : permissionRows.map((permission) => permission.code),
+      permissions:
+        session.is_owner && !session.mfa_enabled
+          ? []
+          : permissionRows.map((permission) => permission.code),
       mfaEnabled: session.mfa_enabled,
       ...(session.mfa_verified_at ? { mfaVerifiedAt: session.mfa_verified_at } : {}),
       ...(session.mfa_method ? { mfaMethod: session.mfa_method } : {}),

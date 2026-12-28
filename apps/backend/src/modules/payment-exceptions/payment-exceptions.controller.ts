@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -37,10 +47,19 @@ export class PaymentExceptionsController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
   ) {
-    return this.paymentExceptions.list({
-      status, providerCode, bookingId, from, to,
-      limit: Number(limit ?? 50), offset: Number(offset ?? 0),
-    }, user.userId, auditRequestContext(request));
+    return this.paymentExceptions.list(
+      {
+        status,
+        providerCode,
+        bookingId,
+        from,
+        to,
+        limit: Number(limit ?? 50),
+        offset: Number(offset ?? 0),
+      },
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Get('payment-exceptions/:exceptionId')
@@ -65,7 +84,12 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.createReturnAttempt(
-      id, body.intendedAmount, body.reason, key, user.userId, auditRequestContext(request),
+      id,
+      body.intendedAmount,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -81,11 +105,16 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.createReturnAttemptProofUploadIntent(
-      id, body, user.userId, auditRequestContext(request),
+      id,
+      body,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
-  @Post('payment-exception-return-payout-attempts/:attemptId/proof-upload-intents/:uploadIntentId/complete')
+  @Post(
+    'payment-exception-return-payout-attempts/:attemptId/proof-upload-intents/:uploadIntentId/complete',
+  )
   @Header('Cache-Control', 'no-store')
   @UseGuards(CsrfGuard)
   @RequirePermissions('payment.exception.resolve')
@@ -97,7 +126,10 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.completeReturnAttemptProofUpload(
-      attemptId, uploadIntentId, user.userId, auditRequestContext(request),
+      attemptId,
+      uploadIntentId,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -113,7 +145,11 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.markAttemptUnknown(
-      id, body.reason, key, user.userId, auditRequestContext(request),
+      id,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -129,7 +165,12 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.failAttempt(
-      id, body.failureCode, body.failureReason, key, user.userId, auditRequestContext(request),
+      id,
+      body.failureCode,
+      body.failureReason,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -144,7 +185,13 @@ export class PaymentExceptionsController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.paymentExceptions.succeedAttempt(id, body, key, user.userId, auditRequestContext(request));
+    return this.paymentExceptions.succeedAttempt(
+      id,
+      body,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post('payment-exceptions/:exceptionId/resolutions')
@@ -159,7 +206,12 @@ export class PaymentExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.paymentExceptions.close(
-      id, body.resolutionCode, body.reason, key, user.userId, auditRequestContext(request),
+      id,
+      body.resolutionCode,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 }

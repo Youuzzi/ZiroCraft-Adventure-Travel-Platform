@@ -20,7 +20,25 @@ import { SiteConfigurationPublicController } from './site-configuration-public.c
 
 @Module({
   imports: [IdentityAccessModule, MediaModule],
-  controllers: [CmsMediaController, CmsPageAdminController, CmsPagePublicController, CmsSourceController, SiteConfigurationAdminController, SiteConfigurationPublicController, TeamMemberProfileAdminController, TeamMemberProfilePublicController],
-  providers: [CmsPageService, CmsTemplateRegistry, CmsSourceService, SiteConfigurationRegistry, SiteConfigurationService, CmsStarterProvisioningService, TeamMemberProfileService, TeamMemberProfilePublicService],
+  controllers: [
+    CmsMediaController,
+    CmsPageAdminController,
+    CmsPagePublicController,
+    CmsSourceController,
+    SiteConfigurationAdminController,
+    SiteConfigurationPublicController,
+    TeamMemberProfileAdminController,
+    TeamMemberProfilePublicController,
+  ],
+  providers: [
+    CmsPageService,
+    CmsTemplateRegistry,
+    CmsSourceService,
+    SiteConfigurationRegistry,
+    SiteConfigurationService,
+    CmsStarterProvisioningService,
+    TeamMemberProfileService,
+    TeamMemberProfilePublicService,
+  ],
 })
 export class CmsModule {}

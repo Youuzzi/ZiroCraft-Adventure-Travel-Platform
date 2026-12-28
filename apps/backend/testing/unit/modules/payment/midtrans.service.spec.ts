@@ -30,17 +30,24 @@ describe('MidtransService', () => {
   });
 
   it('creates a Snap transaction using sandbox and server-key Basic auth', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      token: 'snap-token',
-      redirect_url: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token',
-    }), { status: 201, headers: { 'Content-Type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          token: 'snap-token',
+          redirect_url: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token',
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
     const service = new MidtransService();
 
-    await expect(service.createSnapTransaction({
-      orderId: 'NUN-BOOKING-0001',
-      amount: '500000.00',
-    })).resolves.toEqual({
+    await expect(
+      service.createSnapTransaction({
+        orderId: 'NUN-BOOKING-0001',
+        amount: '500000.00',
+      }),
+    ).resolves.toEqual({
       token: 'snap-token',
       redirectUrl: 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token',
     });
@@ -62,14 +69,18 @@ describe('MidtransService', () => {
     vi.stubGlobal('fetch', fetchMock);
     const service = new MidtransService();
 
-    await expect(service.createSnapTransaction({
-      orderId: 'NUN-BOOKING-0001',
-      amount: '500000.50',
-    })).rejects.toMatchObject({ response: { code: 'MIDTRANS_REQUEST_INVALID' } });
-    await expect(service.createSnapTransaction({
-      orderId: 'invalid/order',
-      amount: '500000',
-    })).rejects.toMatchObject({ response: { code: 'MIDTRANS_REQUEST_INVALID' } });
+    await expect(
+      service.createSnapTransaction({
+        orderId: 'NUN-BOOKING-0001',
+        amount: '500000.50',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'MIDTRANS_REQUEST_INVALID' } });
+    await expect(
+      service.createSnapTransaction({
+        orderId: 'invalid/order',
+        amount: '500000',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'MIDTRANS_REQUEST_INVALID' } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -94,26 +105,32 @@ describe('MidtransService', () => {
       .digest('hex');
     const service = new MidtransService();
 
-    expect(service.verifyNotificationSignature({
-      order_id: orderId,
-      status_code: statusCode,
-      gross_amount: grossAmount,
-      signature_key: signature,
-      merchant_id: 'M123456',
-    })).toBe(true);
-    expect(service.verifyNotificationSignature({
-      order_id: orderId,
-      status_code: statusCode,
-      gross_amount: grossAmount,
-      signature_key: signature,
-      merchant_id: 'OTHER-MERCHANT',
-    })).toBe(false);
-    expect(service.verifyNotificationSignature({
-      order_id: orderId,
-      status_code: statusCode,
-      gross_amount: '1.00',
-      signature_key: signature,
-      merchant_id: 'M123456',
-    })).toBe(false);
+    expect(
+      service.verifyNotificationSignature({
+        order_id: orderId,
+        status_code: statusCode,
+        gross_amount: grossAmount,
+        signature_key: signature,
+        merchant_id: 'M123456',
+      }),
+    ).toBe(true);
+    expect(
+      service.verifyNotificationSignature({
+        order_id: orderId,
+        status_code: statusCode,
+        gross_amount: grossAmount,
+        signature_key: signature,
+        merchant_id: 'OTHER-MERCHANT',
+      }),
+    ).toBe(false);
+    expect(
+      service.verifyNotificationSignature({
+        order_id: orderId,
+        status_code: statusCode,
+        gross_amount: '1.00',
+        signature_key: signature,
+        merchant_id: 'M123456',
+      }),
+    ).toBe(false);
   });
 });

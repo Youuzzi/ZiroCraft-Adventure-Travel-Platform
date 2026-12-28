@@ -19,7 +19,7 @@ const reports = [
   { key: 'reconciliation-status', label: 'Status rekonsiliasi' },
 ] as const;
 
-type ReportKey = typeof reports[number]['key'];
+type ReportKey = (typeof reports)[number]['key'];
 type ReportRow = {
   currency: string;
   amount?: string;
@@ -136,10 +136,20 @@ export function FinanceReportsView() {
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void apiRequest<{ data: FinanceExportJob }>('/admin/finance/reports/exports/' + exportJob.id)
-        .then(result => { if (!cancelled) setExportJob(result.data); })
-        .catch((cause: unknown) => { if (!cancelled) setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_STATUS_READ_FAILED'); });
+        .then((result) => {
+          if (!cancelled) setExportJob(result.data);
+        })
+        .catch((cause: unknown) => {
+          if (!cancelled)
+            setExportError(
+              cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_STATUS_READ_FAILED',
+            );
+        });
     }, 2500);
-    return () => { cancelled = true; window.clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [exportJob]);
 
   const requestExport = useCallback(async () => {
@@ -153,11 +163,18 @@ export function FinanceReportsView() {
       }
       await verifyStepUp(mfaCode.trim());
       setMfaCode('');
-      const result = await apiRequest<{ data: FinanceExportJob }>('/admin/finance/reports/' + reportKey + '/exports', {
-        method: 'POST',
-        headers: { 'Idempotency-Key': window.crypto.randomUUID() },
-        body: JSON.stringify({ from: jakartaBoundary(from, false), to: jakartaBoundary(to, true), reason: exportReason.trim() }),
-      });
+      const result = await apiRequest<{ data: FinanceExportJob }>(
+        '/admin/finance/reports/' + reportKey + '/exports',
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': window.crypto.randomUUID() },
+          body: JSON.stringify({
+            from: jakartaBoundary(from, false),
+            to: jakartaBoundary(to, true),
+            reason: exportReason.trim(),
+          }),
+        },
+      );
       setExportJob(result.data);
     } catch (cause: unknown) {
       setExportError(cause instanceof ApiError ? cause.code : 'FINANCE_EXPORT_REQUEST_FAILED');
@@ -171,14 +188,20 @@ export function FinanceReportsView() {
     setDownloadingExport(true);
     setExportError('');
     try {
-      if (downloadReason.trim().length < 8 || downloadReason.trim().length > 500 || !mfaCode.trim()) {
+      if (
+        downloadReason.trim().length < 8 ||
+        downloadReason.trim().length > 500 ||
+        !mfaCode.trim()
+      ) {
         setExportError('Alasan unduh dan kode authenticator wajib diisi.');
         return;
       }
       await verifyStepUp(mfaCode.trim());
       setMfaCode('');
       const query = new URLSearchParams({ reason: downloadReason.trim() });
-      const blob = await apiCsvDownloadRequest('/admin/finance/reports/exports/' + exportJob.id + '/download?' + query.toString());
+      const blob = await apiCsvDownloadRequest(
+        '/admin/finance/reports/exports/' + exportJob.id + '/download?' + query.toString(),
+      );
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -200,104 +223,208 @@ export function FinanceReportsView() {
         <p className="text-sm font-medium text-forest">Laporan · FINANCE</p>
         <h2 className="mt-2 font-editorial text-3xl text-ink">Laporan keuangan operasional</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-secondary">
-          Laporan mengikuti metrik dan tanggal sumber yang sama dengan ringkasan Finance. Seluruh nominal menggunakan IDR (Rupiah Indonesia); laporan ini bukan buku besar atau laporan laba-rugi.
+          Laporan mengikuti metrik dan tanggal sumber yang sama dengan ringkasan Finance. Seluruh
+          nominal menggunakan IDR (Rupiah Indonesia); laporan ini bukan buku besar atau laporan
+          laba-rugi.
         </p>
       </header>
 
       <div className="flex flex-wrap items-end gap-3 border border-slate-300 bg-white p-4">
         <label className="grid gap-1 text-xs text-ink-secondary">
           Jenis laporan
-          <select value={reportKey} onChange={event => setReportKey(event.target.value as ReportKey)} className="min-w-64 border border-slate-300 bg-white px-3 py-2 text-sm text-ink">
-            {reports.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}
+          <select
+            value={reportKey}
+            onChange={(event) => setReportKey(event.target.value as ReportKey)}
+            className="min-w-64 border border-slate-300 bg-white px-3 py-2 text-sm text-ink"
+          >
+            {reports.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="grid gap-1 text-xs text-ink-secondary">
           Dari tanggal
-          <input type="date" required value={from} onChange={event => setFrom(event.target.value)} className="border border-slate-300 px-3 py-2 text-sm text-ink" />
+          <input
+            type="date"
+            required
+            value={from}
+            onChange={(event) => setFrom(event.target.value)}
+            className="border border-slate-300 px-3 py-2 text-sm text-ink"
+          />
         </label>
         <label className="grid gap-1 text-xs text-ink-secondary">
           Sampai tanggal
-          <input type="date" required value={to} onChange={event => setTo(event.target.value)} className="border border-slate-300 px-3 py-2 text-sm text-ink" />
+          <input
+            type="date"
+            required
+            value={to}
+            onChange={(event) => setTo(event.target.value)}
+            className="border border-slate-300 px-3 py-2 text-sm text-ink"
+          />
         </label>
-        {report ? <p className="text-xs text-ink-muted">Snapshot: {new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(report.dataAsOf))}</p> : null}
+        {report ? (
+          <p className="text-xs text-ink-muted">
+            Snapshot:{' '}
+            {new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
+              new Date(report.dataAsOf),
+            )}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border border-slate-300 bg-white p-4">
-        {(canCreateExport || canDownloadExport) ? (
+        {canCreateExport || canDownloadExport ? (
           <label className="grid w-full gap-1 text-xs text-ink-secondary sm:max-w-sm">
             Kode authenticator untuk export atau unduh
-            <input value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
-              inputMode="numeric" autoComplete="one-time-code" maxLength={8}
-              className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+            <input
+              value={mfaCode}
+              onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={8}
+              className="min-h-10 border border-slate-300 px-3 text-sm text-ink"
+            />
           </label>
         ) : null}
         {canCreateExport ? (
           <div className="grid w-full gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-ink-secondary">
               Alasan export (8–500 karakter)
-              <input value={exportReason} onChange={event => setExportReason(event.target.value)} maxLength={500}
-                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+              <input
+                value={exportReason}
+                onChange={(event) => setExportReason(event.target.value)}
+                maxLength={500}
+                className="min-h-10 border border-slate-300 px-3 text-sm text-ink"
+              />
             </label>
-            <button type="button" disabled={!report || loading || creatingExport || exportReason.trim().length < 8 || !mfaCode.trim()} onClick={() => void requestExport()}
-              className="bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+            <button
+              type="button"
+              disabled={
+                !report ||
+                loading ||
+                creatingExport ||
+                exportReason.trim().length < 8 ||
+                !mfaCode.trim()
+              }
+              onClick={() => void requestExport()}
+              className="bg-forest px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {creatingExport ? 'Membuat permintaan…' : 'Buat file CSV'}
             </button>
           </div>
         ) : null}
-        {exportJob ? <div className="min-w-0 text-sm text-ink-secondary">
-          <p>Status export: <span className="font-semibold text-ink">{{ QUEUED: 'Dalam antrean', RUNNING: 'Sedang dibuat', SUCCEEDED: 'Siap diunduh', FAILED: 'Gagal', EXPIRED: 'Kedaluwarsa' }[exportJob.status]}</span></p>
-          <p className="text-xs">Berlaku 24 jam setelah selesai. Job: {exportJob.id.slice(0, 8)}</p>
-        </div> : <p className="text-xs text-ink-muted">File CSV privat, tersedia 24 jam setelah selesai.</p>}
+        {exportJob ? (
+          <div className="min-w-0 text-sm text-ink-secondary">
+            <p>
+              Status export:{' '}
+              <span className="font-semibold text-ink">
+                {
+                  {
+                    QUEUED: 'Dalam antrean',
+                    RUNNING: 'Sedang dibuat',
+                    SUCCEEDED: 'Siap diunduh',
+                    FAILED: 'Gagal',
+                    EXPIRED: 'Kedaluwarsa',
+                  }[exportJob.status]
+                }
+              </span>
+            </p>
+            <p className="text-xs">
+              Berlaku 24 jam setelah selesai. Job: {exportJob.id.slice(0, 8)}
+            </p>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-muted">
+            File CSV privat, tersedia 24 jam setelah selesai.
+          </p>
+        )}
         {exportJob?.status === 'SUCCEEDED' && canDownloadExport ? (
           <div className="grid w-full gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs text-ink-secondary">
               Alasan unduh (8–500 karakter)
-              <input value={downloadReason} onChange={event => setDownloadReason(event.target.value)} maxLength={500}
-                className="min-h-10 border border-slate-300 px-3 text-sm text-ink" />
+              <input
+                value={downloadReason}
+                onChange={(event) => setDownloadReason(event.target.value)}
+                maxLength={500}
+                className="min-h-10 border border-slate-300 px-3 text-sm text-ink"
+              />
             </label>
-            <button type="button" disabled={downloadingExport || downloadReason.trim().length < 8 || !mfaCode.trim()} onClick={() => void downloadExport()}
-              className="border border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
+            <button
+              type="button"
+              disabled={downloadingExport || downloadReason.trim().length < 8 || !mfaCode.trim()}
+              onClick={() => void downloadExport()}
+              className="border border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50"
+            >
               {downloadingExport ? 'Mengunduh…' : 'Unduh CSV'}
             </button>
           </div>
         ) : null}
-        {exportError ? <p role="alert" className="w-full text-xs text-red-800">Export: {exportError}</p> : null}
+        {exportError ? (
+          <p role="alert" className="w-full text-xs text-red-800">
+            Export: {exportError}
+          </p>
+        ) : null}
       </div>
 
       {report ? (
         <div className="border border-slate-300 bg-white p-4">
-          <p className="text-xs text-ink-secondary">Basis tanggal: <span className="font-medium text-ink">{report.metricDateBase}</span></p>
+          <p className="text-xs text-ink-secondary">
+            Basis tanggal: <span className="font-medium text-ink">{report.metricDateBase}</span>
+          </p>
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="py-8 text-sm text-ink-secondary">Memuat laporan Finance…</p>
-        : error ? <p role="alert" className="border-y border-red-300 py-5 text-sm text-red-800">Laporan tidak dapat dimuat ({error}). Periksa sesi dan permission Finance.</p>
-        : report && report.rows.length === 0 ? <p className="border-y border-slate-300 py-8 text-sm text-ink-secondary">Tidak ada data pada rentang tanggal dan laporan ini.</p>
-        : report ? (
-          <div className="overflow-x-auto border border-slate-300 bg-white">
-            <table className="w-full min-w-[620px] border-collapse text-left">
-              <thead className="bg-surface text-xs text-ink-secondary"><tr>
+      {loading ? (
+        <p role="status" className="py-8 text-sm text-ink-secondary">
+          Memuat laporan Finance…
+        </p>
+      ) : error ? (
+        <p role="alert" className="border-y border-red-300 py-5 text-sm text-red-800">
+          Laporan tidak dapat dimuat ({error}). Periksa sesi dan permission Finance.
+        </p>
+      ) : report && report.rows.length === 0 ? (
+        <p className="border-y border-slate-300 py-8 text-sm text-ink-secondary">
+          Tidak ada data pada rentang tanggal dan laporan ini.
+        </p>
+      ) : report ? (
+        <div className="overflow-x-auto border border-slate-300 bg-white">
+          <table className="w-full min-w-[620px] border-collapse text-left">
+            <thead className="bg-surface text-xs text-ink-secondary">
+              <tr>
                 <th className="px-4 py-3 font-medium">Kelompok</th>
                 <th className="px-4 py-3 font-medium">Jumlah catatan</th>
                 <th className="px-4 py-3 text-right font-medium">Nominal</th>
-              </tr></thead>
-              <tbody className="divide-y divide-slate-200">
-                {report.rows.map((row, index) => {
-                  const amount = row.amount ?? row.matchedAmount ?? '0';
-                  const count = rowCount(row);
-                  return <tr key={row.currency + '-' + rowLabel(row) + '-' + index}>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {report.rows.map((row, index) => {
+                const amount = row.amount ?? row.matchedAmount ?? '0';
+                const count = rowCount(row);
+                return (
+                  <tr key={row.currency + '-' + rowLabel(row) + '-' + index}>
                     <td className="px-4 py-3 text-sm font-medium text-ink">
                       {rowLabel(row)}
-                      {row.sourceAmount ? <span className="mt-1 block text-xs font-normal text-ink-muted">Nilai sumber {formatMoney(row.sourceAmount)}</span> : null}
+                      {row.sourceAmount ? (
+                        <span className="mt-1 block text-xs font-normal text-ink-muted">
+                          Nilai sumber {formatMoney(row.sourceAmount)}
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="px-4 py-3 text-sm tabular-nums text-ink-secondary">{count === undefined ? '—' : count.toLocaleString('id-ID')}</td>
-                    <td className="px-4 py-3 text-right text-sm font-medium tabular-nums text-ink">{formatMoney(amount)}</td>
-                  </tr>;
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+                    <td className="px-4 py-3 text-sm tabular-nums text-ink-secondary">
+                      {count === undefined ? '—' : count.toLocaleString('id-ID')}
+                    </td>
+                    <td className="px-4 py-3 text-right text-sm font-medium tabular-nums text-ink">
+                      {formatMoney(amount)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </section>
   );
 }

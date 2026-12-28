@@ -23,8 +23,12 @@ describe('CMS media and public routes HTTP contract', () => {
   let baseUrl: string;
   let currentUser: Record<string, unknown>;
   const runtime = {
-    createCmsUploadIntent: vi.fn().mockResolvedValue({ mediaAssetId: mediaId, uploadStatus: 'PENDING' }),
-    completeCmsUpload: vi.fn().mockResolvedValue({ mediaAssetId: mediaId, uploadStatus: 'UPLOADED' }),
+    createCmsUploadIntent: vi
+      .fn()
+      .mockResolvedValue({ mediaAssetId: mediaId, uploadStatus: 'PENDING' }),
+    completeCmsUpload: vi
+      .fn()
+      .mockResolvedValue({ mediaAssetId: mediaId, uploadStatus: 'UPLOADED' }),
   };
   const library = {
     listCmsMedia: vi.fn().mockResolvedValue({ data: [] }),
@@ -62,11 +66,18 @@ describe('CMS media and public routes HTTP contract', () => {
         { provide: CmsPageService, useValue: pages },
         { provide: TeamMemberProfilePublicService, useValue: profiles },
         { provide: AuthService, useValue: { authenticateSession: vi.fn(async () => currentUser) } },
-        { provide: CsrfTokenService, useValue: { verify: vi.fn((_session: string, supplied: string) => supplied === csrfToken) } },
+        {
+          provide: CsrfTokenService,
+          useValue: {
+            verify: vi.fn((_session: string, supplied: string) => supplied === csrfToken),
+          },
+        },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address() as { port: number };
     baseUrl = `http://127.0.0.1:${address.port}`;
@@ -101,7 +112,11 @@ describe('CMS media and public routes HTTP contract', () => {
     };
     const blocked = await fetch(`${baseUrl}/admin/cms/media/upload-intents`, {
       method: 'POST',
-      headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'cms-media-upload-1' },
+      headers: {
+        cookie,
+        'content-type': 'application/json',
+        'idempotency-key': 'cms-media-upload-1',
+      },
       body: JSON.stringify(upload),
     });
     expect(blocked.status).toBe(403);
@@ -109,20 +124,27 @@ describe('CMS media and public routes HTTP contract', () => {
 
     const created = await fetch(`${baseUrl}/admin/cms/media/upload-intents`, {
       method: 'POST',
-      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json', 'idempotency-key': 'cms-media-upload-1' },
+      headers: {
+        cookie,
+        'x-csrf-token': csrfToken,
+        'content-type': 'application/json',
+        'idempotency-key': 'cms-media-upload-1',
+      },
       body: JSON.stringify(upload),
     });
     expect(created.status).toBe(201);
     expect(runtime.createCmsUploadIntent).toHaveBeenCalledOnce();
 
     const completedWithoutCsrf = await fetch(`${baseUrl}/admin/cms/media/${mediaId}/complete`, {
-      method: 'POST', headers: { cookie },
+      method: 'POST',
+      headers: { cookie },
     });
     expect(completedWithoutCsrf.status).toBe(403);
     expect(runtime.completeCmsUpload).not.toHaveBeenCalled();
 
     const completed = await fetch(`${baseUrl}/admin/cms/media/${mediaId}/complete`, {
-      method: 'POST', headers: { cookie, 'x-csrf-token': csrfToken },
+      method: 'POST',
+      headers: { cookie, 'x-csrf-token': csrfToken },
     });
     expect(completed.status).toBe(201);
     expect(runtime.completeCmsUpload).toHaveBeenCalledOnce();
@@ -131,7 +153,8 @@ describe('CMS media and public routes HTTP contract', () => {
   it('requires media-manage permission and CSRF for rescan requests', async () => {
     const body = { reason: 'Meminta pemindaian ulang aset media.' };
     const blocked = await fetch(`${baseUrl}/admin/cms/media/${mediaId}/rescan`, {
-      method: 'POST', headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'cms-rescan-1' },
+      method: 'POST',
+      headers: { cookie, 'content-type': 'application/json', 'idempotency-key': 'cms-rescan-1' },
       body: JSON.stringify(body),
     });
     expect(blocked.status).toBe(403);
@@ -139,7 +162,12 @@ describe('CMS media and public routes HTTP contract', () => {
 
     const accepted = await fetch(`${baseUrl}/admin/cms/media/${mediaId}/rescan`, {
       method: 'POST',
-      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json', 'idempotency-key': 'cms-rescan-1' },
+      headers: {
+        cookie,
+        'x-csrf-token': csrfToken,
+        'content-type': 'application/json',
+        'idempotency-key': 'cms-rescan-1',
+      },
       body: JSON.stringify(body),
     });
     expect(accepted.status).toBe(201);
@@ -147,14 +175,20 @@ describe('CMS media and public routes HTTP contract', () => {
   });
 
   it('requires recent MFA, media-manage permission, and CSRF before making CMS media public', async () => {
-    const request = () => fetch(`${baseUrl}/admin/cms/media/${mediaId}/make-public`, {
-      method: 'POST',
-      headers: { cookie, 'x-csrf-token': csrfToken, 'content-type': 'application/json', 'idempotency-key': 'cms-media-public-1' },
-      body: JSON.stringify({
-        reason: 'Aset ini telah disetujui untuk dipublikasikan.',
-        expectedUpdatedAt: '2026-12-13T12:00:00.000Z',
-      }),
-    });
+    const request = () =>
+      fetch(`${baseUrl}/admin/cms/media/${mediaId}/make-public`, {
+        method: 'POST',
+        headers: {
+          cookie,
+          'x-csrf-token': csrfToken,
+          'content-type': 'application/json',
+          'idempotency-key': 'cms-media-public-1',
+        },
+        body: JSON.stringify({
+          reason: 'Aset ini telah disetujui untuk dipublikasikan.',
+          expectedUpdatedAt: '2026-12-13T12:00:00.000Z',
+        }),
+      });
     currentUser.mfaVerifiedAt = undefined;
     const withoutStepUp = await request();
     expect(withoutStepUp.status).toBe(403);
@@ -184,12 +218,21 @@ describe('CMS media and public routes HTTP contract', () => {
   it('serves public Team Directory list and detail without an admin session', async () => {
     const list = await fetch(`${baseUrl}/public/team-members?page=1&pageSize=20`);
     expect(list.status).toBe(200);
-    expect(await list.json()).toMatchObject({ data: [], meta: { page: 1, pageSize: 20, totalItems: 0 } });
-    expect(profiles.publicList).toHaveBeenCalledWith({ page: '1', pageSize: '20', category: undefined });
+    expect(await list.json()).toMatchObject({
+      data: [],
+      meta: { page: 1, pageSize: 20, totalItems: 0 },
+    });
+    expect(profiles.publicList).toHaveBeenCalledWith({
+      page: '1',
+      pageSize: '20',
+      category: undefined,
+    });
 
     const detail = await fetch(`${baseUrl}/public/team-members/ayu-pratama`);
     expect(detail.status).toBe(200);
-    expect(await detail.json()).toMatchObject({ data: { slug: 'ayu-pratama', displayName: 'Ayu Pratama' } });
+    expect(await detail.json()).toMatchObject({
+      data: { slug: 'ayu-pratama', displayName: 'Ayu Pratama' },
+    });
     expect(profiles.publicDetail).toHaveBeenCalledWith('ayu-pratama');
   });
 });

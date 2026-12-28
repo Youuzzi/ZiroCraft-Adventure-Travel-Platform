@@ -11,12 +11,13 @@ export class MidtransWebhookController {
   @Post('notifications')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
-  async notify(
-    @Body() body: Record<string, unknown>,
-    @Req() request: ApiRequest,
-  ) {
+  async notify(@Body() body: Record<string, unknown>, @Req() request: ApiRequest) {
     const context = auditRequestContext(request);
-    const result = await this.attempts.handleNotification(body as MidtransNotification, request.requestId, context.sourceIp);
+    const result = await this.attempts.handleNotification(
+      body as MidtransNotification,
+      request.requestId,
+      context.sourceIp,
+    );
     return { data: result, meta: { requestId: request.requestId } };
   }
 }

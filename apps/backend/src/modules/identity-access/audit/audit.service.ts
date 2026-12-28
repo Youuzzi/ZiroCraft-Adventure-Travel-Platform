@@ -31,7 +31,8 @@ export type AuditEventInput = AuditActor & {
   afterData?: unknown;
 };
 
-const sensitiveKey = /(password|token|secret|recovery|evidence|identity|nik|email|phone|address|credential|authorization|cookie)/i;
+const sensitiveKey =
+  /(password|token|secret|recovery|evidence|identity|nik|email|phone|address|credential|authorization|cookie)/i;
 
 function sanitizeValue(value: unknown, depth = 0): unknown {
   if (depth > 5) {
@@ -52,11 +53,7 @@ function sanitizeValue(value: unknown, depth = 0): unknown {
     }
     return safe;
   }
-  if (
-    value === null ||
-    typeof value === 'number' ||
-    typeof value === 'boolean'
-  ) {
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') {
     return value;
   }
   return undefined;
@@ -67,14 +64,23 @@ export class AuditService {
   async record(executor: AuditExecutor, event: AuditEventInput): Promise<void> {
     const metadata = sanitizeValue(event.metadata ?? {}) as Record<string, unknown>;
     const serializedMetadata = JSON.stringify(metadata) ?? '{}';
-    const beforeData = event.beforeData === undefined ? null : JSON.stringify(sanitizeValue(event.beforeData)) ?? 'null';
-    const afterData = event.afterData === undefined ? null : JSON.stringify(sanitizeValue(event.afterData)) ?? 'null';
-    if (serializedMetadata.length > 8_192 || (beforeData?.length ?? 0) > 8_192 || (afterData?.length ?? 0) > 8_192) {
+    const beforeData =
+      event.beforeData === undefined
+        ? null
+        : (JSON.stringify(sanitizeValue(event.beforeData)) ?? 'null');
+    const afterData =
+      event.afterData === undefined
+        ? null
+        : (JSON.stringify(sanitizeValue(event.afterData)) ?? 'null');
+    if (
+      serializedMetadata.length > 8_192 ||
+      (beforeData?.length ?? 0) > 8_192 ||
+      (afterData?.length ?? 0) > 8_192
+    ) {
       throw new Error('Audit metadata or change snapshot exceeds the allowed size');
     }
 
-    const actorUserId =
-      event.actorType === 'HUMAN' ? event.actorUserId : null;
+    const actorUserId = event.actorType === 'HUMAN' ? event.actorUserId : null;
     const actorReference = event.actorReference ?? null;
     if (
       actorReference !== null &&

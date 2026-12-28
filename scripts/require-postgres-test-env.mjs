@@ -37,19 +37,25 @@ if (value) {
 }
 process.stderr.write(
   `[postgres-test-env] cwd=${workingDirectory} envFile=loaded inheritedDATABASE_URL=${inheritedValue ? 'present' : 'missing'} ` +
-  `effectiveDATABASE_URL=${value ? 'present' : 'missing'} database=${databaseName} testSuffix=${targetAllowed}\n`,
+    `effectiveDATABASE_URL=${value ? 'present' : 'missing'} database=${databaseName} testSuffix=${targetAllowed}\n`,
 );
 
 if (!value) {
   throw new Error('PostgreSQL tests require DATABASE_URL from the dedicated .env.test file.');
 }
 
-if (databaseName === 'unparseable' || databaseName === 'non-postgresql-url' || databaseName === 'empty') {
+if (
+  databaseName === 'unparseable' ||
+  databaseName === 'non-postgresql-url' ||
+  databaseName === 'empty'
+) {
   throw new Error('PostgreSQL test DATABASE_URL must be a valid PostgreSQL connection URL.');
 }
 
 if (!targetAllowed) {
-  throw new Error('PostgreSQL test DATABASE_URL must target a dedicated database whose name ends in _test.');
+  throw new Error(
+    'PostgreSQL test DATABASE_URL must target a dedicated database whose name ends in _test.',
+  );
 }
 
 process.env.NUN_REQUIRE_POSTGRES_TESTS = 'true';

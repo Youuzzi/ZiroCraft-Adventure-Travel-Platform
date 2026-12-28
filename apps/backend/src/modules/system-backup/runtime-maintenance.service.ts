@@ -25,7 +25,8 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     if (!value || !isAbsolute(value)) throw new Error('BACKUP_STORAGE_ROOT_REQUIRED');
     const root = resolve(value);
     const applicationRoot = resolve(process.cwd());
-    if (root === applicationRoot || root.startsWith(applicationRoot + sep)) throw new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE');
+    if (root === applicationRoot || root.startsWith(applicationRoot + sep))
+      throw new Error('BACKUP_STORAGE_ROOT_MUST_BE_OUTSIDE_APPLICATION_RELEASE');
     return root;
   }
 
@@ -37,7 +38,8 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     const root = this.root();
     await mkdir(root, { recursive: true, mode: 0o700 });
     const info = await lstat(root);
-    if (info.isSymbolicLink() || !info.isDirectory()) throw new Error('RUNTIME_MAINTENANCE_ROOT_INVALID');
+    if (info.isSymbolicLink() || !info.isDirectory())
+      throw new Error('RUNTIME_MAINTENANCE_ROOT_INVALID');
     await chmod(root, 0o700);
   }
 
@@ -46,7 +48,8 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     try {
       await this.ensureRoot();
       const markerInfo = await lstat(this.markerPath());
-      if (markerInfo.isSymbolicLink() || !markerInfo.isFile()) throw new Error('RUNTIME_MAINTENANCE_MARKER_INVALID');
+      if (markerInfo.isSymbolicLink() || !markerInfo.isFile())
+        throw new Error('RUNTIME_MAINTENANCE_MARKER_INVALID');
       const raw = await readFile(this.markerPath(), 'utf8');
       const marker = JSON.parse(raw) as RuntimeMaintenanceMarker;
       if (marker.version !== 1 || !marker.jobId || !['BACKUP', 'RESTORE'].includes(marker.mode)) {
@@ -71,28 +74,37 @@ export class RuntimeMaintenanceService implements OnModuleInit {
   handleRequest(request: Request, response: Response, next: NextFunction): void {
     const path = request.path;
     const health = request.method === 'GET' && path === '/api/v1/health';
-    const controlRead = request.method === 'GET' && (
-      path === '/api/v1/admin/system-backups' ||
-      /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+$/.test(path) ||
-      path === '/api/v1/admin/system-backup-restores' ||
-      /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path)
-    );
-    const backupRecovery = request.method === 'POST'
-      && /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+\/recover$/.test(path);
-    const recoverySignoff = request.method === 'POST'
-      && (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/sign-off$/.test(path)
-        || /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-rollback$/.test(path));
-    const controlRoute = path.startsWith('/api/v1/admin/system-backups')
-      || path.startsWith('/api/v1/admin/system-backup-restores');
+    const controlRead =
+      request.method === 'GET' &&
+      (path === '/api/v1/admin/system-backups' ||
+        /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+$/.test(path) ||
+        path === '/api/v1/admin/system-backup-restores' ||
+        /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path));
+    const backupRecovery =
+      request.method === 'POST' &&
+      /^\/api\/v1\/admin\/system-backups\/[0-9a-f-]+\/recover$/.test(path);
+    const recoverySignoff =
+      request.method === 'POST' &&
+      (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/sign-off$/.test(path) ||
+        /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-rollback$/.test(path));
+    const controlRoute =
+      path.startsWith('/api/v1/admin/system-backups') ||
+      path.startsWith('/api/v1/admin/system-backup-restores');
 
     const restoreMode = this.marker?.mode === 'RESTORE';
-    const allowedDuringMaintenance = health || (restoreMode
-      ? (/^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path) || recoverySignoff)
-      : (controlRead || backupRecovery));
+    const allowedDuringMaintenance =
+      health ||
+      (restoreMode
+        ? /^\/api\/v1\/admin\/system-backup-restores\/[0-9a-f-]+\/recovery-status$/.test(path) ||
+          recoverySignoff
+        : controlRead || backupRecovery);
     if (this.active && !allowedDuringMaintenance) {
       response.setHeader('Cache-Control', 'no-store');
       response.setHeader('Retry-After', '30');
-      response.status(503).json({ code: 'SYSTEM_MAINTENANCE', message: 'System maintenance or recovery is in progress.' });
+      response.status(503).json({
+        code: 'SYSTEM_MAINTENANCE',
+        message: 'System maintenance or recovery is in progress.',
+      });
       return;
     }
 
@@ -117,7 +129,12 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     if (this.active) throw new Error('SYSTEM_BACKUP_RESTORE_IN_PROGRESS');
     const now = new Date().toISOString();
     const marker: RuntimeMaintenanceMarker = {
-      version: 1, jobId, mode, phase: 'MAINTENANCE_ENTERING', startedAt: now, updatedAt: now,
+      version: 1,
+      jobId,
+      mode,
+      phase: 'MAINTENANCE_ENTERING',
+      startedAt: now,
+      updatedAt: now,
     };
     await this.ensureRoot();
     let markerCreated = false;
@@ -143,7 +160,7 @@ export class RuntimeMaintenanceService implements OnModuleInit {
     this.active = true;
     const deadline = Date.now() + 120_000;
     while (this.activeRequests > 0 && Date.now() < deadline) {
-      await new Promise(resolvePromise => setTimeout(resolvePromise, 25));
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
     }
     if (this.activeRequests > 0) {
       await this.leave();

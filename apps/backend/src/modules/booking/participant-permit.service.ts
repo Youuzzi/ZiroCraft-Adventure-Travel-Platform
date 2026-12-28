@@ -3,13 +3,13 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-} from "@nestjs/common";
-import { createHash, randomUUID } from "node:crypto";
-import { PrismaService } from "@zirocraft/database";
-import type { AuditRequestContext } from "../../common/request-context.js";
-import { AuditService } from "../identity-access/audit/audit.service.js";
-import type { RecordParticipantPermitCodeDto } from "./participant-permit.dto.js";
-import { ParticipantPiiEncryptionService } from "./security/participant-pii-encryption.service.js";
+} from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
+import { PrismaService } from '@zirocraft/database';
+import type { AuditRequestContext } from '../../common/request-context.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import type { RecordParticipantPermitCodeDto } from './participant-permit.dto.js';
+import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 type PermitRow = {
   departureId: string;
@@ -23,9 +23,9 @@ type PermitRow = {
 };
 
 function requestHash(value: unknown): string {
-  return createHash("sha256")
-    .update(JSON.stringify(value) ?? "null")
-    .digest("hex");
+  return createHash('sha256')
+    .update(JSON.stringify(value) ?? 'null')
+    .digest('hex');
 }
 
 @Injectable()
@@ -36,11 +36,7 @@ export class ParticipantPermitService {
     private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
-  async list(
-    departureId: string,
-    actorUserId: string,
-    context: AuditRequestContext,
-  ) {
+  async list(departureId: string, actorUserId: string, context: AuditRequestContext) {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<PermitRow[]>`
         SELECT departure.id::text AS "departureId",
@@ -82,7 +78,7 @@ export class ParticipantPermitService {
         ORDER BY eligible."bookingReference" NULLS FIRST, eligible."participantReference" NULLS FIRST
       `;
       const first = rows[0];
-      if (!first) throw new NotFoundException({ code: "DEPARTURE_NOT_FOUND" });
+      if (!first) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
 
       const participants = rows
         .filter(
@@ -103,7 +99,7 @@ export class ParticipantPermitService {
         )
         .map((row) => {
           const hikingBookingCode = row.hikingBookingCodeCiphertext
-            ? this.pii.decrypt(row.hikingBookingCodeCiphertext, "PERMIT_CODE")
+            ? this.pii.decrypt(row.hikingBookingCodeCiphertext, 'PERMIT_CODE')
             : null;
           return {
             participantId: row.participantId,
@@ -117,21 +113,21 @@ export class ParticipantPermitService {
 
       for (const participant of participants) {
         await this.audit.record(tx, {
-          actorType: "HUMAN",
+          actorType: 'HUMAN',
           actorUserId,
-          action: "PARTICIPANT_PERMIT_WORKSPACE_READ",
-          entityType: "BOOKING_PARTICIPANT",
+          action: 'PARTICIPANT_PERMIT_WORKSPACE_READ',
+          entityType: 'BOOKING_PARTICIPANT',
           entityId: participant.participantId,
-          outcome: "SUCCESS",
+          outcome: 'SUCCESS',
           requestId: context.requestId,
           sourceIp: context.sourceIp,
           userAgent: context.userAgent,
-          reason: "Admin membuka pencatatan kode izin peserta pada Departure",
+          reason: 'Admin membuka pencatatan kode izin peserta pada Departure',
           metadata: {
             departureId,
             bookingReference: participant.bookingReference,
             participantReference: participant.participantReference,
-            purpose: "PARTICIPANT_PERMIT_WORKSPACE",
+            purpose: 'PARTICIPANT_PERMIT_WORKSPACE',
           },
         });
       }
@@ -163,7 +159,7 @@ export class ParticipantPermitService {
   ): Promise<{ operationId: string }> {
     const code = input.hikingBookingCode.trim();
     const expectedUpdatedAt = input.expectedUpdatedAt;
-    const encryptedCode = this.pii.encrypt(code, "PERMIT_CODE");
+    const encryptedCode = this.pii.encrypt(code, 'PERMIT_CODE');
     if (
       !participantReference ||
       participantReference.trim() !== participantReference ||
@@ -173,12 +169,12 @@ export class ParticipantPermitService {
       !Number.isFinite(new Date(expectedUpdatedAt).getTime())
     ) {
       throw new BadRequestException({
-        code: "PARTICIPANT_PERMIT_INPUT_INVALID",
+        code: 'PARTICIPANT_PERMIT_INPUT_INVALID',
       });
     }
     const key = rawIdempotencyKey?.trim();
     if (!key || key.length > 200) {
-      throw new BadRequestException({ code: "IDEMPOTENCY_KEY_REQUIRED" });
+      throw new BadRequestException({ code: 'IDEMPOTENCY_KEY_REQUIRED' });
     }
     const scope = `participant.permit.update:${departureId}:${participantReference}`;
     const canonical = {
@@ -190,9 +186,7 @@ export class ParticipantPermitService {
     const operationId = randomUUID();
 
     return this.prisma.$transaction(async (tx) => {
-      const claim = await tx.$queryRaw<
-        Array<{ request_hash: string; response_reference: string }>
-      >`
+      const claim = await tx.$queryRaw<Array<{ request_hash: string; response_reference: string }>>`
         INSERT INTO idempotency_records (id, scope, idempotency_key, request_hash, response_reference, created_at)
         VALUES (${randomUUID()}::uuid, ${scope}, ${key}, ${requestHash(canonical)}, ${operationId}::uuid, NOW())
         ON CONFLICT (scope, idempotency_key) DO NOTHING
@@ -206,11 +200,8 @@ export class ParticipantPermitService {
           FROM idempotency_records WHERE scope = ${scope} AND idempotency_key = ${key}
           FOR UPDATE
         `;
-        if (
-          !existing[0] ||
-          existing[0].request_hash !== requestHash(canonical)
-        ) {
-          throw new ConflictException({ code: "IDEMPOTENCY_CONFLICT" });
+        if (!existing[0] || existing[0].request_hash !== requestHash(canonical)) {
+          throw new ConflictException({ code: 'IDEMPOTENCY_CONFLICT' });
         }
         return { operationId: existing[0].response_reference };
       }
@@ -218,8 +209,7 @@ export class ParticipantPermitService {
       const departure = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id::text AS id FROM departures WHERE id = ${departureId}::uuid FOR UPDATE
       `;
-      if (!departure[0])
-        throw new NotFoundException({ code: "DEPARTURE_NOT_FOUND" });
+      if (!departure[0]) throw new NotFoundException({ code: 'DEPARTURE_NOT_FOUND' });
       const participant = await tx.$queryRaw<
         Array<{
           id: string;
@@ -257,7 +247,7 @@ export class ParticipantPermitService {
       const current = participant[0];
       if (!current)
         throw new NotFoundException({
-          code: "PARTICIPANT_NOT_IN_DEPARTURE_SCOPE",
+          code: 'PARTICIPANT_NOT_IN_DEPARTURE_SCOPE',
         });
 
       const updated = await tx.$queryRaw<Array<{ updated_at: Date }>>`
@@ -268,20 +258,20 @@ export class ParticipantPermitService {
       `;
       if (!updated[0])
         throw new ConflictException({
-          code: "PARTICIPANT_PERMIT_VERSION_CONFLICT",
+          code: 'PARTICIPANT_PERMIT_VERSION_CONFLICT',
         });
 
       await this.audit.record(tx, {
-        actorType: "HUMAN",
+        actorType: 'HUMAN',
         actorUserId,
-        action: "PARTICIPANT_PERMIT_CODE_RECORDED",
-        entityType: "BOOKING_PARTICIPANT",
+        action: 'PARTICIPANT_PERMIT_CODE_RECORDED',
+        entityType: 'BOOKING_PARTICIPANT',
         entityId: current.id,
-        outcome: "SUCCESS",
+        outcome: 'SUCCESS',
         requestId: context.requestId,
         sourceIp: context.sourceIp,
         userAgent: context.userAgent,
-        reason: "Admin mencatat atau memperbarui kode izin resmi peserta",
+        reason: 'Admin mencatat atau memperbarui kode izin resmi peserta',
         metadata: {
           departureId,
           bookingReference: current.booking_reference,

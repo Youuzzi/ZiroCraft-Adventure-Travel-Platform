@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Headers, Header, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
@@ -33,7 +45,20 @@ export class FinanceReconciliationController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.reconciliations.list({ limit: Number(limit ?? 50), offset: Number(offset ?? 0), sourceType, sourceId, statementProvider, settlementAccountReference, reconciledFrom, reconciledTo }, user.userId, auditRequestContext(request));
+    return this.reconciliations.list(
+      {
+        limit: Number(limit ?? 50),
+        offset: Number(offset ?? 0),
+        sourceType,
+        sourceId,
+        statementProvider,
+        settlementAccountReference,
+        reconciledFrom,
+        reconciledTo,
+      },
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post()
@@ -61,7 +86,12 @@ export class FinanceReconciliationController {
     @Req() request: ApiRequest,
   ) {
     return this.reconciliations.reverse(
-      id, body.reason, body.evidenceReference, key, user.userId, auditRequestContext(request),
+      id,
+      body.reason,
+      body.evidenceReference,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 }

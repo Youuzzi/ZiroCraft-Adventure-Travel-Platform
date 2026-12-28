@@ -51,25 +51,70 @@ const navigationGroups: NavigationGroup[] = [
     icon: Plane,
     permission: 'catalog.product.read',
     children: [
-      { label: 'Paket & Pricing', href: '/dashboard/packages', icon: Compass, permission: 'catalog.product.read' },
-      { label: 'Destinasi & kategori', href: '/dashboard/destinations', icon: MapPinned, permission: 'catalog.destination.read' },
-      { label: 'Trip Availability', href: '/dashboard/trip-availability', icon: CalendarDays, permission: 'catalog.product.read' },
+      {
+        label: 'Paket & Pricing',
+        href: '/dashboard/packages',
+        icon: Compass,
+        permission: 'catalog.product.read',
+      },
+      {
+        label: 'Destinasi & kategori',
+        href: '/dashboard/destinations',
+        icon: MapPinned,
+        permission: 'catalog.destination.read',
+      },
+      {
+        label: 'Trip Availability',
+        href: '/dashboard/trip-availability',
+        icon: CalendarDays,
+        permission: 'catalog.product.read',
+      },
     ],
   },
-  { label: 'Departures', href: '/dashboard/schedules', icon: CalendarDays, permission: 'scheduling.departure.read' },
+  {
+    label: 'Departures',
+    href: '/dashboard/schedules',
+    icon: CalendarDays,
+    permission: 'scheduling.departure.read',
+  },
   {
     label: 'Bookings',
     href: '/dashboard/bookings',
     icon: FileText,
     permission: 'booking.read',
     children: [
-      { label: 'Pembayaran', href: '/dashboard/payments', icon: CreditCard, permission: 'payment.attempt.reconcile' },
-      { label: 'Pengingat Pelunasan', href: '/dashboard/payment-reminders', icon: MessageCircle, permission: 'participant.pii.read' },
-      { label: 'Refund', href: '/dashboard/refunds', icon: Wallet, permission: 'payment.refund.read' },
-      { label: 'Keuangan', href: '/dashboard/finance', icon: Wallet, anyPermissions: ['finance.read', 'finance.expense.read'] },
+      {
+        label: 'Pembayaran',
+        href: '/dashboard/payments',
+        icon: CreditCard,
+        permission: 'payment.attempt.reconcile',
+      },
+      {
+        label: 'Pengingat Pelunasan',
+        href: '/dashboard/payment-reminders',
+        icon: MessageCircle,
+        permission: 'participant.pii.read',
+      },
+      {
+        label: 'Refund',
+        href: '/dashboard/refunds',
+        icon: Wallet,
+        permission: 'payment.refund.read',
+      },
+      {
+        label: 'Keuangan',
+        href: '/dashboard/finance',
+        icon: Wallet,
+        anyPermissions: ['finance.read', 'finance.expense.read'],
+      },
     ],
   },
-  { label: 'Participants', href: '/dashboard/participants', icon: Users, permission: 'participant.read' },
+  {
+    label: 'Participants',
+    href: '/dashboard/participants',
+    icon: Users,
+    permission: 'participant.read',
+  },
   {
     label: 'Permits',
     href: '/dashboard/permits',
@@ -80,7 +125,11 @@ const navigationGroups: NavigationGroup[] = [
     label: 'Manifest',
     href: '/dashboard/manifest',
     icon: FileText,
-    allPermissions: ['operations.manifest.read', 'participant.pii.read', 'scheduling.departure.read'],
+    allPermissions: [
+      'operations.manifest.read',
+      'participant.pii.read',
+      'scheduling.departure.read',
+    ],
   },
   { label: 'Media Library', href: '/dashboard/media', icon: Image, permission: 'cms.media.read' },
   {
@@ -90,9 +139,19 @@ const navigationGroups: NavigationGroup[] = [
     permission: 'cms.page.read',
     children: [
       { label: 'CMS Website', href: '/dashboard/cms', icon: FileText, permission: 'cms.page.read' },
-      { label: 'Direktori Tim', href: '/dashboard/team', icon: Users, permission: 'cms.team_member.read' },
+      {
+        label: 'Direktori Tim',
+        href: '/dashboard/team',
+        icon: Users,
+        permission: 'cms.team_member.read',
+      },
       { label: 'Galeri', href: '/dashboard/gallery', icon: Image, permission: 'cms.gallery.read' },
-      { label: 'Navigasi website', href: '/dashboard/navigation', icon: FileText, permission: 'cms.navigation.read' },
+      {
+        label: 'Navigasi website',
+        href: '/dashboard/navigation',
+        icon: FileText,
+        permission: 'cms.navigation.read',
+      },
     ],
   },
   {
@@ -102,8 +161,18 @@ const navigationGroups: NavigationGroup[] = [
     ownerOnly: true,
     children: [
       { label: 'Audit Log', href: '/dashboard/audit', icon: FileText, permission: 'audit.read' },
-      { label: 'Backup & Pemulihan', href: '/dashboard/system-backup', icon: HardDrive, permission: 'system.backup.read' },
-      { label: 'Hak akses Admin', href: '/dashboard/access', icon: Users, permission: 'identity.permission.manage' },
+      {
+        label: 'Backup & Pemulihan',
+        href: '/dashboard/system-backup',
+        icon: HardDrive,
+        permission: 'system.backup.read',
+      },
+      {
+        label: 'Hak akses Admin',
+        href: '/dashboard/access',
+        icon: Users,
+        permission: 'identity.permission.manage',
+      },
       { label: 'Bantuan', href: '/dashboard/help', icon: CircleHelp },
     ],
   },
@@ -234,14 +303,22 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              className={buttonStyles({ variant: 'secondary', size: 'icon', className: 'lg:hidden' })}
+              className={buttonStyles({
+                variant: 'secondary',
+                size: 'icon',
+                className: 'lg:hidden',
+              })}
               ref={menuToggleRef}
               aria-label={menuOpen ? 'Tutup navigasi workspace' : 'Buka navigasi workspace'}
               aria-expanded={menuOpen}
               aria-controls="dashboard-mobile-navigation"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+              {menuOpen ? (
+                <X size={18} aria-hidden="true" />
+              ) : (
+                <Menu size={18} aria-hidden="true" />
+              )}
             </button>
             <div className="hidden min-w-0 lg:block">
               <p className="truncate text-sm font-semibold">Admin NUN ADVENTURE</p>
@@ -293,7 +370,9 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
             aria-label="Navigasi workspace mobile"
             aria-hidden={!menuOpen}
             className={`absolute inset-x-0 top-full max-h-[calc(100vh-4.5rem)] overflow-y-auto border-b border-slate-200 bg-white px-4 py-3 shadow-floating transition-[transform,opacity,visibility] duration-menu ease-travel sm:px-8 lg:hidden ${
-              menuOpen ? 'visible translate-y-0 opacity-100' : 'invisible pointer-events-none -translate-y-1 opacity-0'
+              menuOpen
+                ? 'visible translate-y-0 opacity-100'
+                : 'invisible pointer-events-none -translate-y-1 opacity-0'
             }`}
           >
             <div className="space-y-4">
@@ -303,7 +382,10 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
         </header>
         <main id="main-content" className="mx-auto w-full max-w-[1440px] p-4 sm:p-8">
           {logoutError ? (
-            <p role="alert" className="mb-6 border-l-2 border-red-600 bg-red-50 px-4 py-3 text-xs leading-5 text-red-900">
+            <p
+              role="alert"
+              className="mb-6 border-l-2 border-red-600 bg-red-50 px-4 py-3 text-xs leading-5 text-red-900"
+            >
               Sesi belum berhasil diakhiri. Periksa koneksi lalu coba kembali.
             </p>
           ) : null}
@@ -318,5 +400,9 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 export default function DashboardLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <AuthGate><DashboardShell>{children}</DashboardShell></AuthGate>;
+  return (
+    <AuthGate>
+      <DashboardShell>{children}</DashboardShell>
+    </AuthGate>
+  );
 }

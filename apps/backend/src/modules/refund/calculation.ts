@@ -21,7 +21,7 @@ function calendarDayInZone(instant: Date, timeZone: string): number {
   } catch {
     throw new Error('REFUND_POLICY_TIMEZONE_INVALID');
   }
-  const values = new Map(parts.map(part => [part.type, part.value]));
+  const values = new Map(parts.map((part) => [part.type, part.value]));
   const year = Number(values.get('year'));
   const month = Number(values.get('month'));
   const day = Number(values.get('day'));
@@ -37,14 +37,18 @@ export function calculateDaysBeforeDeparture(
   cancellationEffectiveAt: Date,
   policyTimeZone = 'Asia/Jakarta',
 ): number {
-  if (!Number.isFinite(departureAt.getTime()) || !Number.isFinite(cancellationEffectiveAt.getTime())) {
+  if (
+    !Number.isFinite(departureAt.getTime()) ||
+    !Number.isFinite(cancellationEffectiveAt.getTime())
+  ) {
     throw new Error('REFUND_TIMESTAMP_INVALID');
   }
   if (cancellationEffectiveAt.getTime() > departureAt.getTime()) {
     throw new Error('REFUND_CANCELLATION_AFTER_DEPARTURE');
   }
-  const days = calendarDayInZone(departureAt, policyTimeZone)
-    - calendarDayInZone(cancellationEffectiveAt, policyTimeZone);
+  const days =
+    calendarDayInZone(departureAt, policyTimeZone) -
+    calendarDayInZone(cancellationEffectiveAt, policyTimeZone);
   if (days < 0) throw new Error('REFUND_CANCELLATION_AFTER_DEPARTURE');
   return days;
 }
@@ -74,7 +78,10 @@ function percentageToBasisPoints(value: string): bigint {
 }
 
 /** Rounds positive IDR amounts to whole Rupiah using half-up (0.5 rounds upward). */
-export function calculateEligibleRefundAmount(paidShareAmount: string, refundPercentage: string): string {
+export function calculateEligibleRefundAmount(
+  paidShareAmount: string,
+  refundPercentage: string,
+): string {
   const paidMinor = moneyToMinorUnits(paidShareAmount);
   const percentageBasisPoints = percentageToBasisPoints(refundPercentage);
   const paidRupiah = paidMinor / 100n;
@@ -90,14 +97,15 @@ export function selectRefundPolicyRule(
   if (!Number.isInteger(daysBeforeDeparture) || daysBeforeDeparture < 0 || rules.length === 0) {
     throw new Error('REFUND_POLICY_RULES_INVALID');
   }
-  const matches = rules.filter(rule =>
-    Number.isInteger(rule.minDaysBeforeDeparture)
-      && rule.minDaysBeforeDeparture >= 0
-      && (rule.maxDaysBeforeDeparture === null
-        || (Number.isInteger(rule.maxDaysBeforeDeparture)
-          && rule.maxDaysBeforeDeparture >= rule.minDaysBeforeDeparture))
-      && daysBeforeDeparture >= rule.minDaysBeforeDeparture
-      && (rule.maxDaysBeforeDeparture === null || daysBeforeDeparture <= rule.maxDaysBeforeDeparture),
+  const matches = rules.filter(
+    (rule) =>
+      Number.isInteger(rule.minDaysBeforeDeparture) &&
+      rule.minDaysBeforeDeparture >= 0 &&
+      (rule.maxDaysBeforeDeparture === null ||
+        (Number.isInteger(rule.maxDaysBeforeDeparture) &&
+          rule.maxDaysBeforeDeparture >= rule.minDaysBeforeDeparture)) &&
+      daysBeforeDeparture >= rule.minDaysBeforeDeparture &&
+      (rule.maxDaysBeforeDeparture === null || daysBeforeDeparture <= rule.maxDaysBeforeDeparture),
   );
   if (matches.length !== 1) throw new Error('REFUND_POLICY_RULE_MATCH_NOT_UNIQUE');
   percentageToBasisPoints(matches[0]!.refundPercentage);

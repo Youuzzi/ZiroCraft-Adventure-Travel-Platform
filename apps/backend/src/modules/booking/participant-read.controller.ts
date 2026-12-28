@@ -20,8 +20,9 @@ export class ParticipantReadController {
     if (!actorUserId || !request.auth) {
       throw new ForbiddenException({ code: 'AUTHENTICATED_ACTOR_REQUIRED' });
     }
-    const includePii = (request.auth.isOwner === true && request.auth.mfaEnabled)
-      || request.auth.permissions.includes('participant.pii.read');
+    const includePii =
+      (request.auth.isOwner === true && request.auth.mfaEnabled) ||
+      request.auth.permissions.includes('participant.pii.read');
     return this.participants.list(actorUserId, includePii, query, auditRequestContext(request));
   }
 }

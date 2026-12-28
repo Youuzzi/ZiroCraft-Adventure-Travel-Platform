@@ -7,8 +7,10 @@ import { CrewProfilesController } from '../../../../../src/modules/operations/cr
 
 describe('CrewProfilesController private contact security contract', () => {
   it('requires authenticated session and permission evaluation', () => {
-    expect(Reflect.getMetadata(GUARDS_METADATA, CrewProfilesController))
-      .toEqual([SessionAuthGuard, PermissionsGuard]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, CrewProfilesController)).toEqual([
+      SessionAuthGuard,
+      PermissionsGuard,
+    ]);
   });
 
   it('requires the dedicated PII permission and disables response caching', () => {

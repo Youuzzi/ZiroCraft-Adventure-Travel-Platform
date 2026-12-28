@@ -1,6 +1,15 @@
 import {
-  Body, Controller, ForbiddenException, Header, Headers, HttpCode, HttpStatus,
-  Param, Post, Req, UseGuards,
+  Body,
+  Controller,
+  ForbiddenException,
+  Header,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -30,7 +39,11 @@ export class RefundCreationController {
     const actorUserId = request.auth?.userId;
     if (!actorUserId) throw new ForbiddenException({ code: 'AUTHENTICATED_ACTOR_REQUIRED' });
     const data = await this.refunds.createParticipantRefund(
-      bookingId, body, idempotencyKey, actorUserId, auditRequestContext(request),
+      bookingId,
+      body,
+      idempotencyKey,
+      actorUserId,
+      auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
   }

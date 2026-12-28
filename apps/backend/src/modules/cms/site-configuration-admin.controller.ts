@@ -11,7 +11,12 @@ import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { PreviewSiteConfigurationDto, PublishSiteConfigurationDto, SaveSiteConfigurationDraftDto, UnpublishSiteConfigurationDto } from './dto/site-configuration-workflow.dto.js';
+import {
+  PreviewSiteConfigurationDto,
+  PublishSiteConfigurationDto,
+  SaveSiteConfigurationDraftDto,
+  UnpublishSiteConfigurationDto,
+} from './dto/site-configuration-workflow.dto.js';
 
 @Controller('admin/cms/site-configuration')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -85,7 +90,11 @@ export class SiteConfigurationAdminController {
     @Req() request: ApiRequest,
   ) {
     return {
-      data: await this.site.publish(body.expectedRevisionId, user.userId, auditRequestContext(request)),
+      data: await this.site.publish(
+        body.expectedRevisionId,
+        user.userId,
+        auditRequestContext(request),
+      ),
       meta: { requestId: request.requestId },
     };
   }
@@ -105,5 +114,4 @@ export class SiteConfigurationAdminController {
       meta: { requestId: request.requestId },
     };
   }
-
 }

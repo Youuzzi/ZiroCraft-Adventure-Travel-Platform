@@ -1,9 +1,4 @@
-import {
-  Catch,
-  HttpException,
-  HttpStatus,
-  Injectable,
-} from '@nestjs/common';
+import { Catch, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
@@ -44,7 +39,7 @@ function safeDetails(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
     .filter((item): item is string => typeof item === 'string')
-    .map(item => item.slice(0, 240))
+    .map((item) => item.slice(0, 240))
     .slice(0, 30);
 }
 
@@ -56,32 +51,27 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const request = http.getRequest<Request & { requestId?: string }>();
     const response = http.getResponse<Response>();
     const isHttpException = exception instanceof HttpException;
-    const status = isHttpException
-      ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status = isHttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const raw = isHttpException ? exception.getResponse() : undefined;
-    const body = typeof raw === 'object' && raw !== null
-      ? raw as Record<string, unknown>
-      : {};
-    const explicitCode = typeof body.code === 'string' && /^[A-Z][A-Z0-9_]{1,95}$/.test(body.code)
-      ? body.code
-      : undefined;
-    const code = status >= 500
-      ? 'INTERNAL_ERROR'
-      : explicitCode ?? STATUS_CODES.get(status) ?? 'HTTP_ERROR';
-    const explicitMessage = typeof body.message === 'string'
-      ? body.message
-      : typeof raw === 'string'
-        ? raw
+    const body = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+    const explicitCode =
+      typeof body.code === 'string' && /^[A-Z][A-Z0-9_]{1,95}$/.test(body.code)
+        ? body.code
         : undefined;
-    const message = status >= 500
-      ? 'Terjadi kesalahan internal.'
-      : explicitMessage && explicitCode
-        ? explicitMessage
-        : SAFE_MESSAGES.get(status) ?? 'Permintaan tidak dapat diproses.';
-    const details = status >= 500
-      ? []
-      : safeDetails(body.details ?? (Array.isArray(body.message) ? body.message : undefined));
+    const code =
+      status >= 500 ? 'INTERNAL_ERROR' : (explicitCode ?? STATUS_CODES.get(status) ?? 'HTTP_ERROR');
+    const explicitMessage =
+      typeof body.message === 'string' ? body.message : typeof raw === 'string' ? raw : undefined;
+    const message =
+      status >= 500
+        ? 'Terjadi kesalahan internal.'
+        : explicitMessage && explicitCode
+          ? explicitMessage
+          : (SAFE_MESSAGES.get(status) ?? 'Permintaan tidak dapat diproses.');
+    const details =
+      status >= 500
+        ? []
+        : safeDetails(body.details ?? (Array.isArray(body.message) ? body.message : undefined));
 
     const envelope: ErrorEnvelope = {
       error: {

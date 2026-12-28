@@ -1,5 +1,20 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 
 const slugPattern = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 
@@ -39,7 +54,6 @@ export class ReviewTravelProductRevisionDto {
   revisionId!: string;
 }
 
-
 export class TravelProductMediaAssociationDto {
   @IsUUID()
   mediaAssetId!: string;
@@ -72,7 +86,6 @@ export class ReplaceTravelProductMediaDto {
   @Type(() => TravelProductMediaAssociationDto)
   mediaAssociations!: TravelProductMediaAssociationDto[];
 }
-
 
 export class ReplaceProductDestinationsDto {
   @IsArray()
@@ -164,7 +177,6 @@ export class ReplaceProductSafetyNoticesDto {
   @Type(() => ProductSafetyNoticeInputDto)
   items!: ProductSafetyNoticeInputDto[];
 }
-
 
 export class PreviewTravelProductRevisionDto {
   @IsUUID()

@@ -108,7 +108,9 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     if (!successfulVerification || successfulVerification.status !== 'fulfilled') {
       throw new Error('Expected one successful MFA challenge');
     }
-    const rows = await dbA.$queryRaw<Array<{ last_accepted_counter: bigint; verified_sessions: number }>>`
+    const rows = await dbA.$queryRaw<
+      Array<{ last_accepted_counter: bigint; verified_sessions: number }>
+    >`
       SELECT mc.last_accepted_counter,
         (SELECT count(*)::int FROM sessions s
           WHERE s.user_id = mc.user_id AND s.device_metadata->>'auth_level' = 'MFA_VERIFIED') AS verified_sessions
@@ -129,7 +131,9 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     const authenticated = await auth.authenticateSession(verifiedToken);
     expect(authenticated.sessionId).toBe(verifiedSessionId);
     await expect(auth.authenticateSession(previousVerifiedToken!)).rejects.toThrow(HttpException);
-    const pendingError = await auth.authenticateSession(pendingToken!).catch((error: unknown) => error);
+    const pendingError = await auth
+      .authenticateSession(pendingToken!)
+      .catch((error: unknown) => error);
     expect(pendingError).toBeInstanceOf(HttpException);
     expect((pendingError as HttpException).getStatus()).toBe(401);
   });
@@ -158,15 +162,22 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     const futureCounter = Math.floor(Date.now() / 30_000) + 1;
     await serviceA.verifyStepUp(user, totpCode(secret, futureCounter), { requestId: randomUUID() });
 
-    const oldRecoveryHash = createHash('sha256').update('existing-recovery-code-for-rollback').digest('hex');
+    const oldRecoveryHash = createHash('sha256')
+      .update('existing-recovery-code-for-rollback')
+      .digest('hex');
     await dbA.$executeRaw`
       INSERT INTO recovery_codes (user_id, code_hash, created_at)
       VALUES (${userId}::uuid, ${oldRecoveryHash}, NOW())
     `;
-    const failingAudit = { record: async () => { throw new Error('injected audit failure'); } };
+    const failingAudit = {
+      record: async () => {
+        throw new Error('injected audit failure');
+      },
+    };
     const failingService = new MfaService(dbA, failingAudit as never, encryption, totp);
-    await expect(failingService.rotateRecoveryCodes(user, { requestId: randomUUID() }))
-      .rejects.toThrow('injected audit failure');
+    await expect(
+      failingService.rotateRecoveryCodes(user, { requestId: randomUUID() }),
+    ).rejects.toThrow('injected audit failure');
     const afterRollback = await dbA.$queryRaw<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM recovery_codes
       WHERE user_id = ${userId}::uuid AND used_at IS NULL AND revoked_at IS NULL
@@ -192,8 +203,12 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     expect(activeCodes[0]?.count).toBe(10);
 
     const recoveryAttempts = await Promise.allSettled([
-      serviceA.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, { requestId: randomUUID() }),
-      serviceB.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, { requestId: randomUUID() }),
+      serviceA.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, {
+        requestId: randomUUID(),
+      }),
+      serviceB.verifyRecoveryCode(pendingToken, successfulRotation.value.recoveryCodes[0]!, {
+        requestId: randomUUID(),
+      }),
     ]);
     expect(recoveryAttempts.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(recoveryAttempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
@@ -228,7 +243,8 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
       )
     `;
     const service = new MfaService(dbA, audit, encryption, totp);
-    const expiredError = await service.verifyLoginChallenge(expiredToken, '000000', { requestId: randomUUID() })
+    const expiredError = await service
+      .verifyLoginChallenge(expiredToken, '000000', { requestId: randomUUID() })
       .catch((error: unknown) => error);
     expect(expiredError).toBeInstanceOf(HttpException);
     expect((expiredError as HttpException).getStatus()).toBe(401);
@@ -241,11 +257,18 @@ describe.skipIf(!enabled)('Identity security PostgreSQL integration', () => {
     const response = () => ({ setHeader: () => undefined }) as never;
     const attempts = await Promise.allSettled(
       Array.from({ length: 5 }, (_, index) =>
-        (index % 2 === 0 ? rateA : rateB).consume(rateAction, email, '198.51.100.42', response(), randomUUID()),
+        (index % 2 === 0 ? rateA : rateB).consume(
+          rateAction,
+          email,
+          '198.51.100.42',
+          response(),
+          randomUUID(),
+        ),
       ),
     );
     expect(attempts.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    const blockedError = await rateB.consume(rateAction, email, '198.51.100.42', response(), randomUUID())
+    const blockedError = await rateB
+      .consume(rateAction, email, '198.51.100.42', response(), randomUUID())
       .catch((error: unknown) => error);
     expect(blockedError).toBeInstanceOf(HttpException);
     expect((blockedError as HttpException).getStatus()).toBe(429);

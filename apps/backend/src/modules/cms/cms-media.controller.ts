@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -56,7 +66,12 @@ export class CmsMediaController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.media.createCmsUploadIntent(body, user.userId, idempotencyKey ?? '', auditRequestContext(request));
+    return this.media.createCmsUploadIntent(
+      body,
+      user.userId,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
+    );
   }
 
   @Post(':mediaAssetId/complete')
@@ -83,7 +98,11 @@ export class CmsMediaController {
     @Req() request: ApiRequest,
   ) {
     return this.library.requestCmsRescan(
-      mediaAssetId, user.userId, body.reason, idempotencyKey ?? '', auditRequestContext(request),
+      mediaAssetId,
+      user.userId,
+      body.reason,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
     );
   }
 
@@ -100,8 +119,13 @@ export class CmsMediaController {
     @Req() request: ApiRequest,
   ) {
     return this.visibility.makeCmsMediaPublic(
-      mediaAssetId, user,
-      { reason: body.reason, expectedUpdatedAt: body.expectedUpdatedAt, idempotencyKey: idempotencyKey ?? '' },
+      mediaAssetId,
+      user,
+      {
+        reason: body.reason,
+        expectedUpdatedAt: body.expectedUpdatedAt,
+        idempotencyKey: idempotencyKey ?? '',
+      },
       auditRequestContext(request),
     );
   }

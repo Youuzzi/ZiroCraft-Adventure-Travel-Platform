@@ -1,5 +1,17 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 
 export class NavigationItemInputDto {
   @IsOptional() @IsUUID() id?: string;
@@ -11,7 +23,9 @@ export class NavigationItemInputDto {
 }
 
 export class ReplaceNavigationItemsDto {
-  @IsArray() @ValidateNested({ each: true }) @Type(() => NavigationItemInputDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => NavigationItemInputDto)
   items!: NavigationItemInputDto[];
 }
 
@@ -48,6 +62,8 @@ export class GalleryItemInputDto {
 }
 
 export class ReplaceGalleryItemsDto {
-  @IsArray() @ValidateNested({ each: true }) @Type(() => GalleryItemInputDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GalleryItemInputDto)
   items!: GalleryItemInputDto[];
 }

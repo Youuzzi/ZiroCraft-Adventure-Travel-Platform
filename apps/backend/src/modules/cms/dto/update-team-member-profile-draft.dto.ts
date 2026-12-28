@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsDefined, IsOptional, IsUUID, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsDefined,
+  IsOptional,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
 import { TeamMemberContentDto } from './team-member-content.dto.js';
 import { TeamMemberMediaAssociationDto } from './team-member-media-association.dto.js';
 

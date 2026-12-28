@@ -119,12 +119,15 @@ export class MidtransService {
       typeof notification.gross_amount !== 'string' ||
       typeof notification.signature_key !== 'string' ||
       notification.merchant_id !== merchantId
-    ) return false;
+    )
+      return false;
 
     const expected = createHash('sha512')
       .update(
-        notification.order_id + notification.status_code +
-        notification.gross_amount + signatureSecret,
+        notification.order_id +
+          notification.status_code +
+          notification.gross_amount +
+          signatureSecret,
         'utf8',
       )
       .digest();
@@ -136,10 +139,8 @@ export class MidtransService {
   private getConfig(): { environment: MidtransEnvironment; serverKey: string } {
     const environment = process.env.MIDTRANS_ENVIRONMENT;
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
-    if (
-      (environment !== 'sandbox' && environment !== 'production') ||
-      !serverKey?.trim()
-    ) throw new ServiceUnavailableException({ code: 'MIDTRANS_SERVER_NOT_CONFIGURED' });
+    if ((environment !== 'sandbox' && environment !== 'production') || !serverKey?.trim())
+      throw new ServiceUnavailableException({ code: 'MIDTRANS_SERVER_NOT_CONFIGURED' });
     return { environment, serverKey };
   }
 
@@ -158,9 +159,10 @@ export class MidtransService {
   }
 
   private statusEndpoint(environment: MidtransEnvironment, orderId: string): string {
-    const host = environment === 'production'
-      ? 'https://api.midtrans.com'
-      : 'https://api.sandbox.midtrans.com';
+    const host =
+      environment === 'production'
+        ? 'https://api.midtrans.com'
+        : 'https://api.sandbox.midtrans.com';
     return host + '/v2/' + encodeURIComponent(orderId) + '/status';
   }
 

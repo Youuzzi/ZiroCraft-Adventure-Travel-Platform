@@ -22,7 +22,9 @@ export function PolicyStatusPage({ document }: { document: PolicyDocument }) {
             <p className="mt-5 text-base leading-7 text-ink-secondary">{document.description}</p>
           ) : null}
           {document.lastUpdated ? (
-            <p className="mt-4 text-xs text-ink-muted">Terakhir diperbarui: {document.lastUpdated}</p>
+            <p className="mt-4 text-xs text-ink-muted">
+              Terakhir diperbarui: {document.lastUpdated}
+            </p>
           ) : null}
         </div>
 
@@ -33,7 +35,9 @@ export function PolicyStatusPage({ document }: { document: PolicyDocument }) {
                 BAGIAN {String(index + 1).padStart(2, '0')}
               </p>
               <h2 className="mt-2 font-editorial text-2xl text-ink">{section.heading}</h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink-secondary">{section.body}</p>
+              <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink-secondary">
+                {section.body}
+              </p>
             </section>
           ))}
         </div>

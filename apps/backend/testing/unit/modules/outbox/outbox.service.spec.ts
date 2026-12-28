@@ -9,14 +9,16 @@ describe('OutboxService', () => {
     const query = vi.fn().mockResolvedValue([{ id: '22222222-2222-4222-8222-222222222222' }]);
     const service = new OutboxService();
 
-    await expect(service.enqueue({ $queryRawUnsafe: query } as never, {
-      deduplicationKey: 'booking.created:' + AGGREGATE_ID,
-      eventType: 'BOOKING_CREATED',
-      eventVersion: 1,
-      aggregateType: 'BOOKING',
-      aggregateId: AGGREGATE_ID,
-      payload: { bookingId: AGGREGATE_ID, participantCount: 2, currency: 'IDR' },
-    })).resolves.toEqual({ outboxMessageId: '22222222-2222-4222-8222-222222222222' });
+    await expect(
+      service.enqueue({ $queryRawUnsafe: query } as never, {
+        deduplicationKey: 'booking.created:' + AGGREGATE_ID,
+        eventType: 'BOOKING_CREATED',
+        eventVersion: 1,
+        aggregateType: 'BOOKING',
+        aggregateId: AGGREGATE_ID,
+        payload: { bookingId: AGGREGATE_ID, participantCount: 2, currency: 'IDR' },
+      }),
+    ).resolves.toEqual({ outboxMessageId: '22222222-2222-4222-8222-222222222222' });
 
     expect(query).toHaveBeenCalledOnce();
     expect(query.mock.calls[0]?.[0]).toContain("'PENDING'");
@@ -27,14 +29,16 @@ describe('OutboxService', () => {
     const query = vi.fn();
     const service = new OutboxService();
 
-    await expect(service.enqueue({ $queryRawUnsafe: query } as never, {
-      deduplicationKey: 'booking.created:' + AGGREGATE_ID,
-      eventType: 'BOOKING_CREATED',
-      eventVersion: 0,
-      aggregateType: 'BOOKING',
-      aggregateId: AGGREGATE_ID,
-      payload: { bookingId: AGGREGATE_ID },
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.enqueue({ $queryRawUnsafe: query } as never, {
+        deduplicationKey: 'booking.created:' + AGGREGATE_ID,
+        eventType: 'BOOKING_CREATED',
+        eventVersion: 0,
+        aggregateType: 'BOOKING',
+        aggregateId: AGGREGATE_ID,
+        payload: { bookingId: AGGREGATE_ID },
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(query).not.toHaveBeenCalled();
   });
@@ -43,14 +47,16 @@ describe('OutboxService', () => {
     const query = vi.fn();
     const service = new OutboxService();
 
-    await expect(service.enqueue({ $queryRawUnsafe: query } as never, {
-      deduplicationKey: 'booking.created:' + AGGREGATE_ID,
-      eventType: 'BOOKING_CREATED',
-      eventVersion: 1,
-      aggregateType: 'BOOKING',
-      aggregateId: AGGREGATE_ID,
-      payload: [] as never,
-    })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.enqueue({ $queryRawUnsafe: query } as never, {
+        deduplicationKey: 'booking.created:' + AGGREGATE_ID,
+        eventType: 'BOOKING_CREATED',
+        eventVersion: 1,
+        aggregateType: 'BOOKING',
+        aggregateId: AGGREGATE_ID,
+        payload: [] as never,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
 });

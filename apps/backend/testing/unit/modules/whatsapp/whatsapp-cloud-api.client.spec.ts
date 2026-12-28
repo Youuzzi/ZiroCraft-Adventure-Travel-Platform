@@ -27,11 +27,16 @@ describe('WhatsAppCloudApiClient', () => {
   });
 
   it('reads only the safe business phone profile fields', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      id: '123456789012345',
-      display_phone_number: '+1 555-0100',
-      verified_name: 'NUN Adventure',
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: '123456789012345',
+          display_phone_number: '+1 555-0100',
+          verified_name: 'NUN Adventure',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(new WhatsAppCloudApiClient().getPhoneProfile()).resolves.toEqual({
@@ -49,17 +54,24 @@ describe('WhatsAppCloudApiClient', () => {
   });
 
   it('sends only an approved-template-shaped request and returns the provider message id', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      messages: [{ id: 'wamid.test-message' }],
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          messages: [{ id: 'wamid.test-message' }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(new WhatsAppCloudApiClient().sendTemplate({
-      recipient: '+628123456789',
-      templateName: 'payment_confirmed',
-      languageCode: 'id',
-      bodyParameters: ['NUN-BOOKING-1', 'Rp500.000'],
-    })).resolves.toEqual({ providerMessageId: 'wamid.test-message' });
+    await expect(
+      new WhatsAppCloudApiClient().sendTemplate({
+        recipient: '+628123456789',
+        templateName: 'payment_confirmed',
+        languageCode: 'id',
+        bodyParameters: ['NUN-BOOKING-1', 'Rp500.000'],
+      }),
+    ).resolves.toEqual({ providerMessageId: 'wamid.test-message' });
 
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://graph.facebook.com/v23.0/123456789012345/messages');
@@ -72,10 +84,15 @@ describe('WhatsAppCloudApiClient', () => {
       template: {
         name: 'payment_confirmed',
         language: { code: 'id' },
-        components: [{
-          type: 'body',
-          parameters: [{ type: 'text', text: 'NUN-BOOKING-1' }, { type: 'text', text: 'Rp500.000' }],
-        }],
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: 'NUN-BOOKING-1' },
+              { type: 'text', text: 'Rp500.000' },
+            ],
+          },
+        ],
       },
     });
   });
@@ -85,16 +102,20 @@ describe('WhatsAppCloudApiClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     const client = new WhatsAppCloudApiClient();
 
-    await expect(client.sendTemplate({
-      recipient: '08123456789',
-      templateName: 'payment_confirmed',
-      languageCode: 'id',
-    })).rejects.toMatchObject({ response: { code: 'WHATSAPP_TEMPLATE_REQUEST_INVALID' } });
-    await expect(client.sendTemplate({
-      recipient: '+628123456789',
-      templateName: 'Payment Confirmed',
-      languageCode: 'id',
-    })).rejects.toMatchObject({ response: { code: 'WHATSAPP_TEMPLATE_REQUEST_INVALID' } });
+    await expect(
+      client.sendTemplate({
+        recipient: '08123456789',
+        templateName: 'payment_confirmed',
+        languageCode: 'id',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'WHATSAPP_TEMPLATE_REQUEST_INVALID' } });
+    await expect(
+      client.sendTemplate({
+        recipient: '+628123456789',
+        templateName: 'Payment Confirmed',
+        languageCode: 'id',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'WHATSAPP_TEMPLATE_REQUEST_INVALID' } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -103,19 +124,25 @@ describe('WhatsAppCloudApiClient', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(new WhatsAppCloudApiClient().getPhoneProfile())
-      .rejects.toMatchObject({ response: { code: 'WHATSAPP_PROVIDER_NOT_CONFIGURED' } });
+    await expect(new WhatsAppCloudApiClient().getPhoneProfile()).rejects.toMatchObject({
+      response: { code: 'WHATSAPP_PROVIDER_NOT_CONFIGURED' },
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('redacts provider error descriptions and returns only safe error codes', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      error: {
-        message: 'Sensitive provider response and recipient details',
-        code: 190,
-        error_subcode: 460,
-      },
-    }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            message: 'Sensitive provider response and recipient details',
+            code: 190,
+            error_subcode: 460,
+          },
+        }),
+        { status: 401, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     try {

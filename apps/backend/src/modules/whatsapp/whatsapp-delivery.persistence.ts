@@ -27,13 +27,13 @@ export class WhatsAppDeliveryPersistence {
 
     const protectedRecipient = this.recipients.protect(recipient);
     const inserted = await tx.$queryRawUnsafe<DeliveryRow[]>(
-      'INSERT INTO notification_deliveries ('
-        + 'outbox_message_id, recipient, recipient_normalized, recipient_ciphertext, '
-        + 'recipient_lookup_hash, recipient_masked, channel, status'
-        + ') VALUES ($1::uuid, NULL, NULL, $2, $3, $4, \'WHATSAPP\', \'PENDING\') '
-        + 'ON CONFLICT (outbox_message_id, recipient_lookup_hash, channel) '
-        + 'WHERE channel = \'WHATSAPP\' DO NOTHING '
-        + 'RETURNING id::text AS id',
+      'INSERT INTO notification_deliveries (' +
+        'outbox_message_id, recipient, recipient_normalized, recipient_ciphertext, ' +
+        'recipient_lookup_hash, recipient_masked, channel, status' +
+        ") VALUES ($1::uuid, NULL, NULL, $2, $3, $4, 'WHATSAPP', 'PENDING') " +
+        'ON CONFLICT (outbox_message_id, recipient_lookup_hash, channel) ' +
+        "WHERE channel = 'WHATSAPP' DO NOTHING " +
+        'RETURNING id::text AS id',
       outboxMessageId,
       protectedRecipient.ciphertext,
       protectedRecipient.lookupHash,
@@ -42,14 +42,16 @@ export class WhatsAppDeliveryPersistence {
     if (inserted[0]) return { notificationDeliveryId: inserted[0].id };
 
     const existing = await tx.$queryRawUnsafe<DeliveryRow[]>(
-      'SELECT id::text AS id FROM notification_deliveries '
-        + 'WHERE outbox_message_id = $1::uuid AND recipient_lookup_hash = $2 '
-        + 'AND channel = \'WHATSAPP\' LIMIT 1',
+      'SELECT id::text AS id FROM notification_deliveries ' +
+        'WHERE outbox_message_id = $1::uuid AND recipient_lookup_hash = $2 ' +
+        "AND channel = 'WHATSAPP' LIMIT 1",
       outboxMessageId,
       protectedRecipient.lookupHash,
     );
     if (!existing[0]) {
-      throw new InternalServerErrorException({ code: 'WHATSAPP_DELIVERY_IDEMPOTENCY_LOOKUP_FAILED' });
+      throw new InternalServerErrorException({
+        code: 'WHATSAPP_DELIVERY_IDEMPOTENCY_LOOKUP_FAILED',
+      });
     }
     return { notificationDeliveryId: existing[0].id };
   }
@@ -62,19 +64,24 @@ export class WhatsAppDeliveryPersistence {
     if (!UUID_PATTERN.test(outboxMessageId) || !workerId.trim() || workerId.length > 120) {
       throw new BadRequestException({ code: 'WHATSAPP_DELIVERY_LEASE_REFERENCE_INVALID' });
     }
-    const rows = await tx.$queryRawUnsafe<Array<{ participant_id: string; phone_ciphertext: string | null }>>(
+    const rows = await tx.$queryRawUnsafe<
+      Array<{ participant_id: string; phone_ciphertext: string | null }>
+    >(
       'SELECT participant.id::text AS participant_id, participant.phone_ciphertext ' +
         'FROM outbox_messages message ' +
         'INNER JOIN booking_participants participant ON participant.id = message.aggregate_id ' +
-        'WHERE message.id = $1::uuid AND message.event_type = \'booking.participant.forfeited.v1\' ' +
-        'AND message.status = \'PROCESSING\' AND message.lease_owner = $2 AND message.lease_until > NOW() ' +
-        'AND participant.status = \'FORFEITED\' LIMIT 1',
+        "WHERE message.id = $1::uuid AND message.event_type = 'booking.participant.forfeited.v1' " +
+        "AND message.status = 'PROCESSING' AND message.lease_owner = $2 AND message.lease_until > NOW() " +
+        "AND participant.status = 'FORFEITED' LIMIT 1",
       outboxMessageId,
       workerId,
     );
     const row = rows[0];
     if (!row?.phone_ciphertext) return null;
-    return { participantId: row.participant_id, recipient: this.recipients.reveal(row.phone_ciphertext) };
+    return {
+      participantId: row.participant_id,
+      recipient: this.recipients.reveal(row.phone_ciphertext),
+    };
   }
 
   async revealForActiveLease(
@@ -86,12 +93,12 @@ export class WhatsAppDeliveryPersistence {
       throw new BadRequestException({ code: 'WHATSAPP_DELIVERY_LEASE_REFERENCE_INVALID' });
     }
     const rows = await tx.$queryRawUnsafe<RecipientRow[]>(
-      'SELECT delivery.recipient_ciphertext '
-        + 'FROM notification_deliveries AS delivery '
-        + 'INNER JOIN outbox_messages AS message ON message.id = delivery.outbox_message_id '
-        + 'WHERE delivery.id = $1::uuid AND delivery.channel = \'WHATSAPP\' '
-        + 'AND delivery.status = \'PROCESSING\' AND message.status = \'PROCESSING\' '
-        + 'AND message.lease_owner = $2 AND message.lease_until > NOW() LIMIT 1',
+      'SELECT delivery.recipient_ciphertext ' +
+        'FROM notification_deliveries AS delivery ' +
+        'INNER JOIN outbox_messages AS message ON message.id = delivery.outbox_message_id ' +
+        "WHERE delivery.id = $1::uuid AND delivery.channel = 'WHATSAPP' " +
+        "AND delivery.status = 'PROCESSING' AND message.status = 'PROCESSING' " +
+        'AND message.lease_owner = $2 AND message.lease_until > NOW() LIMIT 1',
       notificationDeliveryId,
       workerId,
     );

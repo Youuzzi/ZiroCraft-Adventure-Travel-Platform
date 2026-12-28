@@ -12,22 +12,35 @@ describe('MediaPublicDeliveryController', () => {
     vi.stubEnv('MEDIA_STORAGE_ADAPTER', 'local');
     const delivery = {
       resolvePublishedMediaObject: vi.fn(async () => ({
-        storageKey: 'private/derived/asset-1/display.png', objectVersion: 'a'.repeat(64),
+        storageKey: 'private/derived/asset-1/display.png',
+        objectVersion: 'a'.repeat(64),
       })),
     } as unknown as MediaDeliveryService;
     const storage = {
-      streamVersionedObject: vi.fn(async () => ({ body: Readable.from([Buffer.from('png')]), mimeType: 'image/png' as const, sizeBytes: 3 })),
+      streamVersionedObject: vi.fn(async () => ({
+        body: Readable.from([Buffer.from('png')]),
+        mimeType: 'image/png' as const,
+        sizeBytes: 3,
+      })),
     } as unknown as MediaStorageGateway;
     const controller = new MediaPublicDeliveryController(delivery, storage);
 
-    const result = await controller.read('11111111-1111-4111-8111-111111111111', 'PUBLIC_DISPLAY', 'a'.repeat(64));
+    const result = await controller.read(
+      '11111111-1111-4111-8111-111111111111',
+      'PUBLIC_DISPLAY',
+      'a'.repeat(64),
+    );
 
     expect(result).toBeInstanceOf(StreamableFile);
     expect(delivery.resolvePublishedMediaObject).toHaveBeenCalledWith({
-      mediaAssetId: '11111111-1111-4111-8111-111111111111', profile: 'PUBLIC_DISPLAY', objectVersion: 'a'.repeat(64),
+      mediaAssetId: '11111111-1111-4111-8111-111111111111',
+      profile: 'PUBLIC_DISPLAY',
+      objectVersion: 'a'.repeat(64),
     });
     expect(storage.streamVersionedObject).toHaveBeenCalledWith({
-      storageKey: 'private/derived/asset-1/display.png', objectVersion: 'a'.repeat(64), maxSizeBytes: 10 * 1024 * 1024,
+      storageKey: 'private/derived/asset-1/display.png',
+      objectVersion: 'a'.repeat(64),
+      maxSizeBytes: 10 * 1024 * 1024,
     });
   });
 
@@ -37,8 +50,9 @@ describe('MediaPublicDeliveryController', () => {
     const storage = { streamVersionedObject: vi.fn() } as unknown as MediaStorageGateway;
     const controller = new MediaPublicDeliveryController(delivery, storage);
 
-    await expect(controller.read('11111111-1111-4111-8111-111111111111', 'PUBLIC_DISPLAY', 'a'.repeat(64)))
-      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      controller.read('11111111-1111-4111-8111-111111111111', 'PUBLIC_DISPLAY', 'a'.repeat(64)),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(delivery.resolvePublishedMediaObject).not.toHaveBeenCalled();
     expect(storage.streamVersionedObject).not.toHaveBeenCalled();
   });
@@ -49,8 +63,9 @@ describe('MediaPublicDeliveryController', () => {
     const storage = { streamVersionedObject: vi.fn() } as unknown as MediaStorageGateway;
     const controller = new MediaPublicDeliveryController(delivery, storage);
 
-    await expect(controller.read('11111111-1111-4111-8111-111111111111', 'ORIGINAL', 'a'.repeat(64)))
-      .rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      controller.read('11111111-1111-4111-8111-111111111111', 'ORIGINAL', 'a'.repeat(64)),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(delivery.resolvePublishedMediaObject).not.toHaveBeenCalled();
   });
 });

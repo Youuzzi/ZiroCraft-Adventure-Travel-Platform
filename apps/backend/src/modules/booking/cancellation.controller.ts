@@ -22,7 +22,10 @@ import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { BookingCancellationService } from './cancellation.service.js';
-import { CreateBookingCancellationRequestDto, ReviewBookingCancellationRequestDto } from './cancellation.dto.js';
+import {
+  CreateBookingCancellationRequestDto,
+  ReviewBookingCancellationRequestDto,
+} from './cancellation.dto.js';
 
 @Controller('admin/bookings/:bookingId')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -42,7 +45,11 @@ export class BookingCancellationController {
   ) {
     if (!request.auth?.userId) throw new UnauthorizedException('Authentication required');
     return this.cancellations.createRequest(
-      bookingId, body, idempotencyKey, request.auth.userId, auditRequestContext(request),
+      bookingId,
+      body,
+      idempotencyKey,
+      request.auth.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -61,7 +68,12 @@ export class BookingCancellationController {
   ) {
     if (!request.auth?.userId) throw new UnauthorizedException('Authentication required');
     return this.cancellations.reviewRequest(
-      bookingId, requestId, body, idempotencyKey, request.auth.userId, auditRequestContext(request),
+      bookingId,
+      requestId,
+      body,
+      idempotencyKey,
+      request.auth.userId,
+      auditRequestContext(request),
     );
   }
 

@@ -1,4 +1,4 @@
-import { IsDateString, IsString, MaxLength, MinLength } from "class-validator";
+import { IsDateString, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RecordParticipantPermitCodeDto {
   @IsString()

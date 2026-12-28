@@ -18,22 +18,27 @@ describe('CheckoutContextService finalization commands', () => {
 
   it('locks an ACTIVE context and verifies every exact unused participant slot', async () => {
     process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = Buffer.alloc(32, 17).toString('base64');
-    const query = vi.fn()
-      .mockResolvedValueOnce([{
-        id: CONTEXT_ID,
-        checkout_kind: 'OPEN_TRIP_BOOKING',
-        departure_id: DEPARTURE_ID,
-        participant_count: 2,
-        status: 'ACTIVE',
-        booking_id: null,
-        expires_at: new Date(Date.now() + 600_000),
-        absolute_expires_at: new Date(Date.now() + 3_600_000),
-      }])
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: CONTEXT_ID,
+          checkout_kind: 'OPEN_TRIP_BOOKING',
+          departure_id: DEPARTURE_ID,
+          participant_count: 2,
+          status: 'ACTIVE',
+          booking_id: null,
+          expires_at: new Date(Date.now() + 600_000),
+          absolute_expires_at: new Date(Date.now() + 3_600_000),
+        },
+      ])
       .mockResolvedValueOnce([{ departure_id: DEPARTURE_ID }])
-      .mockResolvedValueOnce([{
-        expires_at: new Date(Date.now() + 1_800_000),
-        absolute_expires_at: new Date(Date.now() + 3_600_000),
-      }])
+      .mockResolvedValueOnce([
+        {
+          expires_at: new Date(Date.now() + 1_800_000),
+          absolute_expires_at: new Date(Date.now() + 3_600_000),
+        },
+      ])
       .mockResolvedValueOnce([
         { id: SLOT_ONE, slot_number: 1, booking_id: null },
         { id: SLOT_TWO, slot_number: 2, booking_id: null },
@@ -50,7 +55,10 @@ describe('CheckoutContextService finalization commands', () => {
     );
 
     expect(result.contextId).toBe(CONTEXT_ID);
-    expect(result.participantSlots.map(slot => slot.checkoutParticipantSlotId)).toEqual([SLOT_ONE, SLOT_TWO]);
+    expect(result.participantSlots.map((slot) => slot.checkoutParticipantSlotId)).toEqual([
+      SLOT_ONE,
+      SLOT_TWO,
+    ]);
     expect(query).toHaveBeenCalledTimes(4);
     expect(String(query.mock.calls[0]?.[0])).toContain('FOR UPDATE');
     expect(String(query.mock.calls[1]?.[0])).toContain("product.availability_status = 'ON'");
@@ -60,38 +68,58 @@ describe('CheckoutContextService finalization commands', () => {
 
   it('rejects an ACTIVE checkout context after its Trip is switched OFF', async () => {
     process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = Buffer.alloc(32, 18).toString('base64');
-    const query = vi.fn()
-      .mockResolvedValueOnce([{
-        id: CONTEXT_ID, checkout_kind: 'OPEN_TRIP_BOOKING', departure_id: DEPARTURE_ID,
-        participant_count: 2, status: 'ACTIVE', booking_id: null,
-        expires_at: new Date(Date.now() + 600_000), absolute_expires_at: new Date(Date.now() + 3_600_000),
-      }])
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: CONTEXT_ID,
+          checkout_kind: 'OPEN_TRIP_BOOKING',
+          departure_id: DEPARTURE_ID,
+          participant_count: 2,
+          status: 'ACTIVE',
+          booking_id: null,
+          expires_at: new Date(Date.now() + 600_000),
+          absolute_expires_at: new Date(Date.now() + 3_600_000),
+        },
+      ])
       .mockResolvedValueOnce([]);
     const service = new CheckoutContextService({} as never, {} as never, {} as never, {} as never);
-    await expect(service.lockForBooking(
-      { $queryRawUnsafe: query } as never, TOKEN, 'OPEN_TRIP_BOOKING', DEPARTURE_ID, 2, [SLOT_ONE, SLOT_TWO],
-    )).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.lockForBooking(
+        { $queryRawUnsafe: query } as never,
+        TOKEN,
+        'OPEN_TRIP_BOOKING',
+        DEPARTURE_ID,
+        2,
+        [SLOT_ONE, SLOT_TWO],
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(query).toHaveBeenCalledTimes(2);
     expect(String(query.mock.calls[1]?.[0])).toContain("product.availability_status = 'ON'");
   });
 
   it('allows COMPLETED context only for the same idempotent Booking replay', async () => {
     process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY = Buffer.alloc(32, 19).toString('base64');
-    const query = vi.fn()
-      .mockResolvedValueOnce([{
-        id: CONTEXT_ID,
-        checkout_kind: 'OPEN_TRIP_BOOKING',
-        departure_id: DEPARTURE_ID,
-        participant_count: 2,
-        status: 'COMPLETED',
-        booking_id: BOOKING_ID,
-        expires_at: new Date(Date.now() + 600_000),
-        absolute_expires_at: new Date(Date.now() + 3_600_000),
-      }])
-      .mockResolvedValueOnce([{
-        expires_at: new Date(Date.now() + 1_800_000),
-        absolute_expires_at: new Date(Date.now() + 3_600_000),
-      }])
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          id: CONTEXT_ID,
+          checkout_kind: 'OPEN_TRIP_BOOKING',
+          departure_id: DEPARTURE_ID,
+          participant_count: 2,
+          status: 'COMPLETED',
+          booking_id: BOOKING_ID,
+          expires_at: new Date(Date.now() + 600_000),
+          absolute_expires_at: new Date(Date.now() + 3_600_000),
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          expires_at: new Date(Date.now() + 1_800_000),
+          absolute_expires_at: new Date(Date.now() + 3_600_000),
+        },
+      ])
       .mockResolvedValueOnce([
         { id: SLOT_ONE, slot_number: 1, booking_id: BOOKING_ID },
         { id: SLOT_TWO, slot_number: 2, booking_id: BOOKING_ID },
@@ -117,41 +145,48 @@ describe('CheckoutContextService finalization commands', () => {
     const query = vi.fn().mockResolvedValueOnce([]);
     const service = new CheckoutContextService({} as never, {} as never, {} as never, {} as never);
 
-    await expect(service.lockForBooking(
-      { $queryRawUnsafe: query } as never,
-      TOKEN,
-      'OPEN_TRIP_BOOKING',
-      DEPARTURE_ID,
-      2,
-      [SLOT_ONE, SLOT_TWO],
-    )).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.lockForBooking(
+        { $queryRawUnsafe: query } as never,
+        TOKEN,
+        'OPEN_TRIP_BOOKING',
+        DEPARTURE_ID,
+        2,
+        [SLOT_ONE, SLOT_TWO],
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
 
-    const mismatch = vi.fn().mockResolvedValueOnce([{
-      id: CONTEXT_ID,
-      checkout_kind: 'PRIVATE_TRIP_BOOKING',
-      departure_id: DEPARTURE_ID,
-      participant_count: 2,
-      status: 'ACTIVE',
-      booking_id: null,
-      expires_at: new Date(Date.now() + 600_000),
-      absolute_expires_at: new Date(Date.now() + 3_600_000),
-    }]);
-    await expect(service.lockForBooking(
-      { $queryRawUnsafe: mismatch } as never,
-      TOKEN,
-      'OPEN_TRIP_BOOKING',
-      DEPARTURE_ID,
-      2,
-      [SLOT_ONE, SLOT_TWO],
-    )).rejects.toBeInstanceOf(ConflictException);
+    const mismatch = vi.fn().mockResolvedValueOnce([
+      {
+        id: CONTEXT_ID,
+        checkout_kind: 'PRIVATE_TRIP_BOOKING',
+        departure_id: DEPARTURE_ID,
+        participant_count: 2,
+        status: 'ACTIVE',
+        booking_id: null,
+        expires_at: new Date(Date.now() + 600_000),
+        absolute_expires_at: new Date(Date.now() + 3_600_000),
+      },
+    ]);
+    await expect(
+      service.lockForBooking(
+        { $queryRawUnsafe: mismatch } as never,
+        TOKEN,
+        'OPEN_TRIP_BOOKING',
+        DEPARTURE_ID,
+        2,
+        [SLOT_ONE, SLOT_TWO],
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('completes a context only when all slots belong to the Booking', async () => {
     const query = vi.fn().mockResolvedValueOnce([{ id: CONTEXT_ID }]);
     const service = new CheckoutContextService({} as never, {} as never, {} as never, {} as never);
 
-    await expect(service.completeForBooking({ $queryRawUnsafe: query } as never, CONTEXT_ID, BOOKING_ID))
-      .resolves.toBeUndefined();
+    await expect(
+      service.completeForBooking({ $queryRawUnsafe: query } as never, CONTEXT_ID, BOOKING_ID),
+    ).resolves.toBeUndefined();
     expect(String(query.mock.calls[0]?.[0])).toContain('booking_participants');
     expect(String(query.mock.calls[0]?.[0])).toContain("status = 'ACTIVE'");
   });
@@ -160,7 +195,8 @@ describe('CheckoutContextService finalization commands', () => {
     const query = vi.fn().mockResolvedValueOnce([]);
     const service = new CheckoutContextService({} as never, {} as never, {} as never, {} as never);
 
-    await expect(service.completeForBooking({ $queryRawUnsafe: query } as never, CONTEXT_ID, BOOKING_ID))
-      .rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.completeForBooking({ $queryRawUnsafe: query } as never, CONTEXT_ID, BOOKING_ID),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 });

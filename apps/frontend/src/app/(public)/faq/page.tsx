@@ -55,7 +55,10 @@ export default async function FAQPage() {
                 </p>
                 {linksToRefund ? (
                   <p className="pt-3 text-sm leading-6">
-                    <Link href="/refund" className="font-medium text-forest underline underline-offset-4">
+                    <Link
+                      href="/refund"
+                      className="font-medium text-forest underline underline-offset-4"
+                    >
                       Baca Kebijakan Refund
                     </Link>
                   </p>

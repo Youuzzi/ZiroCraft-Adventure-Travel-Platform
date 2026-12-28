@@ -72,10 +72,7 @@ export async function startMfaEnrollment(): Promise<MfaEnrollment> {
   return apiRequest<MfaEnrollment>('/auth/mfa/enroll', { method: 'POST' });
 }
 
-export async function confirmMfaEnrollment(
-  credentialId: string,
-  code: string,
-): Promise<string[]> {
+export async function confirmMfaEnrollment(credentialId: string, code: string): Promise<string[]> {
   const result = await apiRequest<MfaEnrollmentResult>('/auth/mfa/enroll/verify', {
     method: 'POST',
     body: JSON.stringify({ credentialId, code }),
@@ -91,7 +88,6 @@ export async function logout(): Promise<void> {
   }
 }
 
-
 export async function requestPasswordReset(email: string): Promise<{ accepted: true }> {
   return apiRequest<{ accepted: true }>('/auth/password/reset/request', {
     method: 'POST',
@@ -99,7 +95,10 @@ export async function requestPasswordReset(email: string): Promise<{ accepted: t
   });
 }
 
-export async function confirmPasswordReset(token: string, newPassword: string): Promise<{ reset: true }> {
+export async function confirmPasswordReset(
+  token: string,
+  newPassword: string,
+): Promise<{ reset: true }> {
   return apiRequest<{ reset: true }>('/auth/password/reset/confirm', {
     method: 'POST',
     body: JSON.stringify({ token, newPassword }),

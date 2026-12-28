@@ -7,6 +7,7 @@
 ## 1. Otoritas dan cakupan
 
 Dokumen ini tunduk pada:
+
 - [Desain checkout dan identitas peserta V1](../runtime/RuntimeOperations.md)
 - [Kontrak Input NIK dan Perlindungan Identitas](../security/SecuritySpecification.md)
 - [Desain pengelolaan media V1](../security/SecuritySpecification.md)
@@ -74,6 +75,7 @@ Workspace boleh memakai tab, navigasi samping, panel yang dapat dibuka/tutup, ka
 - Halaman ringkasan Booking dan instruksi/status pembayaran Midtrans hanya dapat diakses dengan cookie grant yang valid. NUN V1 tidak menyediakan upload bukti pembayaran pelanggan atau PaymentSubmission; kemampuan tersebut tidak boleh ditampilkan pada frontend. Jangan menampilkan PII lengkap peserta kepada Booker.
 - Jika respons checkout hilang, frontend boleh mengulang permintaan dengan Idempotency-Key dan payload yang sama selama cookie konteks checkout masih valid; backend dapat menerbitkan ulang cookie tanpa membuat Booking kedua.
 - Jika cookie hilang/kedaluwarsa, tampilkan instruksi untuk menghubungi kanal resmi NUN. Jangan membuat OTP, magic link, password, atau alur pemulihan publik.
+
 #### 3.1.2 Instruksi dan pembayaran Midtrans
 
 - Setelah `POST /public/bookings` berhasil, simpan `meta.csrfToken` dalam memori untuk permintaan mutasi Booking berikutnya; token terikat pada HttpOnly `PublicBookingAccessGrant` dan tidak boleh ditaruh di URL/localStorage.
@@ -159,23 +161,22 @@ Tampilkan kebijakan WNI-only dan batas usia minimal 17 tahun sebelum pengiriman 
 - Konfirmasi SUCCEEDED mengirim amount dari intendedAmount, payoutReference, proofUploadIntentId, dan paidAt; amount tidak dapat diedit. FAILED membutuhkan failureCode/failureReason. UNKNOWN membutuhkan verificationReference eksternal sebelum dapat difinalisasi; UI menonaktifkan retry selama UNKNOWN. Setelah FAILED, UI mengizinkan attempt baru dan tetap menampilkan riwayat attempt lama.
 - Semua aksi create/mark-unknown/complete/proof-read yang dilindungi melakukan fresh MFA step-up, mengirim CSRF dan Idempotency-Key sesuai kontrak, serta menampilkan state otoritatif backend. Jangan menyimpulkan payout sukses dari upload bukti, referensi yang diketik, atau perubahan UI lokal.
 
-
 ## 5. Penanganan Kesalahan dan Pemulihan Checkout
 
-| Hasil API/domain | Perilaku UI |
-|---|---|
-| Konteks kedaluwarsa/dicabut | Jelaskan checkout kedaluwarsa; mulai ulang context dan masukkan kembali data wajib secara aman |
-| Context/slot tidak cocok | Hentikan pengiriman; jangan memetakan ulang data formulir peserta ke slot lain secara diam-diam |
-| Kesalahan validasi peserta | Hubungkan error field ke slot yang tepat; pertahankan state formulir non-sensitif di memori |
-| Usia tidak memenuhi syarat | Jelaskan aturan usia V1 tanpa membuka detail internal server |
-| NIK tidak valid | Tampilkan validasi format 16 digit pada peserta yang tepat; jangan mengirim payload sampai diperbaiki |
-| Dibatasi laju permintaannya | Ikuti Retry-After bila diberikan; hindari retry agresif |
-| Kapasitas/harga berubah | Muat ulang ketersediaan/penawaran harga yang menjadi acuan dan minta pelanggan meninjau perubahan |
-| Konflik idempotency | Hentikan retry otomatis; tampilkan error dukungan yang dapat ditindaklanjuti |
-| Pembayaran menunggu verifikasi | Tampilkan terkirim/menunggu, bukan lunas |
-| Instruksi pembayaran kedaluwarsa | Hentikan CTA pembayaran untuk instruksi itu; muat ulang status otoritatif dan tampilkan arahan kedaluwarsa/mulai ulang tanpa mengaktifkan Booking otomatis |
+| Hasil API/domain                     | Perilaku UI                                                                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Konteks kedaluwarsa/dicabut          | Jelaskan checkout kedaluwarsa; mulai ulang context dan masukkan kembali data wajib secara aman                                                             |
+| Context/slot tidak cocok             | Hentikan pengiriman; jangan memetakan ulang data formulir peserta ke slot lain secara diam-diam                                                            |
+| Kesalahan validasi peserta           | Hubungkan error field ke slot yang tepat; pertahankan state formulir non-sensitif di memori                                                                |
+| Usia tidak memenuhi syarat           | Jelaskan aturan usia V1 tanpa membuka detail internal server                                                                                               |
+| NIK tidak valid                      | Tampilkan validasi format 16 digit pada peserta yang tepat; jangan mengirim payload sampai diperbaiki                                                      |
+| Dibatasi laju permintaannya          | Ikuti Retry-After bila diberikan; hindari retry agresif                                                                                                    |
+| Kapasitas/harga berubah              | Muat ulang ketersediaan/penawaran harga yang menjadi acuan dan minta pelanggan meninjau perubahan                                                          |
+| Konflik idempotency                  | Hentikan retry otomatis; tampilkan error dukungan yang dapat ditindaklanjuti                                                                               |
+| Pembayaran menunggu verifikasi       | Tampilkan terkirim/menunggu, bukan lunas                                                                                                                   |
+| Instruksi pembayaran kedaluwarsa     | Hentikan CTA pembayaran untuk instruksi itu; muat ulang status otoritatif dan tampilkan arahan kedaluwarsa/mulai ulang tanpa mengaktifkan Booking otomatis |
 | Pembayaran provider terlambat/ambigu | Tampilkan state rekonsiliasi/dukungan dari server; jangan menampilkan lunas/confirmed hanya berdasarkan penghitung waktu pada peramban atau klaim transfer |
-| Error server umum | Tampilkan referensi korelasi; jangan mengulang PII atau error provider mentah |
+| Error server umum                    | Tampilkan referensi korelasi; jangan mengulang PII atau error provider mentah                                                                              |
 
 Jangan menyimpan nilai formulir sensitif melewati restart peramban. Jika refresh menghilangkan data dalam memori, UI boleh memulai ulang konteks checkout; UI tidak boleh mengarang recovery token atau menyimpan konteks kredensial pada storage yang dapat dibaca JavaScript.
 
@@ -226,6 +227,7 @@ Template pesan awal V1:
 > Halo NUN ADVENTURE, saya ingin konsultasi mengenai rencana Private Trip bersama **[Nama Anggota Tim]**.
 >
 > Berikut gambaran perjalanan yang ingin saya rencanakan:
+>
 > - Tujuan/gunung:
 > - Tanggal rencana:
 > - Jumlah peserta:
@@ -238,7 +240,6 @@ Server membentuk URL `https://wa.me/{internationalDigits}?text={urlEncodedMessag
 ### 6.6 Di luar cakupan Team Directory V1
 
 Tidak termasuk customer-submitted rating/review, statistik otomatis dari transaksi, kalender ketersediaan/shift/absensi, HR/payroll, booking atau assignment guide, komisi, chat internal, WhatsApp API automation/delivery receipt, verifikasi sertifikasi pihak ketiga, atau portal akun publik bagi guide.
-
 
 ## 7. Pengelolaan Media di Admin
 
@@ -276,17 +277,17 @@ Bagian ini menetapkan perilaku consumer untuk Media Library CMS/Catalog. Route, 
 
 ## 8. Status Unggahan dan Penyajian Media
 
-| State | Perilaku UI |
-|---|---|
-| AUTHORIZED | Target unggah tersedia; tampilkan hitung mundur expiry bila diberikan |
-| UPLOADED / PENDING_SCAN | Tampilkan proses; cegah attach/publish/klaim keuangan jika kontrak mensyaratkan CLEAN |
-| CLEAN | Tampilkan terverifikasi/bersih; lanjut hanya jika purpose, owner, visibility, dan state resource mengizinkan |
-| REJECTED | Blokir penggunaan; jelaskan perbaikan yang aman; jangan sediakan bypass |
-| QUARANTINED | Blokir penggunaan dan delivery publik; tampilkan state administratif terbatas |
-| EXPIRED / REVOKED | Nonaktifkan target lama; buat intent baru melalui route domain jika masih diizinkan |
-| DELETING / DELETED | Perlakukan sebagai tidak tersedia; jangan pulihkan menjadi asset yang dapat di-claim |
-| MEDIA_SCAN_PENDING | Retry/poll sesuai arahan server; jangan membuat asosiasi sumber |
-| Authorization denied | Jangan mengungkap apakah asset domain lain tersedia |
+| State                   | Perilaku UI                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| AUTHORIZED              | Target unggah tersedia; tampilkan hitung mundur expiry bila diberikan                                        |
+| UPLOADED / PENDING_SCAN | Tampilkan proses; cegah attach/publish/klaim keuangan jika kontrak mensyaratkan CLEAN                        |
+| CLEAN                   | Tampilkan terverifikasi/bersih; lanjut hanya jika purpose, owner, visibility, dan state resource mengizinkan |
+| REJECTED                | Blokir penggunaan; jelaskan perbaikan yang aman; jangan sediakan bypass                                      |
+| QUARANTINED             | Blokir penggunaan dan delivery publik; tampilkan state administratif terbatas                                |
+| EXPIRED / REVOKED       | Nonaktifkan target lama; buat intent baru melalui route domain jika masih diizinkan                          |
+| DELETING / DELETED      | Perlakukan sebagai tidak tersedia; jangan pulihkan menjadi asset yang dapat di-claim                         |
+| MEDIA_SCAN_PENDING      | Retry/poll sesuai arahan server; jangan membuat asosiasi sumber                                              |
+| Authorization denied    | Jangan mengungkap apakah asset domain lain tersedia                                                          |
 
 Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Jangan menyimpan asset privat atau superseded pada cache publik client. Saat publish/unpublish atau penggantian media, ikuti perilaku cache invalidation/version dari server.
 
@@ -307,6 +308,7 @@ Halaman publik harus menangani media yang hilang/tidak tersedia secara wajar. Ja
 ## 10. Batas komponen dan state frontend
 
 Unit UI logis yang disarankan:
+
 - CheckoutContextController
 - BookerForm
 - ParticipantSlotList / ParticipantForm
@@ -424,12 +426,12 @@ Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API
 
 Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
 
-| Aksi | Endpoint | Permission | Perilaku yang harus ditampilkan |
-|---|---|---|---|
-| Suspend | `POST /api/v1/admin/users/{userId}/suspend` | `identity.user.manage` | ACTIVE→SUSPENDED; semua session target termasuk MFA_PENDING dicabut |
-| Reactivate | `POST /api/v1/admin/users/{userId}/reactivate` | `identity.user.manage` | Hanya SUSPENDED→ACTIVE; session lama tidak dipulihkan |
-| Disable | `POST /api/v1/admin/users/{userId}/disable` | `identity.user.manage` | ACTIVE/SUSPENDED→DISABLED terminal; semua session dicabut |
-| Revoke all sessions | `POST /api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` | Mencabut semua session target user lain, termasuk MFA_PENDING |
+| Aksi                | Endpoint                                                | Permission                | Perilaku yang harus ditampilkan                                     |
+| ------------------- | ------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------- |
+| Suspend             | `POST /api/v1/admin/users/{userId}/suspend`             | `identity.user.manage`    | ACTIVE→SUSPENDED; semua session target termasuk MFA_PENDING dicabut |
+| Reactivate          | `POST /api/v1/admin/users/{userId}/reactivate`          | `identity.user.manage`    | Hanya SUSPENDED→ACTIVE; session lama tidak dipulihkan               |
+| Disable             | `POST /api/v1/admin/users/{userId}/disable`             | `identity.user.manage`    | ACTIVE/SUSPENDED→DISABLED terminal; semua session dicabut           |
+| Revoke all sessions | `POST /api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` | Mencabut semua session target user lain, termasuk MFA_PENDING       |
 
 - Jangan tampilkan aksi suspend/disable untuk current user; backend tetap menolak self-suspend/self-disable.
 - Jangan tampilkan reactivation untuk DISABLED; status DISABLED terminal.
@@ -454,8 +456,6 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 ### 11.9 Batas implementasi
 
 UI Identity harus mengonsumsi endpoint invitation/password reset, role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware petunjuk tindakan pada antarmuka, CSRF, MFA step-up, dan peramban kriteria penerimaan.
-
-
 
 ## 12. Integrasi Admin — CrewProfile dan Departure Crew Roster
 
@@ -493,7 +493,9 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 > **Batas V1:** UI/UX dirancang ZiroCraft. Tiga Dewa Adventure menjadi referensi utama kesederhanaan, kemudahan penggunaan, dan pola navigasi; ISE Travel menjadi referensi pelengkap kualitas visual, storytelling, dan komposisi editorial. Keduanya bukan template untuk disalin. NUN tidak diminta menentukan sitemap, layout, atau komponen. Konten halaman dan katalog dikelola NUN melalui CMS/Catalog. CMS V1 menggunakan template/field tetap, bukan pembuat halaman. Blog/artikel publik, rental mandiri, merchandise, dan transportasi/armada mandiri bukan fitur V1. Halaman kontak menampilkan informasi dan kanal resmi NUN; formulir kontak tidak diasumsikan tersedia tanpa keputusan produk.
 
 ### 13.1 Pembagian aplikasi dan domain
+
 Contoh domain untuk implementasi NUN ADVENTURE:
+
 - Website publik: https://nunadventure.com
 - Portal internal: https://admin.nunadventure.com
 - Area Finance berada di dalam portal yang sama, misalnya /finance.
@@ -505,29 +507,29 @@ Alamat tersebut adalah contoh rancangan, bukan klaim domain sudah dimiliki atau 
 
 ### 13.2 Sitemap situs web publik — route aktual Next.js
 
-| URL aktual | Halaman | Sumber data/perilaku |
-|---|---|---|
-| `/` | Beranda | Published HOME CMS, Destination publik, shortcut kategori/pengalaman, dan media Momen Petualangan |
-| `/packages` | Katalog perjalanan | TravelProduct published, kategori, paket, harga, dan Departure tersedia |
-| `/packages/[slug]` | Detail TravelProduct | Published revision, paket A/B/C, tier, itinerary, Meeting Point, fasilitas, persyaratan, keselamatan, add-on, dan Departure |
-| `/packages/open-trip/camping` | Eksplorasi Open Trip Camping | Katalog yang difilter menurut participationType dan kategori Camping |
-| `/packages/open-trip/one-day-trip` | Eksplorasi Open Trip One Day Trip | Katalog yang difilter menurut participationType dan kategori One Day Trip |
-| `/packages/private-trip` | Eksplorasi Private Trip | Katalog produk Private Trip; checkout mengikuti detail produk/Departure standar |
-| `/private-trip/request` | Legacy redirect | Redirect ke `/packages/private-trip`; tidak ada form atau workflow request |
-| `/destinations` | Daftar destinasi | Katalog Destination publik |
-| `/destinations/[slug]` | Detail destinasi | Destination aktif, cover media publik, dan TravelProduct published + ON terkait |
-| `/team` | Direktori Tim/Pemandu | TeamMemberProfile published |
-| `/team/[slug]` | Detail profil anggota Tim/Pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp |
-| `/gallery` | Galeri | Media/album yang dipublikasikan melalui CMS |
-| `/about` | Tentang perusahaan | CMS |
-| `/contact` | Kontak | Informasi dan kanal kontak resmi NUN dari CMS |
-| `/faq` | Pertanyaan umum | CMS |
-| `/terms` | Syarat dan ketentuan | CMS |
-| `/privacy` | Kebijakan privasi | CMS |
-| `/refund` | Kebijakan pembatalan/refund | CMS |
-| `/checkout` | Checkout | Checkout context, validasi peserta, dan pembuatan Booking melalui API |
-| `/check-order` | Pemeriksaan status pesanan | Public booking access dan verifikasi status |
-| `/booking/[reference]` | Ringkasan Booking dan pembayaran | `PublicBookingAccessGrant` cookie; reference hanya penunjuk, bukan kredensial |
+| URL aktual                         | Halaman                           | Sumber data/perilaku                                                                                                        |
+| ---------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                | Beranda                           | Published HOME CMS, Destination publik, shortcut kategori/pengalaman, dan media Momen Petualangan                           |
+| `/packages`                        | Katalog perjalanan                | TravelProduct published, kategori, paket, harga, dan Departure tersedia                                                     |
+| `/packages/[slug]`                 | Detail TravelProduct              | Published revision, paket A/B/C, tier, itinerary, Meeting Point, fasilitas, persyaratan, keselamatan, add-on, dan Departure |
+| `/packages/open-trip/camping`      | Eksplorasi Open Trip Camping      | Katalog yang difilter menurut participationType dan kategori Camping                                                        |
+| `/packages/open-trip/one-day-trip` | Eksplorasi Open Trip One Day Trip | Katalog yang difilter menurut participationType dan kategori One Day Trip                                                   |
+| `/packages/private-trip`           | Eksplorasi Private Trip           | Katalog produk Private Trip; checkout mengikuti detail produk/Departure standar                                             |
+| `/private-trip/request`            | Legacy redirect                   | Redirect ke `/packages/private-trip`; tidak ada form atau workflow request                                                  |
+| `/destinations`                    | Daftar destinasi                  | Katalog Destination publik                                                                                                  |
+| `/destinations/[slug]`             | Detail destinasi                  | Destination aktif, cover media publik, dan TravelProduct published + ON terkait                                             |
+| `/team`                            | Direktori Tim/Pemandu             | TeamMemberProfile published                                                                                                 |
+| `/team/[slug]`                     | Detail profil anggota Tim/Pemandu | TeamMemberProfileRevision published + media publik + metadata CTA WhatsApp                                                  |
+| `/gallery`                         | Galeri                            | Media/album yang dipublikasikan melalui CMS                                                                                 |
+| `/about`                           | Tentang perusahaan                | CMS                                                                                                                         |
+| `/contact`                         | Kontak                            | Informasi dan kanal kontak resmi NUN dari CMS                                                                               |
+| `/faq`                             | Pertanyaan umum                   | CMS                                                                                                                         |
+| `/terms`                           | Syarat dan ketentuan              | CMS                                                                                                                         |
+| `/privacy`                         | Kebijakan privasi                 | CMS                                                                                                                         |
+| `/refund`                          | Kebijakan pembatalan/refund       | CMS                                                                                                                         |
+| `/checkout`                        | Checkout                          | Checkout context, validasi peserta, dan pembuatan Booking melalui API                                                       |
+| `/check-order`                     | Pemeriksaan status pesanan        | Public booking access dan verifikasi status                                                                                 |
+| `/booking/[reference]`             | Ringkasan Booking dan pembayaran  | `PublicBookingAccessGrant` cookie; reference hanya penunjuk, bukan kredensial                                               |
 
 Path lama seperti `/trips`, `/trip/[slug]`, `/booking/success`, `/booking/check`, dan `/private-trip/permintaan` bukan route aktual pada frontend saat ini. Route `/private-trip/request` hanya redirect ke `/packages/private-trip`; tidak ada formulir konsultasi custom atau workflow PrivateTripRequest/Offer yang aktif pada V1.
 
@@ -549,34 +551,35 @@ Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terika
 
 Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
 
-| Route aktual | Area | Status/cakupan saat ini |
-|---|---|---|
-| `/dashboard` | Dashboard | Ringkasan workspace |
-| `/dashboard/bookings` | Bookings | Booking terkonfirmasi, ringkasan pembayaran, cohort Departure, dan review pembatalan |
-| `/dashboard/participants` | Participants | Daftar peserta read-only telah tersedia; field operasional memakai `participant.read`, kontak/nama memakai `participant.pii.read`; detail profile masih tahap berikutnya |
-| `/dashboard/trips` | Trips | TravelProduct, draft revision, review, preview, dan publikasi sesuai API yang tersedia |
-| `/dashboard/packages` | Trips / Pricing | Paket, tier harga, MeetingPoint, add-on, dan konfigurasi pricing |
-| `/dashboard/destinations` | Trips / Destinasi | Sumber Destination dan kategori pengalaman |
-| `/dashboard/trip-availability` | Trips | Status operasional Trip ON/OFF |
-| `/dashboard/schedules` | Departures | Departure dan kapasitas |
-| `/dashboard/manifest` | Manifest | Daftar Manifest per Departure; nama dan kontak tersamarkan sesuai permission |
-| `/dashboard/payments` | Bookings / Payments | PaymentAttempt dan rekonsiliasi status provider |
-| `/dashboard/refunds` | Bookings / Refunds | Keputusan Refund, payout, dan bukti restricted |
-| `/dashboard/team` | Pages & Content | Direktori editorial TeamMemberProfile; bukan CrewProfile/Roster |
-| `/dashboard/content` | Pages & Content | Editor landing page HOME, ABOUT, CONTACT |
-| `/dashboard/cms` | Pages & Content | FAQ dan halaman kebijakan |
-| `/dashboard/navigation` | Pages & Content | Header/Footer navigation |
-| `/dashboard/gallery` | Pages & Content | Sumber Gallery CMS |
-| `/dashboard/media` | Media Library | Aset media, scan, visibility, dan delivery |
-| `/dashboard/finance` | Finance | Finance Overview, Reports/Export, dan Expense workspace; Admin hanya melihat Overview/Reports/Export sesuai permission, sedangkan Expense write workspace hanya untuk Owner dengan kontrol MFA |
-| `/dashboard/access` | Settings | Akses Admin dan permission per akun |
-| `/dashboard/audit` | Settings | Audit Log read-only |
-| `/dashboard/system-backup` | Settings | Backup dan pemulihan; Owner-only |
-| `/dashboard/settings` | Settings | Pengaturan operasional, termasuk WhatsApp NUN yang opsional dan OFF secara default |
+| Route aktual                   | Area                | Status/cakupan saat ini                                                                                                                                                                        |
+| ------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard`                   | Dashboard           | Ringkasan workspace                                                                                                                                                                            |
+| `/dashboard/bookings`          | Bookings            | Booking terkonfirmasi, ringkasan pembayaran, cohort Departure, dan review pembatalan                                                                                                           |
+| `/dashboard/participants`      | Participants        | Daftar peserta read-only telah tersedia; field operasional memakai `participant.read`, kontak/nama memakai `participant.pii.read`; detail profile masih tahap berikutnya                       |
+| `/dashboard/trips`             | Trips               | TravelProduct, draft revision, review, preview, dan publikasi sesuai API yang tersedia                                                                                                         |
+| `/dashboard/packages`          | Trips / Pricing     | Paket, tier harga, MeetingPoint, add-on, dan konfigurasi pricing                                                                                                                               |
+| `/dashboard/destinations`      | Trips / Destinasi   | Sumber Destination dan kategori pengalaman                                                                                                                                                     |
+| `/dashboard/trip-availability` | Trips               | Status operasional Trip ON/OFF                                                                                                                                                                 |
+| `/dashboard/schedules`         | Departures          | Departure dan kapasitas                                                                                                                                                                        |
+| `/dashboard/manifest`          | Manifest            | Daftar Manifest per Departure; nama dan kontak tersamarkan sesuai permission                                                                                                                   |
+| `/dashboard/payments`          | Bookings / Payments | PaymentAttempt dan rekonsiliasi status provider                                                                                                                                                |
+| `/dashboard/refunds`           | Bookings / Refunds  | Keputusan Refund, payout, dan bukti restricted                                                                                                                                                 |
+| `/dashboard/team`              | Pages & Content     | Direktori editorial TeamMemberProfile; bukan CrewProfile/Roster                                                                                                                                |
+| `/dashboard/content`           | Pages & Content     | Editor landing page HOME, ABOUT, CONTACT                                                                                                                                                       |
+| `/dashboard/cms`               | Pages & Content     | FAQ dan halaman kebijakan                                                                                                                                                                      |
+| `/dashboard/navigation`        | Pages & Content     | Header/Footer navigation                                                                                                                                                                       |
+| `/dashboard/gallery`           | Pages & Content     | Sumber Gallery CMS                                                                                                                                                                             |
+| `/dashboard/media`             | Media Library       | Aset media, scan, visibility, dan delivery                                                                                                                                                     |
+| `/dashboard/finance`           | Finance             | Finance Overview, Reports/Export, dan Expense workspace; Admin hanya melihat Overview/Reports/Export sesuai permission, sedangkan Expense write workspace hanya untuk Owner dengan kontrol MFA |
+| `/dashboard/access`            | Settings            | Akses Admin dan permission per akun                                                                                                                                                            |
+| `/dashboard/audit`             | Settings            | Audit Log read-only                                                                                                                                                                            |
+| `/dashboard/system-backup`     | Settings            | Backup dan pemulihan; Owner-only                                                                                                                                                               |
+| `/dashboard/settings`          | Settings            | Pengaturan operasional, termasuk WhatsApp NUN yang opsional dan OFF secara default                                                                                                             |
 
 Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings**. Route yang sudah tersedia di atas merupakan implementasi bertahap dan belum seluruhnya dikonsolidasikan ke target navigasi tersebut. Jangan menambah top-level menu baru untuk setiap subfitur ketika konsolidasi dilakukan.
 
 Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
+
 - Initial read-only Participants list/API sudah tersedia dengan pencarian, filter status, pagination, Departure terakhir, status peserta, dan remaining balance per peserta. `participant.read` menampilkan data operasional minimum; `participant.pii.read` menambahkan nama/kontak sesuai purpose dan setiap pembacaan dicatat AuditEvent. Detail profile/editing, filter Departure UI, NIK/full identity, alamat lengkap, data darurat, permit tracking, dan Manifest tetap tahap terpisah.
 - Permit workspace `/dashboard/permits` memakai read model per Departure dan mengelola hanya kode izin resmi peserta melalui permission khusus. Kode yang kosong ditampilkan sebagai belum dicatat, bukan sebagai izin tidak terpenuhi; UI tidak menentukan aturan destinasi/dokumen dan tidak memblokir Departure. Pembacaan/perubahan berada dalam scope Departure peserta aktif dan diaudit.
 - Departure Manifest sudah memiliki route `/dashboard/manifest`, workspace dan panel UI, serta API read model per Departure; CI menjalankan browser flow untuk Owner. Pertahankan permission gabungan scheduling departure, manifest, dan participant PII; jangan menyebutnya absensi.
@@ -595,6 +598,7 @@ Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permiss
 - Template transaksional ditampilkan dalam bahasa operasional yang mudah dipahami. Perubahan isi yang memerlukan persetujuan Meta tidak boleh dipakai sebelum status approved; CMS tidak boleh mengklaim template aktif hanya karena tersimpan sebagai draft.
 
 ### 13.4 Aturan URL
+
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
 - URL dapat dibagikan, dimuat ulang, dan dibuka langsung.
 - Perubahan slug harus mempertahankan tautan lama melalui pengalihan atau pemetaan slug.
@@ -606,7 +610,9 @@ Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permiss
 - API publik hanya menyediakan data terbit dan aman untuk publik.
 
 ### 13.5 Perilaku navigasi dan tindakan
+
 Setiap menu, kartu, tombol, dan ajakan bertindak harus memiliki tujuan:
+
 - Navigasi menuju rute valid.
 - Kartu perjalanan menuju detail berdasarkan slug.
 - Pilihan jadwal menuju langkah pemesanan dengan konteks jadwal.
@@ -637,11 +643,13 @@ CMS memasok konten serta konfigurasi operasional terstruktur. Frontend memiliki 
 Teknologi frontend yang sudah digunakan dipertahankan: tidak ada migrasi ke Flutter, frontend kedua, atau framework mobile terpisah untuk navbar V1. Audit repository frontend baru dilakukan setelah kontrak public API stabil; versi dependency dan kemampuan spesifik belum diverifikasi oleh keputusan ini.
 
 ### 13.6 Kebutuhan SEO dan berbagi
+
 API publik menyediakan data untuk frontend membangun judul, deskripsi meta, URL kanonis, Open Graph, data terstruktur yang relevan, slug, status publikasi, gambar utama, teks alternatif, breadcrumb, dan relasi halaman. Fitur artikel/blog publik tidak termasuk V1.
 
 Untuk metadata title/description, frontend memakai metadata khusus halaman atau resource perjalanan bila tersedia dan memakai default global bila metadata khusus tidak tersedia. Metadata khusus tetap berasal dari owner Page/Catalog yang bersangkutan; frontend tidak menggabungkan atau menimpa metadata secara mandiri. Field dan perilaku URL/metadata mengikuti kontrak API yang berlaku; keputusan ini tidak menambah indexing, canonical, Open Graph, atau aturan SEO teknis di luar kontrak.
 
 ### 13.7 Hubungan URL dengan API
+
 Frontend mengelola penyajian rute; backend menyediakan data berdasarkan slug dan filter. Contoh rancangan:
 Gunakan endpoint kanonis yang sudah ditetapkan pada [Kontrak API CMS/Catalog/Scheduling](../api/APIContracts.md) dan [Kontrak API Booking/Payment](../api/APIContracts.md). Contoh kelompok endpoint meliputi `GET /public/pages/{slug}`, `GET /public/destinations`, `GET /public/travel-products`, `GET /public/departures`, `POST /public/checkout/contexts`, `POST /public/bookings`, dan route payment yang terikat pada Booking. Jangan menggunakan route artikel/blog atau route lama yang tidak tercantum dalam kontrak kanonis.
 
@@ -684,7 +692,6 @@ Backup/restore tidak boleh diperlakukan sebagai CMS Page/MediaAsset content. Rec
 
 Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itinerary/Media. Pada editor Buat Trip/Edit Trip tersedia checkbox `Wajib isi alamat`, default tidak dicentang. Jika dicentang, alamat wajib untuk semua peserta; jika tidak, alamat opsional. Pengaturan disimpan dalam draft revision dan baru berlaku setelah Preview, Review, dan Publish. Pengaturan ini bukan bagian dari CMS Destinasi dan tidak memeriksa aturan perizinan destinasi. Struktur, jenis field, dan validasi formulir Booking dikendalikan frontend/backend dan tidak dapat diedit melalui CMS. Setiap penyimpanan perubahan yang memengaruhi halaman produk menghasilkan revision draft baru; UI harus memperbarui revision ID aktif dan menandai Preview/Review sebelumnya kedaluwarsa. Preview harus menampilkan satu revision tersimpan secara penuh dengan komponen dan susunan halaman detail publik yang sama, dalam viewport aktual, bersifat privat/read-only, dan tidak memublikasikan konten. Tombol Review hanya tersedia setelah Admin memeriksa Preview revision tersebut; setelah perubahan sumber berikutnya, Admin wajib Preview dan Review ulang. Publish hanya tersedia untuk revision draft terbaru yang sudah direview.
 
-
 ## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
 
 - Role manusia V1 tetap hanya OWNER dan ADMIN. Owner menetapkan permission granular per akun ADMIN; Admin A dan Admin B dapat memiliki hak berbeda. Pernyataan lama tentang mapping ADMIN seragam untuk semua akun dinyatakan digantikan. Tidak dibuat role manusia baru per staf.
@@ -714,8 +721,6 @@ Admin mengelola konten Trip melalui workspace operasional Catalog/Pricing/Itiner
 - Public website tidak menampilkan badge/status ON/OFF atau tindakan CMS. OFF berarti tidak ada kartu, hasil pencarian, rekomendasi, halaman detail, Departure, maupun checkout publik.
 - Menu Trip/Trip Availability/Audit/Finance/Access disaring berdasarkan effective permission per akun. Backend tetap memvalidasi semua tindakan.
 
-
-
 ## 12. Data izin peserta pada checkout
 
 `hikingBookingCode` bersifat opsional saat checkout. Form tidak boleh memblokir Booking hanya karena kode izin/registrasi belum diterbitkan atau belum tersedia. NUN mengurus registrasi/perizinan sesuai ketentuan destinasi; Admin melengkapi kode resmi setelah tersedia melalui alur Admin yang memiliki otorisasi dan audit trail. Status kosong tidak boleh ditampilkan sebagai izin terpenuhi, dan UI operasional harus membantu Admin mengidentifikasi data izin yang belum lengkap sebelum keberangkatan.
@@ -734,13 +739,12 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 - Akses daftar memerlukan effective permission booking.read. Response list hanya mengembalikan nama tampilan Booker dan ringkasan transaksi; Booker email/phone dan seluruh PII peserta (termasuk NIK, alamat, kesehatan, kontak darurat, serta kode izin) tidak ditampilkan melalui list ini. Detail peserta dan permit dikerjakan melalui workspace/use case dengan permission dan scope tersendiri.
 - Booking yang pernah dikonfirmasi tetap dapat ditemukan pada riwayat setelah perubahan status berikutnya, termasuk pembatalan/penyelesaian. Jangan menghapusnya dari riwayat hanya karena status operasionalnya berubah.
 
-
 ### Sesi Admin dan Owner system authority
 
 - `/auth/me` menyediakan `isOwner` bersama permission efektif dan status MFA. Dashboard menampilkan menu permissioned bagi Admin berdasarkan permission per-user; Owner hanya memperoleh system bypass dan seluruh menu Admin setelah MFA aktif serta sesi MFA terverifikasi. Owner tanpa MFA tidak dapat memasuki Admin workspace.
 
-
 ## Keputusan Owner — Opsi pembayaran checkout berdasarkan cutoff H-3 (2026-12-24)
+
 - Pilihan pembayaran mengikuti kalender Asia/Jakarta dan validasi server pada Departure yang dipilih. Jika masih lebih dari H-7, tampilkan DP 50% dan FULL 100%. Pada H-7 sampai H-3 (inklusif), tampilkan hanya FULL 100% dan jelaskan bahwa Booking baru wajib lunas karena keberangkatan sudah dekat. H-3 pukul 23.59 WIB adalah batas terakhir pembayaran normal untuk peserta DP yang sudah CONFIRMED; mulai H-2 pukul 00.00 WIB, sembunyikan pilihan pembayaran dan tutup Booking normal. Timestamp penerimaan provider terautentikasi menjadi dasar klasifikasi pembayaran tepat waktu, bukan waktu callback diterima.
 - Jangan menjadikan jam perangkat sebagai otoritas. Jika kelayakan berubah sebelum submit, backend menolak DP atau Booking yang melewati cutoff dan frontend memuat ulang Departure/checkout state lalu meminta Booker meninjau opsi yang masih tersedia.
 - Refund policy tetap ditampilkan/dihitung terhadap tanggal keberangkatan, bukan tanggal booking.
@@ -763,7 +767,6 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 - Sediakan panduan **Ganti Nomor WhatsApp**. Nomor baru harus diverifikasi/diaktifkan melalui Meta dan lulus uji sebelum menjadi nomor aktif; nomor lama tetap digunakan sampai pergantian berhasil. Jangan meminta Owner memasukkan token atau ID teknis.
 - Otomatisasi default OFF jika setting belum ada. ON hanya dapat disimpan jika konfigurasi Cloud API dasar tersedia dan template wajib siap. OFF menghentikan enqueue dan pengiriman otomatis baru, tetapi tidak memutus koneksi provider. Ketika ON kembali, hanya kejadian baru yang boleh dijadwalkan; antrean pengingat yang sudah kedaluwarsa selama OFF tidak boleh diputar ulang secara massal.
 - Endpoint pengaturan hanya dapat diakses Owner dengan MFA; perubahan ON/OFF memerlukan fresh MFA step-up (maksimal 300 detik), CSRF, dan AuditEvent. Admin lain tidak dapat mengubah sakelar melalui grant permission biasa.
-
 
 ## Input dan tampilan nominal Rupiah (keputusan Owner 2026-12-27)
 

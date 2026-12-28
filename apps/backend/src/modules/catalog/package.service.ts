@@ -1,16 +1,38 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import { CatalogPricingBase } from './pricing.base.js';
-import type { PricingExecutor, PackageSummaryRow, TierRow, PackageInclusionRow, PackageExclusionRow } from './pricing.base.js';
-import type { CreatePricePackageDto, CreatePricePackageTierDto, ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, UpdatePricePackageDto, UpdatePricePackageTierDto } from './dto/pricing.dto.js';
+import type {
+  PricingExecutor,
+  PackageSummaryRow,
+  TierRow,
+  PackageInclusionRow,
+  PackageExclusionRow,
+} from './pricing.base.js';
+import type {
+  CreatePricePackageDto,
+  CreatePricePackageTierDto,
+  ReplacePackageExclusionsDto,
+  ReplacePackageInclusionsDto,
+  UpdatePricePackageDto,
+  UpdatePricePackageTierDto,
+} from './dto/pricing.dto.js';
 
 @Injectable()
 export class PricePackageService extends CatalogPricingBase {
-  constructor(prisma: PrismaService, audit: AuditService, revisions?: TravelProductRevisionCoordinator) {
+  constructor(
+    prisma: PrismaService,
+    audit: AuditService,
+    revisions?: TravelProductRevisionCoordinator,
+  ) {
     super(prisma, audit, revisions);
   }
 
@@ -28,40 +50,63 @@ export class PricePackageService extends CatalogPricingBase {
        FROM price_packages WHERE travel_product_id = $1::uuid ORDER BY code`,
       productId,
     );
-    return rows.map(row => this.packageProjection(row));
+    return rows.map((row) => this.packageProjection(row));
   }
 
   async createPackage(
-    productId: string, input: CreatePricePackageDto, actor: string, key: string, ctx: AuditRequestContext,
+    productId: string,
+    input: CreatePricePackageDto,
+    actor: string,
+    key: string,
+    ctx: AuditRequestContext,
   ) {
     const tier = this.validateTierInput(input);
     this.validateValidityWindow(input.validFrom, input.validUntil);
     this.assertIdempotencyKey(key);
     const data = {
-      code: input.code, name: input.name, description: input.description ?? null, terms: input.terms ?? null,
-      minParticipants: tier.minParticipants, maxParticipants: tier.maxParticipants,
-      baseAmount: tier.baseAmount, currency: tier.currency, isPublic: input.isPublic ?? false,
-      validFrom: input.validFrom, validUntil: input.validUntil ?? null,
+      code: input.code,
+      name: input.name,
+      description: input.description ?? null,
+      terms: input.terms ?? null,
+      minParticipants: tier.minParticipants,
+      maxParticipants: tier.maxParticipants,
+      baseAmount: tier.baseAmount,
+      currency: tier.currency,
+      isPublic: input.isPublic ?? false,
+      validFrom: input.validFrom,
+      validUntil: input.validUntil ?? null,
     };
     const id = randomUUID();
     const scope = `pricing.package.create:${productId}:${actor}`;
     const requestHash = this.hash(data);
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(async (tx) => {
         const executor = tx as unknown as PricingExecutor;
         if (await this.consumeIdempotency(executor, scope, key, requestHash, id)) {
           return this.loadSnapshot(executor, scope, key);
         }
         const product = await this.requireProduct(executor, productId, true);
-        if (product.status === 'ARCHIVED') throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
+        if (product.status === 'ARCHIVED')
+          throw new ConflictException({ code: 'TRAVEL_PRODUCT_ARCHIVED' });
         await tx.$executeRawUnsafe(
           `INSERT INTO price_packages
              (id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
               min_participants, max_participants, base_amount, currency, is_public, is_active, valid_from, valid_until)
            VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, 'TIERED', 'PER_PARTICIPANT',
                    $7, $8, $9::numeric, $10, $11, TRUE, $12::timestamptz, $13::timestamptz)`,
-          id, productId, data.code, data.name, data.description, data.terms, data.minParticipants,
-          data.maxParticipants, data.baseAmount, data.currency, data.isPublic, data.validFrom, data.validUntil,
+          id,
+          productId,
+          data.code,
+          data.name,
+          data.description,
+          data.terms,
+          data.minParticipants,
+          data.maxParticipants,
+          data.baseAmount,
+          data.currency,
+          data.isPublic,
+          data.validFrom,
+          data.validUntil,
         );
         const rows = await tx.$queryRawUnsafe<PackageSummaryRow[]>(
           `SELECT id, travel_product_id, code, name, description, terms, pricing_mode, pricing_unit,
@@ -79,9 +124,15 @@ export class PricePackageService extends CatalogPricingBase {
         const result = this.packageProjection(rows[0]);
         const revisionUpdates = await this.refreshProductDraft(executor, productId, actor, ctx);
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_CREATED',
-          entityType: 'PRICE_PACKAGE', entityId: id, outcome: 'SUCCESS',
-          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          actorType: 'HUMAN',
+          actorUserId: actor,
+          action: 'PRICING_PACKAGE_CREATED',
+          entityType: 'PRICE_PACKAGE',
+          entityId: id,
+          outcome: 'SUCCESS',
+          requestId: ctx.requestId,
+          sourceIp: ctx.sourceIp,
+          userAgent: ctx.userAgent,
           metadata: { productId, code: data.code },
         });
         return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
@@ -92,11 +143,14 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   async updatePackage(
-    packageId: string, input: UpdatePricePackageDto, actor: string, ctx: AuditRequestContext,
+    packageId: string,
+    input: UpdatePricePackageDto,
+    actor: string,
+    ctx: AuditRequestContext,
   ) {
     this.validateValidityWindow(input.validFrom, input.validUntil);
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(async (tx) => {
         const rows = await tx.$queryRawUnsafe<PackageSummaryRow[]>(
           `UPDATE price_packages
            SET name = $2, description = $3, terms = $4, is_public = $5, is_active = $6,
@@ -110,22 +164,41 @@ export class PricePackageService extends CatalogPricingBase {
                to_char(valid_until AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END AS valid_until,
              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-          packageId, input.name, input.description ?? null, input.terms ?? null,
-          input.isPublic, input.isActive, input.validFrom, input.validUntil ?? null, input.expectedUpdatedAt,
+          packageId,
+          input.name,
+          input.description ?? null,
+          input.terms ?? null,
+          input.isPublic,
+          input.isActive,
+          input.validFrom,
+          input.validUntil ?? null,
+          input.expectedUpdatedAt,
         );
         if (!rows[0]) {
           const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-            'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+            'SELECT id FROM price_packages WHERE id = $1::uuid',
+            packageId,
           );
           if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.packageProjection(rows[0]);
-        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, result.travelProductId, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(
+          tx as unknown as PricingExecutor,
+          result.travelProductId,
+          actor,
+          ctx,
+        );
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_UPDATED',
-          entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
-          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          actorType: 'HUMAN',
+          actorUserId: actor,
+          action: 'PRICING_PACKAGE_UPDATED',
+          entityType: 'PRICE_PACKAGE',
+          entityId: packageId,
+          outcome: 'SUCCESS',
+          requestId: ctx.requestId,
+          sourceIp: ctx.sourceIp,
+          userAgent: ctx.userAgent,
           metadata: { code: result.code, isActive: result.isActive, isPublic: result.isPublic },
         });
         return { ...result, revisionUpdates };
@@ -147,7 +220,7 @@ export class PricePackageService extends CatalogPricingBase {
        ORDER BY min_participants, id`,
       packageId,
     );
-    return rows.map(row => this.tierProjection(row));
+    return rows.map((row) => this.tierProjection(row));
   }
 
   async listPackageInclusions(packageId: string) {
@@ -164,12 +237,16 @@ export class PricePackageService extends CatalogPricingBase {
     return {
       packageId,
       updatedAt: parent.updated_at,
-      items: rows.map(row => this.packageInclusionProjection(row)),
+      items: rows.map((row) => this.packageInclusionProjection(row)),
     };
   }
 
   async replacePackageInclusions(
-    packageId: string, input: ReplacePackageInclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
+    packageId: string,
+    input: ReplacePackageInclusionsDto,
+    actor: string,
+    key: string,
+    ctx: AuditRequestContext,
   ) {
     if (!input.expectedUpdatedAt || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
       throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
@@ -179,25 +256,32 @@ export class PricePackageService extends CatalogPricingBase {
     const scope = `pricing.package.inclusions.replace:${packageId}:${actor}`;
     const requestHash = this.hash({ expectedUpdatedAt: input.expectedUpdatedAt, items });
     const reference = randomUUID();
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const executor = tx as unknown as PricingExecutor;
       if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
         return this.loadSnapshot(executor, scope, key);
       }
-      const parent = await tx.$queryRawUnsafe<Array<{ id: string; travel_product_id: string; updated_at: string }>>(
+      const parent = await tx.$queryRawUnsafe<
+        Array<{ id: string; travel_product_id: string; updated_at: string }>
+      >(
         `UPDATE price_packages SET updated_at = clock_timestamp()
          WHERE id = $1::uuid AND updated_at = $2::timestamptz
          RETURNING id, travel_product_id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-        packageId, input.expectedUpdatedAt,
+        packageId,
+        input.expectedUpdatedAt,
       );
       if (!parent[0]) {
         const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+          'SELECT id FROM price_packages WHERE id = $1::uuid',
+          packageId,
         );
         if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
-      await tx.$executeRawUnsafe('DELETE FROM package_inclusions WHERE price_package_id = $1::uuid', packageId);
+      await tx.$executeRawUnsafe(
+        'DELETE FROM package_inclusions WHERE price_package_id = $1::uuid',
+        packageId,
+      );
       const persisted: PackageInclusionRow[] = [];
       for (const item of items) {
         const rows = await tx.$queryRawUnsafe<PackageInclusionRow[]>(
@@ -206,21 +290,38 @@ export class PricePackageService extends CatalogPricingBase {
            RETURNING id, price_package_id, title, description, sort_order, is_active,
              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-          randomUUID(), packageId, item.title, item.description, item.isActive, item.sortOrder,
+          randomUUID(),
+          packageId,
+          item.title,
+          item.description,
+          item.isActive,
+          item.sortOrder,
         );
         if (!rows[0]) throw new ConflictException({ code: 'PACKAGE_INCLUSION_SAVE_FAILED' });
         persisted.push(rows[0]);
       }
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
       const result = {
-        packageId, updatedAt: parent[0].updated_at,
-        items: persisted.map(row => this.packageInclusionProjection(row)),
+        packageId,
+        updatedAt: parent[0].updated_at,
+        items: persisted.map((row) => this.packageInclusionProjection(row)),
       };
-      const revisionUpdates = await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
+      const revisionUpdates = await this.refreshProductDraft(
+        executor,
+        parent[0].travel_product_id,
+        actor,
+        ctx,
+      );
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
-        entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'PRICING_PACKAGE_INCLUSIONS_REPLACED',
+        entityType: 'PRICE_PACKAGE',
+        entityId: packageId,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         metadata: { inclusionCount: items.length },
       });
       return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
@@ -241,12 +342,16 @@ export class PricePackageService extends CatalogPricingBase {
     return {
       packageId,
       updatedAt: parent.updated_at,
-      items: rows.map(row => this.packageExclusionProjection(row)),
+      items: rows.map((row) => this.packageExclusionProjection(row)),
     };
   }
 
   async replacePackageExclusions(
-    packageId: string, input: ReplacePackageExclusionsDto, actor: string, key: string, ctx: AuditRequestContext,
+    packageId: string,
+    input: ReplacePackageExclusionsDto,
+    actor: string,
+    key: string,
+    ctx: AuditRequestContext,
   ) {
     if (!input.expectedUpdatedAt || !Number.isFinite(Date.parse(input.expectedUpdatedAt))) {
       throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
@@ -256,25 +361,32 @@ export class PricePackageService extends CatalogPricingBase {
     const scope = `pricing.package.exclusions.replace:${packageId}:${actor}`;
     const requestHash = this.hash({ expectedUpdatedAt: input.expectedUpdatedAt, items });
     const reference = randomUUID();
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const executor = tx as unknown as PricingExecutor;
       if (await this.consumeIdempotency(executor, scope, key, requestHash, reference)) {
         return this.loadSnapshot(executor, scope, key);
       }
-      const parent = await tx.$queryRawUnsafe<Array<{ id: string; travel_product_id: string; updated_at: string }>>(
+      const parent = await tx.$queryRawUnsafe<
+        Array<{ id: string; travel_product_id: string; updated_at: string }>
+      >(
         `UPDATE price_packages SET updated_at = clock_timestamp()
          WHERE id = $1::uuid AND updated_at = $2::timestamptz
          RETURNING id, travel_product_id, to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-        packageId, input.expectedUpdatedAt,
+        packageId,
+        input.expectedUpdatedAt,
       );
       if (!parent[0]) {
         const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'SELECT id FROM price_packages WHERE id = $1::uuid', packageId,
+          'SELECT id FROM price_packages WHERE id = $1::uuid',
+          packageId,
         );
         if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_NOT_FOUND' });
         throw new ConflictException({ code: 'REVISION_CONFLICT' });
       }
-      await tx.$executeRawUnsafe('DELETE FROM package_exclusions WHERE price_package_id = $1::uuid', packageId);
+      await tx.$executeRawUnsafe(
+        'DELETE FROM package_exclusions WHERE price_package_id = $1::uuid',
+        packageId,
+      );
       const persisted: PackageExclusionRow[] = [];
       for (const item of items) {
         const rows = await tx.$queryRawUnsafe<PackageExclusionRow[]>(
@@ -283,18 +395,38 @@ export class PricePackageService extends CatalogPricingBase {
            RETURNING id, price_package_id, title, description, sort_order, is_active,
              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-          randomUUID(), packageId, item.title, item.description, item.isActive, item.sortOrder,
+          randomUUID(),
+          packageId,
+          item.title,
+          item.description,
+          item.isActive,
+          item.sortOrder,
         );
         if (!rows[0]) throw new ConflictException({ code: 'PACKAGE_EXCLUSION_SAVE_FAILED' });
         persisted.push(rows[0]);
       }
       persisted.sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
-      const result = { packageId, updatedAt: parent[0].updated_at, items: persisted.map(row => this.packageExclusionProjection(row)) };
-      const revisionUpdates = await this.refreshProductDraft(executor, parent[0].travel_product_id, actor, ctx);
+      const result = {
+        packageId,
+        updatedAt: parent[0].updated_at,
+        items: persisted.map((row) => this.packageExclusionProjection(row)),
+      };
+      const revisionUpdates = await this.refreshProductDraft(
+        executor,
+        parent[0].travel_product_id,
+        actor,
+        ctx,
+      );
       await this.audit.record(tx, {
-        actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
-        entityType: 'PRICE_PACKAGE', entityId: packageId, outcome: 'SUCCESS',
-        requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+        actorType: 'HUMAN',
+        actorUserId: actor,
+        action: 'PRICING_PACKAGE_EXCLUSIONS_REPLACED',
+        entityType: 'PRICE_PACKAGE',
+        entityId: packageId,
+        outcome: 'SUCCESS',
+        requestId: ctx.requestId,
+        sourceIp: ctx.sourceIp,
+        userAgent: ctx.userAgent,
         metadata: { exclusionCount: items.length },
       });
       return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
@@ -302,7 +434,11 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   async createPackageTier(
-    packageId: string, input: CreatePricePackageTierDto, actor: string, key: string, ctx: AuditRequestContext,
+    packageId: string,
+    input: CreatePricePackageTierDto,
+    actor: string,
+    key: string,
+    ctx: AuditRequestContext,
   ) {
     const data = this.validateTierInput(input);
     this.assertIdempotencyKey(key);
@@ -310,13 +446,14 @@ export class PricePackageService extends CatalogPricingBase {
     const scope = `pricing.package.tier.create:${packageId}:${actor}`;
     const requestHash = this.hash(data);
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(async (tx) => {
         const executor = tx as unknown as PricingExecutor;
         if (await this.consumeIdempotency(executor, scope, key, requestHash, id)) {
           return this.loadSnapshot(executor, scope, key);
         }
         const pkg = await this.requirePackage(executor, packageId, true);
-        if (pkg.currency !== data.currency) throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
+        if (pkg.currency !== data.currency)
+          throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
         const rows = await tx.$queryRawUnsafe<TierRow[]>(
           `INSERT INTO price_package_tiers
              (id, price_package_id, min_participants, max_participants, base_amount, currency)
@@ -325,17 +462,37 @@ export class PricePackageService extends CatalogPricingBase {
              base_amount::text AS base_amount, trim(currency) AS currency,
              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-          id, packageId, data.minParticipants, data.maxParticipants, data.baseAmount, data.currency,
+          id,
+          packageId,
+          data.minParticipants,
+          data.maxParticipants,
+          data.baseAmount,
+          data.currency,
         );
         const row = rows[0];
         if (!row) throw new ConflictException({ code: 'PRICE_PACKAGE_TIER_CREATE_FAILED' });
         const result = this.tierProjection(row);
-        const revisionUpdates = await this.refreshProductDraft(executor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(
+          executor,
+          pkg.travel_product_id,
+          actor,
+          ctx,
+        );
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_CREATED',
-          entityType: 'PRICE_PACKAGE_TIER', entityId: id, outcome: 'SUCCESS',
-          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-          metadata: { packageId, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants },
+          actorType: 'HUMAN',
+          actorUserId: actor,
+          action: 'PRICING_PACKAGE_TIER_CREATED',
+          entityType: 'PRICE_PACKAGE_TIER',
+          entityId: id,
+          outcome: 'SUCCESS',
+          requestId: ctx.requestId,
+          sourceIp: ctx.sourceIp,
+          userAgent: ctx.userAgent,
+          metadata: {
+            packageId,
+            minParticipants: data.minParticipants,
+            maxParticipants: data.maxParticipants,
+          },
         });
         return this.saveSnapshot(executor, scope, key, { ...result, revisionUpdates });
       });
@@ -345,13 +502,18 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   async updatePackageTier(
-    packageId: string, tierId: string, input: UpdatePricePackageTierDto, actor: string, ctx: AuditRequestContext,
+    packageId: string,
+    tierId: string,
+    input: UpdatePricePackageTierDto,
+    actor: string,
+    ctx: AuditRequestContext,
   ) {
     const data = this.validateTierInput(input);
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(async (tx) => {
         const pkg = await this.requirePackage(tx as unknown as PricingExecutor, packageId, true);
-        if (pkg.currency !== data.currency) throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
+        if (pkg.currency !== data.currency)
+          throw new BadRequestException({ code: 'CURRENCY_MISMATCH' });
         const rows = await tx.$queryRawUnsafe<TierRow[]>(
           `UPDATE price_package_tiers
            SET min_participants = $3, max_participants = $4, base_amount = $5::numeric, updated_at = clock_timestamp()
@@ -360,23 +522,44 @@ export class PricePackageService extends CatalogPricingBase {
              base_amount::text AS base_amount, trim(currency) AS currency,
              to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_at,
              to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS updated_at`,
-          tierId, packageId, data.minParticipants, data.maxParticipants, data.baseAmount, input.expectedUpdatedAt,
+          tierId,
+          packageId,
+          data.minParticipants,
+          data.maxParticipants,
+          data.baseAmount,
+          input.expectedUpdatedAt,
         );
         if (!rows[0]) {
           const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
             'SELECT id FROM price_package_tiers WHERE id = $1::uuid AND price_package_id = $2::uuid',
-            tierId, packageId,
+            tierId,
+            packageId,
           );
           if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_TIER_NOT_FOUND' });
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
         const result = this.tierProjection(rows[0]);
-        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(
+          tx as unknown as PricingExecutor,
+          pkg.travel_product_id,
+          actor,
+          ctx,
+        );
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_UPDATED',
-          entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
-          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
-          metadata: { packageId, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants },
+          actorType: 'HUMAN',
+          actorUserId: actor,
+          action: 'PRICING_PACKAGE_TIER_UPDATED',
+          entityType: 'PRICE_PACKAGE_TIER',
+          entityId: tierId,
+          outcome: 'SUCCESS',
+          requestId: ctx.requestId,
+          sourceIp: ctx.sourceIp,
+          userAgent: ctx.userAgent,
+          metadata: {
+            packageId,
+            minParticipants: data.minParticipants,
+            maxParticipants: data.maxParticipants,
+          },
         });
         return { ...result, revisionUpdates };
       });
@@ -386,33 +569,51 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   async deletePackageTier(
-    packageId: string, tierId: string, expectedUpdatedAt: string, actor: string, ctx: AuditRequestContext,
+    packageId: string,
+    tierId: string,
+    expectedUpdatedAt: string,
+    actor: string,
+    ctx: AuditRequestContext,
   ) {
     if (!expectedUpdatedAt || !Number.isFinite(Date.parse(expectedUpdatedAt))) {
       throw new BadRequestException({ code: 'EXPECTED_UPDATED_AT_REQUIRED' });
     }
     try {
-      return await this.prisma.$transaction(async tx => {
+      return await this.prisma.$transaction(async (tx) => {
         const pkg = await this.requirePackage(tx as unknown as PricingExecutor, packageId, true);
         const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
           `DELETE FROM price_package_tiers
            WHERE id = $1::uuid AND price_package_id = $2::uuid AND updated_at = $3::timestamptz
            RETURNING id`,
-          tierId, packageId, expectedUpdatedAt,
+          tierId,
+          packageId,
+          expectedUpdatedAt,
         );
         if (!rows[0]) {
           const exists = await tx.$queryRawUnsafe<Array<{ id: string }>>(
             'SELECT id FROM price_package_tiers WHERE id = $1::uuid AND price_package_id = $2::uuid',
-            tierId, packageId,
+            tierId,
+            packageId,
           );
           if (!exists[0]) throw new NotFoundException({ code: 'PRICE_PACKAGE_TIER_NOT_FOUND' });
           throw new ConflictException({ code: 'REVISION_CONFLICT' });
         }
-        const revisionUpdates = await this.refreshProductDraft(tx as unknown as PricingExecutor, pkg.travel_product_id, actor, ctx);
+        const revisionUpdates = await this.refreshProductDraft(
+          tx as unknown as PricingExecutor,
+          pkg.travel_product_id,
+          actor,
+          ctx,
+        );
         await this.audit.record(tx, {
-          actorType: 'HUMAN', actorUserId: actor, action: 'PRICING_PACKAGE_TIER_DELETED',
-          entityType: 'PRICE_PACKAGE_TIER', entityId: tierId, outcome: 'SUCCESS',
-          requestId: ctx.requestId, sourceIp: ctx.sourceIp, userAgent: ctx.userAgent,
+          actorType: 'HUMAN',
+          actorUserId: actor,
+          action: 'PRICING_PACKAGE_TIER_DELETED',
+          entityType: 'PRICE_PACKAGE_TIER',
+          entityId: tierId,
+          outcome: 'SUCCESS',
+          requestId: ctx.requestId,
+          sourceIp: ctx.sourceIp,
+          userAgent: ctx.userAgent,
           metadata: { packageId },
         });
         return { id: tierId, deleted: true, revisionUpdates };
@@ -424,13 +625,24 @@ export class PricePackageService extends CatalogPricingBase {
 
   private packageProjection(row: PackageSummaryRow) {
     return {
-      id: row.id, travelProductId: row.travel_product_id, code: row.code, name: row.name,
-      description: row.description, terms: row.terms, pricingMode: row.pricing_mode,
-      pricingUnit: row.pricing_unit, minParticipants: row.min_participants,
-      maxParticipants: row.max_participants, baseAmount: row.base_amount,
-      currency: row.currency.trim(), isPublic: row.is_public, isActive: row.is_active,
-      validFrom: row.valid_from, validUntil: row.valid_until,
-      createdAt: row.created_at, updatedAt: row.updated_at,
+      id: row.id,
+      travelProductId: row.travel_product_id,
+      code: row.code,
+      name: row.name,
+      description: row.description,
+      terms: row.terms,
+      pricingMode: row.pricing_mode,
+      pricingUnit: row.pricing_unit,
+      minParticipants: row.min_participants,
+      maxParticipants: row.max_participants,
+      baseAmount: row.base_amount,
+      currency: row.currency.trim(),
+      isPublic: row.is_public,
+      isActive: row.is_active,
+      validFrom: row.valid_from,
+      validUntil: row.valid_until,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 
@@ -443,11 +655,16 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   private validateTierInput(input: CreatePricePackageTierDto) {
-    if (!Number.isSafeInteger(input.minParticipants) || input.minParticipants < 1
-      || (input.maxParticipants !== undefined && input.maxParticipants !== null
-        && (!Number.isSafeInteger(input.maxParticipants) || input.maxParticipants < input.minParticipants))
-      || !/^(0|[1-9][0-9]{0,11})$/.test(input.baseAmount)
-      || input.currency !== 'IDR') {
+    if (
+      !Number.isSafeInteger(input.minParticipants) ||
+      input.minParticipants < 1 ||
+      (input.maxParticipants !== undefined &&
+        input.maxParticipants !== null &&
+        (!Number.isSafeInteger(input.maxParticipants) ||
+          input.maxParticipants < input.minParticipants)) ||
+      !/^(0|[1-9][0-9]{0,11})$/.test(input.baseAmount) ||
+      input.currency !== 'IDR'
+    ) {
       throw new BadRequestException({ code: 'PRICE_PACKAGE_TIER_INVALID' });
     }
     return {
@@ -459,60 +676,106 @@ export class PricePackageService extends CatalogPricingBase {
   }
 
   private normalizePackageInclusionItems(items: ReplacePackageInclusionsDto['items']) {
-    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PACKAGE_INCLUSIONS_INVALID' });
+    if (!Array.isArray(items) || items.length > 100)
+      throw new BadRequestException({ code: 'PACKAGE_INCLUSIONS_INVALID' });
     const sortOrders = new Set<number>();
-    return items.map(item => {
+    return items.map((item) => {
       const title = typeof item.title === 'string' ? item.title.trim() : '';
       const description = item.description == null ? null : item.description.trim();
-      if (!title || title.length > 180 || description !== null && description.length > 2000
-        || typeof item.isActive !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
-        || item.sortOrder < 0 || sortOrders.has(item.sortOrder)) {
+      if (
+        !title ||
+        title.length > 180 ||
+        (description !== null && description.length > 2000) ||
+        typeof item.isActive !== 'boolean' ||
+        !Number.isSafeInteger(item.sortOrder) ||
+        item.sortOrder < 0 ||
+        sortOrders.has(item.sortOrder)
+      ) {
         throw new BadRequestException({ code: 'PACKAGE_INCLUSION_INVALID' });
       }
       sortOrders.add(item.sortOrder);
-      return { title, description: description || null, isActive: item.isActive, sortOrder: item.sortOrder };
+      return {
+        title,
+        description: description || null,
+        isActive: item.isActive,
+        sortOrder: item.sortOrder,
+      };
     });
   }
 
   private packageInclusionProjection(row: PackageInclusionRow) {
-    return { id: row.id, pricePackageId: row.price_package_id, title: row.title,
-      description: row.description, sortOrder: row.sort_order, isActive: row.is_active,
-      createdAt: row.created_at, updatedAt: row.updated_at };
+    return {
+      id: row.id,
+      pricePackageId: row.price_package_id,
+      title: row.title,
+      description: row.description,
+      sortOrder: row.sort_order,
+      isActive: row.is_active,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
   }
 
   private normalizePackageExclusionItems(items: ReplacePackageExclusionsDto['items']) {
-    if (!Array.isArray(items) || items.length > 100) throw new BadRequestException({ code: 'PACKAGE_EXCLUSIONS_INVALID' });
+    if (!Array.isArray(items) || items.length > 100)
+      throw new BadRequestException({ code: 'PACKAGE_EXCLUSIONS_INVALID' });
     const sortOrders = new Set<number>();
-    return items.map(item => {
+    return items.map((item) => {
       const title = typeof item.title === 'string' ? item.title.trim() : '';
       const description = item.description == null ? null : item.description.trim();
-      if (!title || title.length > 180 || description !== null && description.length > 2000
-        || typeof item.isActive !== 'boolean' || !Number.isSafeInteger(item.sortOrder)
-        || item.sortOrder < 0 || sortOrders.has(item.sortOrder)) {
+      if (
+        !title ||
+        title.length > 180 ||
+        (description !== null && description.length > 2000) ||
+        typeof item.isActive !== 'boolean' ||
+        !Number.isSafeInteger(item.sortOrder) ||
+        item.sortOrder < 0 ||
+        sortOrders.has(item.sortOrder)
+      ) {
         throw new BadRequestException({ code: 'PACKAGE_EXCLUSION_INVALID' });
       }
       sortOrders.add(item.sortOrder);
-      return { title, description: description || null, isActive: item.isActive, sortOrder: item.sortOrder };
+      return {
+        title,
+        description: description || null,
+        isActive: item.isActive,
+        sortOrder: item.sortOrder,
+      };
     });
   }
 
   private packageExclusionProjection(row: PackageExclusionRow) {
-    return { id: row.id, pricePackageId: row.price_package_id, title: row.title,
-      description: row.description, sortOrder: row.sort_order, isActive: row.is_active,
-      createdAt: row.created_at, updatedAt: row.updated_at };
+    return {
+      id: row.id,
+      pricePackageId: row.price_package_id,
+      title: row.title,
+      description: row.description,
+      sortOrder: row.sort_order,
+      isActive: row.is_active,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
   }
 
   private tierProjection(row: TierRow) {
     return {
-      id: row.id, pricePackageId: row.price_package_id, minParticipants: row.min_participants,
-      maxParticipants: row.max_participants, baseAmount: row.base_amount, currency: row.currency.trim(),
-      createdAt: row.created_at, updatedAt: row.updated_at,
+      id: row.id,
+      pricePackageId: row.price_package_id,
+      minParticipants: row.min_participants,
+      maxParticipants: row.max_participants,
+      baseAmount: row.base_amount,
+      currency: row.currency.trim(),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
     };
   }
 
   private mapPackageWriteError(error: unknown): never {
     const message = error instanceof Error ? error.message : String(error);
-    if (message.includes('price_packages_travel_product_id_code_key') || message.includes('price_packages_travel_product_id_code')) {
+    if (
+      message.includes('price_packages_travel_product_id_code_key') ||
+      message.includes('price_packages_travel_product_id_code')
+    ) {
       throw new ConflictException({ code: 'PRICE_PACKAGE_CODE_CONFLICT' });
     }
     if (message.includes('price_packages')) {

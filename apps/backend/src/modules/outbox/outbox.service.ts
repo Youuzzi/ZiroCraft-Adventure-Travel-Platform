@@ -32,10 +32,10 @@ export class OutboxService {
     }
 
     const rows = await tx.$queryRawUnsafe<CreatedOutboxRow[]>(
-      'INSERT INTO outbox_messages ('
-        + 'deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status'
-        + ') VALUES ($1, $2, $3::integer, $4, $5::uuid, $6::jsonb, \'PENDING\') '
-        + 'RETURNING id::text AS id',
+      'INSERT INTO outbox_messages (' +
+        'deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status' +
+        ") VALUES ($1, $2, $3::integer, $4, $5::uuid, $6::jsonb, 'PENDING') " +
+        'RETURNING id::text AS id',
       input.deduplicationKey,
       input.eventType,
       input.eventVersion,
@@ -60,7 +60,9 @@ export class OutboxService {
       input.eventVersion < 1 ||
       !input.aggregateType.trim() ||
       input.aggregateType.length > 80 ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.aggregateId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        input.aggregateId,
+      ) ||
       !input.payload ||
       typeof input.payload !== 'object' ||
       Array.isArray(input.payload)

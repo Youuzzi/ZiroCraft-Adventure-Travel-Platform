@@ -2,9 +2,7 @@ export const ADMIN_SESSION_COOKIE = 'zc_admin_session';
 export const PRODUCTION_ADMIN_SESSION_COOKIE = '__Host-zc_admin_session';
 
 export function sessionCookieName(nodeEnvironment = process.env.NODE_ENV): string {
-  return nodeEnvironment === 'production'
-    ? PRODUCTION_ADMIN_SESSION_COOKIE
-    : ADMIN_SESSION_COOKIE;
+  return nodeEnvironment === 'production' ? PRODUCTION_ADMIN_SESSION_COOKIE : ADMIN_SESSION_COOKIE;
 }
 
 export function readSessionToken(

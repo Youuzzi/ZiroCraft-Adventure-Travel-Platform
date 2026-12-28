@@ -10,10 +10,10 @@ export class StepUpGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const maxAgeSeconds = this.reflector.getAllAndOverride<number>(
-      STEP_UP_MAX_AGE_SECONDS,
-      [context.getHandler(), context.getClass()],
-    );
+    const maxAgeSeconds = this.reflector.getAllAndOverride<number>(STEP_UP_MAX_AGE_SECONDS, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
     if (maxAgeSeconds === undefined) {
       return true;
     }

@@ -16,7 +16,22 @@ import { WhatsAppWebhookService } from './whatsapp-webhook.service.js';
 @Module({
   imports: [IdentityAccessModule, OutboxModule],
   controllers: [WhatsAppSettingsController, WhatsAppWebhookController],
-  providers: [OwnerOnlyGuard, WhatsAppAutomationSettingsService, WhatsAppCloudApiClient, WhatsAppWebhookSecurity, ParticipantPiiEncryptionService, WhatsAppRecipientProtectionService, WhatsAppDeliveryPersistence, WhatsAppDeliveryWorker, WhatsAppWebhookService],
-  exports: [WhatsAppCloudApiClient, WhatsAppWebhookSecurity, WhatsAppRecipientProtectionService, WhatsAppDeliveryPersistence],
+  providers: [
+    OwnerOnlyGuard,
+    WhatsAppAutomationSettingsService,
+    WhatsAppCloudApiClient,
+    WhatsAppWebhookSecurity,
+    ParticipantPiiEncryptionService,
+    WhatsAppRecipientProtectionService,
+    WhatsAppDeliveryPersistence,
+    WhatsAppDeliveryWorker,
+    WhatsAppWebhookService,
+  ],
+  exports: [
+    WhatsAppCloudApiClient,
+    WhatsAppWebhookSecurity,
+    WhatsAppRecipientProtectionService,
+    WhatsAppDeliveryPersistence,
+  ],
 })
 export class WhatsAppModule {}

@@ -1,4 +1,18 @@
-import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -31,11 +45,17 @@ export class FinanceReportExportController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    if (!FINANCE_REPORT_EXPORT_KEYS.includes(reportKey as typeof FINANCE_REPORT_EXPORT_KEYS[number])) {
+    if (
+      !FINANCE_REPORT_EXPORT_KEYS.includes(reportKey as (typeof FINANCE_REPORT_EXPORT_KEYS)[number])
+    ) {
       throw new BadRequestException({ code: 'FINANCE_REPORT_KEY_INVALID' });
     }
-    const data = await this.exports.create({ ...body, reportKey: reportKey as typeof FINANCE_REPORT_EXPORT_KEYS[number] },
-      key, user.userId, auditRequestContext(request));
+    const data = await this.exports.create(
+      { ...body, reportKey: reportKey as (typeof FINANCE_REPORT_EXPORT_KEYS)[number] },
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -65,7 +85,12 @@ export class FinanceReportExportController {
     @Req() request: ApiRequest,
     @Res() response: Response,
   ): Promise<void> {
-    const file = await this.exports.getDownload(id, user.userId, reason, auditRequestContext(request));
+    const file = await this.exports.getDownload(
+      id,
+      user.userId,
+      reason,
+      auditRequestContext(request),
+    );
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Vary', 'Cookie, Origin');
     response.setHeader('Content-Type', 'text/csv; charset=utf-8');

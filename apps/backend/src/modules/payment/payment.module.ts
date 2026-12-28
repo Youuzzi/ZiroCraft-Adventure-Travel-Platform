@@ -21,9 +21,38 @@ import { RefundDecisionController } from './refund-decision.controller.js';
 import { RefundDecisionService } from './refund-decision.service.js';
 
 @Module({
-  imports: [DatabaseModule, IdentityAccessModule, OutboxModule, PublicAccessModule, SchedulingModule, MediaModule],
-  controllers: [PaymentAttemptController, PaymentAttemptAdminController, MidtransWebhookController, RefundCreationController, RefundDecisionController, RefundPayoutController],
-  providers: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker, RefundCreationService, RefundDecisionService, RefundPayoutService],
-  exports: [PaymentObligationService, MidtransService, PaymentAllocationService, PaymentAttemptService, PaymentH3ForfeitureWorker],
+  imports: [
+    DatabaseModule,
+    IdentityAccessModule,
+    OutboxModule,
+    PublicAccessModule,
+    SchedulingModule,
+    MediaModule,
+  ],
+  controllers: [
+    PaymentAttemptController,
+    PaymentAttemptAdminController,
+    MidtransWebhookController,
+    RefundCreationController,
+    RefundDecisionController,
+    RefundPayoutController,
+  ],
+  providers: [
+    PaymentObligationService,
+    MidtransService,
+    PaymentAllocationService,
+    PaymentAttemptService,
+    PaymentH3ForfeitureWorker,
+    RefundCreationService,
+    RefundDecisionService,
+    RefundPayoutService,
+  ],
+  exports: [
+    PaymentObligationService,
+    MidtransService,
+    PaymentAllocationService,
+    PaymentAttemptService,
+    PaymentH3ForfeitureWorker,
+  ],
 })
 export class PaymentModule {}

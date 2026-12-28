@@ -5,7 +5,12 @@ import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '@zirocraft/database';
 import { hashSessionToken } from '../auth/session-token.js';
 
-function configuredInteger(name: string, fallback: number, minimum: number, maximum: number): number {
+function configuredInteger(
+  name: string,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
   const value = Number(process.env[name] ?? fallback);
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
     throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`);
@@ -18,13 +23,21 @@ export class RateLimitService {
   private readonly logger = new Logger(RateLimitService.name);
   private cleanupTimer: NodeJS.Timeout | undefined;
 
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   onModuleInit(): void {
-    this.cleanupTimer = setInterval(() => {
-      void this.prisma.$executeRaw`DELETE FROM rate_limit_buckets WHERE expires_at <= NOW()`
-        .catch((error: unknown) => this.logger.error('Rate limit bucket cleanup failed', error));
-    }, 60 * 60 * 1000);
+    this.cleanupTimer = setInterval(
+      () => {
+        void this.prisma
+          .$executeRaw`DELETE FROM rate_limit_buckets WHERE expires_at <= NOW()`.catch(
+          (error: unknown) => this.logger.error('Rate limit bucket cleanup failed', error),
+        );
+      },
+      60 * 60 * 1000,
+    );
     this.cleanupTimer.unref();
   }
 
@@ -49,7 +62,9 @@ export class RateLimitService {
 
     for (const scope of scopes) {
       const scopeHash = this.hashScope(action, scope.kind, scope.value);
-      const rows = await this.prisma.$queryRaw<Array<{ attempt_count: number; blocked_until: Date | null }>>`
+      const rows = await this.prisma.$queryRaw<
+        Array<{ attempt_count: number; blocked_until: Date | null }>
+      >`
         INSERT INTO rate_limit_buckets (
           action, scope_hash, window_started_at, attempt_count, expires_at, created_at, updated_at
         )
@@ -76,7 +91,10 @@ export class RateLimitService {
       `;
       const bucket = rows[0];
       if (bucket?.blocked_until && bucket.blocked_until.getTime() > Date.now()) {
-        const retryAfter = Math.max(1, Math.ceil((bucket.blocked_until.getTime() - Date.now()) / 1000));
+        const retryAfter = Math.max(
+          1,
+          Math.ceil((bucket.blocked_until.getTime() - Date.now()) / 1000),
+        );
         response.setHeader('Retry-After', String(retryAfter));
         await this.audit.record(this.prisma, {
           actorType: 'SYSTEM_WORKER',
@@ -91,11 +109,14 @@ export class RateLimitService {
           reason: action,
           metadata: { action, scopeKind: scope.kind, retryAfterSeconds: retryAfter },
         });
-        throw new HttpException({
-          code: 'RATE_LIMITED',
-          message: 'Too many attempts. Try again later.',
-          retryAfterSeconds: retryAfter,
-        }, HttpStatus.TOO_MANY_REQUESTS);
+        throw new HttpException(
+          {
+            code: 'RATE_LIMITED',
+            message: 'Too many attempts. Try again later.',
+            retryAfterSeconds: retryAfter,
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
       }
     }
   }

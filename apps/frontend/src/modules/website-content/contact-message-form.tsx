@@ -9,10 +9,7 @@ type ContactMessageFormProps = {
   whatsappNumber: string | null;
 };
 
-export function ContactMessageForm({
-  initialMessage,
-  whatsappNumber,
-}: ContactMessageFormProps) {
+export function ContactMessageForm({ initialMessage, whatsappNumber }: ContactMessageFormProps) {
   const [prepared, setPrepared] = useState<{ message: string; whatsappHref: string | null } | null>(
     null,
   );

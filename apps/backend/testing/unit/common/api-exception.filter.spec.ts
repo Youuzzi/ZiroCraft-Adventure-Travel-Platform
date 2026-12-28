@@ -20,7 +20,10 @@ function setup(requestId = 'request-123') {
 describe('ApiExceptionFilter', () => {
   it('maps validation exceptions to the standard envelope and request ID', () => {
     const { filter, host, status, json } = setup();
-    filter.catch(new BadRequestException({ message: ['name must be a string'], error: 'Bad Request' }), host);
+    filter.catch(
+      new BadRequestException({ message: ['name must be a string'], error: 'Bad Request' }),
+      host,
+    );
     expect(status).toHaveBeenCalledWith(400);
     expect(json).toHaveBeenCalledWith({
       error: {
@@ -34,11 +37,14 @@ describe('ApiExceptionFilter', () => {
 
   it('preserves safe domain error codes and messages', () => {
     const { filter, host, json } = setup();
-    filter.catch(new BadRequestException({
-      code: 'CATALOG_SLUG_CONFLICT',
-      message: 'Slug sudah digunakan.',
-      details: ['destination slug'],
-    }), host);
+    filter.catch(
+      new BadRequestException({
+        code: 'CATALOG_SLUG_CONFLICT',
+        message: 'Slug sudah digunakan.',
+        details: ['destination slug'],
+      }),
+      host,
+    );
     expect(json).toHaveBeenCalledWith({
       error: {
         code: 'CATALOG_SLUG_CONFLICT',

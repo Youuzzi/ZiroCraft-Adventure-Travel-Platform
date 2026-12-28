@@ -47,19 +47,23 @@ describe('identity delivery envelope', () => {
   it('fails closed when the encryption key is absent or malformed', () => {
     delete process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1;
     delete process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION;
-    expect(() => sealIdentityDeliveryPayload({
-      recipient: 'staff@example.invalid',
-      template: 'PASSWORD_RESET',
-      token: 'secret',
-      expiresAt: new Date().toISOString(),
-    })).toThrow();
+    expect(() =>
+      sealIdentityDeliveryPayload({
+        recipient: 'staff@example.invalid',
+        template: 'PASSWORD_RESET',
+        token: 'secret',
+        expiresAt: new Date().toISOString(),
+      }),
+    ).toThrow();
     process.env.IDENTITY_DELIVERY_ENCRYPTION_KEY_V1 = Buffer.alloc(16).toString('base64');
     process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION = 'v1';
-    expect(() => sealIdentityDeliveryPayload({
-      recipient: 'staff@example.invalid',
-      template: 'PASSWORD_RESET',
-      token: 'secret',
-      expiresAt: new Date().toISOString(),
-    })).toThrow();
+    expect(() =>
+      sealIdentityDeliveryPayload({
+        recipient: 'staff@example.invalid',
+        template: 'PASSWORD_RESET',
+        token: 'secret',
+        expiresAt: new Date().toISOString(),
+      }),
+    ).toThrow();
   });
 });

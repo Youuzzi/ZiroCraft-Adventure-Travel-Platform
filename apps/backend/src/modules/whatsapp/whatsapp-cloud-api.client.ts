@@ -67,10 +67,12 @@ export class WhatsAppCloudApiClient {
     const config = this.configuration();
     this.validateTemplateInput(input);
     const components: WhatsAppTemplateComponent[] = input.bodyParameters?.length
-      ? [{
-          type: 'body',
-          parameters: input.bodyParameters.map(text => ({ type: 'text', text })),
-        }]
+      ? [
+          {
+            type: 'body',
+            parameters: input.bodyParameters.map((text) => ({ type: 'text', text })),
+          },
+        ]
       : [];
 
     const response = await this.request<WhatsAppMessageResponse>(
@@ -111,9 +113,12 @@ export class WhatsAppCloudApiClient {
     const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
     const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
     if (
-      !apiVersion || !/^v\d+\.\d+$/.test(apiVersion) ||
-      !accessToken || accessToken.length > 8_192 ||
-      !phoneNumberId || !/^\d{5,32}$/.test(phoneNumberId)
+      !apiVersion ||
+      !/^v\d+\.\d+$/.test(apiVersion) ||
+      !accessToken ||
+      accessToken.length > 8_192 ||
+      !phoneNumberId ||
+      !/^\d{5,32}$/.test(phoneNumberId)
     ) {
       throw new ServiceUnavailableException({ code: 'WHATSAPP_PROVIDER_NOT_CONFIGURED' });
     }
@@ -126,16 +131,13 @@ export class WhatsAppCloudApiClient {
       !/^[a-z][a-z0-9_]{0,511}$/.test(input.templateName) ||
       !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(input.languageCode) ||
       (input.bodyParameters?.length ?? 0) > 20 ||
-      input.bodyParameters?.some(value => typeof value !== 'string' || value.length > 1_024)
+      input.bodyParameters?.some((value) => typeof value !== 'string' || value.length > 1_024)
     ) {
       throw new ServiceUnavailableException({ code: 'WHATSAPP_TEMPLATE_REQUEST_INVALID' });
     }
   }
 
-  private async request<T extends WhatsAppGraphError>(
-    url: string,
-    init: RequestInit,
-  ): Promise<T> {
+  private async request<T extends WhatsAppGraphError>(url: string, init: RequestInit): Promise<T> {
     let response: Response;
     try {
       response = await fetch(url, {
@@ -148,7 +150,7 @@ export class WhatsAppCloudApiClient {
 
     let payload: T;
     try {
-      payload = await response.json() as T;
+      payload = (await response.json()) as T;
     } catch {
       throw new ServiceUnavailableException({ code: 'WHATSAPP_PROVIDER_RESPONSE_INVALID' });
     }

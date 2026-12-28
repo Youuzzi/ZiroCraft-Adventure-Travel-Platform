@@ -1,5 +1,17 @@
 import {
-  Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Put, Query, Req, StreamableFile, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  StreamableFile,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -11,7 +23,12 @@ import { PermissionsGuard } from '../identity-access/authorization/permissions.g
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { ArchiveTeamMemberProfileDto, PreviewTeamMemberProfileDto, PublishTeamMemberProfileDto, UnpublishTeamMemberProfileDto } from './dto/team-member-lifecycle.dto.js';
+import {
+  ArchiveTeamMemberProfileDto,
+  PreviewTeamMemberProfileDto,
+  PublishTeamMemberProfileDto,
+  UnpublishTeamMemberProfileDto,
+} from './dto/team-member-lifecycle.dto.js';
 import { CreateTeamMemberProfileDto } from './dto/create-team-member-profile.dto.js';
 import { ReorderTeamMemberProfilesDto } from './dto/reorder-team-member-profiles.dto.js';
 import { UpdateTeamMemberProfileDraftDto } from './dto/update-team-member-profile-draft.dto.js';
@@ -37,8 +54,11 @@ export class TeamMemberProfileAdminController {
     return {
       data: result.items,
       meta: {
-        page: result.page, pageSize: result.pageSize, totalItems: result.total,
-        totalPages: Math.ceil(result.total / result.pageSize), requestId: request.requestId,
+        page: result.page,
+        pageSize: result.pageSize,
+        totalItems: result.total,
+        totalPages: Math.ceil(result.total / result.pageSize),
+        requestId: request.requestId,
       },
     };
   }
@@ -47,7 +67,10 @@ export class TeamMemberProfileAdminController {
   @Header('Cache-Control', 'no-store')
   @RequirePermissions('cms.team_member.read')
   async get(@Param('profileId', ParseUUIDPipe) profileId: string, @Req() request: ApiRequest) {
-    return { data: await this.profiles.getAdmin(profileId), meta: { requestId: request.requestId } };
+    return {
+      data: await this.profiles.getAdmin(profileId),
+      meta: { requestId: request.requestId },
+    };
   }
 
   @Post()
@@ -60,7 +83,12 @@ export class TeamMemberProfileAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.profiles.create(body, user.userId, idempotencyKey ?? '', auditRequestContext(request));
+    const data = await this.profiles.create(
+      body,
+      user.userId,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -103,7 +131,12 @@ export class TeamMemberProfileAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.profiles.updateDraft(profileId, body, user.userId, auditRequestContext(request));
+    const data = await this.profiles.updateDraft(
+      profileId,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -118,7 +151,12 @@ export class TeamMemberProfileAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.profiles.publish(profileId, body.expectedRevisionId, user.userId, auditRequestContext(request));
+    const data = await this.profiles.publish(
+      profileId,
+      body.expectedRevisionId,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -133,7 +171,12 @@ export class TeamMemberProfileAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.profiles.unpublish(profileId, body.expectedPublishedRevisionId, user.userId, auditRequestContext(request));
+    const data = await this.profiles.unpublish(
+      profileId,
+      body.expectedPublishedRevisionId,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -148,7 +191,13 @@ export class TeamMemberProfileAdminController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.profiles.archive(profileId, body.expectedVersion, body.reason, user.userId, auditRequestContext(request));
+    const data = await this.profiles.archive(
+      profileId,
+      body.expectedVersion,
+      body.reason,
+      user.userId,
+      auditRequestContext(request),
+    );
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -163,7 +212,11 @@ export class TeamMemberProfileAdminController {
     @Req() request: ApiRequest,
   ) {
     const data = await this.profiles.reorder(
-      body.orderedProfileIds, body.expectedVersions, user.userId, idempotencyKey ?? '', auditRequestContext(request),
+      body.orderedProfileIds,
+      body.expectedVersions,
+      user.userId,
+      idempotencyKey ?? '',
+      auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
   }

@@ -15,17 +15,23 @@ const context = {
 describe('CmsStarterProvisioningService', () => {
   it('returns a no-op when PRIMARY already exists without inspecting or repairing other starter records', async () => {
     const tx = {
-      $queryRaw: vi.fn()
+      $queryRaw: vi
+        .fn()
         .mockResolvedValueOnce([{ locked: 1 }])
         .mockResolvedValueOnce([{ id: 'site-configuration-1' }]),
       $executeRaw: vi.fn(),
     };
     const prisma = {
-      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) =>
+        callback(tx),
+      ),
     } as unknown as PrismaService;
     const audit = { record: vi.fn() } as unknown as AuditService;
     const service = new CmsStarterProvisioningService(
-      prisma, audit, new CmsTemplateRegistry(), new SiteConfigurationRegistry(),
+      prisma,
+      audit,
+      new CmsTemplateRegistry(),
+      new SiteConfigurationRegistry(),
     );
 
     await expect(service.provision('owner-1', context)).resolves.toEqual({
@@ -39,7 +45,8 @@ describe('CmsStarterProvisioningService', () => {
 
   it('creates all starter pages including TEAM_DIRECTORY, FAQ source, menus and SiteConfiguration in one transaction', async () => {
     const tx = {
-      $queryRaw: vi.fn()
+      $queryRaw: vi
+        .fn()
         .mockResolvedValueOnce([{ locked: 1 }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([])
@@ -48,18 +55,33 @@ describe('CmsStarterProvisioningService', () => {
       $executeRaw: vi.fn().mockResolvedValue(1),
     };
     const prisma = {
-      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) =>
+        callback(tx),
+      ),
     } as unknown as PrismaService;
     const audit = { record: vi.fn().mockResolvedValue(undefined) } as unknown as AuditService;
     const service = new CmsStarterProvisioningService(
-      prisma, audit, new CmsTemplateRegistry(), new SiteConfigurationRegistry(),
+      prisma,
+      audit,
+      new CmsTemplateRegistry(),
+      new SiteConfigurationRegistry(),
     );
 
     const result = await service.provision('owner-1', context);
 
     expect(result).toMatchObject({
       provisioned: true,
-      pageSlugs: ['home', 'gallery', 'about', 'contact', 'team', 'faq', 'refund', 'terms', 'privacy'],
+      pageSlugs: [
+        'home',
+        'gallery',
+        'about',
+        'contact',
+        'team',
+        'faq',
+        'refund',
+        'terms',
+        'privacy',
+      ],
       faqCount: 8,
     });
     expect(tx.$executeRaw).toHaveBeenCalledTimes(49);
@@ -69,18 +91,24 @@ describe('CmsStarterProvisioningService', () => {
 
   it('aborts atomically when starter slugs, menus or FAQ source records already exist without PRIMARY', async () => {
     const tx = {
-      $queryRaw: vi.fn()
+      $queryRaw: vi
+        .fn()
         .mockResolvedValueOnce([{ locked: 1 }])
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ slug: 'refund' }]),
       $executeRaw: vi.fn(),
     };
     const prisma = {
-      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx)),
+      $transaction: vi.fn(async (callback: (client: typeof tx) => Promise<unknown>) =>
+        callback(tx),
+      ),
     } as unknown as PrismaService;
     const audit = { record: vi.fn() } as unknown as AuditService;
     const service = new CmsStarterProvisioningService(
-      prisma, audit, new CmsTemplateRegistry(), new SiteConfigurationRegistry(),
+      prisma,
+      audit,
+      new CmsTemplateRegistry(),
+      new SiteConfigurationRegistry(),
     );
 
     await expect(service.provision('owner-1', context)).rejects.toBeInstanceOf(ConflictException);

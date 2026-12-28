@@ -58,7 +58,14 @@ export function buildCheckoutContextCookie(
 ): string {
   const maxAge = Math.max(0, Math.floor((absoluteExpiresAt.getTime() - Date.now()) / 1000));
   const secure = nodeEnvironment === 'production' ? '; Secure' : '';
-  return checkoutContextCookieName(nodeEnvironment) + '=' + encodeURIComponent(token)
-    + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + maxAge
-    + '; Expires=' + absoluteExpiresAt.toUTCString() + secure;
+  return (
+    checkoutContextCookieName(nodeEnvironment) +
+    '=' +
+    encodeURIComponent(token) +
+    '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' +
+    maxAge +
+    '; Expires=' +
+    absoluteExpiresAt.toUTCString() +
+    secure
+  );
 }

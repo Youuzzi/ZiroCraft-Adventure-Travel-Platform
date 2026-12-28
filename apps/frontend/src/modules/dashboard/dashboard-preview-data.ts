@@ -26,10 +26,12 @@ export async function getDashboardPreviewRows(section: string): Promise<Dashboar
       id: tripPackage.id,
       primary: tripPackage.title,
       secondary: [
-        tripPackage.destinations.map(destination => destination.name).join(', '),
+        tripPackage.destinations.map((destination) => destination.name).join(', '),
         tripPackage.participationType === 'OPEN_TRIP' ? 'Open Trip' : 'Private Trip',
-        tripPackage.experienceCategories.map(category => category.name).join(', '),
-      ].filter(Boolean).join(' · '),
+        tripPackage.experienceCategories.map((category) => category.name).join(', '),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       status: 'SAMPLE',
     }));
   }

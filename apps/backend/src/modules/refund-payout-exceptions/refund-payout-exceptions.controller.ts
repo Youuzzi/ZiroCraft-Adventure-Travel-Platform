@@ -1,5 +1,15 @@
 import {
-  Body, Controller, Get, Headers, Header, Param, ParseUUIDPipe, Post, Query, Req, UseGuards,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
@@ -33,7 +43,11 @@ export class RefundPayoutExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.exceptions.list(
-      refundId, Number(limit ?? 50), Number(offset ?? 0), user.userId, auditRequestContext(request),
+      refundId,
+      Number(limit ?? 50),
+      Number(offset ?? 0),
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -64,7 +78,11 @@ export class RefundPayoutExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.exceptions.createProofUploadIntent(
-      refundId, exceptionId, body, user.userId, auditRequestContext(request),
+      refundId,
+      exceptionId,
+      body,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -81,7 +99,11 @@ export class RefundPayoutExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.exceptions.completeProofUpload(
-      refundId, exceptionId, uploadIntentId, user.userId, auditRequestContext(request),
+      refundId,
+      exceptionId,
+      uploadIntentId,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -98,7 +120,13 @@ export class RefundPayoutExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.exceptions.decide(
-      refundId, exceptionId, 'VERIFIED', body, key, user.userId, auditRequestContext(request),
+      refundId,
+      exceptionId,
+      'VERIFIED',
+      body,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -115,7 +143,13 @@ export class RefundPayoutExceptionsController {
     @Req() request: ApiRequest,
   ) {
     return this.exceptions.decide(
-      refundId, exceptionId, 'REJECTED', body, key, user.userId, auditRequestContext(request),
+      refundId,
+      exceptionId,
+      'REJECTED',
+      body,
+      key,
+      user.userId,
+      auditRequestContext(request),
     );
   }
 
@@ -130,6 +164,12 @@ export class RefundPayoutExceptionsController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.exceptions.proof(refundId, exceptionId, reason, user.userId, auditRequestContext(request));
+    return this.exceptions.proof(
+      refundId,
+      exceptionId,
+      reason,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 }

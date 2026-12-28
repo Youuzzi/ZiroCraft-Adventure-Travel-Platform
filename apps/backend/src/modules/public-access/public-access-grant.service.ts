@@ -4,8 +4,12 @@ import { createHmac, randomBytes } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
 
 type GrantExecutor = Pick<PrismaService, '$executeRaw' | '$queryRaw'>;
-interface StatusRow { status: string }
-interface ExpiryRow { expires_at: Date }
+interface StatusRow {
+  status: string;
+}
+interface ExpiryRow {
+  expires_at: Date;
+}
 
 function configuredInteger(name: string, fallback: number, min: number, max: number): number {
   const value = Number(process.env[name] ?? fallback);
@@ -17,10 +21,12 @@ function configuredInteger(name: string, fallback: number, min: number, max: num
 
 @Injectable()
 export class PublicAccessGrantService {
-
   getBookingGrantExpiry(departureEndAt: Date, bookingTerminalAt: Date | null): Date {
     const graceDays = configuredInteger('PUBLIC_BOOKING_ACCESS_GRACE_DAYS', 30, 1, 365);
-    const base = Math.max(departureEndAt.getTime(), bookingTerminalAt?.getTime() ?? departureEndAt.getTime());
+    const base = Math.max(
+      departureEndAt.getTime(),
+      bookingTerminalAt?.getTime() ?? departureEndAt.getTime(),
+    );
     const expiry = new Date(base + graceDays * 86_400_000);
     if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now()) {
       throw new ConflictException('Booking access grant expiry has elapsed');
@@ -96,7 +102,11 @@ export class PublicAccessGrantService {
     return { token, expiresAt: rows[0].expires_at };
   }
 
-  async validateBookingGrant(executor: GrantExecutor, bookingId: string, token: string): Promise<boolean> {
+  async validateBookingGrant(
+    executor: GrantExecutor,
+    bookingId: string,
+    token: string,
+  ): Promise<boolean> {
     const digest = this.tryDigest(token, 'booking');
     const legacyDigest = this.tryLegacyBookingDigest(token);
     if (!digest && !legacyDigest) return false;
@@ -149,7 +159,8 @@ export class PublicAccessGrantService {
 
   bookingCookieName(reference: string): string {
     this.assertBookingReference(reference);
-    const prefix = process.env.NODE_ENV === 'production' ? '__Secure-booking-access-' : 'zc_booking_access_';
+    const prefix =
+      process.env.NODE_ENV === 'production' ? '__Secure-booking-access-' : 'zc_booking_access_';
     return prefix + reference;
   }
 
@@ -162,7 +173,13 @@ export class PublicAccessGrantService {
     return this.cookieName('private-trip-access', reference);
   }
 
-  setAccessCookie(response: Response, name: string, token: string, expiresAt: Date, path = '/'): void {
+  setAccessCookie(
+    response: Response,
+    name: string,
+    token: string,
+    expiresAt: Date,
+    path = '/',
+  ): void {
     response.cookie(name, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -173,7 +190,12 @@ export class PublicAccessGrantService {
   }
 
   clearAccessCookie(response: Response, name: string, path = '/'): void {
-    response.clearCookie(name, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path });
+    response.clearCookie(name, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path,
+    });
   }
 
   private assertBookingReference(reference: string): void {

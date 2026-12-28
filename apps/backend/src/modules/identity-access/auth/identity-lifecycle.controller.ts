@@ -80,7 +80,14 @@ export class IdentityLifecycleController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.lifecycle.grantUserPermission(userId, permissionCode, body.reason, key, user.userId, auditRequestContext(request));
+    return this.lifecycle.grantUserPermission(
+      userId,
+      permissionCode,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post('admin/users/:userId/permissions/:permissionCode/revoke')
@@ -97,7 +104,14 @@ export class IdentityLifecycleController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.lifecycle.revokeUserPermission(userId, permissionCode, body.reason, key, user.userId, auditRequestContext(request));
+    return this.lifecycle.revokeUserPermission(
+      userId,
+      permissionCode,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Get('admin/roles')
@@ -130,7 +144,14 @@ export class IdentityLifecycleController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.lifecycle.grantRole(userId, roleCode, body.reason, key, user.userId, auditRequestContext(request));
+    return this.lifecycle.grantRole(
+      userId,
+      roleCode,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post('admin/users/:userId/roles/:roleCode/revoke')
@@ -147,7 +168,14 @@ export class IdentityLifecycleController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    return this.lifecycle.revokeRole(userId, roleCode, body.reason, key, user.userId, auditRequestContext(request));
+    return this.lifecycle.revokeRole(
+      userId,
+      roleCode,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post('admin/users/invitations')
@@ -164,7 +192,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('IDENTITY_INVITATION_CREATE', body.email, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'IDENTITY_INVITATION_CREATE',
+      body.email,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.createInvitation(body, key, user.userId, context);
   }
 
@@ -183,7 +217,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('IDENTITY_INVITATION_RESEND', userId, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'IDENTITY_INVITATION_RESEND',
+      userId,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.resendInvitation(userId, body.reason, key, user.userId, context);
   }
 
@@ -202,7 +242,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('IDENTITY_INVITATION_REVOKE', userId, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'IDENTITY_INVITATION_REVOKE',
+      userId,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.revokeInvitation(userId, body.reason, key, user.userId, context);
   }
 
@@ -215,7 +261,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('IDENTITY_INVITATION_ACCEPT', body.token, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'IDENTITY_INVITATION_ACCEPT',
+      body.token,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.acceptInvitation(body.token, body.password, context);
   }
 
@@ -228,7 +280,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('PASSWORD_RESET_REQUEST', body.email, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'PASSWORD_RESET_REQUEST',
+      body.email,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.requestPasswordReset(body.email, context);
   }
 
@@ -241,7 +299,13 @@ export class IdentityLifecycleController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const context = auditRequestContext(request);
-    await this.rateLimit.consume('PASSWORD_RESET_CONFIRM', body.token, context.sourceIp, response, context.requestId);
+    await this.rateLimit.consume(
+      'PASSWORD_RESET_CONFIRM',
+      body.token,
+      context.sourceIp,
+      response,
+      context.requestId,
+    );
     return this.lifecycle.confirmPasswordReset(body.token, body.newPassword, context);
   }
 }

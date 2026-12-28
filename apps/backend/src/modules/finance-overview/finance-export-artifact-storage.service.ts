@@ -1,5 +1,11 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, open, unlink, link, readdir } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
@@ -46,7 +52,8 @@ export class FinanceExportArtifactStorage {
       fail('FINANCE_EXPORT_STORAGE_ROOT_NOT_ISOLATED');
     }
     const version = process.env.FINANCE_EXPORT_ENCRYPTION_ACTIVE_KEY_VERSION ?? 'v1';
-    if (!VERSIONS.includes(version as KeyVersion)) fail('FINANCE_EXPORT_ENCRYPTION_KEY_VERSION_INVALID');
+    if (!VERSIONS.includes(version as KeyVersion))
+      fail('FINANCE_EXPORT_ENCRYPTION_KEY_VERSION_INVALID');
     return { root, version: version as KeyVersion };
   }
 
@@ -64,7 +71,11 @@ export class FinanceExportArtifactStorage {
   }): Promise<{ storageKey: string; checksumSha256: string }> {
     const config = this.config();
     this.identity(input);
-    if (!Buffer.isBuffer(input.plaintext) || input.plaintext.length < 1 || input.plaintext.length > MAX_BYTES) {
+    if (
+      !Buffer.isBuffer(input.plaintext) ||
+      input.plaintext.length < 1 ||
+      input.plaintext.length > MAX_BYTES
+    ) {
       fail('FINANCE_EXPORT_ARTIFACT_SIZE_INVALID');
     }
 
@@ -134,8 +145,10 @@ export class FinanceExportArtifactStorage {
     try {
       file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') fail('FINANCE_EXPORT_ARTIFACT_NOT_FOUND');
-      if ((error as NodeJS.ErrnoException)?.code === 'ELOOP') fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT')
+        fail('FINANCE_EXPORT_ARTIFACT_NOT_FOUND');
+      if ((error as NodeJS.ErrnoException)?.code === 'ELOOP')
+        fail('FINANCE_EXPORT_ARTIFACT_INVALID');
       fail('FINANCE_EXPORT_ARTIFACT_READ_FAILED');
     }
 
@@ -145,7 +158,8 @@ export class FinanceExportArtifactStorage {
       this.assertPrivateFile(info);
       if (info.size < 1 || info.size > MAX_BYTES + 4096) fail('FINANCE_EXPORT_ARTIFACT_INVALID');
       bytes = await file.readFile();
-      if (bytes.length < 1 || bytes.length > MAX_BYTES + 4096) fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+      if (bytes.length < 1 || bytes.length > MAX_BYTES + 4096)
+        fail('FINANCE_EXPORT_ARTIFACT_INVALID');
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
       fail('FINANCE_EXPORT_ARTIFACT_READ_FAILED');
@@ -179,7 +193,12 @@ export class FinanceExportArtifactStorage {
     const nonce = Buffer.from(envelope.nonce, 'base64url');
     const tag = Buffer.from(envelope.tag, 'base64url');
     const encrypted = Buffer.from(envelope.ciphertext, 'base64url');
-    if (nonce.length !== 12 || tag.length !== 16 || encrypted.length < 1 || encrypted.length > MAX_BYTES) {
+    if (
+      nonce.length !== 12 ||
+      tag.length !== 16 ||
+      encrypted.length < 1 ||
+      encrypted.length > MAX_BYTES
+    ) {
       fail('FINANCE_EXPORT_ARTIFACT_ENVELOPE_INVALID');
     }
 
@@ -207,7 +226,8 @@ export class FinanceExportArtifactStorage {
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return;
-      if ((error as NodeJS.ErrnoException)?.code === 'ELOOP') fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+      if ((error as NodeJS.ErrnoException)?.code === 'ELOOP')
+        fail('FINANCE_EXPORT_ARTIFACT_INVALID');
       fail('FINANCE_EXPORT_ARTIFACT_DELETE_FAILED');
     } finally {
       await file?.close().catch(() => undefined);
@@ -241,7 +261,8 @@ export class FinanceExportArtifactStorage {
       } catch (error) {
         if (error instanceof ServiceUnavailableException) throw error;
         if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') continue;
-        if ((error as NodeJS.ErrnoException)?.code === 'ELOOP') fail('FINANCE_EXPORT_ARTIFACT_INVALID');
+        if ((error as NodeJS.ErrnoException)?.code === 'ELOOP')
+          fail('FINANCE_EXPORT_ARTIFACT_INVALID');
         fail('FINANCE_EXPORT_ARTIFACT_DELETE_FAILED');
       } finally {
         await file?.close().catch(() => undefined);
@@ -258,7 +279,8 @@ export class FinanceExportArtifactStorage {
       for (const component of components) {
         current = resolve(current, component);
         const info = await lstat(current);
-        if (info.isSymbolicLink() || !info.isDirectory()) fail('FINANCE_EXPORT_STORAGE_ROOT_INVALID');
+        if (info.isSymbolicLink() || !info.isDirectory())
+          fail('FINANCE_EXPORT_STORAGE_ROOT_INVALID');
       }
       const info = await lstat(root);
       const uid = process.getuid?.();
@@ -277,7 +299,10 @@ export class FinanceExportArtifactStorage {
   }
 
   private async openVerifiedRoot(path: string): Promise<FileHandle> {
-    const handle = await open(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+    const handle = await open(
+      path,
+      constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
+    );
     try {
       const info = await handle.stat();
       const uid = process.getuid?.();
@@ -307,7 +332,9 @@ export class FinanceExportArtifactStorage {
   }
 
   private path(root: string, key: string): string {
-    const filename = key.startsWith(STORAGE_KEY_PREFIX) ? key.slice(STORAGE_KEY_PREFIX.length) : key;
+    const filename = key.startsWith(STORAGE_KEY_PREFIX)
+      ? key.slice(STORAGE_KEY_PREFIX.length)
+      : key;
     if (!/^(?:[a-f0-9]{48}\.enc|\.[a-f0-9]{48}\.tmp)$/.test(filename)) {
       fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
     }
@@ -317,7 +344,11 @@ export class FinanceExportArtifactStorage {
   }
 
   private keyCheck(key: string): void {
-    if (typeof key !== 'string' || !key.startsWith(STORAGE_KEY_PREFIX) || !/^[a-f0-9]{48}\.enc$/.test(key.slice(STORAGE_KEY_PREFIX.length))) {
+    if (
+      typeof key !== 'string' ||
+      !key.startsWith(STORAGE_KEY_PREFIX) ||
+      !/^[a-f0-9]{48}\.enc$/.test(key.slice(STORAGE_KEY_PREFIX.length))
+    ) {
       fail('FINANCE_EXPORT_ARTIFACT_KEY_INVALID');
     }
   }
@@ -334,7 +365,9 @@ export class FinanceExportArtifactStorage {
   }
 
   private aad(input: { installationId: string; jobId: string; reportKey: string }): Buffer {
-    return Buffer.from(['nun-finance-export', 'v1', input.installationId, input.jobId, input.reportKey].join(':'));
+    return Buffer.from(
+      ['nun-finance-export', 'v1', input.installationId, input.jobId, input.reportKey].join(':'),
+    );
   }
 
   private key(version: KeyVersion): Buffer {

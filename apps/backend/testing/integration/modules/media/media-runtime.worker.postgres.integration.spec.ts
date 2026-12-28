@@ -68,7 +68,7 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     try {
       await scannerDatabase?.disconnect();
       await variantDatabase?.disconnect();
-      await db.$transaction(async tx => {
+      await db.$transaction(async (tx) => {
         await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
         await tx.$executeRaw`DELETE FROM audit_events WHERE entity_type = 'MEDIA_ASSET' AND entity_id = ${mediaAssetId}::uuid`;
         await tx.$executeRaw`DELETE FROM outbox_messages WHERE aggregate_type = 'MEDIA_ASSET' AND aggregate_id = ${mediaAssetId}::uuid`;
@@ -91,13 +91,16 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       const url = String(input);
       const request = JSON.parse(String(init?.body)) as Record<string, unknown>;
       if (url.endsWith('/v1/scans')) {
-        return new Response(JSON.stringify({
-          objectVersion: request.objectVersion,
-          status: 'CLEAN',
-          engine: 'postgres-integration-scanner',
-          engineVersion: '1.0.0',
-          resultCode: 'NO_THREATS',
-        }), { status: 200, headers: { 'content-type': 'application/json' } });
+        return new Response(
+          JSON.stringify({
+            objectVersion: request.objectVersion,
+            status: 'CLEAN',
+            engine: 'postgres-integration-scanner',
+            engineVersion: '1.0.0',
+            resultCode: 'NO_THREATS',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
       }
       throw new Error('Unexpected media provider request: ' + url);
     });
@@ -113,16 +116,24 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     await scanner.onModuleInit();
     await scanner.onModuleDestroy();
 
-    const scannerOutbox = await db.$queryRaw<Array<{ status: string; last_error: string | null; attempt_count: number }>>`
+    const scannerOutbox = await db.$queryRaw<
+      Array<{ status: string; last_error: string | null; attempt_count: number }>
+    >`
       SELECT status, last_error, attempt_count FROM outbox_messages WHERE id = ${scannerEventId}::uuid
     `;
-    expect(scannerOutbox[0]).toMatchObject({ status: 'PROCESSED', last_error: null, attempt_count: 1 });
+    expect(scannerOutbox[0]).toMatchObject({
+      status: 'PROCESSED',
+      last_error: null,
+      attempt_count: 1,
+    });
 
-    const scanned = await db.$queryRaw<Array<{
-      scan_status: string;
-      scan_engine: string | null;
-      scan_result_code: string | null;
-    }>>`
+    const scanned = await db.$queryRaw<
+      Array<{
+        scan_status: string;
+        scan_engine: string | null;
+        scan_result_code: string | null;
+      }>
+    >`
       SELECT scan_status, scan_engine, scan_result_code
       FROM media_assets WHERE id = ${mediaAssetId}::uuid
     `;
@@ -134,16 +145,35 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
 
     const imageProcessor = {
       inspectAndCreateSafeVariants: vi.fn(async () => ({
-        sourceObjectVersion: sourceVersion, sourceChecksumSha256: sourceChecksum,
-        detectedMimeType: 'image/png' as const, width: 1200, height: 800, totalPixels: 960_000,
-        exifStripped: true as const, orientationNormalized: true as const,
+        sourceObjectVersion: sourceVersion,
+        sourceChecksumSha256: sourceChecksum,
+        detectedMimeType: 'image/png' as const,
+        width: 1200,
+        height: 800,
+        totalPixels: 960_000,
+        exifStripped: true as const,
+        orientationNormalized: true as const,
         variants: [
-          { profile: 'PUBLIC_THUMBNAIL' as const, storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
-            objectVersion: thumbnailVersion, mimeType: 'image/png' as const, sizeBytes: 12_000,
-            checksumSha256: 'b'.repeat(64), width: 480, height: 320 },
-          { profile: 'PUBLIC_DISPLAY' as const, storageKey: 'private/derived/' + mediaAssetId + '/display',
-            objectVersion: displayVersion, mimeType: 'image/png' as const, sizeBytes: 48_000,
-            checksumSha256: 'c'.repeat(64), width: 1200, height: 800 },
+          {
+            profile: 'PUBLIC_THUMBNAIL' as const,
+            storageKey: 'private/derived/' + mediaAssetId + '/thumbnail',
+            objectVersion: thumbnailVersion,
+            mimeType: 'image/png' as const,
+            sizeBytes: 12_000,
+            checksumSha256: 'b'.repeat(64),
+            width: 480,
+            height: 320,
+          },
+          {
+            profile: 'PUBLIC_DISPLAY' as const,
+            storageKey: 'private/derived/' + mediaAssetId + '/display',
+            objectVersion: displayVersion,
+            mimeType: 'image/png' as const,
+            sizeBytes: 48_000,
+            checksumSha256: 'c'.repeat(64),
+            width: 1200,
+            height: 800,
+          },
         ],
       })),
     } as unknown as MediaImageProcessingGateway;
@@ -151,12 +181,14 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
     await variant.onModuleInit();
     await variant.onModuleDestroy();
 
-    const storedVariants = await db.$queryRaw<Array<{
-      profile: string;
-      source_object_version: string;
-      storage_object_version: string;
-      storage_key: string;
-    }>>`
+    const storedVariants = await db.$queryRaw<
+      Array<{
+        profile: string;
+        source_object_version: string;
+        storage_object_version: string;
+        storage_key: string;
+      }>
+    >`
       SELECT profile, source_object_version, storage_object_version, storage_key
       FROM media_asset_variants
       WHERE media_asset_id = ${mediaAssetId}::uuid
@@ -183,11 +215,11 @@ describe.skipIf(!enabled)('Media Runtime PostgreSQL worker lifecycle integration
       WHERE entity_type = 'MEDIA_ASSET' AND entity_id = ${mediaAssetId}::uuid
       GROUP BY action
     `;
-    const actions = new Map(variantAudit.map(row => [row.action, row.count]));
+    const actions = new Map(variantAudit.map((row) => [row.action, row.count]));
     expect(actions.get('MEDIA_ASSET_SCAN_COMPLETED')).toBe(1);
     expect(actions.get('MEDIA_ASSET_SAFE_VARIANTS_READY')).toBe(1);
 
-    expect(fetchMock.mock.calls.map(call => String(call[0]))).toEqual([
+    expect(fetchMock.mock.calls.map((call) => String(call[0]))).toEqual([
       'https://scanner.example.invalid/v1/scans',
     ]);
   });

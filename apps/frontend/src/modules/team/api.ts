@@ -57,10 +57,18 @@ function toProfile(member: ApiTeamMember): DemoTeamProfile {
     galleryUrls: member.gallery?.map((item) => item.url) ?? [],
     ...(member.cta ? { cta: member.cta } : {}),
     ...(member.experienceLabel ? { experienceLabel: member.experienceLabel } : {}),
-    ...(member.experienceStartYear !== null && member.experienceStartYear !== undefined ? { experienceStartYear: member.experienceStartYear } : {}),
-    ...(member.tripCount !== null && member.tripCount !== undefined ? { tripCount: member.tripCount } : {}),
-    ...(member.ratingValue !== null && member.ratingValue !== undefined ? { ratingValue: member.ratingValue } : {}),
-    ...(member.reviewCount !== null && member.reviewCount !== undefined ? { reviewCount: member.reviewCount } : {}),
+    ...(member.experienceStartYear !== null && member.experienceStartYear !== undefined
+      ? { experienceStartYear: member.experienceStartYear }
+      : {}),
+    ...(member.tripCount !== null && member.tripCount !== undefined
+      ? { tripCount: member.tripCount }
+      : {}),
+    ...(member.ratingValue !== null && member.ratingValue !== undefined
+      ? { ratingValue: member.ratingValue }
+      : {}),
+    ...(member.reviewCount !== null && member.reviewCount !== undefined
+      ? { reviewCount: member.reviewCount }
+      : {}),
     languages: [],
     status: 'ACTIVE',
     portraitStatus: portrait ? 'PUBLISHED_PORTRAIT' : 'PENDING_APPROVED_PORTRAIT',
@@ -74,7 +82,9 @@ function toProfile(member: ApiTeamMember): DemoTeamProfile {
 
 export class ApiTeamRepository implements TeamRepository {
   async getAll(): Promise<DemoTeamProfile[]> {
-    const result = await apiRequest<ApiList<ApiTeamMember>>('/public/team-members?page=1&pageSize=100');
+    const result = await apiRequest<ApiList<ApiTeamMember>>(
+      '/public/team-members?page=1&pageSize=100',
+    );
     return result.data.map(toProfile);
   }
 

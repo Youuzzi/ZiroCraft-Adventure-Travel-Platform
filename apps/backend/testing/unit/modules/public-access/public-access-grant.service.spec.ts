@@ -23,7 +23,8 @@ describe('PublicAccessGrantService', () => {
 
   it('issues a random 256-bit Booking token and persists only its HMAC digest', async () => {
     const bookingId = '11111111-1111-4111-8111-111111111111';
-    const queryRaw = vi.fn()
+    const queryRaw = vi
+      .fn()
       .mockResolvedValueOnce([{ id: bookingId }])
       .mockResolvedValueOnce([{ expires_at: new Date(Date.now() + 40 * 86_400_000) }]);
     const service = new PublicAccessGrantService();
@@ -36,7 +37,10 @@ describe('PublicAccessGrantService', () => {
     );
 
     expect(grant.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const [template, ...values] = queryRaw.mock.calls[1] as unknown as [TemplateStringsArray, ...unknown[]];
+    const [template, ...values] = queryRaw.mock.calls[1] as unknown as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     expect(template.join(' ')).toContain('access_token_hash');
     expect(Buffer.isBuffer(values[1])).toBe(true);
     expect((values[1] as Buffer).length).toBe(32);
@@ -48,19 +52,26 @@ describe('PublicAccessGrantService', () => {
     const queryRaw = vi.fn().mockResolvedValue([{ id: 'grant-id' }]);
     const service = new PublicAccessGrantService();
 
-    await expect(service.validateBookingGrant(
-      { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
-      '11111111-1111-4111-8111-111111111111',
-      token,
-    )).resolves.toBe(true);
+    await expect(
+      service.validateBookingGrant(
+        { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
+        '11111111-1111-4111-8111-111111111111',
+        token,
+      ),
+    ).resolves.toBe(true);
 
     const [, ...values] = queryRaw.mock.calls[0] as unknown as [TemplateStringsArray, ...unknown[]];
-    const expected = createHmac('sha256', Buffer.from(hmacKey, 'base64')).update('booking').update('\0').update(token).digest();
+    const expected = createHmac('sha256', Buffer.from(hmacKey, 'base64'))
+      .update('booking')
+      .update('\0')
+      .update(token)
+      .digest();
     expect((values[1] as Buffer).equals(expected)).toBe(true);
   });
 
   it('revokes an existing Request grant before creating a fresh 180-day grant', async () => {
-    const queryRaw = vi.fn()
+    const queryRaw = vi
+      .fn()
       .mockResolvedValueOnce([{ status: 'SUBMITTED' }])
       .mockResolvedValueOnce([{ expires_at: new Date(Date.now() + 180 * 86_400_000) }]);
     const executeRaw = vi.fn().mockResolvedValue(1);
@@ -73,7 +84,10 @@ describe('PublicAccessGrantService', () => {
 
     expect(grant.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(executeRaw).toHaveBeenCalledTimes(1);
-    const [template, ...values] = queryRaw.mock.calls[1] as unknown as [TemplateStringsArray, ...unknown[]];
+    const [template, ...values] = queryRaw.mock.calls[1] as unknown as [
+      TemplateStringsArray,
+      ...unknown[],
+    ];
     expect(template.join(' ')).toContain("INTERVAL '1 day'");
     expect(values[2]).toBe(180);
   });
@@ -81,10 +95,12 @@ describe('PublicAccessGrantService', () => {
   it('refuses to issue a Request grant after conversion or closure', async () => {
     const queryRaw = vi.fn().mockResolvedValue([{ status: 'CONVERTED' }]);
     const service = new PublicAccessGrantService();
-    await expect(service.issuePrivateTripRequestGrant(
-      { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
-      '22222222-2222-4222-8222-222222222222',
-    )).rejects.toThrow('Closed or converted Request');
+    await expect(
+      service.issuePrivateTripRequestGrant(
+        { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
+        '22222222-2222-4222-8222-222222222222',
+      ),
+    ).rejects.toThrow('Closed or converted Request');
   });
 
   it('uses host-only Secure HttpOnly SameSite=Lax cookies', () => {
@@ -93,16 +109,26 @@ describe('PublicAccessGrantService', () => {
     const reference = 'BK-2026-0001';
     const name = service.bookingCookieName(reference);
     const path = service.bookingCookiePath(reference);
-    service.setAccessCookie(response as never, name, 'opaque-token', new Date(Date.now() + 60_000), path);
+    service.setAccessCookie(
+      response as never,
+      name,
+      'opaque-token',
+      new Date(Date.now() + 60_000),
+      path,
+    );
 
     expect(name).toBe('__Secure-booking-access-BK-2026-0001');
     expect(path).toBe('/api/v1/public/bookings/BK-2026-0001');
-    expect(response.cookie).toHaveBeenCalledWith(name, 'opaque-token', expect.objectContaining({
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-      path,
-    }));
+    expect(response.cookie).toHaveBeenCalledWith(
+      name,
+      'opaque-token',
+      expect.objectContaining({
+        httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+        path,
+      }),
+    );
     expect(response.cookie.mock.calls[0]?.[2]).not.toHaveProperty('domain');
     service.clearAccessCookie(response as never, name, path);
     expect(response.clearCookie).toHaveBeenCalledWith(name, expect.objectContaining({ path }));
@@ -111,11 +137,13 @@ describe('PublicAccessGrantService', () => {
   it('rejects malformed tokens without querying persistence', async () => {
     const queryRaw = vi.fn();
     const service = new PublicAccessGrantService();
-    await expect(service.validateBookingGrant(
-      { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
-      '11111111-1111-4111-8111-111111111111',
-      'bad',
-    )).resolves.toBe(false);
+    await expect(
+      service.validateBookingGrant(
+        { $queryRaw: queryRaw, $executeRaw: vi.fn() } as never,
+        '11111111-1111-4111-8111-111111111111',
+        'bad',
+      ),
+    ).resolves.toBe(false);
     expect(queryRaw).not.toHaveBeenCalled();
   });
 });

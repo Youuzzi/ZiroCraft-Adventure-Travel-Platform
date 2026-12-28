@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchAllActiveCrewProfiles, type CrewProfileOption } from '../../../../../src/modules/operations/crew-roster/crew-roster-data.ts';
+import {
+  fetchAllActiveCrewProfiles,
+  type CrewProfileOption,
+} from '../../../../../src/modules/operations/crew-roster/crew-roster-data.ts';
 
 function profile(id: number): CrewProfileOption {
   return {

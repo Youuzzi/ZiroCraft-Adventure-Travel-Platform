@@ -18,8 +18,16 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
       icon: BriefcaseBusiness,
       values: member.organizationalRoles,
     },
-    { title: member.status === 'DEMO' ? 'Peran operasional · SAMPLE' : 'Peran operasional', icon: UserRound, values: member.operationalRoles },
-    { title: member.status === 'DEMO' ? 'Keahlian · SAMPLE' : 'Keahlian dan spesialisasi', icon: BadgeCheck, values: member.skills },
+    {
+      title: member.status === 'DEMO' ? 'Peran operasional · SAMPLE' : 'Peran operasional',
+      icon: UserRound,
+      values: member.operationalRoles,
+    },
+    {
+      title: member.status === 'DEMO' ? 'Keahlian · SAMPLE' : 'Keahlian dan spesialisasi',
+      icon: BadgeCheck,
+      values: member.skills,
+    },
   ];
 
   return (
@@ -33,7 +41,11 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
       <section className="mt-8 grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
         <div className="relative flex aspect-[4/5] flex-col items-center justify-center overflow-hidden bg-surface-muted text-ink-muted">
           {member.portraitUrl ? (
-            <img src={member.portraitUrl} alt={member.name} className="absolute inset-0 h-full w-full object-cover" />
+            <img
+              src={member.portraitUrl}
+              alt={member.name}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
           ) : (
             <>
               <UserRound size={54} strokeWidth={1.2} aria-hidden="true" />
@@ -43,7 +55,9 @@ export default async function TeamMemberPage({ params }: TeamMemberPageProps) {
         </div>
         <div>
           <p className="text-xs font-semibold text-forest">
-            {member.status === 'DEMO' ? 'Profil DEMO · bukan anggota terverifikasi' : 'Profil tim NUN ADVENTURE'}
+            {member.status === 'DEMO'
+              ? 'Profil DEMO · bukan anggota terverifikasi'
+              : 'Profil tim NUN ADVENTURE'}
           </p>
           <h1 className="mt-4 font-editorial text-5xl font-normal leading-tight text-ink sm:text-6xl">
             {member.name}

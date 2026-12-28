@@ -3,19 +3,39 @@ import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/media-delivery.service.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 
-type DestinationRow = { id: string; slug: string; name: string; description: string | null; region: string | null; media_asset_id: string; alt_text: string | null; caption: string | null };
-type ProductRow = { id: string; slug: string; participation_type: string; revision_id: string; revision_number: number; content_snapshot: unknown };
+type DestinationRow = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  region: string | null;
+  media_asset_id: string;
+  alt_text: string | null;
+  caption: string | null;
+};
+type ProductRow = {
+  id: string;
+  slug: string;
+  participation_type: string;
+  revision_id: string;
+  revision_number: number;
+  content_snapshot: unknown;
+};
 
 @Injectable()
 export class DestinationPublicService {
-  constructor(private readonly prisma: PrismaService, private readonly media: MediaDeliveryService,
-    private readonly snapshots: TravelProductSnapshotRegistry) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly media: MediaDeliveryService,
+    private readonly snapshots: TravelProductSnapshotRegistry,
+  ) {}
 
   async list(query: { search?: string; page?: string; pageSize?: string }) {
     const page = this.integer(query.page, 1, 1, 100000);
     const pageSize = this.integer(query.pageSize, 20, 1, 100);
     const search = query.search?.trim() || null;
-    if (search && (search.length > 180 || /[\u0000-\u001f\u007f]/.test(search))) throw new BadRequestException({ code: 'CATALOG_SEARCH_INVALID' });
+    if (search && (search.length > 180 || /[\u0000-\u001f\u007f]/.test(search)))
+      throw new BadRequestException({ code: 'CATALOG_SEARCH_INVALID' });
     const total = await this.prisma.$queryRaw<Array<{ total: bigint }>>`
       SELECT count(*)::bigint AS total
       FROM destinations d
@@ -72,7 +92,7 @@ export class DestinationPublicService {
         )
       ORDER BY d.name,d.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
     `;
-    const items = await Promise.all(rows.map(row => this.project(row)));
+    const items = await Promise.all(rows.map((row) => this.project(row)));
     const available = items.filter((item): item is NonNullable<typeof item> => item !== null);
     return { items: available, page, pageSize, total: Number(total[0]?.total ?? 0n) };
   }
@@ -115,7 +135,9 @@ export class DestinationPublicService {
     let cover;
     try {
       cover = await this.media.resolveCatalogDestinationMedia({
-        destinationId: row.id, mediaAssetId: row.media_asset_id, usageRole: 'COVER',
+        destinationId: row.id,
+        mediaAssetId: row.media_asset_id,
+        usageRole: 'COVER',
       });
     } catch (error) {
       if (error instanceof NotFoundException) return null;
@@ -133,42 +155,68 @@ export class DestinationPublicService {
         ) AS published_destination(value) WHERE published_destination.value->>'id'=${row.id}::text)
       ORDER BY p.slug,p.id
     `;
-    const relatedProducts = products.map(product => {
+    const relatedProducts = products.map((product) => {
       const snapshot = this.snapshots.validatePublished(product.content_snapshot);
       const content = snapshot.content as Record<string, unknown>;
-      const packages = Array.isArray(snapshot.packages) ? snapshot.packages as Array<Record<string, unknown>> : [];
-      const experienceCategories = Array.isArray(snapshot.experienceCategories) ? snapshot.experienceCategories : [];
-      const amounts = packages.flatMap(pkg => Array.isArray(pkg.tiers)
-        ? (pkg.tiers as Array<Record<string, unknown>>).map(tier => tier.unitAmount) : []);
+      const packages = Array.isArray(snapshot.packages)
+        ? (snapshot.packages as Array<Record<string, unknown>>)
+        : [];
+      const experienceCategories = Array.isArray(snapshot.experienceCategories)
+        ? snapshot.experienceCategories
+        : [];
+      const amounts = packages.flatMap((pkg) =>
+        Array.isArray(pkg.tiers)
+          ? (pkg.tiers as Array<Record<string, unknown>>).map((tier) => tier.unitAmount)
+          : [],
+      );
       return {
-        id: product.id, slug: product.slug, title: typeof content.title === 'string' ? content.title : product.slug,
-        shortDescription: typeof content.shortDescription === 'string' ? content.shortDescription : null,
-        participationType: product.participation_type, experienceCategories,
-        startingPrice: this.minimumAmount(amounts), currency: packages.length > 0 ? 'IDR' : null,
+        id: product.id,
+        slug: product.slug,
+        title: typeof content.title === 'string' ? content.title : product.slug,
+        shortDescription:
+          typeof content.shortDescription === 'string' ? content.shortDescription : null,
+        participationType: product.participation_type,
+        experienceCategories,
+        startingPrice: this.minimumAmount(amounts),
+        currency: packages.length > 0 ? 'IDR' : null,
       };
     });
     if (!relatedProducts.length) return null;
-    return { id: row.id, slug: row.slug, name: row.name, description: row.description,
-      region: row.region, cover: { ...cover, altText: cover.altText ?? row.alt_text, caption: cover.caption ?? row.caption },
-      products: relatedProducts };
+    return {
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      description: row.description,
+      region: row.region,
+      cover: {
+        ...cover,
+        altText: cover.altText ?? row.alt_text,
+        caption: cover.caption ?? row.caption,
+      },
+      products: relatedProducts,
+    };
   }
 
   private minimumAmount(values: unknown[]): string | null {
-    const valid = values.filter((value): value is string =>
-      typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.test(value));
+    const valid = values.filter(
+      (value): value is string =>
+        typeof value === 'string' && /^(0|[1-9][0-9]{0,11})(?:\.00)?$/.test(value),
+    );
     if (!valid.length) return null;
     return valid
-      .map(value => BigInt(value.replace(/\.00$/, '')))
-      .reduce((minimum, amount) => amount < minimum ? amount : minimum)
+      .map((value) => BigInt(value.replace(/\.00$/, '')))
+      .reduce((minimum, amount) => (amount < minimum ? amount : minimum))
       .toString();
   }
   private validateSlug(value: string) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 180) throw new BadRequestException({ code: 'DESTINATION_SLUG_INVALID' });
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 180)
+      throw new BadRequestException({ code: 'DESTINATION_SLUG_INVALID' });
   }
   private integer(raw: string | undefined, fallback: number, min: number, max: number) {
     if (raw === undefined) return fallback;
     const value = Number(raw);
-    if (!Number.isSafeInteger(value) || value < min || value > max) throw new BadRequestException({ code: 'PAGINATION_INVALID' });
+    if (!Number.isSafeInteger(value) || value < min || value > max)
+      throw new BadRequestException({ code: 'PAGINATION_INVALID' });
     return value;
   }
 }

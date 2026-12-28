@@ -11,7 +11,8 @@ import { FinanceReportService } from '../../../../src/modules/finance-overview/f
 import { FinanceReportExportService } from '../../../../src/modules/finance-overview/finance-report-export.service.js';
 import { FinanceReportExportWorker } from '../../../../src/modules/finance-overview/finance-report-export.worker.js';
 
-const enabled = process.env.FINANCE_EXPORT_ROLE_INTEGRATION === '1' && Boolean(process.env.DATABASE_URL);
+const enabled =
+  process.env.FINANCE_EXPORT_ROLE_INTEGRATION === '1' && Boolean(process.env.DATABASE_URL);
 describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', () => {
   let admin: PrismaService | undefined;
   let worker: ReturnType<typeof createDatabaseClient> | undefined;
@@ -34,8 +35,12 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     await admin.$connect();
     const workerPassword = randomBytes(32).toString('hex');
     const readerPassword = randomBytes(32).toString('hex');
-    await admin.$executeRawUnsafe("ALTER ROLE nun_finance_export_worker PASSWORD '" + workerPassword + "'");
-    await admin.$executeRawUnsafe("ALTER ROLE nun_finance_export_reader PASSWORD '" + readerPassword + "'");
+    await admin.$executeRawUnsafe(
+      "ALTER ROLE nun_finance_export_worker PASSWORD '" + workerPassword + "'",
+    );
+    await admin.$executeRawUnsafe(
+      "ALTER ROLE nun_finance_export_reader PASSWORD '" + readerPassword + "'",
+    );
     const workerUrl = new URL(process.env.DATABASE_URL!);
     workerUrl.username = 'nun_finance_export_worker';
     workerUrl.password = workerPassword;
@@ -69,20 +74,38 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     exportStorage = new FinanceExportArtifactStorage();
     await exportStorage.assertReady();
     const reports = new FinanceReportService(new FinanceOverviewService(admin!));
-    exportService = new FinanceReportExportService(admin!, reports, exportStorage, { record: vi.fn() } as never, exportConnections);
+    exportService = new FinanceReportExportService(
+      admin!,
+      reports,
+      exportStorage,
+      { record: vi.fn() } as never,
+      exportConnections,
+    );
     exportWorker = new FinanceReportExportWorker(exportConnections, reports, exportStorage);
   }, 30_000);
 
   afterAll(async () => {
     if (admin && exportJobId) {
-      const rows = await admin.$queryRawUnsafe<Array<{ idempotency_record_id: string }>>(
-        'SELECT idempotency_record_id FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId,
-      ).catch(() => []);
-      await admin.$executeRawUnsafe('DELETE FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId).catch(() => undefined);
-      if (rows[0]) await admin.$executeRawUnsafe('DELETE FROM idempotency_records WHERE id=$1::uuid', rows[0].idempotency_record_id).catch(() => undefined);
+      const rows = await admin
+        .$queryRawUnsafe<
+          Array<{ idempotency_record_id: string }>
+        >('SELECT idempotency_record_id FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId)
+        .catch(() => []);
+      await admin
+        .$executeRawUnsafe('DELETE FROM finance_report_export_jobs WHERE id=$1::uuid', exportJobId)
+        .catch(() => undefined);
+      if (rows[0])
+        await admin
+          .$executeRawUnsafe(
+            'DELETE FROM idempotency_records WHERE id=$1::uuid',
+            rows[0].idempotency_record_id,
+          )
+          .catch(() => undefined);
     }
     if (admin && exportUserId) {
-      await admin.$executeRawUnsafe('DELETE FROM users WHERE id=$1::uuid', exportUserId).catch(() => undefined);
+      await admin
+        .$executeRawUnsafe('DELETE FROM users WHERE id=$1::uuid', exportUserId)
+        .catch(() => undefined);
     }
     await exportStorage?.deleteAllArtifacts().catch(() => undefined);
     await exportConnections?.onModuleDestroy().catch(() => undefined);
@@ -98,7 +121,10 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
     exportUserId = randomUUID();
     await admin!.$executeRawUnsafe(
       "INSERT INTO users(id,email,normalized_email,display_name,password_hash,status) VALUES ($1::uuid,$2,$2,$3,$4,'ACTIVE')",
-      exportUserId, exportUserId + '@finance-export-e2e.invalid', 'Finance Export E2E', 'ci-placeholder-not-for-auth',
+      exportUserId,
+      exportUserId + '@finance-export-e2e.invalid',
+      'Finance Export E2E',
+      'ci-placeholder-not-for-auth',
     );
     const body = {
       reportKey: 'recorded-expenses' as const,
@@ -107,18 +133,29 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
       reason: 'Integration test of restricted Finance export worker and reader.',
     };
     const idempotencyKey = 'ci-export-e2e-' + randomUUID();
-    const created = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
+    const created = await exportService!.create(body, idempotencyKey, exportUserId, {
+      requestId: randomUUID(),
+    });
     exportJobId = created.id;
     expect(created.status).toBe('QUEUED');
-    const replay = await exportService!.create(body, idempotencyKey, exportUserId, { requestId: randomUUID() });
+    const replay = await exportService!.create(body, idempotencyKey, exportUserId, {
+      requestId: randomUUID(),
+    });
     expect(replay.id).toBe(created.id);
-    await expect(exportService!.getStatus(created.id, randomUUID())).rejects.toMatchObject({ response: { code: 'FINANCE_EXPORT_JOB_NOT_FOUND' } });
+    await expect(exportService!.getStatus(created.id, randomUUID())).rejects.toMatchObject({
+      response: { code: 'FINANCE_EXPORT_JOB_NOT_FOUND' },
+    });
 
     await exportWorker!.processBatch();
     const completed = await exportService!.getStatus(created.id, exportUserId);
     expect(completed.status).toBe('SUCCEEDED');
     expect(completed.expiresAt).not.toBeNull();
-    const file = await exportService!.getDownload(created.id, exportUserId, 'Integration test Finance export download.', { requestId: randomUUID() });
+    const file = await exportService!.getDownload(
+      created.id,
+      exportUserId,
+      'Integration test Finance export download.',
+      { requestId: randomUUID() },
+    );
     const csv = file.content.toString('utf8');
     expect(file.content.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(true);
     expect(csv).toContain('recordCount');
@@ -135,26 +172,60 @@ describe.skipIf(!enabled)('Finance export actual restricted PostgreSQL logins', 
   });
 
   it('allows only the worker to call lease and cleanup functions without direct job-table access', async () => {
-    await expect(worker!.$queryRawUnsafe('SELECT * FROM claim_finance_report_export_job($1::varchar,$2::integer)', 'ci-real-login', 120))
-      .resolves.toBeDefined();
-    await expect(worker!.$queryRawUnsafe('SELECT * FROM list_expired_finance_report_export_jobs($1::integer)', 10))
-      .resolves.toBeDefined();
-    await expect(worker!.$queryRawUnsafe('SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)', 'ci-real-login'))
-      .resolves.toBeDefined();
-    await expect(worker!.$queryRawUnsafe('SELECT id FROM finance_report_export_jobs LIMIT 1')).rejects.toThrow();
-    await expect(reader!.$queryRawUnsafe('SELECT * FROM claim_finance_report_export_job($1::varchar,$2::integer)', 'ci-reader', 120))
-      .rejects.toThrow();
-    await expect(reader!.$queryRawUnsafe('SELECT * FROM list_expired_finance_report_export_jobs($1::integer)', 10))
-      .rejects.toThrow();
-    await expect(reader!.$queryRawUnsafe('SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)', 'ci-reader'))
-      .rejects.toThrow();
+    await expect(
+      worker!.$queryRawUnsafe(
+        'SELECT * FROM claim_finance_report_export_job($1::varchar,$2::integer)',
+        'ci-real-login',
+        120,
+      ),
+    ).resolves.toBeDefined();
+    await expect(
+      worker!.$queryRawUnsafe(
+        'SELECT * FROM list_expired_finance_report_export_jobs($1::integer)',
+        10,
+      ),
+    ).resolves.toBeDefined();
+    await expect(
+      worker!.$queryRawUnsafe(
+        'SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)',
+        'ci-real-login',
+      ),
+    ).resolves.toBeDefined();
+    await expect(
+      worker!.$queryRawUnsafe('SELECT id FROM finance_report_export_jobs LIMIT 1'),
+    ).rejects.toThrow();
+    await expect(
+      reader!.$queryRawUnsafe(
+        'SELECT * FROM claim_finance_report_export_job($1::varchar,$2::integer)',
+        'ci-reader',
+        120,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      reader!.$queryRawUnsafe(
+        'SELECT * FROM list_expired_finance_report_export_jobs($1::integer)',
+        10,
+      ),
+    ).rejects.toThrow();
+    await expect(
+      reader!.$queryRawUnsafe(
+        'SELECT invalidate_finance_report_export_jobs_after_restore($1::varchar)',
+        'ci-reader',
+      ),
+    ).rejects.toThrow();
   });
 
   it('limits reader login to allowlisted report columns and denies sensitive tables and writes', async () => {
-    await expect(reader!.$queryRawUnsafe('SELECT id,status,created_at FROM bookings WHERE false')).resolves.toBeDefined();
+    await expect(
+      reader!.$queryRawUnsafe('SELECT id,status,created_at FROM bookings WHERE false'),
+    ).resolves.toBeDefined();
     await expect(reader!.$queryRawUnsafe('SELECT id FROM users LIMIT 1')).rejects.toThrow();
-    await expect(reader!.$queryRawUnsafe('SELECT id FROM finance_report_export_jobs LIMIT 1')).rejects.toThrow();
-    await expect(reader!.$executeRawUnsafe("UPDATE bookings SET status='CANCELLED' WHERE false")).rejects.toThrow();
+    await expect(
+      reader!.$queryRawUnsafe('SELECT id FROM finance_report_export_jobs LIMIT 1'),
+    ).rejects.toThrow();
+    await expect(
+      reader!.$executeRawUnsafe("UPDATE bookings SET status='CANCELLED' WHERE false"),
+    ).rejects.toThrow();
     await expect(worker!.$queryRawUnsafe('SELECT id FROM bookings LIMIT 1')).rejects.toThrow();
   });
 });
