@@ -4363,3 +4363,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pemeriksaan repository tree tidak menemukan path `apps/api/` atau `apps/web/` yang masih aktif. Sampel relative import pada test unit/boundary/HTTP integration sesuai dengan lokasi source di `src/`; pemeriksaan ini belum menjadi bukti kompilasi semua test.
 - Belum ditemukan workflow run CI untuk exact head `68954d6ba1faa802b47a870a98c3aeb4f4befb27`. Run sukses sebelumnya pada `aee6f1c1014de9eb592e20ab95f9ea5937c1a48f` bukan bukti validasi head ini.
 - **Status:** relokasi struktural dan cakupan konfigurasi telah diaudit secara statis. Full import resolution, lint, typecheck, build, test suite, dan CI exact-head masih pending; tidak ada klaim lulus.
+
+### 9.569 — Sinkronisasi README frontend dengan struktur repository
+
+- README frontend diperbarui agar memakai nama package Rush yang aktif, `@zirocraft/travel-frontend`, bukan nama lama `@zirocraft/travel-web`.
+- Struktur dokumentasi frontend kini mencantumkan folder `testing/` yang menampung test di luar `src/`, sesuai relokasi test yang sudah dilakukan.
+- Keterangan batas booking/pembayaran diarahkan ke kontrak API yang berlaku dan tracker implementasi, bukan lagi menyatakan secara umum bahwa UI masih menunggu API yang belum tersedia.
+- **Status:** koreksi dokumentasi frontend selesai; tidak mengubah source aplikasi atau perilaku runtime.
