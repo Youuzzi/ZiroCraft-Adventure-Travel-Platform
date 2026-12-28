@@ -4467,7 +4467,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 ### 9.583 — Audit alias import frontend dan konfigurasi CI
 
 - Konfigurasi `apps/frontend/tsconfig.json` masih memetakan alias `@/features/*` ke folder fisik `src/modules/*`. Ini merupakan ketidaksinkronan penamaan konseptual, bukan bukti path import rusak; belum dimigrasikan karena seluruh referensi lintas app/module/test perlu diinventarisasi sebelum perubahan massal.
-- Alias umum `@/*` tetap menunjuk ke `src/*`. Migrasi alias fitur ke nama `@/modules/*) menjadi pekerjaan audit frontend berikutnya.
+- Alias umum `@/*` tetap menunjuk ke `src/*`. Migrasi alias fitur ke nama `@/modules/*` menjadi pekerjaan audit frontend berikutnya.
 - Workflow CI memakai event `pull_request` untuk target `main` tanpa filter path. Namun API workflow tidak mengembalikan run untuk exact head `984f94b83874eb9a126238525777f3e64ea518b2`; penyebabnya belum terkonfirmasi.
 - **Status:** konfigurasi statis dibaca; alias migration dan investigasi CI masih pending. Tidak ada klaim validasi runtime.
 
