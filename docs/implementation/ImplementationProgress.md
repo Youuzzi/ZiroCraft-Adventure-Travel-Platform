@@ -4752,3 +4752,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Dari inventaris CI #5353, `apps/frontend/prettier.config.cjs` termasuk file yang dilaporkan tidak sesuai format. Properti terakhir `semi: true` tidak memiliki trailing comma, berbeda dengan hasil Prettier untuk konfigurasi `trailingComma: all`.
 - Tambahkan trailing comma pada properti terakhir; tidak ada perubahan nilai opsi, cakupan formatter, atau perilaku aplikasi.
 - **Status:** satu file konfigurasi dinormalisasi. Batch berikutnya tetap harus memeriksa diff dan exact-head CI; 451 file lain dari inventaris awal belum ditangani.
+
+
+### 9.613 — Pengecualian bundle bootstrap Rush yang dihasilkan tooling
+
+- Inventarisasi CI menunjukkan empat file `common/scripts/install-run*.js` terdeteksi sebagai tidak sesuai Prettier. Header setiap file secara eksplisit menyatakan file dihasilkan oleh Rush dan perubahan manual akan ditimpa saat Rush diperbarui; isinya berupa webpack bundle bootstrap/vendor, bukan source proyek yang dipelihara manual.
+- Pola spesifik `common/scripts/install-run*.js` ditambahkan ke `.prettierignore`. Pengecualian tidak mencakup `common/scripts/` secara keseluruhan, sehingga script proyek lain tetap diperiksa.
+- Tidak mengubah file bundle, konfigurasi Rush, atau perilaku runtime. CI exact-head akan memverifikasi apakah pengecualian mengurangi temuan sebagaimana diharapkan.
