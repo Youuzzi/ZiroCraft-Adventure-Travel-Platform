@@ -1,6 +1,6 @@
-# Web
+# Frontend
 
-Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package Rush: `@zirocraft/travel-web`.
+Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package Rush: `@zirocraft/travel-frontend`.
 
 ## Struktur
 
@@ -8,6 +8,7 @@ Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package
 - `src/modules`: modul fitur per domain.
 - `src/components`: komponen visual bersama.
 - `src/lib`: API client, session/CSRF memory, dan utilitas.
+- `testing`: test frontend di luar source produksi.
 - `public`: logo dan aset visual publik.
 
 ## Aturan
@@ -22,6 +23,6 @@ Frontend Next.js untuk website publik NUN ADVENTURE dan Admin Dashboard. Package
 
 - Website publik berfokus pada Open Trip, Private Trip, Camping, One Day Trip, destinasi, tim, informasi kontak, FAQ, dan kebijakan.
 - Dashboard mengikuti domain operasional yang sudah ditetapkan backend.
-- Booking dan pembayaran tidak boleh disimulasikan sebagai transaksi nyata. UI menunggu API katalog, jadwal, Booking, dan pembayaran yang belum tersedia.
+- Booking dan pembayaran tidak boleh disimulasikan sebagai transaksi nyata. UI mengikuti kontrak API backend yang berlaku; status fitur yang belum lengkap dicatat pada `docs/implementation/ImplementationProgress.md`.
 - Merchandise, rental, partnership, layanan transportasi terpisah, dan blog bukan bagian dari V1.
 - Galeri hanya berisi inspirasi visual; foto perjalanan bukan penawaran layanan tambahan.
