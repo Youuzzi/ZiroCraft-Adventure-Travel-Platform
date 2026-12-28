@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
-import { MediaPublicReadDatabase } from './media-public-read.database.js';
-import { MediaDeliveryService } from './media-delivery.service.js';
-import type { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
+import { MediaPublicReadDatabase } from '../../../../src/modules/media/media-public-read.database.js';
+import { MediaDeliveryService } from '../../../../src/modules/media/media-delivery.service.js';
+import type { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
 
 const row = {
   media_asset_id: '11111111-1111-4111-8111-111111111111',

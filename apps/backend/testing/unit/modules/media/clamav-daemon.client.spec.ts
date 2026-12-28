@@ -1,7 +1,7 @@
 import { createServer } from 'node:net';
 import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ClamAvDaemonClient } from './clamav-daemon.client.js';
+import { ClamAvDaemonClient } from '../../../../src/modules/media/clamav-daemon.client.js';
 
 let server: ReturnType<typeof createServer> | undefined;
 let port: number | undefined;

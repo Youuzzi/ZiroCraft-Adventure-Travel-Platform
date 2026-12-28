@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AuditService } from '../identity-access/audit/audit.service.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
-import { MediaDeliveryDatabase } from './media-delivery.database.js';
-import { MediaVisibilityService } from './media-visibility.service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import type { AuthenticatedUser } from '../../../../src/modules/identity-access/auth/auth.types.js';
+import { MediaDeliveryDatabase } from '../../../../src/modules/media/media-delivery.database.js';
+import { MediaVisibilityService } from '../../../../src/modules/media/media-visibility.service.js';
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const userId = '22222222-2222-4222-8222-222222222222';

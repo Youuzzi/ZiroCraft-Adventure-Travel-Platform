@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaCacheInvalidationDatabase } from './media-cache-invalidation.database.js';
-import { MediaCacheInvalidationWorker } from './media-cache-invalidation.worker.js';
-import type { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { MediaCacheInvalidationDatabase } from '../../../../src/modules/media/media-cache-invalidation.database.js';
+import { MediaCacheInvalidationWorker } from '../../../../src/modules/media/media-cache-invalidation.worker.js';
+import type { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
 
 const assetId = '11111111-1111-4111-8111-111111111111';
 const assetId2 = '22222222-2222-4222-8222-222222222222';

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundException, StreamableFile } from '@nestjs/common';
 import { Readable } from 'node:stream';
-import { MediaPublicDeliveryController } from './media-public-delivery.controller.js';
-import type { MediaDeliveryService } from './media-delivery.service.js';
-import type { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaPublicDeliveryController } from '../../../../src/modules/media/media-public-delivery.controller.js';
+import type { MediaDeliveryService } from '../../../../src/modules/media/media-delivery.service.js';
+import type { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
 
 afterEach(() => vi.unstubAllEnvs());
 

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { NotFoundException } from '@nestjs/common';
-import { MediaPublicDeliveryController } from './media-public-delivery.controller.js';
-import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaPublicDeliveryController } from '../../../../src/modules/media/media-public-delivery.controller.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
+import { LocalFilesystemStorageAdapter } from '../../../../src/modules/media/local-filesystem-storage.adapter.js';
 
 const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
 

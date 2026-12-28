@@ -4323,3 +4323,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test Identity dipindahkan ke `apps/backend/testing/unit/modules/identity-access/`, meliputi session cookie, authorization/step-up guards, CSRF, delivery envelope/worker, MFA encryption, password hashing, rate limit, dan TOTP.
 - Relative imports diarahkan ulang ke source produksi; skenario keamanan dan assertions dipertahankan.
 - **Status:** unit test Identity security yang dipilih pada batch ini sudah direlokasi. Unit test Media, Operations, Outbox, Payment, Scheduling, Backup, WhatsApp, dan Security middleware masih perlu dipindahkan; exact-head validation tetap pending.
+
+### 9.563 — Relokasi unit test Media
+
+- Lima belas unit test Media dipindahkan ke `apps/backend/testing/unit/modules/media/`, mencakup ClamAV, filesystem storage, cache/cleanup, delivery, image processing, library, runtime, scanning, storage, variant, dan visibility.
+- Relative imports diarahkan ulang ke source produksi; skenario keamanan media, storage, worker, dan delivery dipertahankan.
+- **Status:** seluruh 15 unit test Media yang terdeteksi pada audit awal telah direlokasi. Domain Operations, Payment, Scheduling, Backup, WhatsApp, Outbox, dan middleware Security masih tersisa; validasi exact-head pending.

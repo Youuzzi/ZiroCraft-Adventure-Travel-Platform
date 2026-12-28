@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Readable } from 'node:stream';
-import { MediaScannerGateway } from './media-scanner.gateway.js';
-import type { MediaStorageGateway } from './media-storage.gateway.js';
-import type { ClamAvDaemonClient } from './clamav-daemon.client.js';
+import { MediaScannerGateway } from '../../../../src/modules/media/media-scanner.gateway.js';
+import type { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
+import type { ClamAvDaemonClient } from '../../../../src/modules/media/clamav-daemon.client.js';
 
 const input = {
   storageKey: 'private/quarantine/cms_content/asset-1',

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MediaStorageGateway } from './media-storage.gateway.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
 
 const version = 'provider-version-0007';
 const expiresAt = new Date(Date.now() + 60_000).toISOString();

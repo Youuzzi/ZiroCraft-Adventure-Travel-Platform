@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MediaPublicDeliveryGateway } from './media-public-delivery.gateway.js';
-import { LocalFilesystemStorageAdapter } from './local-filesystem-storage.adapter.js';
+import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
+import { LocalFilesystemStorageAdapter } from '../../../../src/modules/media/local-filesystem-storage.adapter.js';
 
 const input = {
   mediaAssetId: '11111111-1111-4111-8111-111111111111',
