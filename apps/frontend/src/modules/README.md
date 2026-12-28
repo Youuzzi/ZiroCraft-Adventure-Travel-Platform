@@ -18,6 +18,6 @@ Source frontend dikelompokkan berdasarkan domain agar mudah dicari dan diaudit.
 - `website-content/` — halaman, navigasi, galeri, media, dan konten website.
 - `whatsapp/` — pengaturan otomatisasi WhatsApp.
 
-Folder lain hanya ditambahkan saat ada tanggung jawab domain yang nyata. Jangan membuat folder per satu file atau memecah komponen yang masih memiliki lifecycle dan alasan perubahan yang sama.
+Folder dibuat berdasarkan tanggung jawab domain, bukan sekadar jumlah file. Folder yang saat ini hanya berisi satu file tetap dapat dipertahankan jika mewakili batas domain atau area operasional yang jelas dan tidak tepat digabung dengan domain lain. Sebaliknya, jangan membuat folder khusus hanya untuk membungkus satu file yang sebenarnya masih menjadi bagian alami dari domain tetangga. Jangan memecah komponen yang masih memiliki lifecycle dan alasan perubahan yang sama.
 
 Nama file di dalam folder domain harus singkat dan spesifik. Hindari mengulang nama domain pada setiap file jika konteks folder sudah jelas; gunakan nama yang lebih lengkap hanya bila diperlukan untuk membedakan tanggung jawab atau menghindari ambiguitas. Test tetap berada di `apps/frontend/testing/`, bukan di dalam `src/modules/`.
