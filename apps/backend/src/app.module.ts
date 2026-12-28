@@ -13,10 +13,10 @@ import { ExpenseModule } from './modules/expense/expense.module.js';
 import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-adjustment.module.js';
 import { FinanceOverviewModule } from './modules/finance-overview/finance-overview.module.js';
 import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
-import { CmsModule } from './modules/cms/module.js';
-import { CatalogModule } from './modules/catalog/module.js';
+import { CmsModule } from './modules/cms/cms.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { SchedulingModule } from './modules/scheduling/scheduling.module.js';
-import { BookingModule } from './modules/booking/module.js';
+import { BookingModule } from './modules/booking/booking.module.js';
 import { SystemBackupModule } from './modules/system-backup/system-backup.module.js';
 import { WhatsAppModule } from './modules/whatsapp/whatsapp.module.js';
 
