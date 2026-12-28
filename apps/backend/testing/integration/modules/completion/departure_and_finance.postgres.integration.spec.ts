@@ -5,7 +5,7 @@ import { AuditService } from '../../../../src/modules/identity-access/audit/audi
 import { CrewProfilesService } from '../../../../src/modules/operations/crew-profiles/profiles.service.js';
 import { CrewRosterService } from '../../../../src/modules/operations/crew-roster/roster.service.js';
 import { ExpenseService } from '../../../../src/modules/expense/expense.service.js';
-import { FinanceAdjustmentService } from '../../../../src/modules/finance-adjustment/finance-adjustment.service.js';
+import { FinanceAdjustmentService } from '../../../../src/modules/finance-adjustment/adjustment.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const audit = new AuditService();
