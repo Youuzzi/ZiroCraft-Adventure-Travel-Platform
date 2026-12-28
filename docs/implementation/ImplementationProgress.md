@@ -4447,3 +4447,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik domain Refund Payout Exceptions diganti menjadi `refund-payout-exceptions.controller.ts`, `refund-payout-exceptions.service.ts`, dan `refund-payout-exceptions.module.ts`.
 - Import internal, registrasi `AppModule`, dan unit test service diperbarui. DTO yang sudah memiliki nama spesifik tidak diubah.
 - **Status:** rename struktural diterapkan dalam satu commit; validasi compiler/lint/test/CI exact-head belum dilakukan.
+
+
+### 9.581 — Audit struktur nama file backend setelah kelompok Finance, Expense, dan Operations
+
+- Domain yang sudah menggunakan nama file eksplisit setelah audit ini: Health, Finance Adjustment, Finance Reconciliation, Expense (termasuk kategori), Finance Overview, Crew Roster, Crew Profiles, Departure Manifest, Payment Exceptions, dan Refund Payout Exceptions.
+- Perubahan mencakup path file serta referensi import/registrasi dan test terkait; tidak dimaksudkan mengubah aturan bisnis atau perilaku runtime.
+- Masih ada modul dengan file `module.ts` generik (antara lain Booking, Catalog, CMS) yang perlu diaudit sebelum rename. Audit penamaan belum dianggap selesai.
+- **Status:** sepuluh kelompok domain di atas telah dirapikan secara struktural; seluruh validasi build, lint, typecheck, test suite, dan CI pada exact head masih pending.
