@@ -4,7 +4,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { IdentityAccessModule } from './modules/identity-access/identity-access.module.js';
 import { PublicAccessModule } from './modules/public-access/public-access.module.js';
 import { PaymentExceptionsModule } from './modules/payment-exceptions/payment-exceptions.module.js';
-import { RefundPayoutExceptionsModule } from './modules/refund-payout-exceptions/module.js';
+import { RefundPayoutExceptionsModule } from './modules/refund-payout-exceptions/refund-payout-exceptions.module.js';
 import { CrewRosterModule } from './modules/operations/crew-roster/crew-roster.module.js';
 import { DepartureManifestModule } from './modules/operations/departure-manifest/departure-manifest.module.js';
 import { ParticipantPermitModule } from './modules/booking/participant-permit.module.js';

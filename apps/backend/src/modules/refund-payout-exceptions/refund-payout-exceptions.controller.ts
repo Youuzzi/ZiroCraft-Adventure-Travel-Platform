@@ -15,7 +15,7 @@ import { CreateRefundPayoutExceptionDto } from './dto/create-refund-payout-excep
 import { CreateRefundPayoutExceptionProofIntentDto } from './dto/create-refund-payout-exception-proof-intent.dto.js';
 import { DecideRefundPayoutExceptionDto } from './dto/decide-refund-payout-exception.dto.js';
 import { RejectRefundPayoutExceptionDto } from './dto/reject-refund-payout-exception.dto.js';
-import { RefundPayoutExceptionsService } from './service.js';
+import { RefundPayoutExceptionsService } from './refund-payout-exceptions.service.js';
 
 @Controller('admin/refunds/:refundId/payout-exceptions')
 @UseGuards(SessionAuthGuard, PermissionsGuard, StepUpGuard)
