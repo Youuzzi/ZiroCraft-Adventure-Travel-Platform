@@ -11,7 +11,7 @@ import { CmsMediaController } from './cms-media.controller.js';
 import { CmsPagePublicController } from './cms-page-public.controller.js';
 import { CmsPageService } from './cms-page.service.js';
 import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
-import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
 
 const sessionToken = 's'.repeat(43);
 const csrfToken = 'c'.repeat(43);
@@ -60,7 +60,7 @@ describe('CMS media and public routes HTTP contract', () => {
         { provide: MediaLibraryService, useValue: library },
         { provide: MediaVisibilityService, useValue: visibility },
         { provide: CmsPageService, useValue: pages },
-        { provide: TeamMemberProfileService, useValue: profiles },
+        { provide: TeamMemberProfilePublicService, useValue: profiles },
         { provide: AuthService, useValue: { authenticateSession: vi.fn(async () => currentUser) } },
         { provide: CsrfTokenService, useValue: { verify: vi.fn((_session: string, supplied: string) => supplied === csrfToken) } },
       ],

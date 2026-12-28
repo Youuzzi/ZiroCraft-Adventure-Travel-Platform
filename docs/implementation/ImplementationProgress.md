@@ -4182,3 +4182,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Seluruh import diperbarui ke path aktual baru. Tidak ada test dihapus atau diubah assertion; hanya target module path.
 - Log Finance reconciliation importer memuat exit code 1 pada fixture conflict, tetapi workflow step importer sendiri berstatus SUCCESS; kegagalan job hanya pada typecheck. Ini merupakan negative conflict fixture yang diharapkan, bukan kegagalan CI tambahan.
 - **Status:** 13 unresolved imports pada tiga file integration test sudah diperbaiki. Exact-head CI berikutnya harus membuktikan typecheck dan test seluruh Rush projects berhasil; belum ada klaim lulus.
+
+### 9.545 — Perbaikan test dependency injection setelah pemisahan Team Directory
+
+- CI #52202639178 pada head 9cd0359e79fc427571a4e255252184f6e97e2374 berhasil menjalankan preflight/schema/SQL assertions, lint, API build, web build, browser E2E, Finance importer, backup/restore, dan Typecheck all Rush projects; gagal hanya pada Test all Rush projects.
+- Dua akar kegagalan ditemukan:
+  - TeamMemberProfileService spec tidak lagi memuat reflect-metadata setelah import exception Nest yang sebelumnya tidak dipakai dibersihkan. Import `reflect-metadata` ditambahkan eksplisit pada spec Admin dan Public agar decorator metadata selalu tersedia, independen dari urutan test.
+  - `cms-media-public-routes.http.integration.spec.ts` masih menyediakan mock TeamMemberProfileService untuk TeamMemberProfilePublicController. Provider dan import diganti ke TeamMemberProfilePublicService sesuai dependency controller baru. Tujuh HTTP test failures berasal dari satu DI mismatch; error teardown app.close() adalah efek lanjutan saat module compilation gagal.
+- Log importer menunjukkan fixture conflict menghasilkan IDEMPOTENCY_CONFLICT sebagaimana diharapkan; workflow step importer berstatus SUCCESS. Tidak dihitung sebagai kegagalan terpisah.
+- **Status:** kedua akar test failure diperbaiki tanpa menghapus test, mengubah route, permission, response, atau business behavior. Exact-head CI berikutnya harus menjalankan ulang seluruh Test all Rush projects.
