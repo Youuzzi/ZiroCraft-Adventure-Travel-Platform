@@ -1551,7 +1551,7 @@ Traffic dibuka kembali hanya setelah seluruh pemeriksaan wajib lulus dan operato
 
 ### 11. Runtime lokal tahap pertama
 
-Dari root repository, tool internal dapat dijalankan melalui Rush dari folder package API: `cd apps/api`, lalu `rushx backup:runtime -- create`, `verify <absolute-backup-set-directory-or-.zcbak-file>`, `preflight <absolute-.zcbak-file>`, `restore <absolute-.zcbak-file> <restore-id>`, `recover <restore-id>`, atau `finalize <restore-id>`. Owner tidak menjalankan terminal: CMS memanggil operasi runtime secara in-process setelah MFA dan maintenance fence. Implementasi command berada pada `apps/api/src/commands/backup-runtime.ts`; gunakan Rush sebagai orchestrator workspace, bukan `pnpm --filter` langsung.
+Dari root repository, tool internal dapat dijalankan melalui Rush dari folder package API: `cd apps/backend`, lalu `rushx backup:runtime -- create`, `verify <absolute-backup-set-directory-or-.zcbak-file>`, `preflight <absolute-.zcbak-file>`, `restore <absolute-.zcbak-file> <restore-id>`, `recover <restore-id>`, atau `finalize <restore-id>`. Owner tidak menjalankan terminal: CMS memanggil operasi runtime secara in-process setelah MFA dan maintenance fence. Implementasi command berada pada `apps/backend/src/commands/backup-runtime.ts`; gunakan Rush sebagai orchestrator workspace, bukan `pnpm --filter` langsung.
 
 - `create` menjalankan `pg_dump` format custom untuk database instalasi dan `tar` untuk direktori `MEDIA_STORAGE_ROOT`; PostgreSQL ACL/grant disertakan agar restore tidak menghilangkan privilege role runtime. Owner asli tidak dipertahankan (`--no-owner`), tetapi ACL role yang diperlukan tetap direkam.
 - Kedua artifact dienkripsi menggunakan AES-256-GCM sebelum disimpan pada `BACKUP_STORAGE_ROOT`. Recovery manifest v2 memuat installation ID, backup ID, waktu, application version, latest applied Prisma migration/schema version, database name + owner identity, database/media scope, ukuran, plaintext/ciphertext SHA-256, nonce, authentication tag, format, dan HMAC manifest; tidak menyimpan credential/secret/PII.
@@ -1619,7 +1619,7 @@ Ketentuan:
 - Jangan berikan hak `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, atau akses tulis ke tabel sumber canonical.
 - Jangan gunakan `DATABASE_URL` aplikasi untuk proses import.
 - Simpan kredensial pada secret manager deployment, bukan file repository.
-- Workload ID harus stabil untuk identitas worker tersebut. Command importer memvalidasi panjang maksimal 160 karakter (`apps/api/src/commands/finance-reconciliation-import.ts`); kolom `created_by_workload_id` bertipe `VARCHAR(180)` pada migration migrasi rekonsiliasi Finance dan dipetakan Prisma sebagai `@db.VarChar(180)`. Batas input aplikasi dan panjang kolom adalah batas berbeda; nilai yang diterima aplikasi tetap muat pada kolom. Data Dictionary dan DDL Design harus mempertahankan kesesuaian dengan migration/schema contract.
+- Workload ID harus stabil untuk identitas worker tersebut. Command importer memvalidasi panjang maksimal 160 karakter (`apps/backend/src/commands/finance-reconciliation-import.ts`); kolom `created_by_workload_id` bertipe `VARCHAR(180)` pada migration migrasi rekonsiliasi Finance dan dipetakan Prisma sebagai `@db.VarChar(180)`. Batas input aplikasi dan panjang kolom adalah batas berbeda; nilai yang diterima aplikasi tetap muat pada kolom. Data Dictionary dan DDL Design harus mempertahankan kesesuaian dengan migration/schema contract.
 
 Trigger `guard_reconciliation_record_insert` berjalan sebagai `SECURITY DEFINER` dengan `search_path` tetap agar dapat mengunci sumber canonical tanpa memberi importer hak update ke tabel sumber. Identitas login tetap diperiksa melalui `session_user`.
 
@@ -1659,7 +1659,7 @@ rushx finance:reconciliation:import .\statement-batch.json
 
 `sourceType` menerima `PAYMENT_TRANSACTION`, `REFUND_PAYOUT`, `REFUND_PAYOUT_EXCEPTION`, atau `PAYMENT_EXCEPTION_RETURN`. Nilai `sourceId` harus UUID. Satu batch berisi 1–1000 baris dan `rowReference` harus unik dalam batch.
 
-Validasi dan normalisasi mengikuti command pada `apps/api/src/commands/finance-reconciliation-import.ts`:
+Validasi dan normalisasi mengikuti command pada `apps/backend/src/commands/finance-reconciliation-import.ts`:
 
 - `batchReference` wajib berupa teks nonkosong maksimal 180 karakter; `rowReference` maksimal 180 karakter dan unik dalam batch.
 - `FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID` wajib nonkosong maksimal 160 karakter; koneksi harus menghasilkan `session_user = finance_reconciliation_importer`.
@@ -2115,7 +2115,7 @@ Lakukan upgrade pada maintenance window dengan API dan worker dihentikan agar wr
 
 1. Pastikan backup database dapat dipulihkan dan provision key enkripsi per instalasi. Key harus base64 dari tepat 32 byte; jangan menaruh nilainya di Git atau log. Pertahankan setiap versi key lama selama ciphertext masih menggunakannya.
 2. Deploy artefak aplikasi yang memuat migration expand dan command backfill. Jalankan Prisma migrate deploy. Migration expand menambahkan kolom ciphertext; migration contract berikutnya sengaja gagal-closed bila masih ada plaintext.
-3. Jika migration contract berhenti dengan `PARTICIPANT_PERMIT_CODE_BACKFILL_REQUIRED`, jalankan build API, lalu `rushx participant:permit:backfill` dari folder `apps/api` dengan `DATABASE_URL` dan key versi aktif tersedia pada environment proses. Command mengunci baris per batch, mengenkripsi kode, menyimpan ciphertext, lalu mengosongkan kolom plaintext dalam transaksi. Output hanya jumlah baris; nilai kode tidak dicetak.
+3. Jika migration contract berhenti dengan `PARTICIPANT_PERMIT_CODE_BACKFILL_REQUIRED`, jalankan build API, lalu `rushx participant:permit:backfill` dari folder `apps/backend` dengan `DATABASE_URL` dan key versi aktif tersedia pada environment proses. Command mengunci baris per batch, mengenkripsi kode, menyimpan ciphertext, lalu mengosongkan kolom plaintext dalam transaksi. Output hanya jumlah baris; nilai kode tidak dicetak.
 4. Setelah command sukses dan plaintext tersisa nol, tandai migration contract yang gagal sebagai rolled back menggunakan Prisma `migrate resolve --rolled-back 20261226171000_permit_code_encryption_contract`, lalu jalankan `rushx prisma:migrate:deploy` dari folder `packages/database` untuk menerapkan kontrak final yang menghapus kolom plaintext.
 5. Verifikasi schema assertions dan uji pembacaan/pencatatan Permit dengan akun Admin yang memiliki permission khusus. Baru setelah itu hidupkan kembali API/worker.
 

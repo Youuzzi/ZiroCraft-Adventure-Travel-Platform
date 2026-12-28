@@ -121,16 +121,16 @@ INSERT INTO public.outbox_messages (id, status, lease_owner, lease_until)
 VALUES ('snapshot-pending-event', 'PENDING', 'old-worker', now() + interval '1 minute');
 SQL
 
-BACKUP_OUTPUT="$(node apps/api/dist/commands/backup-runtime.js create)"
+BACKUP_OUTPUT="$(node apps/backend/dist/commands/backup-runtime.js create)"
 BACKUP_BUNDLE="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).bundlePath)' "$BACKUP_OUTPUT")"
-node apps/api/dist/commands/backup-runtime.js preflight "$BACKUP_BUNDLE"
+node apps/backend/dist/commands/backup-runtime.js preflight "$BACKUP_BUNDLE"
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.outbox_messages (id, status) VALUES ('current-pending-event', 'PENDING')"
 printf 'current-state-after-backup' > "$MEDIA_ROOT/fixture.txt"
 printf 'current-only-file' > "$MEDIA_ROOT/current-only.txt"
 
 ROLLBACK_JOB="$(node -e 'process.stdout.write(require("node:crypto").randomUUID())')"
-node apps/api/dist/commands/backup-runtime.js restore "$BACKUP_BUNDLE" "$ROLLBACK_JOB"
+node apps/backend/dist/commands/backup-runtime.js restore "$BACKUP_BUNDLE" "$ROLLBACK_JOB"
 RESTORE_OUTBOX_COUNT="$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.outbox_messages WHERE status = 'DEAD_LETTER' AND last_error = 'RESTORE_RECONCILIATION_REQUIRED'")"
 if [[ "$RESTORE_OUTBOX_COUNT" != "1" ]]; then echo "Restore must quarantine exactly one pending Outbox event." >&2; exit 1; fi
 if [[ "$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c "SELECT revoked_at IS NOT NULL FROM public.sessions WHERE id = 'snapshot-session'")" != "t" ]]; then
@@ -140,7 +140,7 @@ if [[ "$(cat "$MEDIA_ROOT/fixture.txt")" != "snapshot-before-restore" || -e "$ME
   echo "Restore must replace media with the verified snapshot." >&2; exit 1
 fi
 
-node apps/api/dist/commands/backup-runtime.js recover "$ROLLBACK_JOB"
+node apps/backend/dist/commands/backup-runtime.js recover "$ROLLBACK_JOB"
 if [[ "$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.outbox_messages WHERE id = 'current-pending-event' AND status = 'PENDING'")" != "1" ]]; then
   echo "Rollback must restore the database state that existed immediately before restore." >&2; exit 1
 fi
@@ -149,8 +149,8 @@ if [[ "$(cat "$MEDIA_ROOT/fixture.txt")" != "current-state-after-backup" || ! -e
 fi
 
 RELEASE_JOB="$(node -e 'process.stdout.write(require("node:crypto").randomUUID())')"
-node apps/api/dist/commands/backup-runtime.js restore "$BACKUP_BUNDLE" "$RELEASE_JOB"
-node apps/api/dist/commands/backup-runtime.js finalize "$RELEASE_JOB"
+node apps/backend/dist/commands/backup-runtime.js restore "$BACKUP_BUNDLE" "$RELEASE_JOB"
+node apps/backend/dist/commands/backup-runtime.js finalize "$RELEASE_JOB"
 if [[ "$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.outbox_messages WHERE id = 'snapshot-pending-event' AND status = 'DEAD_LETTER' AND last_error = 'RESTORE_RECONCILIATION_REQUIRED'")" != "1" ]]; then
   echo "Finalized restore must retain Outbox quarantine." >&2; exit 1
 fi
