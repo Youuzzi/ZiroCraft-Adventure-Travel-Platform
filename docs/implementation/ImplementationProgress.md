@@ -4407,3 +4407,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Subdomain kategori menggunakan `expense-category.controller.ts`, `expense-category.dto.ts`, dan `expense-category.service.ts`.
 - Registrasi module, import antarmodul, dan lima unit/integration test yang menggunakan service diperbarui. Implementasi dan isi test dipertahankan; perubahan hanya pada nama file serta path import.
 - **Status:** perubahan struktural diterapkan dalam satu commit. Validasi compiler, lint, seluruh test suite, dan CI exact-head belum dilakukan.
+
+
+### 9.575 — Penamaan file modul Finance Overview backend
+
+- File generik domain Finance Overview dipertegas menjadi `finance-overview.controller.ts`, `finance-overview.service.ts`, dan `finance-overview.module.ts`.
+- Registrasi `AppModule`, import internal module/controller, dan unit test service diperbarui. File laporan dan export yang sebelumnya sudah bernama spesifik tidak diubah.
+- **Status:** rename dan referensi yang teridentifikasi diterapkan dalam satu commit. Belum ada validasi runtime/compiler/lint/test/CI exact-head.
