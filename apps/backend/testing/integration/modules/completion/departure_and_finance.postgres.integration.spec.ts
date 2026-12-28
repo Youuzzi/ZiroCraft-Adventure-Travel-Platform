@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { CrewProfilesService } from '../../../../src/modules/operations/crew-profiles/service.js';
-import { CrewRosterService } from '../../../../src/modules/operations/crew-roster/service.js';
-import { ExpenseService } from '../../../../src/modules/expense/service.js';
-import { FinanceAdjustmentService } from '../../../../src/modules/finance-adjustment/service.js';
+import { CrewProfilesService } from '../../../../src/modules/operations/crew-profiles/crew-profiles.service.js';
+import { CrewRosterService } from '../../../../src/modules/operations/crew-roster/crew-roster.service.js';
+import { ExpenseService } from '../../../../src/modules/expense/expense.service.js';
+import { FinanceAdjustmentService } from '../../../../src/modules/finance-adjustment/finance-adjustment.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const audit = new AuditService();
