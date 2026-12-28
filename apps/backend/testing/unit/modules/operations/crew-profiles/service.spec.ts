@@ -3,7 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
-import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.service.js';
+import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/profiles.service.js';
 
 const profileId = '22222222-2222-4222-8222-222222222222';
 const actorId = '33333333-3333-4333-8333-333333333333';

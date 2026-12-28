@@ -15,10 +15,10 @@ import { FinanceAdjustmentController } from '../../../../../src/modules/finance-
 import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/finance-adjustment.service.js';
 import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/payment-exceptions.controller.js';
 import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/payment-exceptions.service.js';
-import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.controller.js';
-import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.service.js';
-import { CrewRosterController } from '../../../../../src/modules/operations/crew-roster/crew-roster.controller.js';
-import { CrewRosterService } from '../../../../../src/modules/operations/crew-roster/crew-roster.service.js';
+import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/profiles.controller.js';
+import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/profiles.service.js';
+import { CrewRosterController } from '../../../../../src/modules/operations/crew-roster/roster.controller.js';
+import { CrewRosterService } from '../../../../../src/modules/operations/crew-roster/roster.service.js';
 
 const sessionToken = 's'.repeat(43);
 let csrfToken: string;

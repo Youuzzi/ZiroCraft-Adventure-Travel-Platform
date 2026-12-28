@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SessionAuthGuard } from '../../../../../src/modules/identity-access/auth/session-auth.guard.js';
 import { REQUIRED_PERMISSIONS } from '../../../../../src/modules/identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../../../../src/modules/identity-access/authorization/permissions.guard.js';
-import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.controller.js';
+import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/profiles.controller.js';
 
 describe('CrewProfilesController private contact security contract', () => {
   it('requires authenticated session and permission evaluation', () => {

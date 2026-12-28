@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { DepartureManifestService } from '../../../../../src/modules/operations/departure-manifest/departure-manifest.service.js';
+import { DepartureManifestService } from '../../../../../src/modules/operations/departure-manifest/manifest.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const ids = {
