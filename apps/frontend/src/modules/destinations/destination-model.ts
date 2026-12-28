@@ -1,5 +1,5 @@
 import type { VisualAsset } from '@/lib/visual-assets';
-import type { TripExperience, TripType } from '@/features/travel/trip-taxonomy';
+import type { TripExperience, TripType } from '@/modules/catalog/trip-taxonomy';
 export type DifficultyLevel='Beginner'|'Intermediate'|'Advanced';
 export type DestinationPackage={id:string;name:string;tripType:TripType;experience:TripExperience;priceFrom:number|null;description:string;includes:string[]};
 export type DestinationMeetingPoint={name:string;prices:Record<string,number|null>};

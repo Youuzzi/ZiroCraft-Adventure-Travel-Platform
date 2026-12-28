@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { ApiError } from '@/lib/api/client';
-import { PolicyStatusPage } from '@/modules/travel/policy-status-page';
+import { PolicyStatusPage } from '@/modules/website-content/policy-status-page';
 import { getPublishedPage } from '@/modules/website-content/public-legal-content';
 
 export const dynamic = 'force-dynamic';

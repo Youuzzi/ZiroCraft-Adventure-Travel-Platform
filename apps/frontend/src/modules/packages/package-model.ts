@@ -1,5 +1,5 @@
 import type { DifficultyLevel, DestinationRecord } from '@/features/destinations/destination-model';
-import type { TripExperience, TripType } from '@/features/travel/trip-taxonomy';
+import type { TripExperience, TripType } from '@/modules/catalog/trip-taxonomy';
 
 export type TravelPackage = {
   id: string;
