@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, afterEach, vi } from 'vitest';
-import { CheckoutContextService } from './checkout-context.service.js';
+import { CheckoutContextService } from '../../../../src/modules/booking/checkout-context.service.js';
 
 const originalKey = process.env.PUBLIC_ACCESS_TOKEN_HMAC_KEY;
 const CONTEXT_ID = '11111111-1111-4111-8111-111111111111';

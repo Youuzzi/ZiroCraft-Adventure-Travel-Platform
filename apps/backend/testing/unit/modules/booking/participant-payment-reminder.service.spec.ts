@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ParticipantPaymentReminderService } from './participant-payment-reminder.service.js';
+import { ParticipantPaymentReminderService } from '../../../../src/modules/booking/participant-payment-reminder.service.js';
 
 describe('ParticipantPaymentReminderService', () => {
   it('returns only active DP participants with an outstanding share and audits each PII read without storing contact data', async () => {

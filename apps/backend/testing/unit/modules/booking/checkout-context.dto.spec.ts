@@ -3,7 +3,7 @@ import {
   buildCheckoutContextCookie,
   checkoutContextCookieName,
   readCheckoutContextToken,
-} from './checkout-context.dto.js';
+} from '../../../../src/modules/booking/checkout-context.dto.js';
 
 const originalEnvironment = process.env.NODE_ENV;
 afterEach(() => {

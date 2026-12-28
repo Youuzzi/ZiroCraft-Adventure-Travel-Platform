@@ -4268,3 +4268,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Import relatif test diarahkan ke source produksi di `src/`; test case dan assertions tidak diubah.
 - Konfigurasi Vitest diarahkan membaca `testing/**/*.spec.ts`; TypeScript typecheck memasukkan `testing/**/*.ts`; ESLint mencakup source dan testing. Konfigurasi build produksi tidak diperluas ke folder test.
 - **Status:** batch awal relokasi backend diterapkan. Audit konfigurasi build, pemeriksaan seluruh import/path, lint, typecheck, dan full test suite exact-head masih wajib.
+
+### 9.554 — Relokasi lanjutan test unit Booking
+
+- Enam unit test Booking tambahan dipindahkan ke `apps/backend/testing/unit/modules/booking/`: checkout-context DTO/service, create DTO/service, participant payment reminder, dan participant permit service.
+- Relative import test dihitung ulang agar tetap menunjuk source produksi pada `src/`; seluruh isi skenario dan assertions dipertahankan.
+- **Status:** relokasi unit test Booking berlanjut dalam batch terpisah. HTTP dan PostgreSQL integration test belum dipindahkan pada batch ini; exact-head lint/typecheck/full test masih wajib.

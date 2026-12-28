@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { assertCreateBookingPayload, assertParticipantAddressRequirement, CreateBookingDto } from './create.dto.js';
+import { assertCreateBookingPayload, assertParticipantAddressRequirement, CreateBookingDto } from '../../../../src/modules/booking/create.dto.js';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const participant = (slot: string) => ({
