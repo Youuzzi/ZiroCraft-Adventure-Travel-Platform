@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
-import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/service.js';
+import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.service.js';
 
 const profileId = '22222222-2222-4222-8222-222222222222';
 const departureId = '11111111-1111-4111-8111-111111111111';

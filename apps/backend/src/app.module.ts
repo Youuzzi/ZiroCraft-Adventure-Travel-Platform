@@ -8,7 +8,7 @@ import { RefundPayoutExceptionsModule } from './modules/refund-payout-exceptions
 import { CrewRosterModule } from './modules/operations/crew-roster/crew-roster.module.js';
 import { DepartureManifestModule } from './modules/operations/departure-manifest/module.js';
 import { ParticipantPermitModule } from './modules/booking/participant-permit.module.js';
-import { CrewProfilesModule } from './modules/operations/crew-profiles/module.js';
+import { CrewProfilesModule } from './modules/operations/crew-profiles/crew-profiles.module.js';
 import { ExpenseModule } from './modules/expense/expense.module.js';
 import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-adjustment.module.js';
 import { FinanceOverviewModule } from './modules/finance-overview/finance-overview.module.js';
