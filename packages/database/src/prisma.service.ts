@@ -5,7 +5,10 @@ import { PrismaClient } from './generated/prisma/client.js';
 import { isRuntimeRestoreInProgress } from './runtime-maintenance-state.js';
 
 export function createDatabaseClient(connectionString: string): PrismaClient {
-  if (!connectionString.trim()) throw new Error('Database connection string is required');
+  if (!connectionString.trim()) {
+    throw new Error('Database connection string is required');
+  }
+
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
