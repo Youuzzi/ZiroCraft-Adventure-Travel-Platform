@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   calculateOutstanding,
   FinanceOverviewService,
-} from '../../../../src/modules/finance-overview/finance-overview.service.js';
+} from '../../../../src/modules/finance-overview/overview.service.js';
 
 describe('FinanceOverviewService', () => {
   const tx = {

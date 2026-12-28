@@ -3,7 +3,7 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
-import { FinanceOverviewService } from './finance-overview.service.js';
+import { FinanceOverviewService } from './overview.service.js';
 
 @Controller('admin/finance')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
