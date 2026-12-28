@@ -4512,3 +4512,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ini bukan alasan untuk membuat tiga folder baru secara otomatis. Kandidat penempatan yang perlu diverifikasi adalah komponen kontak dan kebijakan pada domain halaman/konten website, sedangkan taxonomy perlu ditempatkan bersama domain yang benar-benar memiliki kontrak Trip/Package tersebut.
 - Pemindahan belum dilakukan karena seluruh pemanggil, import relatif, test, dan kepemilikan tipe `PackagePathway` belum ditelusuri secara lengkap. Folder `travel` tidak boleh dipertahankan sebagai folder penampung hanya karena nama-namanya berhubungan secara umum dengan perjalanan.
 - **Status:** audit isi awal selesai; pemetaan referensi dan penentuan pemilik akhir masih terbuka. Tidak ada perubahan kode, route, atau perilaku aplikasi. Build, lint, typecheck, test, dan CI exact-head belum dijalankan.
+
+
+### 9.588 — Konsolidasi folder travel frontend
+
+- Setelah pemeriksaan route publik dan model yang mengimpor file terkait, folder penampung `travel/` dihapus dengan memindahkan file sesuai tanggung jawabnya:
+  - `contact-message-demo-form.tsx` dipindahkan dan dinamai ulang menjadi `website-content/contact-message-form.tsx`; export komponen disederhanakan menjadi `ContactMessageForm`. Route `/contact` diperbarui.
+  - `policy-status-page.tsx` dipindahkan ke `website-content/policy-status-page.tsx`; route `/privacy`, `/terms`, dan `/refund` diperbarui.
+  - `trip-taxonomy.ts` dipindahkan ke `catalog/trip-taxonomy.ts`; dua model yang ditemukan memakai tipe tersebut (`destinations/destination-model.ts` dan `packages/package-model.ts`) diperbarui ke lokasi baru.
+- Pedoman `src/modules/README.md` diperbarui: `website-content` kini secara eksplisit memiliki halaman publik, formulir kontak, dan kebijakan; `catalog` memiliki taxonomy tipe/pengalaman Trip. Tidak dibuat folder tambahan hanya untuk tiga file tersebut.
+- Perubahan dilakukan sebagai pemindahan/penamaan dan pembaruan import; isi alur formulir, kebijakan, taxonomy, dan route tidak sengaja diubah.
+- **Status validasi:** tree branch menunjukkan ketiga file berada pada lokasi baru dan tidak ada lagi path di `src/modules/travel/`. Referensi langsung yang ditemukan pada route publik dan dua model telah diperbarui. Build, lint, typecheck, test, serta CI exact-head belum dijalankan; pemeriksaan sisa referensi lintas seluruh workspace masih perlu dilanjutkan.
