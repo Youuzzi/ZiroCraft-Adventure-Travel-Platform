@@ -4759,3 +4759,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Inventarisasi CI menunjukkan empat file `common/scripts/install-run*.js` terdeteksi sebagai tidak sesuai Prettier. Header setiap file secara eksplisit menyatakan file dihasilkan oleh Rush dan perubahan manual akan ditimpa saat Rush diperbarui; isinya berupa webpack bundle bootstrap/vendor, bukan source proyek yang dipelihara manual.
 - Pola spesifik `common/scripts/install-run*.js` ditambahkan ke `.prettierignore`. Pengecualian tidak mencakup `common/scripts/` secara keseluruhan, sehingga script proyek lain tetap diperiksa.
 - Tidak mengubah file bundle, konfigurasi Rush, atau perilaku runtime. CI exact-head akan memverifikasi apakah pengecualian mengurangi temuan sebagaimana diharapkan.
+
+
+### 9.614 — Verifikasi ulang format dan audit awal package database/scripts
+
+- CI #5358 (run ID `52338099001`) pada commit `25a29fdc9f95bd39841b83afa264cc7011ff94a2` berhasil menyelesaikan instalasi, validasi konfigurasi Rush/Prisma, migrasi PostgreSQL 18.7, seluruh schema/behavior assertions, lint, build backend/frontend, browser E2E, backup/restore, typecheck, dan test. Satu-satunya kegagalan tetap `Check repository formatting`, kini melaporkan 447 file setelah pengecualian bundle Rush pada §9.613.
+- Pemeriksaan awal terhadap `packages/database/src/index.ts`, `prisma.service.ts`, `runtime-maintenance-state.ts`, dan `scripts/require-postgres-test-env.mjs` tidak menemukan masalah penamaan atau pemisahan tanggung jawab yang memerlukan perubahan struktural. Ada beberapa perbedaan layout yang ditandai Prettier, terutama pemenggalan kondisi panjang pada runtime maintenance state; belum dilakukan perubahan.
+- Konfigurasi `rush.json`, `common/config/rush/pnpm-config.json`, dan `docker-compose.yml` juga termasuk daftar warning CI. Secara inspeksi manual, isi konfigurasi tersebut sudah terbaca dan konsisten secara struktural; perlu pemeriksaan formatter yang menghasilkan diff aktual sebelum mengubahnya. Jangan menganggap warning sebagai alasan mengubah nilai konfigurasi.
+- **Status:** penyebab kegagalan CI masih murni pemeriksaan format; tidak ada kegagalan aplikasi/database pada run ini. Audit database/scripts baru tahap awal. Tidak dilakukan format massal dan tidak ada perubahan runtime, database, atau aturan bisnis.
