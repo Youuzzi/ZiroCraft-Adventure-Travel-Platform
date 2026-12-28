@@ -4252,3 +4252,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Path command operasional pada `docs/runtime/RuntimeOperations.md` dan script backup/restore CI pada `.github/scripts/test-backup-restore.sh` diperbarui ke `apps/backend`.
 - Pemeriksaan ulang memastikan Rush project registration, package names, lockfile importer, command-line config, runtime guide, dan backup/restore script tidak lagi memuat path aplikasi lama. Catatan historis pada tracker tidak ditulis ulang agar riwayat pekerjaan tetap akurat.
 - **Status:** penyelarasan referensi yang teridentifikasi selesai. CI untuk head terbaru belum muncul pada daftar Actions; validasi runtime exact-head tetap pending. Sebanyak 153 test backend dan 5 test frontend masih berada di dalam `src/` dan belum dipindahkan pada tahap ini.
+
+
+### 9.552 — Relokasi test frontend ke testing/
+
+- Lima test frontend dipindahkan dari `src/` ke `testing/unit/` dengan struktur domain yang tetap terbaca: lib, booking, dashboard, dan operations/crew-roster.
+- Import relatif pada test diarahkan kembali ke source produksi di `src/`; isi skenario dan assertions dipertahankan.
+- Script `test` pada package frontend diperbarui agar menjalankan kelima test dari lokasi baru. Konfigurasi TypeScript sudah mencakup seluruh file TypeScript di workspace dan belum perlu perubahan include/exclude.
+- **Status:** relokasi frontend diterapkan sebagai batch struktural. Lint, typecheck, dan test exact-head tetap wajib; belum ada klaim validasi lulus.

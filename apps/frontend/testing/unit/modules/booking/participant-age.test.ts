@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isAtLeast17 } from './participant-age.ts';
+import { isAtLeast17 } from '../../../../src/modules/booking/participant-age.ts';
 
 const now = new Date('2026-12-25T12:00:00.000Z');
 

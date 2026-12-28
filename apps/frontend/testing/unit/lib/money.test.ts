@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatIdr, parseIdr } from './money.ts';
+import { formatIdr, parseIdr } from '../../../src/lib/money.ts';
 
 test('formats whole Rupiah using Indonesian grouping without decimal places', () => {
   assert.equal(formatIdr('1000000'), 'Rp 1.000.000');

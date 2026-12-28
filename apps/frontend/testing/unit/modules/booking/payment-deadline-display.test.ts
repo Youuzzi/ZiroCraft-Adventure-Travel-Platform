@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { paymentDeadlineDisplayInstant } from './payment-deadline-display.ts';
+import { paymentDeadlineDisplayInstant } from '../../../../src/modules/booking/payment-deadline-display.ts';
 
 test('displays the last payable instant before the exclusive H-2 cutoff', () => {
   assert.equal(
