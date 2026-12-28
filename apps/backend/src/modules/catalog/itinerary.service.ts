@@ -13,7 +13,7 @@ import type {
   CreateItineraryVariantDto,
   DeactivateItineraryVariantDto,
   UpdateItineraryVariantDto,
-} from './dto/catalog-itinerary.dto.js';
+} from './dto/itinerary.dto.js';
 
 type ItineraryExecutor = Pick<
   PrismaService,
