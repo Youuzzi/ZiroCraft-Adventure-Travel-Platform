@@ -4293,3 +4293,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Relative imports dihitung ulang agar seluruh test tetap menunjuk source produksi di `src/`. Test PostgreSQL, concurrency, media runtime, dan skenario integrasi tidak diubah.
 - Penamaan `.postgres.integration.spec.ts`, `.integration.spec.ts`, dan `.e2e.integration.spec.ts` dipertahankan agar cakupan test tetap jelas.
 - **Status:** seluruh 25 integration test yang terdeteksi pada audit awal sudah dipindahkan. Unit test backend lain masih tersisa di `src/`; exact-head build/typecheck/lint/full tests tetap pending.
+
+### 9.558 — Relokasi unit test Booking, Catalog, dan CMS
+
+- Sepuluh unit test tambahan dipindahkan ke `apps/backend/testing/unit/`, mencakup Booking participant/payment/pricing/security, Catalog DTO/package/revision/snapshot, serta CMS Page controller/service.
+- Relative import diarahkan ulang ke source produksi pada `src/`; skenario test dan assertions dipertahankan.
+- **Status:** batch unit test domain berikutnya selesai dipindahkan. Masih ada unit test domain CMS, Expense, Finance, Identity, Media, Operations, Payment, Scheduling, Backup, WhatsApp, dan Security yang perlu direlokasi; validasi exact-head tetap pending.

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
+import { TravelProductRevisionCoordinator } from '../../../../src/modules/catalog/travel-product-revision.coordinator.js';
 
 const actor = '11111111-1111-4111-8111-111111111111';
 const productA = '22222222-2222-4222-8222-222222222222';

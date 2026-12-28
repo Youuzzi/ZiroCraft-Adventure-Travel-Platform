@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductSnapshotRegistry } from '../../../../src/modules/catalog/travel-product-snapshot.registry.js';
 
 const validDraft = {
   schemaVersion: 1,

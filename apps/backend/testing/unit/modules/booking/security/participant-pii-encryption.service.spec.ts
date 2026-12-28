@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ParticipantPiiEncryptionService } from './participant-pii-encryption.service.js';
+import { ParticipantPiiEncryptionService } from '../../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 
 const names = ['PARTICIPANT_PII_ENCRYPTION_KEY_V1', 'PARTICIPANT_PII_ENCRYPTION_KEY_V2', 'PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION'] as const;
 const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));

@@ -1,7 +1,7 @@
 import { BadRequestException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CmsPageService } from './cms-page.service.js';
-import { CmsTemplateRegistry } from './cms-template.registry.js';
+import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
+import { CmsTemplateRegistry } from '../../../../src/modules/cms/cms-template.registry.js';
 
 describe('CmsPageService public projection', () => {
   const prisma = { $queryRaw: vi.fn() };

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ParticipantReadService } from './participant-read.service.js';
+import { ParticipantReadService } from '../../../../src/modules/booking/participant-read.service.js';
 
 describe('ParticipantReadService', () => {
   it('returns operational participant rows without PII when contact permission is absent', async () => {
