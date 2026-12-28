@@ -4671,3 +4671,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Audit pohon pada head `fbb40b5b015b0deeedb22b03e997b5f088c1c9cb` mencatat 1.125 tree entries, 809 file, 596 file source JS/TS; tidak ditemukan folder lama `apps/api/`, `apps/web/`, folder fisik `apps/frontend/src/features/`, test yang tertinggal di dalam `src/`, atau file generik `module.ts`, `controller.ts`, `service.ts`, dan `dto.ts` pada backend source. Ditemukan 23 file Nest module, 153 backend test, dan 5 frontend test pada lokasi testing.
 - Audit import menyeluruh tetap dilanjutkan setelah build menemukan satu path yang terlewat. Alias kompatibilitas `@/features/*` masih dipertahankan menuju `src/modules/*`; ini bukan folder fisik dan tidak dinyatakan telah dimigrasikan ke `@/modules/*`.
 - **Status:** satu kesalahan import konkret telah diperbaiki di branch. CI harus dijalankan ulang pada head baru. Belum boleh fetch/pull lokal sebagai dasar menyatakan validasi selesai sampai seluruh job wajib lulus pada exact head.
+
+
+### 9.604 — Perbaikan import taxonomy setelah build frontend CI
+
+- CI run `52278740390` pada head `ea3fbb81ea949457032441e4a275eedbb4384d95` berhasil melewati lint seluruh Rush projects, build database + backend, dan compile awal frontend. Build frontend gagal saat pemeriksaan tipe karena `apps/frontend/src/modules/packages/package-category-catalog.tsx` masih mengimpor `@/features/travel/trip-taxonomy`, sementara taxonomy sudah dipindahkan ke `src/modules/catalog/trip-taxonomy.ts`.
+- Import diperbarui ke path kanonis `@/modules/catalog/trip-taxonomy`. Perubahan ini hanya memperbaiki resolusi modul; tidak mengubah perilaku domain.
+- Run tersebut belum mencapai E2E, backup/restore, typecheck seluruh Rush projects, seluruh test Rush, dan format check karena frontend build berhenti lebih dahulu.
+- Temuan ini membuktikan audit import sebelumnya belum menyeluruh. Pemeriksaan harus dilanjutkan dengan CI dan penelusuran referensi path lama; jangan menyimpulkan seluruh import sudah selesai hanya dari pemeriksaan nama/folder.
+- **Status:** menunggu CI ulang pada commit terbaru.
