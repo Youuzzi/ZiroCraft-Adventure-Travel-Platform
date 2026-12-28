@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
-import { PublicAccessGrantService } from './public-access-grant.service.js';
+import { PublicAccessGrantService } from '../../../../src/modules/public-access/public-access-grant.service.js';
 
 const hmacKey = Buffer.alloc(32, 7).toString('base64');
 const originalNodeEnv = process.env.NODE_ENV;

@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { PaymentObligationService } from './payment-obligation.service.js';
+import { PaymentObligationService } from '../../../../src/modules/payment/payment-obligation.service.js';
 
 const BOOKING_ID = '11111111-1111-4111-8111-111111111111';
 

@@ -4335,3 +4335,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: CrewProfiles/CrewRoster/Manifest, Outbox, Payment Exceptions, Midtrans, payment allocation, dan payment attempt admin list.
 - Relative import diperbarui agar test tetap menunjuk source produksi di `src/`; test permission, private contact, payment, dan assertions dipertahankan.
 - **Status:** batch Operations/Outbox/Payment selesai. Test Payment lainnya, Refund, Scheduling, Backup, WhatsApp, Public Access, dan middleware Security masih dipindahkan bertahap; exact-head validation pending.
+
+### 9.565 — Relokasi unit test Payment dan Refund
+
+- Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: PaymentAttempt, H-3 forfeiture, PaymentObligation, refund creation/decision/payout, Public Access grant, Refund Payout Exceptions, serta refund calculation/source allocation.
+- Relative import diarahkan ulang ke source produksi; test policy, payment lifecycle, refund eligibility/allocation, dan assertions tidak diubah.
+- **Status:** batch Payment/Refund selesai. Unit test Scheduling, Backup, WhatsApp, dan middleware Security masih tersisa; exact-head validation pending.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { RefundDecisionService } from './refund-decision.service.js';
+import { RefundDecisionService } from '../../../../src/modules/payment/refund-decision.service.js';
 
 const refundId = '00000000-0000-4000-8000-000000000201';
 const bookingId = '00000000-0000-4000-8000-000000000202';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocateRefundSourcesFifo } from './source-allocation.js';
+import { allocateRefundSourcesFifo } from '../../../../src/modules/refund/source-allocation.js';
 
 const dp = '00000000-0000-4000-8000-000000000001';
 const balance = '00000000-0000-4000-8000-000000000002';
