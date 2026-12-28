@@ -4354,3 +4354,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Perintah `format:check` frontend kini memeriksa file TypeScript/TSX pada `src/` dan `testing/`, sehingga test yang telah dipindahkan tidak terlewat oleh pemeriksaan format.
 - ESLint frontend tetap mencakup seluruh workspace melalui `eslint .`; TypeScript include sudah mencakup file test di luar `src/`.
 - **Status:** cakupan format frontend diselaraskan. Seluruh validasi exact-head tetap menunggu hasil CI.
+
+
+### 9.568 — Audit struktural setelah relokasi aplikasi dan test
+
+- Pemeriksaan tree pada head `68954d6ba1faa802b47a870a98c3aeb4f4befb27` memastikan 153 test backend dan 5 test frontend berada di `testing/`; tidak ada file test `.spec.ts`/`.test.ts` yang tertinggal di `src/`.
+- Seluruh test backend berakhiran `.spec.ts`, sesuai pola Vitest `testing/**/*.spec.ts`; `tsconfig.build.json` mengecualikan `*.spec.ts`/`*.test.ts` dari build produksi. Rush project registration, package name, dan importer lockfile menunjuk `apps/backend` serta `apps/frontend`.
+- Pemeriksaan repository tree tidak menemukan path `apps/api/` atau `apps/web/` yang masih aktif. Sampel relative import pada test unit/boundary/HTTP integration sesuai dengan lokasi source di `src/`; pemeriksaan ini belum menjadi bukti kompilasi semua test.
+- Belum ditemukan workflow run CI untuk exact head `68954d6ba1faa802b47a870a98c3aeb4f4befb27`. Run sukses sebelumnya pada `aee6f1c1014de9eb592e20ab95f9ea5937c1a48f` bukan bukti validasi head ini.
+- **Status:** relokasi struktural dan cakupan konfigurasi telah diaudit secara statis. Full import resolution, lint, typecheck, build, test suite, dan CI exact-head masih pending; tidak ada klaim lulus.
