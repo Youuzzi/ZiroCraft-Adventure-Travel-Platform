@@ -24,7 +24,7 @@ import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CreateDomainMediaUploadIntentDto } from '../media/dto/create-domain-media-upload-intent.dto.js';
 import { MakeMediaPublicDto } from '../media/dto/make-media-public.dto.js';
 import { RequestMediaRescanDto } from '../media/dto/request-media-rescan.dto.js';
-import { MediaLibraryService } from '../media/media-library.service.js';
+import { MediaLibraryService } from '../media/library.service.js';
 import { MediaRuntimeService } from '../media/media-runtime.service.js';
 import { MediaVisibilityService } from '../media/media-visibility.service.js';
 
