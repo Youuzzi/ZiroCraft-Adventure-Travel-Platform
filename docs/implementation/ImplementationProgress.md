@@ -4606,3 +4606,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Lokasi `participant-permit.module.ts` di bawah `booking/` masih masuk akal karena permit melekat pada peserta Booking, walaupun module-nya diregistrasikan terpisah pada composition root. Tidak perlu memindahkan domain hanya karena ada submodule tersendiri.
 - Script root memiliki tujuan terpisah: menyiapkan konfigurasi lokal, mengunci pemakaian database khusus test PostgreSQL, dan provisioning role worker Finance Export. Tidak ada duplikasi yang layak dikonsolidasikan.
 - **Status:** audit batas modul dan struktur subfolder selesai untuk kelompok yang diperiksa. Satu temuan referensi import Participant Permit perlu dikoreksi dan diverifikasi melalui typecheck/build; belum ada perubahan kode. Tidak ada test atau CI dijalankan pada tahap ini.
+
+
+### 9.596 — Koreksi referensi modul Participant Permit
+
+- Verifikasi dependency menunjukkan ParticipantPermitService memakai ParticipantPiiEncryptionService, yang disediakan dan diekspor oleh BookingModule. Karena itu, ParticipantPermitModule memang perlu mengimpor BookingModule; dependency tersebut bukan import yang dapat dihapus.
+- Referensi sebelumnya ./module.js tidak memiliki pasangan file TypeScript. Nama file yang benar adalah ./booking.module.js. Import diperbaiki tanpa memindahkan modul, mengubah provider, atau mengubah perilaku domain.
+- ParticipantPermitModule sudah didaftarkan pada AppModule; tidak ditemukan kebutuhan untuk menambah registrasi lain. BookingModule tidak mengimpor kembali ParticipantPermitModule, sehingga koreksi ini tidak memperkenalkan siklus module.
+- **Status:** kesalahan path import yang teridentifikasi telah diperbaiki. Pemeriksaan ini bersifat struktural melalui file dan tree branch; build, typecheck, lint, test, serta CI exact-head belum dijalankan. Audit tidak dinyatakan tervalidasi runtime sebelum pemeriksaan tersebut berhasil.
