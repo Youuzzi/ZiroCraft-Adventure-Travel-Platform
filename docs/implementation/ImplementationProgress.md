@@ -4776,3 +4776,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Applied formatting-only layout cleanup to `packages/database/eslint.config.js`, `packages/database/prisma7.config.ts`, `packages/database/src/index.ts`, `packages/database/src/prisma.service.ts`, and `packages/database/src/runtime-maintenance-state.ts`.
 - No database behavior, runtime behavior, schema, migrations, or business rules were changed. Canonical D1–D10 documents were not reformatted or substantively edited in this batch.
 - CI must verify the formatting output and all existing quality gates on the resulting branch head before this batch is considered validated.
+
+### 9.615 — Audit struktur package database dan tooling PostgreSQL
+
+- Tree `packages/database/src` hanya berisi empat file dengan tanggung jawab terpisah: module, public exports, Prisma service, dan runtime maintenance state. Tidak ditemukan folder/file duplikat atau pemecahan yang tidak perlu; struktur kecil ini dipertahankan.
+- Tree `packages/database/prisma` konsisten memisahkan `migrations/`, `schema.prisma`, preflight, dan behavior/schema tests. Nama migration berurutan berdasarkan timestamp dan bersifat forward-only; tidak ada perubahan nama atau pemindahan migration.
+- `prisma7.config.ts` memang menjadi target eksplisit semua script Prisma pada `packages/database/package.json` (postinstall, validate, generate, db pull, migrate deploy). Nama tersebut bukan file konfigurasi yatim; jangan rename tanpa memperbarui seluruh pemanggil dan menguji Prisma CLI.
+- `.github/scripts/test-operations-browser.mjs` merupakan harness E2E dengan mock API untuk operasi Owner/Departure/Manifest/Permit; tidak terlihat alasan untuk memecahnya hanya berdasarkan panjang file. Format warning-nya akan ditangani terpisah dari audit tanggung jawab.
+- **Status:** audit struktur package database dan relasi script Prisma selesai pada level inventarisasi. Tidak ditemukan perubahan struktural yang aman dan bernilai untuk dilakukan sekarang; tidak ada file dipindah/rename dan tidak ada perubahan runtime, database, atau aturan bisnis.
