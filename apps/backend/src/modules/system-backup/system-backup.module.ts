@@ -3,7 +3,7 @@ import { IdentityAccessModule } from '../identity-access/identity-access.module.
 import { MediaModule } from '../media/media.module.js';
 import { PaymentModule } from '../payment/payment.module.js';
 import { WhatsAppModule } from '../whatsapp/whatsapp.module.js';
-import { FinanceOverviewModule } from '../finance-overview/module.js';
+import { FinanceOverviewModule } from '../finance-overview/finance-overview.module.js';
 import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
 import { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.service.js';
 import { SystemBackupController } from './system-backup.controller.js';

@@ -4614,3 +4614,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Referensi sebelumnya ./module.js tidak memiliki pasangan file TypeScript. Nama file yang benar adalah ./booking.module.js. Import diperbaiki tanpa memindahkan modul, mengubah provider, atau mengubah perilaku domain.
 - ParticipantPermitModule sudah didaftarkan pada AppModule; tidak ditemukan kebutuhan untuk menambah registrasi lain. BookingModule tidak mengimpor kembali ParticipantPermitModule, sehingga koreksi ini tidak memperkenalkan siklus module.
 - **Status:** kesalahan path import yang teridentifikasi telah diperbaiki. Pemeriksaan ini bersifat struktural melalui file dan tree branch; build, typecheck, lint, test, serta CI exact-head belum dijalankan. Audit tidak dinyatakan tervalidasi runtime sebelum pemeriksaan tersebut berhasil.
+
+
+### 9.597 — Koreksi referensi Finance Overview pada System Backup
+
+- RuntimeWorkloadCoordinator yang didaftarkan oleh SystemBackupModule menggunakan FinanceReportExportWorker, FinanceExportDatabaseConnections, dan FinanceExportArtifactStorage. Ketiganya disediakan dan diekspor oleh FinanceOverviewModule; integrasi tersebut diperlukan untuk menghentikan worker dan menginvalidasi artefak ekspor saat maintenance/restore.
+- SystemBackupModule sebelumnya mengimpor FinanceOverviewModule dari ../finance-overview/module.js, tetapi file tersebut tidak ada. File aktual bernama finance-overview.module.ts. Referensi diperbaiki ke ../finance-overview/finance-overview.module.js tanpa menghapus integrasi worker atau mengubah lifecycle backup/restore.
+- **Status:** kesalahan path import kedua yang ditemukan pada pemeriksaan module Nest telah diperbaiki. Build, typecheck, lint, test, dan CI exact-head belum dijalankan; hasil runtime tetap menunggu validasi tersebut.
