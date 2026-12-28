@@ -4479,7 +4479,7 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Konfigurasi `rush.json`, `common/config/rush/pnpm-config.json`, dan `docker-compose.yml` juga termasuk daftar warning CI. Secara inspeksi manual, isi konfigurasi tersebut sudah terbaca dan konsisten secara struktural; perlu pemeriksaan formatter yang menghasilkan diff aktual sebelum mengubahnya. Jangan menganggap warning sebagai alasan mengubah nilai konfigurasi.
 - **Status:** penyebab kegagalan CI masih murni pemeriksaan format; tidak ada kegagalan aplikasi/database pada run ini. Audit database/scripts baru tahap awal. Tidak dilakukan format massal dan tidak ada perubahan runtime, database, atau aturan bisnis.
 
-### 9.614 — Formatting cleanup batch: database package source and configuration
+### 9.615 — Formatting cleanup batch: database package source and configuration
 
 - CI run for commit `25a29fdc9f95bd39841b83afa264cc7011ff94a2` completed the database migrations, schema assertions, lint, backend/frontend builds, browser operations E2E, typecheck, and test steps successfully; repository formatting remained the sole failing step with 447 files reported.
 - Reviewed the non-application formatting inventory and grouped the outstanding files: 421 under `apps/`, 12 canonical/proposal documentation files, 7 database package files, 2 `.github/` files, and a small set of root/common/scripts files. The count is an inventory, not an instruction to mass-format.
@@ -4487,7 +4487,7 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - No database behavior, runtime behavior, schema, migrations, or business rules were changed. Canonical D1–D10 documents were not reformatted or substantively edited in this batch.
 - CI must verify the formatting output and all existing quality gates on the resulting branch head before this batch is considered validated.
 
-### 9.615 — Audit struktur package database dan tooling PostgreSQL
+### 9.616 — Audit struktur package database dan tooling PostgreSQL
 
 - Tree `packages/database/src` hanya berisi empat file dengan tanggung jawab terpisah: module, public exports, Prisma service, dan runtime maintenance state. Tidak ditemukan folder/file duplikat atau pemecahan yang tidak perlu; struktur kecil ini dipertahankan.
 - Tree `packages/database/prisma` konsisten memisahkan `migrations/`, `schema.prisma`, preflight, dan behavior/schema tests. Nama migration berurutan berdasarkan timestamp dan bersifat forward-only; tidak ada perubahan nama atau pemindahan migration.
@@ -4495,25 +4495,32 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - `.github/scripts/test-operations-browser.mjs` merupakan harness E2E dengan mock API untuk operasi Owner/Departure/Manifest/Permit; tidak terlihat alasan untuk memecahnya hanya berdasarkan panjang file. Format warning-nya akan ditangani terpisah dari audit tanggung jawab.
 - **Status:** audit struktur package database dan relasi script Prisma selesai pada level inventarisasi. Tidak ditemukan perubahan struktural yang aman dan bernilai untuk dilakukan sekarang; tidak ada file dipindah/rename dan tidak ada perubahan runtime, database, atau aturan bisnis.
 
-### 9.615 � Formatting cleanup: enam file tersisa
+### 9.617 — Formatting cleanup: enam file tersisa
 
-- ush format:check mengidentifikasi enam file yang belum sesuai konfigurasi Prettier setelah audit repository; daftar historis CI sebelumnya mencatat 447 temuan, sedangkan kondisi lokal saat ini menyisakan enam.
+- `rush format:check` mengidentifikasi enam file yang belum sesuai konfigurasi Prettier setelah audit repository; daftar historis CI sebelumnya mencatat 447 temuan, sedangkan kondisi lokal saat ini menyisakan enam.
 - Keenam file diformat memakai Prettier yang dipanggil oleh command Rush, dengan .prettierrc.json dan .prettierignore repository. Tidak ada perubahan nilai konfigurasi atau aturan aplikasi yang disengaja.
-- ush format:write gagal saat inisialisasi Rush (uv_os_get_passwd returned ENOMEM), sehingga Prettier dijalankan langsung hanya pada enam file yang dilaporkan.
+- `rush format:write` gagal saat inisialisasi Rush (uv_os_get_passwd returned ENOMEM), sehingga Prettier dijalankan langsung hanya pada enam file yang dilaporkan.
 - **Status:** perlu verifikasi ulang format, lint, build, typecheck, dan test di environment ini.
 
 - Verifikasi akhir:
-  ush format:check lulus dan
-  ush lint lulus untuk backend, frontend, dan database.
-  ush build berhasil untuk backend/database, tetapi frontend gagal prerender /dashboard/permits (Cannot read properties of null (reading 'useContext')); Next juga mencatat warning React key dan NODE_ENV nonstandard.
-- ush typecheck dan
-  ush test gagal sebelum menjalankan project karena Rush mengembalikan uv_os_get_passwd returned ENOMEM. Ini kendala environment, bukan hasil test/typecheck.
+  `rush format:check` lulus dan
+  `rush lint` lulus untuk backend, frontend, dan database.
+  `rush build` berhasil untuk backend/database, tetapi frontend gagal prerender /dashboard/permits (Cannot read properties of null (reading 'useContext')); Next juga mencatat warning React key dan NODE_ENV nonstandard.
+- `rush typecheck` dan
+  `rush test` gagal sebelum menjalankan project karena Rush mengembalikan uv_os_get_passwd returned ENOMEM. Ini kendala environment, bukan hasil test/typecheck.
 - Pemeriksaan ini tidak membersihkan atau menimpa perubahan lokal yang sudah ada.
 
-### 9.616 — Verifikasi typecheck dan test langsung melalui Node (29 Desember 2026)
+### 9.618 — Verifikasi typecheck dan test langsung melalui Node (29 Desember 2026)
 
 - Pemeriksaan dilakukan pada branch `remediation/audit-findings-2026-12-20`. Working tree sudah berisi 633 perubahan lokal sebelum tahap validasi; perubahan tersebut dipertahankan, tanpa reset, checkout, stash, atau pembersihan.
 - Typecheck backend (`tsc --noEmit -p tsconfig.json`), frontend (`tsc --noEmit`), dan database (`tsc --noEmit -p tsconfig.json`) lulus saat dipanggil langsung melalui Node, tanpa Rush.
 - Test backend berjalan: 128 file lulus, 24 dilewati, 1 file gagal; hasilnya 767 test lulus, 76 dilewati, dan 7 gagal. Ketujuh kegagalan berada di `finance-export-artifact-storage.service.spec.ts`: `verifyRoot` mensyaratkan mode direktori POSIX persis `0700`, yang tidak terpenuhi pada filesystem Windows yang digunakan. Satu test tambahan gagal membuat symlink dengan `EPERM`. Ini menunjukkan ketidakcocokan validasi test/storage dengan kemampuan/perilaku environment Windows; belum ada perubahan kode.
 - Test unit frontend lulus: 14/14. Package database tidak mendefinisikan skrip `test`; `prisma validate --config prisma7.config.ts` lulus dan mengonfirmasi schema valid. Tidak dijalankan migrasi atau operasi database.
 - Tidak ada perubahan source atau konfigurasi selama validasi. Pemeriksaan format/lint/build sebelumnya tetap sesuai catatan sebelumnya; tahap ini menambahkan hasil typecheck, test, dan validasi schema nyata.
+
+### 9.619 — Validasi CI exact-head setelah formatting dan verifikasi lokal
+
+- CI #5367 (run ID `52367246427`) pada commit `35ae81e6ceed8ad6d8edd00733a22737b76508c6` selesai dengan status SUCCESS. Seluruh tahapan wajib lulus, termasuk validasi Prisma, migrasi dan assertions PostgreSQL, lint, build backend/frontend, browser E2E operasi Owner/Departure/Manifest/Permit, Finance reconciliation importer, backup/restore, typecheck seluruh Rush projects, seluruh test Rush, dan pemeriksaan repository formatting.
+- Frontend build berhasil pada environment CI dengan konfigurasi API yang diwajibkan; prerender `/dashboard/permits` lulus. Tidak diperlukan perubahan pada AuthGate atau React Context.
+- Kegagalan test backend yang ditemukan pada mesin Windows tidak terulang pada CI. Test suite penuh CI lulus; kegagalan lokal yang bergantung pada permission POSIX dan symlink dicatat sebagai keterbatasan environment Windows, bukan kegagalan produk yang terkonfirmasi.
+- Hasil ini memvalidasi formatting dan seluruh quality gates pada exact head `35ae81e6`. Tidak ada perubahan source, konfigurasi, schema, migration, atau aturan bisnis dalam pencatatan ini. PR #177 tetap Draft; `main` tidak disentuh.
