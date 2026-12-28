@@ -4492,3 +4492,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Ditemukan pengulangan awalan domain pada sejumlah nama file di dalam folder domain, misalnya `destination-card.tsx`, `package-card.tsx`, dan `finance-overview-view.tsx`. Ini kandidat penyederhanaan nama, tetapi rename harus didahului inventaris referensi import, test, dan kemungkinan string path.
 - Pedoman pada `src/modules/README.md` diperjelas: folder ditentukan oleh batas tanggung jawab domain, bukan jumlah file; folder satu-file boleh dipertahankan jika batas domainnya nyata, tetapi tidak dibuat hanya untuk membungkus satu file yang alami menjadi bagian domain tetangga.
 - **Status:** inventarisasi domain dan jumlah file selesai; belum ada pemindahan/rename kode frontend. Audit lanjutan mencakup seluruh referensi alias `@/features/*`, kandidat nama file, serta keputusan khusus folder `audit`. Build, lint, typecheck, test, dan CI exact-head tetap belum divalidasi.
+
+
+
+### 9.586 — Audit lanjutan konsistensi alias dan nama file frontend
+
+- Pemeriksaan route dashboard dan beberapa domain mengonfirmasi bahwa import `@/features/*` dan `@/modules/*` dipakai bersamaan untuk folder fisik yang sama di `src/modules/`. Contoh terlihat pada halaman dashboard dinamis, dashboard preview, Finance, Team, dan halaman autentikasi. Karena alias lama masih digunakan luas, perubahan alias tidak dilakukan secara parsial.
+- Pedoman nama file pada `src/modules/README.md` menyatakan awalan nama domain tidak perlu diulang jika konteks folder sudah jelas. Audit menemukan sejumlah kandidat yang belum konsisten, terutama pada folder `destinations`, `packages`, `team`, `finance`, dan `dashboard`; rename ditunda sampai seluruh referensi import/test dapat dipetakan agar tidak meninggalkan path rusak.
+- Folder `audit` berisi satu tampilan Audit Log dan route dashboard mengimpor langsung dari folder tersebut. Hubungannya dengan domain `identity` cukup dekat, tetapi pemindahan belum diputuskan sebelum seluruh referensi dan batas kepemilikan UI diperiksa.
+- **Status:** temuan konsistensi alias dan kandidat nama file tercatat. Belum ada perubahan alias, pemindahan folder domain, atau rename file. Langkah berikutnya adalah inventaris referensi lengkap untuk kelompok rename terpilih dan pemeriksaan status seluruh domain frontend. Tidak ada klaim validasi build/lint/typecheck/test/CI.
