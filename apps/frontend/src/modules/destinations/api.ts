@@ -1,9 +1,9 @@
-import {ApiError,apiRequest} from '@/lib/api/client';
+import { ApiError, apiRequest } from '@/lib/api/client';
+import { BackendContractUnavailableError } from '@/lib/api/errors';
 import type {PublicDestinationRecord} from '@/features/destinations/destination-model';
 import type {DestinationRepository} from '@/features/destinations/destination-repository';
 import type {DestinationManagementRepository} from '@/features/destinations/destination-management-repository';
 import type {ManagedDestination} from '@/features/destinations/destination-cms-model';
-import {BackendContractUnavailableError} from '@/features/destinations/destination-repository';
 type List<T>={data:T[];meta:{page:number;pageSize:number;totalItems:number;totalPages:number}};
 type Item<T>={data:T;meta:{requestId?:string}};
 type ApiDestination=Omit<PublicDestinationRecord,'cover'>&{cover:{url:string;altText:string|null;caption:string|null}};

@@ -1,5 +1,5 @@
 import { apiRequest } from '@/lib/api/client';
-import { BackendContractUnavailableError } from '@/features/destinations/destination-repository';
+import { BackendContractUnavailableError } from '@/lib/api/errors';
 import {
   defaultHomepageHeroContent,
   type HomepageHeroContent,

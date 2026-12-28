@@ -1,5 +1,5 @@
-import type { DestinationRecord } from '@/features/destinations/destination-model';
-import type { CmsPublicationStatus } from '@/features/packages/package-cms-model';
+import type { DestinationRecord } from '@/modules/destinations/destination-model';
+import type { CmsPublicationStatus } from '@/lib/cms';
 
 export type ManagedDestination = {
   destination: DestinationRecord;

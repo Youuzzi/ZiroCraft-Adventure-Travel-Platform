@@ -4630,3 +4630,17 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Tidak ditemukan alasan untuk membuat folder module tambahan, memindahkan domain, atau menyeragamkan struktur folder secara mekanis. Batas domain, `commands/`, `common/`, `modules/`, `security/`, struktur database, dan satu tracker implementasi dipertahankan sebagaimana keputusan audit sebelumnya.
 - Empat item frontend yang tercatat pada §9.593 tetap menjadi keputusan tertunda yang disengaja, bukan temuan yang diabaikan: inventaris lengkap alias `@/features/*`, pemindahan `BackendContractUnavailableError`, kepemilikan bersama `CmsPublicationStatus`, dan evaluasi wrapper `PackageRepository`. Tidak ada rename/pemindahan berisiko berdasarkan pencarian branch yang tidak lengkap atau hanya mengandalkan indeks default branch.
 - **Status audit struktur/penamaan:** selesai untuk ruang lingkup audit yang disepakati dan dapat diverifikasi dari branch. Dua kesalahan path module yang ditemukan telah diperbaiki. **Status validasi kode:** belum tervalidasi runtime; build, lint, typecheck, test, serta CI exact-head harus lulus sebelum perbaikan dianggap teruji. Tidak ada perubahan fitur atau keputusan bisnis.
+
+
+### 9.599 — Pemindahan error kontrak backend ke area API bersama
+
+- `BackendContractUnavailableError` sebelumnya didefinisikan di `destinations/destination-repository.ts`, tetapi digunakan oleh adapter Destinations, Packages, dan Website Content. Error ini menjelaskan ketiadaan kontrak backend, bukan aturan domain Destinations.
+- Definisi dipindahkan ke `lib/api/errors.ts`. Adapter Destinations, Packages, dan Website Content kini mengimpor error dari lokasi API bersama. `destination-repository.ts` kembali hanya memuat kontrak repository baca publik.
+- Tidak ada perubahan pesan error, nama class, alur exception, maupun perilaku adapter.
+
+### 9.600 — Pemindahan status publikasi CMS ke tipe bersama frontend
+
+- `CmsPublicationStatus` (`DRAFT | PUBLISHED`) dipakai oleh model CMS Packages dan Destinations; kepemilikan sebelumnya di `package-cms-model.ts` menciptakan ketergantungan lintas domain yang tidak tepat.
+- Tipe bersama dipindahkan ke `apps/frontend/src/lib/cms.ts`, tanpa membuat folder CMS baru atau mengubah nilai/status publikasi. Kedua model domain mengimpor tipe dari lokasi bersama.
+- `PackageRepository` dipertahankan sebagai alias kontrak publik yang memberi konteks domain pada registry. Penghapusan wrapper belum dibenarkan tanpa inventaris referensi branch-wide yang lengkap. Alias path `@/features/*` juga dipertahankan sementara karena belum ada inventaris lengkap yang dapat dibuktikan untuk seluruh head branch; konfigurasi alias kompatibilitas tidak dihapus.
+- **Status:** dua masalah kepemilikan lintas domain telah dirapikan. Migrasi alias dan penghapusan wrapper tidak dipaksakan tanpa bukti pemakaian lengkap. Build, lint, typecheck, test, dan CI exact-head belum dijalankan.

@@ -1,6 +1,5 @@
-import type { TravelPackage } from '@/features/packages/package-model';
-
-export type CmsPublicationStatus = 'DRAFT' | 'PUBLISHED';
+import type { TravelPackage } from '@/modules/packages/package-model';
+import type { CmsPublicationStatus } from '@/lib/cms';
 
 export type ManagedPackage = {
   package: TravelPackage;
