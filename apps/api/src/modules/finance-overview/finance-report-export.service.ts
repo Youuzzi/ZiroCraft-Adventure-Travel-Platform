@@ -6,7 +6,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
 import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
 import { FinanceReportService } from './finance-report.service.js';
-import { FINANCE_REPORT_EXPORT_KEYS, type CreateFinanceReportExportDto } from './create-finance-report-export.dto.js';
+import { FINANCE_REPORT_EXPORT_KEYS, type CreateFinanceReportExportDto } from './create-report-export.dto.js';
 
 interface IdempotencyRow { request_hash: string; response_reference: string; }
 interface ExportJobRow {

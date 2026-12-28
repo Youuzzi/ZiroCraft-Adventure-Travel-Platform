@@ -4129,7 +4129,7 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
   - Finance report export controller memiliki dua import ke create-finance-report-export.dto.js, padahal DTO sudah bernama create-report-export.dto.ts.
   - PaymentAttemptService masih mengimpor booking/payment-deadline.js, padahal helper kalender sudah dikonsolidasikan ke booking/calendar-policy.ts.
   - SystemBackupModule masih mengimpor finance-overview/finance-overview.module.js, padahal module Catalog/Finance memakai nama module.ts pada direktori domain.
-- Ketiga import diperbarui ke file target yang benar tanpa mengubah class, route, DTO, permission, SQL, transaksi, business rule, atau perilaku. FinanceReportExportService sebelumnya sudah mengimpor create-report-export.dto.js; hanya controller yang tertinggal.
+- Ketiga import diperbarui ke file target yang benar tanpa mengubah class, route, DTO, permission, SQL, transaksi, business rule, atau perilaku. FinanceReportExportController dan FinanceReportExportService sama-sama masih memiliki import lama; keduanya kini diarahkan ke create-report-export.dto.js.
 - Log PostgreSQL juga memuat satu pesan guard “Reconciliation exceeds net canonical source amount” selama step concurrency behavior. Step “Assert M3C concurrent canonical source locking” tetap berstatus SUCCESS; pesan tersebut berasal dari jalur negative assertion yang memang menguji guard, bukan penyebab job gagal.
 - **Status:** seluruh lima unresolved imports dari build failure telah diperbaiki dalam satu batch tiga file. Exact-head CI berikutnya wajib membuktikan API build, web build, typecheck, serta test penuh berjalan; belum ada klaim validasi lulus.
 
@@ -4167,3 +4167,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - FinanceOverview test files yang mengulang prefix folder dipendekkan menjadi `service.spec.ts` dan `postgres.integration.spec.ts`; import subject tetap menunjuk `./service.js`.
 - AppModule diperbarui untuk ketiga module path baru. Provider tokens, HTTP routes, permission/step-up/CSRF guards, refund/payment exception lifecycles, DB transaction, audit/outbox, dan semua test assertions tidak diubah.
 - **Status:** rename 13 file + update AppModule dan internal imports selesai; static path check dan exact-head CI masih wajib sebelum batch dinyatakan valid.
+
+### 9.542 — Perbaikan import DTO Finance Export yang masih tertinggal
+
+- CI #52201842377 pada head cb3a56b4a18893f0a6746e5bf473014f5f915ae2 menjalankan seluruh preflight, schema/migration assertions, SQL behavior assertions, dan lint dengan sukses, lalu gagal pada Build API karena satu TS2307 tersisa di FinanceReportExportService: import `create-finance-report-export.dto.js`.
+- Pemeriksaan ulang terhadap exact branch menemukan controller sudah benar, tetapi service ternyata belum ikut diperbarui. Import service kini diarahkan ke `create-report-export.dto.js`, sesuai nama file aktual. Ini melengkapi koreksi yang sebelumnya dilakukan pada controller.
+- Tidak ada perubahan DTO, class, endpoint, permission, query, worker, atau behavior export. Job CI tersebut hanya gagal pada Build API; build web, browser E2E, importer, backup/restore, typecheck, dan tests dilewati setelah dependency build gagal.
+- **Status:** import lama pada controller dan service sudah dikoreksi. Exact-head CI berikutnya harus membuktikan seluruh pipeline berjalan; belum ada klaim lulus.
