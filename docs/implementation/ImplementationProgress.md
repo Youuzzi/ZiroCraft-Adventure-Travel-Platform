@@ -4745,3 +4745,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Konfigurasi lokal frontend `apps/frontend/prettier.config.cjs` sendiri juga terdeteksi oleh Prettier. Root config dan config frontend saat ini sama-sama menyatakan single quote, trailing comma `all`, print width 100, dan semicolon; keseragaman opsi belum membuktikan seluruh isi file telah diformat.
 - **Rencana:** klasifikasikan dan rapikan bertahap per project/domain, mulai dari file tooling/configuration yang kecil, lalu backend, frontend, database, dan dokumentasi. Setiap batch wajib memeriksa diff agar hanya whitespace/layout yang berubah, kemudian menjalankan formatter check serta CI exact-head. Belum dilakukan perubahan massal pada 452 file.
 - **Status:** inventarisasi awal selesai; belum ada source atau dokumen yang diformat massal. Tidak ada perubahan runtime, database, atau aturan bisnis.
+
+
+### 9.612 — Normalisasi format konfigurasi Prettier frontend
+
+- Dari inventaris CI #5353, `apps/frontend/prettier.config.cjs` termasuk file yang dilaporkan tidak sesuai format. Properti terakhir `semi: true` tidak memiliki trailing comma, berbeda dengan hasil Prettier untuk konfigurasi `trailingComma: all`.
+- Tambahkan trailing comma pada properti terakhir; tidak ada perubahan nilai opsi, cakupan formatter, atau perilaku aplikasi.
+- **Status:** satu file konfigurasi dinormalisasi. Batch berikutnya tetap harus memeriksa diff dan exact-head CI; 451 file lain dari inventaris awal belum ditangani.
