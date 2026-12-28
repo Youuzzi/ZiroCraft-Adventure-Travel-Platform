@@ -1,10 +1,10 @@
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
-import { MediaScannerGateway } from '../../../../src/modules/media/media-scanner.gateway.js';
-import { MediaImageProcessingGateway } from '../../../../src/modules/media/media-image-processing.gateway.js';
-import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
+import { MediaScannerGateway } from '../../../../src/modules/media/scanner.gateway.js';
+import { MediaImageProcessingGateway } from '../../../../src/modules/media/image-processing.gateway.js';
+import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';
 
 const sourceVersion = 'provider-source-version-001';
 const thumbnailVersion = 'provider-thumbnail-version-001';

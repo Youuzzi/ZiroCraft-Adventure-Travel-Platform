@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
-import { MediaStorageGateway } from '../media/media-storage.gateway.js';
+import { MediaStorageGateway } from '../media/storage.gateway.js';
 
 @Injectable()
 export class TravelProductPreviewMediaService {

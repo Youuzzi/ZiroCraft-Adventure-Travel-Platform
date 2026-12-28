@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { MediaScannerDatabase } from '../../../../src/modules/media/media-scanner.database.js';
-import { MediaScannerGateway } from '../../../../src/modules/media/media-scanner.gateway.js';
-import { MediaScanWorker } from '../../../../src/modules/media/media-scan.worker.js';
-import { MediaVariantDatabase } from '../../../../src/modules/media/media-variant.database.js';
-import { MediaImageProcessingGateway } from '../../../../src/modules/media/media-image-processing.gateway.js';
-import { MediaVariantWorker } from '../../../../src/modules/media/media-variant.worker.js';
+import { MediaScannerDatabase } from '../../../../src/modules/media/scanner.database.js';
+import { MediaScannerGateway } from '../../../../src/modules/media/scanner.gateway.js';
+import { MediaScanWorker } from '../../../../src/modules/media/scan.worker.js';
+import { MediaVariantDatabase } from '../../../../src/modules/media/variant.database.js';
+import { MediaImageProcessingGateway } from '../../../../src/modules/media/image-processing.gateway.js';
+import { MediaVariantWorker } from '../../../../src/modules/media/variant.worker.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const mediaAssetId = randomUUID();

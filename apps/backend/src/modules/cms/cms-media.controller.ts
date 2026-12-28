@@ -25,8 +25,8 @@ import { CreateDomainMediaUploadIntentDto } from '../media/dto/create-domain-med
 import { MakeMediaPublicDto } from '../media/dto/make-media-public.dto.js';
 import { RequestMediaRescanDto } from '../media/dto/request-media-rescan.dto.js';
 import { MediaLibraryService } from '../media/library.service.js';
-import { MediaRuntimeService } from '../media/media-runtime.service.js';
-import { MediaVisibilityService } from '../media/media-visibility.service.js';
+import { MediaRuntimeService } from '../media/runtime.service.js';
+import { MediaVisibilityService } from '../media/visibility.service.js';
 
 @Controller('admin/cms/media')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
