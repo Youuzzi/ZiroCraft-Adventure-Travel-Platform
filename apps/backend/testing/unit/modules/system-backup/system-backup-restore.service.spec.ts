@@ -3,10 +3,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../identity-access/audit/audit.service.js';
-import type { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
-import type { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.service.js';
-import { SystemBackupRestoreService } from './system-backup-restore.service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import type { RuntimeMaintenanceService } from '../../../../src/modules/system-backup/runtime-maintenance.service.js';
+import type { RuntimeWorkloadCoordinator } from '../../../../src/modules/system-backup/runtime-workload-coordinator.service.js';
+import { SystemBackupRestoreService } from '../../../../src/modules/system-backup/system-backup-restore.service.js';
 
 const originalRoot = process.env.BACKUP_STORAGE_ROOT;
 let temporaryRoot: string | undefined;

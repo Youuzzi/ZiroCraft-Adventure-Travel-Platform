@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
+import { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/whatsapp-cloud-api.client.js';
 
 const ENV_KEYS = [
   'WHATSAPP_API_VERSION',

@@ -1,6 +1,6 @@
 import { ConflictException, InternalServerErrorException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { CapacityAllocationService } from './capacity-allocation.service.js';
+import { CapacityAllocationService } from '../../../../src/modules/scheduling/capacity-allocation.service.js';
 
 const DEPARTURE_ID = '11111111-1111-4111-8111-111111111111';
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';

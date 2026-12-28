@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAllowedMutationOrigin, isMidtransWebhookRequest, isProviderWebhookRequest, parseCorsOrigins } from './origin-policy.js';
+import { isAllowedMutationOrigin, isMidtransWebhookRequest, isProviderWebhookRequest, parseCorsOrigins } from '../../../src/security/origin-policy.js';
 
 describe('isAllowedMutationOrigin', () => {
   const allowlist = ['https://admin.nunadventure.com', 'http://localhost:3000'];

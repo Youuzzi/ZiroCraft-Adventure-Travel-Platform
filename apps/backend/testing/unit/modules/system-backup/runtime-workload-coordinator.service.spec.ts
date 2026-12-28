@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.service.js';
+import { RuntimeWorkloadCoordinator } from '../../../../src/modules/system-backup/runtime-workload-coordinator.service.js';
 
 function worker(order?: string[], name?: string) {
   return {

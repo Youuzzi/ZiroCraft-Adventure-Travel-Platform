@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createOriginPolicyMiddleware } from './origin-policy.js';
+import { createOriginPolicyMiddleware } from '../../../src/security/origin-policy.js';
 
 describe('Origin policy middleware', () => {
   const middleware = createOriginPolicyMiddleware(['https://admin.nunadventure.com']);

@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DepartureManagementService } from './departure-management.service.js';
+import { DepartureManagementService } from '../../../../src/modules/scheduling/departure-management.service.js';
 
 describe('DepartureManagementService', () => {
   const prisma = { $queryRawUnsafe: vi.fn(), $transaction: vi.fn() };

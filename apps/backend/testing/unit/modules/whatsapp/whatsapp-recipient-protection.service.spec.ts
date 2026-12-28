@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ParticipantPiiEncryptionService } from '../booking/security/participant-pii-encryption.service.js';
-import { WhatsAppRecipientProtectionService } from './whatsapp-recipient-protection.service.js';
+import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
+import { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/whatsapp-recipient-protection.service.js';
 
 const names = ['PARTICIPANT_PII_ENCRYPTION_KEY_V1', 'PARTICIPANT_PII_ENCRYPTION_KEY_V2', 'PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION', 'WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY'] as const;
 const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));

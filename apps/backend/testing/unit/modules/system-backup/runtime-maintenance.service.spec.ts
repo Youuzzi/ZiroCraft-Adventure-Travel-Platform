@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
+import { RuntimeMaintenanceService } from '../../../../src/modules/system-backup/runtime-maintenance.service.js';
 
 const originalRoot = process.env.BACKUP_STORAGE_ROOT;
 let temporaryRoot: string | undefined;

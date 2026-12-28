@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DeparturePublicService } from './departure-public.service.js';
+import { DeparturePublicService } from '../../../../src/modules/scheduling/departure-public.service.js';
 
 describe('DeparturePublicService', () => {
   const prisma = { $queryRawUnsafe: vi.fn() };

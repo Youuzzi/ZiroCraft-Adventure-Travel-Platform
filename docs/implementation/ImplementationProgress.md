@@ -4341,3 +4341,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh unit test dipindahkan ke `apps/backend/testing/unit/`: PaymentAttempt, H-3 forfeiture, PaymentObligation, refund creation/decision/payout, Public Access grant, Refund Payout Exceptions, serta refund calculation/source allocation.
 - Relative import diarahkan ulang ke source produksi; test policy, payment lifecycle, refund eligibility/allocation, dan assertions tidak diubah.
 - **Status:** batch Payment/Refund selesai. Unit test Scheduling, Backup, WhatsApp, dan middleware Security masih tersisa; exact-head validation pending.
+
+### 9.566 — Penuntasan relokasi test backend ke testing/
+
+- Enam belas unit test terakhir dipindahkan ke `apps/backend/testing/unit/`: Scheduling, System Backup, WhatsApp, dan security middleware.
+- Bersama batch sebelumnya, seluruh 153 test backend dan 5 test frontend yang terdeteksi pada audit awal kini berada di luar `src/` pada folder `testing/` masing-masing.
+- Vitest backend diarahkan ke `testing/**/*.spec.ts`, TypeScript typecheck mencakup `testing/**/*.ts`, ESLint backend mencakup source dan testing, dan build Nest tetap mengecualikan `*.spec.ts`/`*.test.ts` dari output produksi.
+- **Status:** relokasi path dan pembaruan konfigurasi sudah diterapkan. Belum ada klaim seluruh import, lint, typecheck, build, atau test lulus; validasi exact-head wajib dilakukan berikutnya.

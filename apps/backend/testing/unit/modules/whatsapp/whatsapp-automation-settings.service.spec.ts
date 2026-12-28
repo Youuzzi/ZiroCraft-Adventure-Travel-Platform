@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const envKeys = ['WHATSAPP_API_VERSION', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'] as const;
 const previousEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
 afterEach(() => { for (const key of envKeys) { const value = previousEnv[key]; if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
-import { WhatsAppAutomationSettingsService } from './whatsapp-automation-settings.service.js';
+import { WhatsAppAutomationSettingsService } from '../../../../src/modules/whatsapp/whatsapp-automation-settings.service.js';
 
 describe('WhatsAppAutomationSettingsService', () => {
   it('defaults automation to OFF when no AppSetting exists', async () => {
