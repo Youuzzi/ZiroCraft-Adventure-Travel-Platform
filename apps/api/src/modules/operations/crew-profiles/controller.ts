@@ -9,9 +9,9 @@ import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
-import { CreateCrewProfileDto } from './dto/create-crew-profile.dto.js';
-import { DeactivateCrewProfileDto } from './dto/deactivate-crew-profile.dto.js';
-import { UpdateCrewProfileDto } from './dto/update-crew-profile.dto.js';
+import { CreateCrewProfileDto } from './dto/create.dto.js';
+import { DeactivateCrewProfileDto } from './dto/deactivate.dto.js';
+import { UpdateCrewProfileDto } from './dto/update.dto.js';
 import { CrewProfilesService } from './service.js';
 
 @Controller('admin/crew')

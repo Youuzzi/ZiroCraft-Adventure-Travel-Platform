@@ -19,8 +19,8 @@ import { SessionAuthGuard } from '../../identity-access/auth/session-auth.guard.
 import { RequirePermissions } from '../../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../../identity-access/authorization/permissions.guard.js';
 import { CsrfGuard } from '../../identity-access/security/csrf.guard.js';
-import { CreateCrewRosterEntryDto } from './dto/create-crew-roster-entry.dto.js';
-import { UpdateCrewRosterEntryDto } from './dto/update-crew-roster-entry.dto.js';
+import { CreateCrewRosterEntryDto } from './dto/create-entry.dto.js';
+import { UpdateCrewRosterEntryDto } from './dto/update-entry.dto.js';
 import { CrewRosterService } from './service.js';
 
 @Controller('admin/operations/departures/:departureId/crew-roster')
