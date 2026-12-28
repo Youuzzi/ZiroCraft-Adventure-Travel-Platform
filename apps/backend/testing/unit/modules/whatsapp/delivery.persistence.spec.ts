@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
-import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/whatsapp-delivery.persistence.js';
-import { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/whatsapp-recipient-protection.service.js';
+import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
+import { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 
 const names = [
   'PARTICIPANT_PII_ENCRYPTION_KEY_V1',

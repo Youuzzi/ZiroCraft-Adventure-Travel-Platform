@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { WhatsAppWebhookService } from '../../../../src/modules/whatsapp/whatsapp-webhook.service.js';
+import { WhatsAppWebhookService } from '../../../../src/modules/whatsapp/webhook.service.js';
 
 describe('WhatsAppWebhookService', () => {
   const previousPhoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;

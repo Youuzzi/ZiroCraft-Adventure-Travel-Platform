@@ -14,7 +14,7 @@ afterEach(() => {
     else process.env[key] = value;
   }
 });
-import { WhatsAppAutomationSettingsService } from '../../../../src/modules/whatsapp/whatsapp-automation-settings.service.js';
+import { WhatsAppAutomationSettingsService } from '../../../../src/modules/whatsapp/automation-settings.service.js';
 
 describe('WhatsAppAutomationSettingsService', () => {
   it('defaults automation to OFF when no AppSetting exists', async () => {

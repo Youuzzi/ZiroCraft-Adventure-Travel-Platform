@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
-import { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/whatsapp-recipient-protection.service.js';
+import { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 
 const names = [
   'PARTICIPANT_PII_ENCRYPTION_KEY_V1',

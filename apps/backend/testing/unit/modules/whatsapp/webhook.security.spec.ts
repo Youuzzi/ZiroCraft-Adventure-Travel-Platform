@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { WhatsAppWebhookSecurity } from '../../../../src/modules/whatsapp/whatsapp-webhook.security.js';
+import { WhatsAppWebhookSecurity } from '../../../../src/modules/whatsapp/webhook.security.js';
 
 describe('WhatsAppWebhookSecurity', () => {
   const previousSecret = process.env.WHATSAPP_APP_SECRET;

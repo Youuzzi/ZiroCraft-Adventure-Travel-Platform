@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { OwnerOnlyGuard } from '../../../../src/modules/whatsapp/whatsapp-owner-only.guard.js';
+import { OwnerOnlyGuard } from '../../../../src/modules/whatsapp/owner-only.guard.js';
 describe('OwnerOnlyGuard', () => {
   const context = (auth: unknown) =>
     ({ switchToHttp: () => ({ getRequest: () => ({ auth }) }) }) as never;
