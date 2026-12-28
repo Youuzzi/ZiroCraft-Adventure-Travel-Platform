@@ -4399,3 +4399,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik pada domain Finance Reconciliation diganti menjadi `finance-reconciliation.controller.ts`, `finance-reconciliation.service.ts`, dan `finance-reconciliation.module.ts`.
 - Import internal controller/module, registrasi `AppModule`, dan import unit test diperbarui. Implementasi service, controller, DTO, serta isi skenario test tetap dipertahankan.
 - **Status:** rename dan referensi yang teridentifikasi diterapkan dalam satu commit. Validasi compiler, lint, test, dan CI exact-head masih pending.
+
+
+### 9.574 — Penamaan file modul Expense backend
+
+- File generik domain Expense dipertegas menjadi `expense.controller.ts`, `expense.dto.ts`, `expense.service.ts`, dan `expense.module.ts`.
+- Subdomain kategori menggunakan `expense-category.controller.ts`, `expense-category.dto.ts`, dan `expense-category.service.ts`.
+- Registrasi module, import antarmodul, dan lima unit/integration test yang menggunakan service diperbarui. Implementasi dan isi test dipertahankan; perubahan hanya pada nama file serta path import.
+- **Status:** perubahan struktural diterapkan dalam satu commit. Validasi compiler, lint, seluruh test suite, dan CI exact-head belum dilakukan.
