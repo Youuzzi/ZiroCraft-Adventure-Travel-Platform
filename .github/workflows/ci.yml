@@ -228,13 +228,13 @@ jobs:
         run: rush lint
 
       - name: Build API and database dependency graph
-        run: rush build --to @zirocraft/travel-api --verbose
+        run: rush build --to @zirocraft/travel-backend --verbose
 
       - name: Build web application
         env:
           NEXT_PUBLIC_DATA_MODE: api
           NEXT_PUBLIC_API_BASE_URL: http://localhost:4180/api/v1
-        run: rush build --to @zirocraft/travel-web --verbose
+        run: rush build --to @zirocraft/travel-frontend --verbose
 
       - name: Verify preinstalled Google Chrome for Owner and Departure operations browser E2E
         run: |

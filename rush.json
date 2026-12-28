@@ -19,7 +19,7 @@
   "telemetryEnabled": false,
   "projects": [
     {
-      "packageName": "@zirocraft/travel-api",
+      "packageName": "@zirocraft/travel-backend",
       "projectFolder": "apps/backend",
       "tags": [
         "backend"
@@ -34,7 +34,7 @@
       ]
     },
     {
-      "packageName": "@zirocraft/travel-web",
+      "packageName": "@zirocraft/travel-frontend",
       "projectFolder": "apps/frontend",
       "tags": [
         "frontend"
