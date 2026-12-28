@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
-import { FinanceOverviewController } from './controller.js';
-import { FinanceOverviewService } from './service.js';
+import { FinanceOverviewController } from './finance-overview.controller.js';
+import { FinanceOverviewService } from './finance-overview.service.js';
 import { FinanceReportController } from './finance-report.controller.js';
 import { FinanceReportExportController } from './finance-report-export.controller.js';
 import { FinanceReportExportService } from './finance-report-export.service.js';

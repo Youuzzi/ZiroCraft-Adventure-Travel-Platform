@@ -11,7 +11,7 @@ import { ParticipantPermitModule } from './modules/booking/participant-permit.mo
 import { CrewProfilesModule } from './modules/operations/crew-profiles/module.js';
 import { ExpenseModule } from './modules/expense/expense.module.js';
 import { FinanceAdjustmentModule } from './modules/finance-adjustment/finance-adjustment.module.js';
-import { FinanceOverviewModule } from './modules/finance-overview/module.js';
+import { FinanceOverviewModule } from './modules/finance-overview/finance-overview.module.js';
 import { FinanceReconciliationModule } from './modules/finance-reconciliation/finance-reconciliation.module.js';
 import { CmsModule } from './modules/cms/module.js';
 import { CatalogModule } from './modules/catalog/module.js';
