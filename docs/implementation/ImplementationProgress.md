@@ -4680,3 +4680,13 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Run tersebut belum mencapai E2E, backup/restore, typecheck seluruh Rush projects, seluruh test Rush, dan format check karena frontend build berhenti lebih dahulu.
 - Temuan ini membuktikan audit import sebelumnya belum menyeluruh. Pemeriksaan harus dilanjutkan dengan CI dan penelusuran referensi path lama; jangan menyimpulkan seluruh import sudah selesai hanya dari pemeriksaan nama/folder.
 - **Status:** menunggu CI ulang pada commit terbaru.
+
+
+
+### 9.605 — Koreksi import taxonomy kedua yang terlewat oleh audit
+
+- CI run `52289834107` pada head `9a66b86aa8ad2f50cf16a3789542a68fb183862c` kembali gagal pada build frontend setelah lint, migrasi, schema assertions, dan seluruh PostgreSQL behavior assertions berhasil.
+- Error aktual bukan lagi `package-category-catalog.tsx` yang sudah diperbaiki pada §9.604, melainkan `apps/frontend/src/modules/packages/package-detail-view-model.ts` yang masih mengimpor `@/features/travel/trip-taxonomy`. Import diperbarui ke `@/modules/catalog/trip-taxonomy`.
+- Log PostgreSQL juga mencatat penolakan `Reconciliation exceeds net canonical source amount` dari guard saat assertion konkurensi M3C. Step assertion terkait berstatus SUCCESS; catatan log ini adalah penolakan yang diuji, bukan kegagalan step.
+- Dua import lama untuk taxonomy menunjukkan bahwa pencarian satu file berdasarkan error CI tidak cukup. Audit lanjutan harus memindai seluruh source frontend pada branch untuk import ke path lama, lalu membedakan alias kompatibilitas `@/features/*` yang memang masih valid dari path yang sudah tidak memiliki target. Jangan menghapus alias kompatibilitas secara massal.
+- Build web, E2E, backup/restore, typecheck penuh, test suite, dan format check belum dijalankan pada run ini karena build frontend gagal. Validasi exact-head tetap wajib setelah koreksi.
