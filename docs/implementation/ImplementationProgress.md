@@ -4243,3 +4243,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Rush project registration, package names, root README, CI working directories/command paths, dan PostgreSQL test environment helper diselaraskan dengan lokasi aplikasi baru.
 - Package database tetap di `packages/database`; `common/` tetap menjadi lokasi konfigurasi/launcher Rush; `scripts/` tetap untuk otomasi proyek.
 - **Status:** perubahan path aplikasi dan konfigurasi utama telah dibuat. Validasi CI exact-head, audit referensi path residual, dan migrasi test ke `testing/` masih menjadi pekerjaan lanjutan.
+
+
+### 9.551 — Penyelarasan konfigurasi Rush dan referensi operasional setelah rename aplikasi
+
+- Importer path pada `common/config/rush/pnpm-lock.yaml` diselaraskan dari `apps/api` dan `apps/web` menjadi `apps/backend` dan `apps/frontend`; dependency/version snapshot tidak diubah.
+- Perintah Prettier global pada `common/config/rush/command-line.json` diarahkan ke instalasi Prettier di workspace backend yang baru.
+- Path command operasional pada `docs/runtime/RuntimeOperations.md` dan script backup/restore CI pada `.github/scripts/test-backup-restore.sh` diperbarui ke `apps/backend`.
+- Pemeriksaan ulang memastikan Rush project registration, package names, lockfile importer, command-line config, runtime guide, dan backup/restore script tidak lagi memuat path aplikasi lama. Catatan historis pada tracker tidak ditulis ulang agar riwayat pekerjaan tetap akurat.
+- **Status:** penyelarasan referensi yang teridentifikasi selesai. CI untuk head terbaru belum muncul pada daftar Actions; validasi runtime exact-head tetap pending. Sebanyak 153 test backend dan 5 test frontend masih berada di dalam `src/` dan belum dipindahkan pada tahap ini.
