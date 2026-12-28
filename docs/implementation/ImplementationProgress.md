@@ -4044,3 +4044,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Tiga file spesialisasi dikonsolidasikan ke `create.service.spec.ts` menggunakan blok `describe` terpisah untuk public access compatibility, Jakarta/database time, whole-Rupiah DP, dan participant address requirement. Seluruh assertion dan skenario dipertahankan, termasuk pemeriksaan PostgreSQL clock, fail-closed saat waktu DB tidak tersedia, pembulatan DP, serta legacy published snapshot.
 - Test HTTP, PostgreSQL integration, dan test service lain tetap terpisah karena memiliki subject atau execution boundary berbeda. Tidak ada source implementation, class/export, business rule, query, transaksi, API, schema, migration, atau UI yang diubah.
 - **Status:** konsolidasi test Create Booking **selesai pada struktur file**. Validasi test/build/typecheck tetap menunggu tahap validasi akhir setelah seluruh cleanup.
+
+### 9.529 — Konsolidasi unit test kebijakan kalender Booking
+
+- `payment-deadline.spec.ts` dan `reschedule.policy.spec.ts` sama-sama menguji pure helper dalam satu source `calendar-policy.ts`; tidak ada perbedaan execution environment atau subject yang membenarkan dua test file.
+- Kedua suite digabung menjadi `calendar-policy.spec.ts` dengan blok `describe` pembayaran dan reschedule yang terpisah. Semua skenario H-7/H-3, penutupan H-2 00:00 WIB, batas timestamp tepat, jendela normal/admin exception, pergantian tanggal Jakarta, dan settlement target H-3 tetap dipertahankan.
+- Test PostgreSQL/HTTP serta test lifecycle service tetap terpisah. Tidak ada implementasi kebijakan kalender, cutoff, API, transaksi, atau perilaku runtime yang diubah.
+- **Status:** konsolidasi test pure calendar policy **selesai pada struktur file**; validasi test/build/typecheck tetap menunggu tahap akhir cleanup.
