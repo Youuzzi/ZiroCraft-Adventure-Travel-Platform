@@ -15,8 +15,8 @@ import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js'
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
-import { WhatsAppAutomationSettingsService } from './whatsapp-automation-settings.service.js';
-import { OwnerOnlyGuard } from './whatsapp-owner-only.guard.js';
+import { WhatsAppAutomationSettingsService } from './automation-settings.service.js';
+import { OwnerOnlyGuard } from './owner-only.guard.js';
 
 @Controller('admin/whatsapp/settings')
 @UseGuards(SessionAuthGuard, OwnerOnlyGuard)

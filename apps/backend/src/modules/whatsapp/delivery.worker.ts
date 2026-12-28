@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
-import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
-import { WhatsAppDeliveryPersistence } from './whatsapp-delivery.persistence.js';
+import { WhatsAppCloudApiClient } from './cloud-api.client.js';
+import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 
 type ClaimedMessage = { id: string; attempt_count: number; event_type: string };

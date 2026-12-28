@@ -12,8 +12,8 @@ import {
   Body,
 } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
-import { WhatsAppWebhookSecurity } from './whatsapp-webhook.security.js';
-import { WhatsAppWebhookService } from './whatsapp-webhook.service.js';
+import { WhatsAppWebhookSecurity } from './webhook.security.js';
+import { WhatsAppWebhookService } from './webhook.service.js';
 
 @Controller('public/whatsapp')
 export class WhatsAppWebhookController {

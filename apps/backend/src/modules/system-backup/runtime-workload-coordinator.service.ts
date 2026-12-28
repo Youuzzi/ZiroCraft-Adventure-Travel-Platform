@@ -6,7 +6,7 @@ import { MediaCleanupWorker } from '../media/cleanup.worker.js';
 import { MediaScanWorker } from '../media/scan.worker.js';
 import { MediaVariantWorker } from '../media/variant.worker.js';
 import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
-import { WhatsAppDeliveryWorker } from '../whatsapp/whatsapp-delivery.worker.js';
+import { WhatsAppDeliveryWorker } from '../whatsapp/delivery.worker.js';
 import { FinanceExportDatabaseConnections } from '../finance-overview/finance-export-database-connections.service.js';
 import { FinanceReportExportWorker } from '../finance-overview/finance-report-export.worker.js';
 import { FinanceExportArtifactStorage } from '../finance-overview/finance-export-artifact-storage.service.js';

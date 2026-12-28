@@ -24,7 +24,7 @@ import {
 } from './create.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
-import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
+import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
 
 const IDEMPOTENCY_SCOPE = 'public.booking.create';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

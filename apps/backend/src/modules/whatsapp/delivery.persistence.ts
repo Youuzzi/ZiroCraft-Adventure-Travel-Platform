@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import { WhatsAppRecipientProtectionService } from './whatsapp-recipient-protection.service.js';
+import { WhatsAppRecipientProtectionService } from './recipient-protection.service.js';
 
 type WhatsAppDeliveryTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type DeliveryRow = { id: string };

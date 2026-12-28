@@ -6,7 +6,7 @@ import {
   PaymentAllocationService,
   minorUnitsToMoney,
 } from '../payment/payment-allocation.service.js';
-import { WhatsAppRecipientProtectionService } from '../whatsapp/whatsapp-recipient-protection.service.js';
+import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
 
 export type ParticipantReadFilters = {
   q?: string;

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { WhatsAppCloudApiClient } from './whatsapp-cloud-api.client.js';
+import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 
 type AppSettingRow = { id: string; setting_value: unknown };
 const SETTING_KEY = 'whatsapp.automation.enabled';
