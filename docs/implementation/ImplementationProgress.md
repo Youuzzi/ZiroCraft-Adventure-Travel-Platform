@@ -4152,3 +4152,10 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Dalam subfolder `expense/category/`, nama `category.controller.ts`, `category.dto.ts`, `category.service.ts`, dan test dengan prefix `category` mengulang konteks folder. File disederhanakan menjadi `controller.ts`, `dto.ts`, `service.ts`, `service.spec.ts`, dan `postgres.integration.spec.ts`.
 - Expense module, controller, service, dan dua test mengimpor path baru. Class `CategoryController`, `ExpenseCategoryService`, DTO class, permission, idempotency, transaction/audit behavior, dan semua test case tetap sama. Category tetap resource/lifecycle terpisah dari Expense.
 - **Status:** rename 5 file + pembaruan import selesai pada batch ini. Tidak ada perubahan behavior, schema, API contract, atau docs D1–D10.
+
+### 9.540 — Simplifikasi helper refund dalam folder refund
+
+- File helper di folder `refund/` sebelumnya mengulang nama folder: `refund-calculation.ts`, `refund-source-allocation.ts`, dan dua spec-nya. Nama disederhanakan menjadi `calculation.ts`, `source-allocation.ts`, `calculation.spec.ts`, dan `source-allocation.spec.ts`.
+- Semua pemakai diarahkan ke path baru, termasuk `refund-creation.service.ts` di modul Payment dan dependency internal source allocation ke calculation helper.
+- Pure entitlement calculation dan FIFO source attribution tetap dua tanggung jawab terpisah; tidak ada fungsi, aturan H-14/H-13/H-7/H-6, rounding, allocation order, atau assertion test yang diubah.
+- **Status:** rename 4 file dan update seluruh import yang diketahui selesai. Validasi compile/test tetap menunggu CI exact-head.

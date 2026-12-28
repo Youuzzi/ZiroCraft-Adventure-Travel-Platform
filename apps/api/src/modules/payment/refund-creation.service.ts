@@ -16,12 +16,12 @@ import {
   moneyToMinorUnits,
   selectRefundPolicyRule,
   type RefundPolicyRuleInput,
-} from '../refund/refund-calculation.js';
+} from '../refund/calculation.js';
 import {
   allocateRefundSourcesFifo,
   type RefundSourceCandidate,
   type RefundSourceAllocation,
-} from '../refund/refund-source-allocation.js';
+} from '../refund/source-allocation.js';
 import type { CreateParticipantRefundDto } from './refund-creation.dto.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;

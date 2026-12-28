@@ -5,7 +5,7 @@ import {
   moneyToMinorUnits,
   minorUnitsToMoney,
   selectRefundPolicyRule,
-} from './refund-calculation.js';
+} from './calculation.js';
 
 describe('refund policy calendar-day evaluation', () => {
   it('uses Asia/Jakarta calendar dates rather than elapsed 24-hour periods', () => {
