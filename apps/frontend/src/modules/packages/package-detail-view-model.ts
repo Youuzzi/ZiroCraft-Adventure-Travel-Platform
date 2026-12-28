@@ -1,4 +1,4 @@
-import type { TripExperience, TripType } from '@/features/travel/trip-taxonomy';
+import type { TripExperience, TripType } from '@/modules/catalog/trip-taxonomy';
 import type { VisualAsset } from '@/lib/visual-assets';
 
 /** Frontend presentation model. This is not a ZiroCraft Core API contract. */
