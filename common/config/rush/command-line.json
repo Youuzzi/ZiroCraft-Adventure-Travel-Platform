@@ -36,7 +36,7 @@
       "name": "format:check",
       "summary": "Check repository formatting",
       "description": "Run Prettier in check mode across the repository.",
-      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --check .",
+      "shellCommand": "node apps/backend/node_modules/prettier/bin/prettier.cjs --check .",
       "safeForSimultaneousRushProcesses": false
     },
     {
@@ -44,7 +44,7 @@
       "name": "format:write",
       "summary": "Format repository files",
       "description": "Run Prettier in write mode across the repository.",
-      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --write .",
+      "shellCommand": "node apps/backend/node_modules/prettier/bin/prettier.cjs --write .",
       "safeForSimultaneousRushProcesses": false
     }
   ]
