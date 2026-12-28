@@ -4421,3 +4421,16 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik domain Crew Roster diganti menjadi `crew-roster.controller.ts`, `crew-roster.service.ts`, dan `crew-roster.module.ts`.
 - Registrasi `AppModule`, import internal module/controller, dan unit test service diperbarui. DTO yang sudah memiliki nama spesifik tetap dipertahankan.
 - **Status:** rename struktural diterapkan dalam satu commit; validasi runtime/compiler/lint/test/CI exact-head belum dilakukan.
+
+
+### 9.577 — Penamaan file modul Crew Profiles backend
+
+- File generik domain Crew Profiles diganti menjadi `crew-profiles.controller.ts`, `crew-profiles.service.ts`, dan `crew-profiles.module.ts`.
+- Import controller/module, registrasi `AppModule`, serta tiga unit test (controller, private contact, service) diperbarui. DTO yang sudah memiliki nama spesifik tetap dipertahankan.
+- **Status:** rename struktural diterapkan dalam satu commit; validasi runtime/compiler/lint/test/CI exact-head belum dilakukan.
+
+### 9.578 — Penamaan file modul Departure Manifest backend
+
+- File generik domain Departure Manifest diganti menjadi `departure-manifest.controller.ts`, `departure-manifest.service.ts`, dan `departure-manifest.module.ts`.
+- Import internal, registrasi `AppModule`, HTTP integration test, PostgreSQL integration test, dan unit test service diperbarui. Implementasi dan skenario test dipertahankan.
+- **Status:** rename struktural diterapkan dalam satu commit; validasi runtime/compiler/lint/test/CI exact-head belum dilakukan.
