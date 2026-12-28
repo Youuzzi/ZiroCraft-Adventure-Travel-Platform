@@ -4274,3 +4274,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Enam unit test Booking tambahan dipindahkan ke `apps/backend/testing/unit/modules/booking/`: checkout-context DTO/service, create DTO/service, participant payment reminder, dan participant permit service.
 - Relative import test dihitung ulang agar tetap menunjuk source produksi pada `src/`; seluruh isi skenario dan assertions dipertahankan.
 - **Status:** relokasi unit test Booking berlanjut dalam batch terpisah. HTTP dan PostgreSQL integration test belum dipindahkan pada batch ini; exact-head lint/typecheck/full test masih wajib.
+
+### 9.555 — Relokasi test unit dan boundary Catalog
+
+- Sepuluh test Catalog dipindahkan ke `apps/backend/testing/`: sembilan unit test dalam `unit/modules/catalog/` dan satu test pricing boundary dalam `boundary/modules/catalog/`.
+- Relative import yang digunakan test diarahkan ulang ke source produksi pada `src/`. Skenario, mock, dan assertions dipertahankan.
+- **Status:** batch relokasi Catalog diterapkan. Test PostgreSQL integration Catalog masih berada di `src/` dan akan dipindahkan terpisah ke `testing/integration/`; exact-head validation tetap pending.

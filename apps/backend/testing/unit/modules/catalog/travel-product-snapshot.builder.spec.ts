@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
-import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductSnapshotBuilder } from '../../../../src/modules/catalog/travel-product-snapshot.builder.js';
+import { TravelProductSnapshotRegistry } from '../../../../src/modules/catalog/travel-product-snapshot.registry.js';
 
 describe('TravelProductSnapshotBuilder', () => {
   it('creates a complete snapshot from the product source model and pins revision media', async () => {

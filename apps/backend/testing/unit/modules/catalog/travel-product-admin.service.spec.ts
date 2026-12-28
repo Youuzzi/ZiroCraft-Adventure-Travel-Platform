@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TravelProductAdminService } from './travel-product-admin.service.js';
-import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
+import { TravelProductAdminService } from '../../../../src/modules/catalog/travel-product-admin.service.js';
+import { TravelProductSnapshotRegistry } from '../../../../src/modules/catalog/travel-product-snapshot.registry.js';
 
 const productId = '11111111-1111-4111-8111-111111111111';
 const revisionId = '22222222-2222-4222-8222-222222222222';

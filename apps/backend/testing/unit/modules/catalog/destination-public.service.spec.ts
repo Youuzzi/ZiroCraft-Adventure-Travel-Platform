@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
-import { DestinationPublicService } from './destination-public.service.js';
+import { DestinationPublicService } from '../../../../src/modules/catalog/destination-public.service.js';
 
 function invoke<T>(service: DestinationPublicService, name: string, ...args: unknown[]): T {
   const method = Reflect.get(service, name) as (...values: unknown[]) => T;

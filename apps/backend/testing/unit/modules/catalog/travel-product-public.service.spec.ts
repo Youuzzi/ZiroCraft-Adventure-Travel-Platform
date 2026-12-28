@@ -1,6 +1,6 @@
 import { BadRequestException, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { TravelProductPublicService } from './travel-product-public.service.js';
+import { TravelProductPublicService } from '../../../../src/modules/catalog/travel-product-public.service.js';
 const uuid = '123e4567-e89b-42d3-a456-426614174000';
 const snapshot = { schemaVersion: 1, templateVersion: 1, content: { title: 'Gunung A', description: 'Trip Gunung A', shortDescription: 'Pendakian' },
   seo: { title: null, description: null, canonicalPath: '/trip/gunung-a' }, destinations: [], experienceCategories: [],
