@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import type { MediaDeliveryService } from '../../../../src/modules/media/media-delivery.service.js';
+import type { MediaDeliveryService } from '../../../../src/modules/media/delivery.service.js';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import { SiteConfigurationRegistry } from '../../../../src/modules/cms/site-configuration.registry.js';
 import { SiteConfigurationService } from '../../../../src/modules/cms/site-configuration.service.js';

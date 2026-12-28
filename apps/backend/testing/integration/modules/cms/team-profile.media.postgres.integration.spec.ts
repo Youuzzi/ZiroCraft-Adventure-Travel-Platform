@@ -4,9 +4,9 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import { TeamMemberProfileService } from '../../../../src/modules/cms/team-profile.service.js';
 import { TeamMemberProfilePublicService } from '../../../../src/modules/cms/team-profile-public.service.js';
-import { MediaPublicReadDatabase } from '../../../../src/modules/media/media-public-read.database.js';
-import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/media-public-delivery.gateway.js';
-import { MediaDeliveryService } from '../../../../src/modules/media/media-delivery.service.js';
+import { MediaPublicReadDatabase } from '../../../../src/modules/media/public-read.database.js';
+import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';
+import { MediaDeliveryService } from '../../../../src/modules/media/delivery.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const userId = randomUUID();

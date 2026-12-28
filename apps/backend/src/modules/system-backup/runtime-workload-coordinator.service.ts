@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { IdentityEmailDeliveryWorker } from '../identity-access/security/identity-email-delivery.worker.js';
-import { MediaCacheInvalidationWorker } from '../media/media-cache-invalidation.worker.js';
-import { MediaCleanupWorker } from '../media/media-cleanup.worker.js';
-import { MediaScanWorker } from '../media/media-scan.worker.js';
-import { MediaVariantWorker } from '../media/media-variant.worker.js';
+import { MediaCacheInvalidationWorker } from '../media/cache-invalidation.worker.js';
+import { MediaCleanupWorker } from '../media/cleanup.worker.js';
+import { MediaScanWorker } from '../media/scan.worker.js';
+import { MediaVariantWorker } from '../media/variant.worker.js';
 import { PaymentH3ForfeitureWorker } from '../payment/payment-h3-forfeiture.worker.js';
 import { WhatsAppDeliveryWorker } from '../whatsapp/whatsapp-delivery.worker.js';
 import { FinanceExportDatabaseConnections } from '../finance-overview/finance-export-database-connections.service.js';

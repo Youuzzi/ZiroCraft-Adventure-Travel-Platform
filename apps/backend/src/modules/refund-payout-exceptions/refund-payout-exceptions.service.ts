@@ -8,8 +8,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
-import { MediaStorageGateway } from '../media/media-storage.gateway.js';
-import { MediaRuntimeService } from '../media/media-runtime.service.js';
+import { MediaStorageGateway } from '../media/storage.gateway.js';
+import { MediaRuntimeService } from '../media/runtime.service.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
 interface IdempotencyRow {

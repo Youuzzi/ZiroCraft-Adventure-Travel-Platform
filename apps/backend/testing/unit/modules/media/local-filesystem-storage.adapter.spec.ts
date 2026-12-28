@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { NotFoundException } from '@nestjs/common';
-import { MediaPublicDeliveryController } from '../../../../src/modules/media/media-public-delivery.controller.js';
-import { MediaStorageGateway } from '../../../../src/modules/media/media-storage.gateway.js';
+import { MediaPublicDeliveryController } from '../../../../src/modules/media/public-delivery.controller.js';
+import { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalFilesystemStorageAdapter } from '../../../../src/modules/media/local-filesystem-storage.adapter.js';
 
