@@ -4501,3 +4501,14 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pedoman nama file pada `src/modules/README.md` menyatakan awalan nama domain tidak perlu diulang jika konteks folder sudah jelas. Audit menemukan sejumlah kandidat yang belum konsisten, terutama pada folder `destinations`, `packages`, `team`, `finance`, dan `dashboard`; rename ditunda sampai seluruh referensi import/test dapat dipetakan agar tidak meninggalkan path rusak.
 - Folder `audit` berisi satu tampilan Audit Log dan route dashboard mengimpor langsung dari folder tersebut. Hubungannya dengan domain `identity` cukup dekat, tetapi pemindahan belum diputuskan sebelum seluruh referensi dan batas kepemilikan UI diperiksa.
 - **Status:** temuan konsistensi alias dan kandidat nama file tercatat. Belum ada perubahan alias, pemindahan folder domain, atau rename file. Langkah berikutnya adalah inventaris referensi lengkap untuk kelompok rename terpilih dan pemeriksaan status seluruh domain frontend. Tidak ada klaim validasi build/lint/typecheck/test/CI.
+
+
+### 9.587 — Audit kepemilikan file pada folder travel frontend
+
+- Pemeriksaan isi tiga file di `apps/frontend/src/modules/travel/` menunjukkan bahwa folder ini mencampur tiga tanggung jawab yang berbeda:
+  - `contact-message-demo-form.tsx`: formulir kontak/pertanyaan perjalanan yang menyiapkan pesan untuk diteruskan melalui WhatsApp.
+  - `policy-status-page.tsx`: komponen presentasi halaman informasi kebijakan berdasarkan data dokumen dan bagian konten.
+  - `trip-taxonomy.ts`: tipe domain untuk `TripType`, `TripExperience`, dan `PackagePathway`.
+- Ini bukan alasan untuk membuat tiga folder baru secara otomatis. Kandidat penempatan yang perlu diverifikasi adalah komponen kontak dan kebijakan pada domain halaman/konten website, sedangkan taxonomy perlu ditempatkan bersama domain yang benar-benar memiliki kontrak Trip/Package tersebut.
+- Pemindahan belum dilakukan karena seluruh pemanggil, import relatif, test, dan kepemilikan tipe `PackagePathway` belum ditelusuri secara lengkap. Folder `travel` tidak boleh dipertahankan sebagai folder penampung hanya karena nama-namanya berhubungan secara umum dengan perjalanan.
+- **Status:** audit isi awal selesai; pemetaan referensi dan penentuan pemilik akhir masih terbuka. Tidak ada perubahan kode, route, atau perilaku aplikasi. Build, lint, typecheck, test, dan CI exact-head belum dijalankan.
