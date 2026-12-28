@@ -4725,3 +4725,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Pemeriksaan memakai default Prettier tanpa konfigurasi repository, sedangkan kode TypeScript yang ada konsisten menggunakan single quotes. Tambahkan konfigurasi eksplisit agar format check mengikuti konvensi kode yang sudah digunakan, bukan mengubah gaya seluruh repository secara massal.
 - Konfigurasi awal menetapkan `singleQuote: true` dan `printWidth: 100`; hasil CI exact-head berikutnya menjadi verifikasi apakah pengaturan ini cukup atau perlu penyesuaian terukur.
 - Tidak ada perubahan pada logika aplikasi, database, atau kebijakan produk.
+
+
+### 9.610 — Penertiban cakupan pemeriksaan Prettier
+
+- Audit menunjukkan command Rush `format:check` dan `format:write` menjalankan Prettier terhadap seluruh direktori repository (`--check .` / `--write .`) tanpa file ignore khusus. Folder `rush-logs/` yang dihasilkan saat menjalankan Rush ikut terbaca oleh pemeriksaan lokal meskipun tidak terlacak Git; ini dapat memperbesar jumlah file bermasalah dan mencampurkan artefak runtime dengan source.
+- Ditambahkan `.prettierignore` untuk mengecualikan Rush logs, output build/cache, direktori generated, `common/temp/`, dan lockfile Rush yang dikelola tooling. Cakupan source dan dokumentasi yang memang berada di repository tetap diperiksa.
+- Konfigurasi root Prettier kini menyatakan eksplisit `singleQuote: true`, `trailingComma: all`, `printWidth: 100`, dan `semi: true`, sehingga konsisten dengan konfigurasi frontend yang sudah ada dan default yang sebelumnya tersirat.
+- Command Rush `format:check` dan `format:write` kini sama-sama memakai `--ignore-path .prettierignore`. Tidak dilakukan format massal terhadap file source/dokumen; perubahan gaya yang luas tetap memerlukan batch terpisah setelah hasil check baru diketahui.
+- **Status validasi:** konfigurasi dan cakupan telah diperbarui pada branch. Jumlah file yang masih tidak sesuai format dan hasil exact-head CI belum diketahui; jalankan ulang `rush format:check` setelah sinkronisasi lokal. Perubahan ini tidak mengubah runtime, database, atau aturan bisnis.
