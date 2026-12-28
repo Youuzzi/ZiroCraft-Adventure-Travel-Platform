@@ -6,7 +6,7 @@ import { PublicAccessModule } from './modules/public-access/public-access.module
 import { PaymentExceptionsModule } from './modules/payment-exceptions/module.js';
 import { RefundPayoutExceptionsModule } from './modules/refund-payout-exceptions/module.js';
 import { CrewRosterModule } from './modules/operations/crew-roster/crew-roster.module.js';
-import { DepartureManifestModule } from './modules/operations/departure-manifest/module.js';
+import { DepartureManifestModule } from './modules/operations/departure-manifest/departure-manifest.module.js';
 import { ParticipantPermitModule } from './modules/booking/participant-permit.module.js';
 import { CrewProfilesModule } from './modules/operations/crew-profiles/crew-profiles.module.js';
 import { ExpenseModule } from './modules/expense/expense.module.js';
