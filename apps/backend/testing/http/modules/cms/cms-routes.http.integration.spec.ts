@@ -3,12 +3,12 @@ import { Readable } from 'node:stream';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '../identity-access/auth/auth.service.js';
-import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
-import { CmsPageAdminController } from './cms-page-admin.controller.js';
-import { CmsPageService } from './cms-page.service.js';
-import { TeamMemberProfileAdminController } from './team-profile-admin.controller.js';
-import { TeamMemberProfileService } from './team-profile.service.js';
+import { AuthService } from '../../../../src/modules/identity-access/auth/auth.service.js';
+import { CsrfTokenService } from '../../../../src/modules/identity-access/security/csrf-token.service.js';
+import { CmsPageAdminController } from '../../../../src/modules/cms/cms-page-admin.controller.js';
+import { CmsPageService } from '../../../../src/modules/cms/cms-page.service.js';
+import { TeamMemberProfileAdminController } from '../../../../src/modules/cms/team-profile-admin.controller.js';
+import { TeamMemberProfileService } from '../../../../src/modules/cms/team-profile.service.js';
 
 const sessionToken = 's'.repeat(43);
 const csrfToken = 'c'.repeat(43);

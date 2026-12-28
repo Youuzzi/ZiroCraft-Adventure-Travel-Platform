@@ -4,10 +4,10 @@ import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { Test } from '@nestjs/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
-import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
-import { CheckoutContextController } from './checkout-context.controller.js';
-import { CheckoutContextService } from './checkout-context.service.js';
+import { RateLimitService } from '../../../../src/modules/identity-access/security/rate-limit.service.js';
+import { CsrfTokenService } from '../../../../src/modules/identity-access/security/csrf-token.service.js';
+import { CheckoutContextController } from '../../../../src/modules/booking/checkout-context.controller.js';
+import { CheckoutContextService } from '../../../../src/modules/booking/checkout-context.service.js';
 
 describe('Public checkout context HTTP route', () => {
   let app: INestApplication;

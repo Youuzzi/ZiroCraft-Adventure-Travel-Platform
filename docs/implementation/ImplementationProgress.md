@@ -4280,3 +4280,9 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Sepuluh test Catalog dipindahkan ke `apps/backend/testing/`: sembilan unit test dalam `unit/modules/catalog/` dan satu test pricing boundary dalam `boundary/modules/catalog/`.
 - Relative import yang digunakan test diarahkan ulang ke source produksi pada `src/`. Skenario, mock, dan assertions dipertahankan.
 - **Status:** batch relokasi Catalog diterapkan. Test PostgreSQL integration Catalog masih berada di `src/` dan akan dipindahkan terpisah ke `testing/integration/`; exact-head validation tetap pending.
+
+### 9.556 — Relokasi HTTP integration test backend
+
+- Tujuh HTTP integration test dipindahkan dari `src/` ke `apps/backend/testing/http/`, dengan struktur domain booking, CMS, identity-access, operations, dan scheduling.
+- Semua relative import pada test diarahkan ulang ke source produksi. Test route, middleware, permission, CSRF, response, dan assertions tidak diubah.
+- **Status:** seluruh HTTP integration test backend yang terdeteksi pada audit awal sudah berada di `testing/http/`. PostgreSQL/general integration test masih dalam antrean relokasi; validasi exact-head tetap pending.

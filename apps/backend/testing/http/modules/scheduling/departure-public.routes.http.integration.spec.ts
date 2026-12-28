@@ -2,8 +2,8 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { DeparturePublicController } from './departure-public.controller.js';
-import { DeparturePublicService } from './departure-public.service.js';
+import { DeparturePublicController } from '../../../../src/modules/scheduling/departure-public.controller.js';
+import { DeparturePublicService } from '../../../../src/modules/scheduling/departure-public.service.js';
 
 describe('Public Departure HTTP routes', () => {
   let app: INestApplication;
