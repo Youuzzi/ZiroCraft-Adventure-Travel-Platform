@@ -176,7 +176,7 @@ describe.skipIf(!enabled)('Team Directory media publication and public delivery 
       UPDATE media_assets SET public_delivery_blocked_at=clock_timestamp()
       WHERE id=${mediaAssetId}::uuid
     `;
-    const blockedDetail = await profiles.publicDetail(slug);
+    const blockedDetail = await publicProfiles.publicDetail(slug);
     expect(blockedDetail.portrait).toBeNull();
     expect(blockedDetail.gallery).toEqual([]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
