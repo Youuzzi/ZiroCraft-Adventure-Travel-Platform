@@ -4690,3 +4690,13 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Log PostgreSQL juga mencatat penolakan `Reconciliation exceeds net canonical source amount` dari guard saat assertion konkurensi M3C. Step assertion terkait berstatus SUCCESS; catatan log ini adalah penolakan yang diuji, bukan kegagalan step.
 - Dua import lama untuk taxonomy menunjukkan bahwa pencarian satu file berdasarkan error CI tidak cukup. Audit lanjutan harus memindai seluruh source frontend pada branch untuk import ke path lama, lalu membedakan alias kompatibilitas `@/features/*` yang memang masih valid dari path yang sudah tidak memiliki target. Jangan menghapus alias kompatibilitas secara massal.
 - Build web, E2E, backup/restore, typecheck penuh, test suite, dan format check belum dijalankan pada run ini karena build frontend gagal. Validasi exact-head tetap wajib setelah koreksi.
+
+
+
+### 9.606 — Koreksi path aplikasi pada browser E2E setelah rename frontend
+
+- CI run `52290677060` pada head `7d3459921dc891079d03a56e2c7be7d56b96b4b7` berhasil melewati instalasi dependency, validasi Rush/Prisma, migrasi PostgreSQL 18.7, seluruh schema/behavior assertions, lint seluruh project, serta build backend dan frontend. Run gagal pada browser E2E Owner/backup/restore/CrewRoster/Manifest/Permit.
+- Log menunjukkan script `.github/scripts/test-operations-browser.mjs` masih menetapkan `webRoot` ke `apps/web`. Folder tersebut sudah diganti menjadi `apps/frontend`; karena working directory tidak ada, child process Next.js gagal dibuat dengan `spawn ... node ENOENT`. Script kini memakai `apps/frontend`, termasuk root yang sama untuk artefak `.next` hasil build Rush.
+- Pemeriksaan tambahan terhadap `.github/scripts/test-backup-restore.sh`, `scripts/setup-local-env.ps1`, dan `docker-compose.yml` tidak menemukan referensi `apps/web` atau `apps/api`.
+- Pesan PostgreSQL `Reconciliation exceeds net canonical source amount` pada log berasal dari assertion konkurensi M3C yang sengaja menguji penolakan over-allocation; step assertion tersebut SUCCESS dan bukan penyebab workflow gagal.
+- Setelah koreksi, CI harus mengulang browser E2E dan melanjutkan trusted Finance importer, backup/restore runtime, typecheck semua project, seluruh test, serta format check. Belum ada klaim CI hijau.
