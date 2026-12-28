@@ -2,8 +2,8 @@ import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
 import { ExpenseController } from './expense.controller.js';
 import { ExpenseService } from './expense.service.js';
-import { CategoryController } from './category/expense-category.controller.js';
-import { ExpenseCategoryService } from './category/expense-category.service.js';
+import { CategoryController } from './category/category.controller.js';
+import { ExpenseCategoryService } from './category/category.service.js';
 
 @Module({
   imports: [IdentityAccessModule],
