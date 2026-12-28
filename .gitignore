@@ -17,3 +17,6 @@ common/temp/
 # Next.js
 .next/
 out/
+
+# Local-only baseline for source rename checks
+/.rename-snapshot.json
