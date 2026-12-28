@@ -1,4 +1,4 @@
-import { moneyToMinorUnits, minorUnitsToMoney } from './refund-calculation.js';
+import { moneyToMinorUnits, minorUnitsToMoney } from './calculation.js';
 
 export type RefundSourceCandidate = {
   paymentTransactionId: string;
