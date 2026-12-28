@@ -4700,3 +4700,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Pemeriksaan tambahan terhadap `.github/scripts/test-backup-restore.sh`, `scripts/setup-local-env.ps1`, dan `docker-compose.yml` tidak menemukan referensi `apps/web` atau `apps/api`.
 - Pesan PostgreSQL `Reconciliation exceeds net canonical source amount` pada log berasal dari assertion konkurensi M3C yang sengaja menguji penolakan over-allocation; step assertion tersebut SUCCESS dan bukan penyebab workflow gagal.
 - Setelah koreksi, CI harus mengulang browser E2E dan melanjutkan trusted Finance importer, backup/restore runtime, typecheck semua project, seluruh test, serta format check. Belum ada klaim CI hijau.
+
+
+### 9.607 — Koreksi import test HTTP CSRF setelah konsolidasi nama file modul
+
+- Audit statis Claude pada head lama `7d345992` menunjukkan test `admin-mutation-csrf.http.integration.spec.ts` masih mengimpor 10 simbol melalui 10 path generik `controller.js`/`service.js` yang sudah tidak ada setelah file modul diberi nama eksplisit. Pada head branch terbaru `6288cba`, verifikasi langsung mengonfirmasi seluruh 10 import tersebut memang masih stale; file target aktual memakai nama `*.controller.ts` dan `*.service.ts` untuk Expense, FinanceAdjustment, PaymentExceptions, CrewProfiles, dan CrewRoster.
+- Seluruh 10 import diperbarui ke path file kanonis tanpa mengubah assertion. Test ini mencakup 13 mutasi cookie-authenticated dan memverifikasi penolakan tanpa/CSRF invalid serta penerimaan token terikat sesi yang valid; karena itu kegagalan import akan menghilangkan validasi keamanan penting dari test suite.
+- Path E2E `apps/web` yang juga dilaporkan Claude telah lebih dahulu diperbaiki pada §9.606 dan dikonfirmasi memakai `apps/frontend` pada head terbaru.
+- **Status:** koreksi import test sudah didorong. Wajib dibuktikan melalui full Rush test dan seluruh CI pada exact head baru; belum mengklaim test/CI lulus.
