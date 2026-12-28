@@ -5,7 +5,9 @@ import { CatalogMediaController } from './catalog-media.controller.js';
 import { CatalogPricingController } from './catalog-pricing.controller.js';
 import { CatalogSourceController } from './catalog-source.controller.js';
 import { CatalogSourceService } from './catalog-source.service.js';
-import { CatalogPricingService } from './catalog-pricing.service.js';
+import { MeetingPointPricingService } from './meeting-point-pricing.service.js';
+import { AddOnPricingService } from './add-on-pricing.service.js';
+import { PricePackageService } from './price-package.service.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
@@ -22,6 +24,6 @@ import { CatalogItineraryService } from './catalog-itinerary.service.js';
 @Module({
   imports: [IdentityAccessModule, MediaModule],
   controllers: [CatalogMediaController, CatalogSourceController, CatalogPricingController, CatalogItineraryController, TravelProductPublicController, DestinationPublicController, TravelProductAdminController],
-  providers: [CatalogSourceService, CatalogPricingService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, DestinationPublicService, TravelProductAdminService, TravelProductPreviewMediaService],
+  providers: [CatalogSourceService, MeetingPointPricingService, AddOnPricingService, PricePackageService, CatalogItineraryService, TravelProductSnapshotRegistry, TravelProductSnapshotBuilder, TravelProductRevisionCoordinator, TravelProductPublicService, DestinationPublicService, TravelProductAdminService, TravelProductPreviewMediaService],
 })
 export class CatalogModule {}

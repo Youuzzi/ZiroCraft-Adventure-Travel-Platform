@@ -15,12 +15,18 @@ import {
   ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
   UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
 } from './dto/catalog-pricing.dto.js';
-import { CatalogPricingService } from './catalog-pricing.service.js';
+import { MeetingPointPricingService } from './meeting-point-pricing.service.js';
+import { AddOnPricingService } from './add-on-pricing.service.js';
+import { PricePackageService } from './price-package.service.js';
 
 @Controller('admin')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class CatalogPricingController {
-  constructor(private readonly pricing: CatalogPricingService) {}
+  constructor(
+    private readonly meetingPoints: MeetingPointPricingService,
+    private readonly addOns: AddOnPricingService,
+    private readonly packages: PricePackageService,
+  ) {}
 
   @Get('meeting-points')
   @Header('Cache-Control', 'no-store')
@@ -36,7 +42,7 @@ export class CatalogPricingController {
     const filters: { isActive?: boolean; search?: string } = {};
     if (isActive !== undefined) filters.isActive = isActive === 'true';
     if (search !== undefined) filters.search = search;
-    const data = await this.pricing.listMeetingPoints(filters);
+    const data = await this.meetingPoints.listMeetingPoints(filters);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -50,7 +56,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.createMeetingPoint(body, user.userId, key ?? '', auditRequestContext(request));
+    const data = await this.meetingPoints.createMeetingPoint(body, user.userId, key ?? '', auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -64,7 +70,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.updateMeetingPoint(meetingPointId, body, user.userId, auditRequestContext(request));
+    const data = await this.meetingPoints.updateMeetingPoint(meetingPointId, body, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -75,7 +81,7 @@ export class CatalogPricingController {
     @Param('packageId', ParseUUIDPipe) packageId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listPackageMeetingPointPrices(packageId);
+    const data = await this.meetingPoints.listPackageMeetingPointPrices(packageId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -89,7 +95,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.replacePackageMeetingPointPrices(
+    const data = await this.meetingPoints.replacePackageMeetingPointPrices(
       packageId, body, user.userId, auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -109,7 +115,7 @@ export class CatalogPricingController {
     const filters: { isActive?: boolean; search?: string } = {};
     if (isActive !== undefined) filters.isActive = isActive === 'true';
     if (search !== undefined) filters.search = search;
-    const data = await this.pricing.listAddOns(filters);
+    const data = await this.addOns.listAddOns(filters);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -123,7 +129,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.createAddOn(body, user.userId, key ?? '', auditRequestContext(request));
+    const data = await this.addOns.createAddOn(body, user.userId, key ?? '', auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -137,7 +143,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.updateAddOn(addOnId, body, user.userId, auditRequestContext(request));
+    const data = await this.addOns.updateAddOn(addOnId, body, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -148,7 +154,7 @@ export class CatalogPricingController {
     @Param('productId', ParseUUIDPipe) productId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listProductAddOns(productId);
+    const data = await this.addOns.listProductAddOns(productId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -162,7 +168,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.replaceProductAddOns(productId, body, user.userId, auditRequestContext(request));
+    const data = await this.addOns.replaceProductAddOns(productId, body, user.userId, auditRequestContext(request));
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -173,7 +179,7 @@ export class CatalogPricingController {
     @Param('productId', ParseUUIDPipe) productId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listPackages(productId);
+    const data = await this.packages.listPackages(productId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -188,7 +194,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.createPackage(
+    const data = await this.packages.createPackage(
       productId, body, user.userId, key ?? '', auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -204,7 +210,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.updatePackage(
+    const data = await this.packages.updatePackage(
       packageId, body, user.userId, auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -217,7 +223,7 @@ export class CatalogPricingController {
     @Param('packageId', ParseUUIDPipe) packageId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listPackageInclusions(packageId);
+    const data = await this.packages.listPackageInclusions(packageId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -232,7 +238,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.replacePackageInclusions(
+    const data = await this.packages.replacePackageInclusions(
       packageId, body, user.userId, key ?? '', auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -245,7 +251,7 @@ export class CatalogPricingController {
     @Param('packageId', ParseUUIDPipe) packageId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listPackageExclusions(packageId);
+    const data = await this.packages.listPackageExclusions(packageId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -260,7 +266,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.replacePackageExclusions(
+    const data = await this.packages.replacePackageExclusions(
       packageId, body, user.userId, key ?? '', auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -273,7 +279,7 @@ export class CatalogPricingController {
     @Param('packageId', ParseUUIDPipe) packageId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listPackageTiers(packageId);
+    const data = await this.packages.listPackageTiers(packageId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -288,7 +294,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.createPackageTier(
+    const data = await this.packages.createPackageTier(
       packageId, body, user.userId, key ?? '', auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -305,7 +311,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.updatePackageTier(
+    const data = await this.packages.updatePackageTier(
       packageId, tierId, body, user.userId, auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -322,7 +328,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.deletePackageTier(
+    const data = await this.packages.deletePackageTier(
       packageId, tierId, expectedUpdatedAt, user.userId, auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
@@ -336,7 +342,7 @@ export class CatalogPricingController {
     @Param('productAddOnId', ParseUUIDPipe) productAddOnId: string,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.listProductAddOnEligibility(productId, productAddOnId);
+    const data = await this.addOns.listProductAddOnEligibility(productId, productAddOnId);
     return { data, meta: { requestId: request.requestId } };
   }
 
@@ -351,7 +357,7 @@ export class CatalogPricingController {
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: ApiRequest,
   ) {
-    const data = await this.pricing.replaceProductAddOnEligibility(
+    const data = await this.addOns.replaceProductAddOnEligibility(
       productId, productAddOnId, body, user.userId, auditRequestContext(request),
     );
     return { data, meta: { requestId: request.requestId } };
