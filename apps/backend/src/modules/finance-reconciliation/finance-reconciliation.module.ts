@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentityAccessModule } from '../identity-access/identity-access.module.js';
-import { FinanceReconciliationController } from './finance-reconciliation.controller.js';
-import { FinanceReconciliationService } from './finance-reconciliation.service.js';
+import { FinanceReconciliationController } from './reconciliation.controller.js';
+import { FinanceReconciliationService } from './reconciliation.service.js';
 
 @Module({
   imports: [IdentityAccessModule],
