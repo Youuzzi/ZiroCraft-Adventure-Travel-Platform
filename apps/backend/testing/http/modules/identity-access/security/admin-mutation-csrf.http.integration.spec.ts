@@ -9,16 +9,16 @@ import { PermissionsGuard } from '../../../../../src/modules/identity-access/aut
 import { StepUpGuard } from '../../../../../src/modules/identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../../../../../src/modules/identity-access/security/csrf.guard.js';
 import { CsrfTokenService } from '../../../../../src/modules/identity-access/security/csrf-token.service.js';
-import { ExpenseController } from '../../../../../src/modules/expense/controller.js';
-import { ExpenseService } from '../../../../../src/modules/expense/service.js';
-import { FinanceAdjustmentController } from '../../../../../src/modules/finance-adjustment/controller.js';
-import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/service.js';
-import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/controller.js';
-import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/service.js';
-import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/controller.js';
-import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/service.js';
-import { CrewRosterController } from '../../../../../src/modules/operations/crew-roster/controller.js';
-import { CrewRosterService } from '../../../../../src/modules/operations/crew-roster/service.js';
+import { ExpenseController } from '../../../../../src/modules/expense/expense.controller.js';
+import { ExpenseService } from '../../../../../src/modules/expense/expense.service.js';
+import { FinanceAdjustmentController } from '../../../../../src/modules/finance-adjustment/finance-adjustment.controller.js';
+import { FinanceAdjustmentService } from '../../../../../src/modules/finance-adjustment/finance-adjustment.service.js';
+import { PaymentExceptionsController } from '../../../../../src/modules/payment-exceptions/payment-exceptions.controller.js';
+import { PaymentExceptionsService } from '../../../../../src/modules/payment-exceptions/payment-exceptions.service.js';
+import { CrewProfilesController } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.controller.js';
+import { CrewProfilesService } from '../../../../../src/modules/operations/crew-profiles/crew-profiles.service.js';
+import { CrewRosterController } from '../../../../../src/modules/operations/crew-roster/crew-roster.controller.js';
+import { CrewRosterService } from '../../../../../src/modules/operations/crew-roster/crew-roster.service.js';
 
 const sessionToken = 's'.repeat(43);
 let csrfToken: string;
