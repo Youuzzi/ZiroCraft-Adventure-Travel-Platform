@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, PrismaService } from '@zirocraft/database';
 import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
 import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
-import { FinanceOverviewService } from './finance-overview.service.js';
+import { FinanceOverviewService } from './service.js';
 import { FinanceReportService } from './finance-report.service.js';
 import { FinanceReportExportService } from './finance-report-export.service.js';
 import { FinanceReportExportWorker } from './finance-report-export.worker.js';

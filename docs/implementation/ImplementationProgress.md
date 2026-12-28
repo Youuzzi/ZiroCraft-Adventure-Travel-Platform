@@ -4174,3 +4174,11 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Pemeriksaan ulang terhadap exact branch menemukan controller sudah benar, tetapi service ternyata belum ikut diperbarui. Import service kini diarahkan ke `create-report-export.dto.js`, sesuai nama file aktual. Ini melengkapi koreksi yang sebelumnya dilakukan pada controller.
 - Tidak ada perubahan DTO, class, endpoint, permission, query, worker, atau behavior export. Job CI tersebut hanya gagal pada Build API; build web, browser E2E, importer, backup/restore, typecheck, dan tests dilewati setelah dependency build gagal.
 - **Status:** import lama pada controller dan service sudah dikoreksi. Exact-head CI berikutnya harus membuktikan seluruh pipeline berjalan; belum ada klaim lulus.
+
+### 9.544 — Perbaikan seluruh stale imports yang terdeteksi typecheck
+
+- CI #52202221759 pada head 4ebff66047f7d96c461f1ad745b37473ae0d002c berhasil menjalankan preflight, schema/migration/SQL assertions, lint, API build, web build, browser E2E, trusted Finance importer, backup/restore, lalu gagal hanya pada Typecheck all Rush projects.
+- Typecheck menemukan 13 unresolved imports di tiga integration-test files: completion/departure_and_finance, finance-overview Finance Export database roles, finance-overview report, dan identity-access admin mutation CSRF. Referensi tertinggal berasal dari rename file CrewProfiles/CrewRoster, FinanceAdjustment, PaymentExceptions, dan FinanceOverview service.
+- Seluruh import diperbarui ke path aktual baru. Tidak ada test dihapus atau diubah assertion; hanya target module path.
+- Log Finance reconciliation importer memuat exit code 1 pada fixture conflict, tetapi workflow step importer sendiri berstatus SUCCESS; kegagalan job hanya pada typecheck. Ini merupakan negative conflict fixture yang diharapkan, bukan kegagalan CI tambahan.
+- **Status:** 13 unresolved imports pada tiga file integration test sudah diperbaiki. Exact-head CI berikutnya harus membuktikan typecheck dan test seluruh Rush projects berhasil; belum ada klaim lulus.
