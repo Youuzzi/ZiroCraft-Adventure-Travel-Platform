@@ -9,7 +9,7 @@ type ContactMessageFormProps = {
   whatsappNumber: string | null;
 };
 
-export function ContactMessageDemoForm({
+export function ContactMessageForm({
   initialMessage,
   whatsappNumber,
 }: ContactMessageFormProps) {
