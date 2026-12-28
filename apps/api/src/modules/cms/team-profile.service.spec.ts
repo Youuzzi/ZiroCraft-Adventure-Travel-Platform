@@ -7,7 +7,7 @@ import type { AuditService } from '../identity-access/audit/audit.service.js';
 import type { MediaStorageGateway } from '../media/media-storage.gateway.js';
 import type { TeamMemberContentDto } from './dto/team-member-content.dto.js';
 import { UpdateTeamMemberProfileDraftDto } from './dto/update-team-member-profile-draft.dto.js';
-import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfileService } from './team-profile.service.js';
 
 function createService(
   storageGateway = {} as MediaStorageGateway,

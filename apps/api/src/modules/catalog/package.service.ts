@@ -4,9 +4,9 @@ import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
-import { CatalogPricingBase } from './catalog-pricing.base.js';
-import type { PricingExecutor, PackageSummaryRow, TierRow, PackageInclusionRow, PackageExclusionRow } from './catalog-pricing.base.js';
-import type { CreatePricePackageDto, CreatePricePackageTierDto, ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, UpdatePricePackageDto, UpdatePricePackageTierDto } from './dto/catalog-pricing.dto.js';
+import { CatalogPricingBase } from './pricing.base.js';
+import type { PricingExecutor, PackageSummaryRow, TierRow, PackageInclusionRow, PackageExclusionRow } from './pricing.base.js';
+import type { CreatePricePackageDto, CreatePricePackageTierDto, ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, UpdatePricePackageDto, UpdatePricePackageTierDto } from './dto/pricing.dto.js';
 
 @Injectable()
 export class PricePackageService extends CatalogPricingBase {

@@ -7,8 +7,8 @@ import { REQUIRED_PERMISSIONS } from '../identity-access/authorization/permissio
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { TeamMemberProfileAdminController } from './team-member-profile-admin.controller.js';
-import { TeamMemberProfilePublicController } from './team-member-profile-public.controller.js';
+import { TeamMemberProfileAdminController } from './team-profile-admin.controller.js';
+import { TeamMemberProfilePublicController } from './team-profile-public.controller.js';
 
 const routes = [
   ['list', 'cms.team_member.read'],

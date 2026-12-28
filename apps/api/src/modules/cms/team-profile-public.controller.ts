@@ -1,6 +1,6 @@
 import { Controller, Get, Header, Param, Query, Req } from '@nestjs/common';
 import type { ApiRequest } from '../../common/request-context.js';
-import { TeamMemberProfilePublicService } from './team-member-profile-public.service.js';
+import { TeamMemberProfilePublicService } from './team-profile-public.service.js';
 
 @Controller('public/team-members')
 export class TeamMemberProfilePublicController {

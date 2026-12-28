@@ -15,7 +15,7 @@ import { ArchiveTeamMemberProfileDto, PreviewTeamMemberProfileDto, PublishTeamMe
 import { CreateTeamMemberProfileDto } from './dto/create-team-member-profile.dto.js';
 import { ReorderTeamMemberProfilesDto } from './dto/reorder-team-member-profiles.dto.js';
 import { UpdateTeamMemberProfileDraftDto } from './dto/update-team-member-profile-draft.dto.js';
-import { TeamMemberProfileService } from './team-member-profile.service.js';
+import { TeamMemberProfileService } from './team-profile.service.js';
 
 @Controller('admin/team-members')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

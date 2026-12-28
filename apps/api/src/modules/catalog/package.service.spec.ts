@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PricePackageService } from './price-package.service.js';
+import { PricePackageService } from './package.service.js';
 
 function invokePrivate<T>(service: object, name: string, ...args: unknown[]): T {
   const method = Reflect.get(service, name) as (...values: unknown[]) => T;

@@ -607,7 +607,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
     `;
     expect(rollbackAudit[0]?.count).toBe(0);
 
-    const pointResult = await pricing.updateMeetingPoint(masterMeetingPointId, {
+    const pointResult = await meetingPoints.updateMeetingPoint(masterMeetingPointId, {
       expectedUpdatedAt: pointBefore.updated_at,
       name: 'Shared Meeting Point Updated', address: 'Alamat fixture diperbarui', isActive: true,
     }, userId, context());
@@ -622,7 +622,7 @@ describe.skipIf(!enabled)('TravelProductRevisionCoordinator PostgreSQL integrati
       WHERE mp.id=${masterMeetingPointId}::uuid AND a.id=${masterAddOnId}::uuid
     `;
     const concurrent = await Promise.all([
-      pricing.updateMeetingPoint(masterMeetingPointId, {
+      meetingPoints.updateMeetingPoint(masterMeetingPointId, {
         expectedUpdatedAt: currentMasters[0]!.point_updated_at,
         name: 'Shared Meeting Point Concurrent', address: 'Alamat concurrent', isActive: true,
       }, userId, context()),

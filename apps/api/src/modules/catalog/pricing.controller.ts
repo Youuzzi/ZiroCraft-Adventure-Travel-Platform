@@ -14,10 +14,10 @@ import {
   CreateAddOnDto, CreateMeetingPointDto, CreatePricePackageDto, CreatePricePackageTierDto,
   ReplacePackageExclusionsDto, ReplacePackageInclusionsDto, ReplacePackageMeetingPointPricesDto, ReplaceProductAddOnsDto, ReplaceProductAddOnEligibilityDto,
   UpdateAddOnDto, UpdateMeetingPointDto, UpdatePricePackageDto, UpdatePricePackageTierDto,
-} from './dto/catalog-pricing.dto.js';
-import { MeetingPointPricingService } from './meeting-point-pricing.service.js';
-import { AddOnPricingService } from './add-on-pricing.service.js';
-import { PricePackageService } from './price-package.service.js';
+} from './dto/pricing.dto.js';
+import { MeetingPointPricingService } from './meeting-point.service.js';
+import { AddOnPricingService } from './add-on.service.js';
+import { PricePackageService } from './package.service.js';
 
 @Controller('admin')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
