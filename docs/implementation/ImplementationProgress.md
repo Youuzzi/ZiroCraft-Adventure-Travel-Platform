@@ -4434,3 +4434,16 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - File generik domain Departure Manifest diganti menjadi `departure-manifest.controller.ts`, `departure-manifest.service.ts`, dan `departure-manifest.module.ts`.
 - Import internal, registrasi `AppModule`, HTTP integration test, PostgreSQL integration test, dan unit test service diperbarui. Implementasi dan skenario test dipertahankan.
 - **Status:** rename struktural diterapkan dalam satu commit; validasi runtime/compiler/lint/test/CI exact-head belum dilakukan.
+
+
+### 9.579 — Penamaan file modul Payment Exceptions backend
+
+- File generik domain Payment Exceptions diganti menjadi `payment-exceptions.controller.ts`, `payment-exceptions.service.ts`, dan `payment-exceptions.module.ts`.
+- Import internal, registrasi `AppModule`, dan unit test service diperbarui. DTO yang sudah memiliki nama spesifik tidak diubah.
+- **Status:** rename struktural diterapkan dalam satu commit; validasi compiler/lint/test/CI exact-head belum dilakukan.
+
+### 9.580 — Penamaan file modul Refund Payout Exceptions backend
+
+- File generik domain Refund Payout Exceptions diganti menjadi `refund-payout-exceptions.controller.ts`, `refund-payout-exceptions.service.ts`, dan `refund-payout-exceptions.module.ts`.
+- Import internal, registrasi `AppModule`, dan unit test service diperbarui. DTO yang sudah memiliki nama spesifik tidak diubah.
+- **Status:** rename struktural diterapkan dalam satu commit; validasi compiler/lint/test/CI exact-head belum dilakukan.
