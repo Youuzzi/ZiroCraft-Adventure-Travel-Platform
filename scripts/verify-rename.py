@@ -20,7 +20,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / ".rename-snapshot.json"
-SOURCE_ROOTS = (Path("apps/backend/src"), Path("apps/frontend/src"))
+SOURCE_ROOTS = (
+    Path("apps/backend/src"),
+    Path("apps/backend/testing"),
+    Path("apps/frontend/src"),
+    Path("apps/frontend/testing"),
+)
 SOURCE_SUFFIXES = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 TEST_RE = re.compile(r"\.(?:spec|test)\.(?:ts|tsx|js|jsx|mts|cts|mjs|cjs)$")
 IMPORT_RE = re.compile(
@@ -125,11 +130,31 @@ def resolve_candidate(base: Path, stem: str) -> Path | None:
         candidate.relative_to(ROOT.resolve())
     except ValueError:
         return None
-    for suffix in EXTENSIONS:
-        target = Path(str(candidate) + suffix)
+    # NodeNext projects commonly write .js import specifiers for .ts source.
+    substitutions = {
+        ".js": (".ts", ".tsx", ".js", ".jsx"),
+        ".jsx": (".tsx", ".jsx"),
+        ".mjs": (".mts", ".mjs"),
+        ".cjs": (".cts", ".cjs"),
+        ".ts": (".ts",),
+        ".tsx": (".tsx",),
+        ".mts": (".mts",),
+        ".cts": (".cts",),
+    }
+    suffix = candidate.suffix.lower()
+    if suffix in substitutions:
+        candidates = [candidate.with_suffix(ext) for ext in substitutions[suffix]]
+    else:
+        candidates = [candidate] + [
+            Path(str(candidate) + ext)
+            for ext in EXTENSIONS
+        ]
+        candidates += [candidate / ("index" + ext) for ext in
+                       (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")]
+    for target in candidates:
         if target.is_file():
             return target
-    return candidate if candidate.is_file() else None
+    return None
 
 
 def resolve_import(source: Path, specifier: str,
@@ -184,7 +209,7 @@ def collect() -> dict:
                     resolved_count += 1
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "git_head": git_value("rev-parse", "HEAD"),
         "branch": git_value("branch", "--show-current"),
         "files": [p.as_posix() for p in files],
@@ -222,28 +247,33 @@ def compare(baseline: dict, current: dict) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("snapshot", "check"))
+    parser.add_argument("--replace", action="store_true",
+                        help="replace an existing local snapshot after fixing the checker")
     args = parser.parse_args()
     current = collect()
 
     if args.command == "snapshot":
-        if SNAPSHOT.exists():
-            print(f"ERROR: {SNAPSHOT.name} sudah ada. Baseline tidak ditimpa.")
+        if SNAPSHOT.exists() and not args.replace:
+            print(f"ERROR: {SNAPSHOT.name} sudah ada. Gunakan --replace untuk memperbarui baseline.")
             return 2
         SNAPSHOT.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n",
                             encoding="utf-8")
         print(f"Snapshot tersimpan: {SNAPSHOT.name} (lokal, jangan commit)")
         print(f"Branch: {current['branch']} | HEAD: {current['git_head']}")
-        print(f"File source: {len(current['files'])}")
-        print(f"Judul test: {sum(current['test_titles'].values())}")
-        print(f"Import lokal unresolved pada baseline: {len(current['unresolved_local_imports'])}")
+        test_files = [p for p in current["files"] if TEST_RE.search(p)]
+        print(f"File source + test: {len(current['files'])}")
+        print(f"File test: {len(test_files)}")
+        print(f"Judul test terdeteksi: {sum(current['test_titles'].values())}")
+        print(f"Import lokal unresolved: {len(current['unresolved_local_imports'])}")
+        print(f"Import lokal resolved: {current['resolved_import_count']}")
         return 0
 
     if not SNAPSHOT.exists():
         print(f"ERROR: {SNAPSHOT.name} tidak ditemukan. Jalankan snapshot terlebih dahulu.")
         return 2
     baseline = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    if baseline.get("schema_version") != 1:
-        print("ERROR: versi snapshot tidak didukung.")
+    if baseline.get("schema_version") != 2:
+        print("ERROR: versi snapshot lama/tidak didukung. Jalankan snapshot --replace.")
         return 2
 
     errors = compare(baseline, current)
@@ -251,8 +281,9 @@ def main() -> int:
     print(f"Baseline HEAD: {baseline.get('git_head')}")
     print(f"Current HEAD:  {current['git_head']}")
     print(f"Path hilang/berubah: {len(old_files - new_files)} | path baru: {len(new_files - old_files)}")
-    print(f"Import lokal unresolved: {len(current['unresolved_local_imports'])}")
-    print(f"Resolved import count: {current['resolved_import_count']}")
+    print(f"File test baseline/current: {sum(1 for p in baseline['files'] if TEST_RE.search(p))}/{sum(1 for p in current['files'] if TEST_RE.search(p))}")
+    print(f"Judul test baseline/current: {sum(baseline['test_titles'].values())}/{sum(current['test_titles'].values())}")
+    print(f"Import lokal unresolved baseline/current: {len(baseline['unresolved_local_imports'])}/{len(current['unresolved_local_imports'])}")
     if errors:
         print("\nPerlu ditinjau:")
         for error in errors:
