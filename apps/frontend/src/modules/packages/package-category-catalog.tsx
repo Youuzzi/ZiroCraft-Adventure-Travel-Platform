@@ -1,6 +1,6 @@
 import { PackageCatalogInteractive } from '@/features/packages/package-catalog-interactive';
 import { getPackageRepository } from '@/features/packages/package-provider';
-import type { TripExperience, TripType } from '@/features/travel/trip-taxonomy';
+import type { TripExperience, TripType } from '@/modules/catalog/trip-taxonomy';
 
 export async function PackageCategoryCatalog({
   tripType,
