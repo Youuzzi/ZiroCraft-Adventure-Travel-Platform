@@ -4234,3 +4234,12 @@ Branch dan perubahan lokal tetap dipertahankan. Tidak ada commit/push, perubahan
 - Keputusan struktur dan aturan penerapannya didokumentasikan pada [Arsitektur Sistem §8](../architecture/SystemArchitecture.md#8-struktur-repository-dan-kode-target), diringkas pada root README, dan ditautkan dari Peta Dokumentasi. Tidak ada perubahan business rule atau perilaku aplikasi pada pembaruan dokumentasi ini.
 - Audit awal pada branch sebelum migrasi: Rush mendaftarkan project API pada `apps/api`, database pada `packages/database`, dan web pada `apps/web`; terdapat 153 test backend dan 5 test frontend di dalam `src/`. Root `common/` sudah digunakan untuk konfigurasi/launcher Rush, sedangkan root `scripts/` memiliki script setup environment dan pengujian/provisioning.
 - **Status:** standar struktur telah didokumentasikan. Pemindahan direktori aplikasi, relokasi test, pembaruan konfigurasi Rush/CI/Docker/import, dan validasi exact-head merupakan batch migrasi berikutnya; belum ada klaim bahwa struktur target sudah diterapkan ke source tree.
+
+
+### 9.550 — Migrasi nama direktori aplikasi monorepo
+
+- CI dokumentasi pada commit `aee6f1c1014de9eb592e20ab95f9ea5937c1a48f` selesai dengan status success (run #5331).
+- Direktori aplikasi dipindahkan secara struktural dari `apps/api` menjadi `apps/backend` dan dari `apps/web` menjadi `apps/frontend`. Isi file aplikasi dipertahankan pada batch ini; belum ada pemindahan source atau test di dalam aplikasi.
+- Rush project registration, package names, root README, CI working directories/command paths, dan PostgreSQL test environment helper diselaraskan dengan lokasi aplikasi baru.
+- Package database tetap di `packages/database`; `common/` tetap menjadi lokasi konfigurasi/launcher Rush; `scripts/` tetap untuk otomasi proyek.
+- **Status:** perubahan path aplikasi dan konfigurasi utama telah dibuat. Validasi CI exact-head, audit referensi path residual, dan migrasi test ke `testing/` masih menjadi pekerjaan lanjutan.

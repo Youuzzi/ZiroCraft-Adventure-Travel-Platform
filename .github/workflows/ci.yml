@@ -255,7 +255,7 @@ jobs:
         run: |
           export FINANCE_RECONCILIATION_IMPORT_DATABASE_URL="postgresql://finance_reconciliation_importer:${M3C_IMPORTER_PASSWORD}@localhost:5432/zirocraft_travel"
           export FINANCE_RECONCILIATION_IMPORT_WORKLOAD_ID="ci-finance-reconciliation-importer"
-          cd apps/api
+          cd apps/backend
           rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json
           rushx finance:reconciliation:import ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json
           sed 's/"reconciledAmount": "50.00"/"reconciledAmount": "51.00"/' ../../packages/database/prisma/tests/fixtures/finance_reconciliation_import_batch.json > "$RUNNER_TEMP/m3c-import-conflict.json"
@@ -278,7 +278,7 @@ jobs:
           export BACKUP_INSTALLATION_ID="ci-backup-test"
           export BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           unset BACKUP_MAINTENANCE_CONFIRMED
-          cd apps/api
+          cd apps/backend
           if node dist/commands/backup-runtime.js create; then
             echo "Backup creation must reject a missing maintenance confirmation." >&2
             exit 1

@@ -7,7 +7,7 @@ Platform backend reusable untuk operator wisata petualangan, dibangun sebagai Co
 - **Modular monolith** dengan batas modul dan domain ownership yang eksplisit.
 - Setiap klien memiliki deployment backend dan database terisolasi; proyek ini bukan multi-tenant SaaS/control plane.
 - NUN ADVENTURE merupakan implementasi klien pertama dan referensi penerapan Core.
-- Website publik dan Admin Dashboard berada di workspace monorepo ini pada `apps/web`; API berada pada `apps/api`.
+- Website publik dan Admin Dashboard berada di workspace monorepo ini pada `apps/frontend`; API berada pada `apps/backend`.
 - Kontrak API dan dokumentasi integrasi menjadi penghubung backend dengan frontend.
 - Konten, paket, destinasi, itinerary, dan halaman publik NUN dikelola melalui CMS/Catalog, bukan di-hardcode pada frontend.
 
@@ -70,7 +70,7 @@ Rationale, versi toolchain, dan batas kompatibilitas berada pada [Arsitektur Sis
    - `rushx prisma:generate`
    - `rushx prisma:migrate:deploy`
 7. Jalankan API:
-   - `cd apps/api`
+   - `cd apps/backend`
    - `rushx start:dev`
 
 API dan Prisma config memuat `.env` dari root repository, jadi tidak perlu menyalin file rahasia ke folder aplikasi atau package.
@@ -107,7 +107,7 @@ Get-Content -Raw packages/database/prisma/tests/participant_permit_permission_be
 Lalu jalankan seluruh API suite dengan PostgreSQL wajib:
 
 ```powershell
-Push-Location apps/api
+Push-Location apps/backend
 try { rushx test:postgres } finally { Pop-Location }
 ```
 

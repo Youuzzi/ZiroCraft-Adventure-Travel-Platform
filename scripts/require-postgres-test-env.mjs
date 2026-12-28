@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const repositoryRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const workingDirectory = relative(repositoryRoot, process.cwd()) || '.';
 const testEnvFile = resolve(repositoryRoot, '.env.test');
-const requireFromApi = createRequire(resolve(repositoryRoot, 'apps/api/package.json'));
+const requireFromApi = createRequire(resolve(repositoryRoot, 'apps/backend/package.json'));
 const { config } = requireFromApi('dotenv');
 const inheritedValue = process.env.DATABASE_URL?.trim();
 
