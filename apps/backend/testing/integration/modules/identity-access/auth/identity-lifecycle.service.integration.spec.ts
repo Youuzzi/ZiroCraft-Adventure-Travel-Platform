@@ -97,6 +97,10 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     const userId = users[0]!.id;
     const pendingResetHash = createHash('sha256').update(randomUUID()).digest('hex');
     await firstDb.$executeRaw`
+      INSERT INTO mfa_credentials (user_id, type, secret_ciphertext, verified_at)
+      VALUES (${userId}::uuid, 'TOTP', 'identity-lifecycle-test-ciphertext', NOW())
+    `;
+    await firstDb.$executeRaw`
       INSERT INTO sessions (user_id, token_hash, expires_at, device_metadata)
       VALUES
         (${userId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"PASSWORD_ONLY"}'::jsonb),
@@ -113,7 +117,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       displayName: 'Password Change User',
       permissions: [],
       isOwner: false,
-      mfaEnabled: false,
+      mfaEnabled: true,
+      mfaMethod: 'TOTP',
+      mfaVerifiedAt: new Date().toISOString(),
     };
     const key = `m2b-password-change-${randomUUID()}`;
 
