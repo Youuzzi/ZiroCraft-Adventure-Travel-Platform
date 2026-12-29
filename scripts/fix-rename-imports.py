@@ -30,6 +30,29 @@ RENAMES = {
     "system-backup/system-backup-restore.service.js": "system-backup/restore.service.js",
 }
 
+LOCAL_RENAMES = {
+    "apps/backend/src/modules/expense/category/controller.ts": {"./category.dto.js": "./dto.js", "./category.service.js": "./service.js"},
+    "apps/backend/src/modules/expense/category/service.ts": {"./category.dto.js": "./dto.js"},
+    "apps/backend/src/modules/expense/controller.ts": {"./expense.dto.js": "./dto.js", "./expense.service.js": "./service.js"},
+    "apps/backend/src/modules/expense/service.ts": {"./expense.dto.js": "./dto.js"},
+    "apps/backend/src/modules/expense/expense.module.ts": {"./category/category.controller.js": "./category/controller.js", "./category/category.service.js": "./category/service.js", "./expense.controller.js": "./controller.js", "./expense.service.js": "./service.js"},
+    "apps/backend/src/modules/health/health.module.ts": {"./health.controller.js": "./controller.js"},
+    "apps/backend/src/modules/identity-access/audit/read.controller.ts": {"./audit-read.service.js": "./read.service.js"},
+    "apps/backend/src/modules/identity-access/auth/controller.ts": {"./auth.service.js": "./service.js", "./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/current-user.decorator.ts": {"./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/identity-lifecycle.controller.ts": {"./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/mfa.controller.ts": {"./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/mfa.service.ts": {"./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/service.ts": {"./auth.types.js": "./types.js"},
+    "apps/backend/src/modules/identity-access/auth/session-auth.guard.ts": {"./auth.service.js": "./service.js"},
+    "apps/backend/src/modules/identity-access/identity-access.module.ts": {"./audit/audit-read.controller.js": "./audit/read.controller.js", "./audit/audit-read.service.js": "./audit/read.service.js", "./audit/audit.service.js": "./audit/service.js", "./auth/auth.controller.js": "./auth/controller.js", "./auth/auth.service.js": "./auth/service.js"},
+    "apps/backend/src/modules/outbox/outbox.module.ts": {"./outbox.service.js": "./service.js"},
+    "apps/backend/src/modules/public-access/public-access.module.ts": {"./public-access-grant.service.js": "./grant.service.js"},
+    "apps/backend/src/modules/system-backup/controller.ts": {"./system-backup.dto.js": "./dto.js", "./system-backup.service.js": "./service.js"},
+    "apps/backend/src/modules/system-backup/restore.controller.ts": {"./system-backup-restore.dto.js": "./restore.dto.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.dto.js": "./dto.js"},
+    "apps/backend/src/modules/system-backup/system-backup.module.ts": {"./system-backup-restore.controller.js": "./restore.controller.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.controller.js": "./controller.js", "./system-backup.service.js": "./service.js"},
+}
+
 def main() -> None:
     changed_files = 0
     replacements = 0
@@ -41,6 +64,11 @@ def main() -> None:
         for old, new in RENAMES.items():
             # Only rewrite relative module specifiers, preserving their relative prefix.
             pattern = re.compile(r"(?P<open>['\"](?:\.\.?/)+)" + re.escape(old) + r"(?P<close>['\"])")
+            updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
+            replacements += count
+        relative_path = path.relative_to(ROOT).as_posix()
+        for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
+            pattern = re.compile(r"(?P<open>['\"])" + re.escape(old) + r"(?P<close>['\"])")
             updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
             replacements += count
         if updated != original:
