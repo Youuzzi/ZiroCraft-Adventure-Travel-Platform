@@ -294,6 +294,33 @@ describe('WhatsAppDeliveryWorker', () => {
     expect(f.client.sendTemplate).not.toHaveBeenCalled();
   });
 
+  it('retries a booking confirmation event when its approved template is not configured', async () => {
+    const previousName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+    delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+    delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+    try {
+      const f = fixture({ eventType: 'BOOKING_CONFIRMED' });
+      await f.worker.processBatch();
+
+      expect(f.outbox.enqueue).not.toHaveBeenCalled();
+      expect(f.txExecute).toHaveBeenCalledWith(
+        expect.stringContaining('last_error = $5'),
+        messageId,
+        expect.stringMatching(/^whatsapp:/),
+        'RETRY_WAIT',
+        expect.any(Number),
+        'WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NOT_CONFIGURED',
+        false,
+      );
+    } finally {
+      if (previousName !== undefined)
+        process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
+      if (previousLanguage !== undefined)
+        process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
+  });
+
   it('fans BOOKING_CONFIRMED out to each active participant with a private recipient payload', async () => {
     const previousName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
     const previousLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
