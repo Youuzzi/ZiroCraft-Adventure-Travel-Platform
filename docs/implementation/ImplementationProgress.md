@@ -4590,3 +4590,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Status:** normalisasi path dan referensi test selesai. Sisa verifikasi akhir dilakukan setelah kedua batch; kegagalan prerender memerlukan environment build dengan URL API yang ditetapkan. `rush-logs/` tidak disentuh.
 
 </details>
+
+## Verifikasi dokumentasi — path workspace kanonis (2026-12-29)
+
+- **Temuan:** D7 menyebut workspace frontend `apps/web`; D8 mengarahkan bootstrap Owner ke `cd apps/api`. Keduanya tidak sesuai dengan tree dan package aktual (`apps/frontend` dan `apps/backend`). Script `identity:bootstrap:first-owner` ada pada `apps/backend/package.json`.
+- **Perubahan:** D7 dan D8 diperbarui agar menunjuk direktori aktual. Pencarian seluruh D1–D10 di luar tracker tidak menemukan referensi lain `apps/web` atau `apps/api`; referensi `packages/shared/` di D6 bersifat kondisional dan tetap benar.
+- **Verifikasi:** pemeriksaan sumber path/command selesai; Prettier `--check` lulus untuk D7 dan D8. `git diff --check` tidak menemukan whitespace error. `rush.cmd format:check` gagal pada 155 file di tree; ini termasuk banyak file lama dan tracker yang sebelumnya sudah tercatat tidak terformat, sehingga tidak dilakukan format massal. CI commit `4e6fd7a622c264e457a596d51e210e97204bdca6` masih berjalan pada saat validasi ini.
+- **Status:** koreksi dokumentasi selesai dan tervalidasi secara terarah; hasil CI penuh masih menunggu.
