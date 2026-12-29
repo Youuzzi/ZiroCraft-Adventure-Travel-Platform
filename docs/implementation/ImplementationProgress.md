@@ -130,6 +130,16 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Perlu pengujian command pada PostgreSQL representatif, termasuk resume/re-run, row kosong/NULL, ciphertext rusak, ciphertext purpose salah, key version v1/v2, dan perubahan concurrent. Tidak boleh menganggap source commit sebagai bukti bahwa command sudah aman dijalankan pada production.
 - Consumer Admin/WhatsApp dan pencarian nama belum dipindahkan ke ciphertext. Plaintext masih dipertahankan untuk kompatibilitas; tahap contract/drop plaintext belum dimulai.
 
+## Fase 1 — langkah 5: consumer cutover bertahap (2026-12-30)
+
+- `BookingReadService` mengambil ciphertext nama Booker dan mendekripsinya hanya untuk field nama yang memang sudah ditampilkan oleh endpoint dengan permission `booking.read`. Search masih menggunakan kolom plaintext legacy selama transisi; group query memasukkan kolom ciphertext agar agregasi PostgreSQL tetap valid.
+- `ParticipantReadService` hanya mengambil dan mendekripsi nama peserta dari ciphertext pada jalur `includePii` yang telah melewati permission `participant.pii.read`; jalur daftar operasional tanpa izin PII tetap tidak mengambil nama/kontak.
+- `WhatsAppDeliveryWorker` mendekripsi nama peserta dengan purpose `PARTICIPANT_NAME` untuk template konfirmasi dan nomor Booker dengan purpose `BOOKER_PHONE` untuk ringkasan booking. Recipient peserta tetap memakai `WHATSAPP_RECIPIENT` ciphertext yang sudah ada. Outbox payload tidak ditambah plaintext.
+- Test unit diperbarui untuk constructor dependency baru dan ditambah assertion purpose pada pembacaan nama peserta, nama Booker, serta nomor Booker/peserta pada jalur WhatsApp. Test belum dijalankan pada runtime repository.
+- Emergency contact dan special notes belum memiliki consumer full-value yang disetujui; ciphertext disiapkan dan backfill dapat melindunginya at-rest, tetapi tidak ada jalur dekripsi umum yang dibuka.
+- Pencarian nama Admin masih membaca kolom plaintext sementara. Menghapus plaintext akan mengubah kemampuan pencarian substring; tidak ada blind-index/token search yang ditambahkan tanpa threat model dan keputusan eksplisit. Pertahankan kolom plaintext sampai strategi pencarian/retensi disepakati dan seluruh consumer terpetakan.
+- Tidak ada kolom plaintext yang dihapus atau dinull-kan oleh perubahan fase ini. Contract migration tetap ditahan sampai verification penuh, preflight database target, dan keputusan pencarian nama selesai.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
