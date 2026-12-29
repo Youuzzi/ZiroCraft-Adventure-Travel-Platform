@@ -38,6 +38,67 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Constraint checkout saat ini secara eksplisit mewajibkan Booker `email` dan `phone` plaintext serta peserta `emergency_contact_name`, `emergency_contact_relationship`, dan `emergency_contact_phone` plaintext. Migrasi harus mengubah CHECK dan deferred trigger secara atomik setelah backfill tervalidasi.
 - Migration `20261226140000_booking_participant_phone_encryption` adalah contoh fail-fast yang harus dipertahankan. Jangan mengedit migrasi historis; buat migrasi baru dan prosedur backfill aplikasi yang sesuai dengan key instalasi.
 
+## Penutupan Fase 0 — audit PII, audit trail, dan retensi (2026-12-30)
+
+**Status:** audit source-level untuk ruang lingkup rancangan PII/retensi selesai. Fase 1 siap dimulai dengan prasyarat operasional yang dinyatakan di bawah. Tidak ada perubahan kode aplikasi, Prisma schema, atau migrasi database pada Fase 0.
+
+### 1. Booker, Private Trip, dan checkout
+
+- `Booker` adalah aggregate bersama yang direferensikan oleh `Booking` dan `PrivateTripRequest`; kolom `full_name`, `email`, dan `phone` masih plaintext pada Prisma schema. Perubahan enkripsi Booker harus tetap menjaga FK RESTRICT dan tidak menghapus row Booker.
+- `PrivateTripRequest`/`PrivateTripOffer` memang ada sebagai model legacy, tetapi D9/D10 menyatakan request/offer, grant, close, dan acceptance legacy/deferred; bukan alur penerimaan Private Trip V1. Karena itu Fase 1 tidak boleh mengaktifkan endpoint atau workflow PrivateTripRequest/Offer. Skema Booker tetap harus kompatibel dengan relasi historis tersebut.
+- Private Trip katalog publik V1 menggunakan alur checkout Booking/Departure yang sama dengan Open Trip; jangan menyamakan ini dengan PrivateTripRequest/Offer.
+- Checkout V1 menyimpan nama peserta langsung di `booking_participants.full_name`, tanggal lahir di `date_of_birth`, nama/relasi/nomor kontak darurat plaintext, dan nomor peserta sudah memiliki ciphertext + HMAC + masked. NIK, alamat, kesehatan, dan kode pendakian sudah memiliki jalur ciphertext masing-masing.
+- `BookingReadService` mencari nama Booker memakai `ILIKE` dan mengembalikan nama Booker; `ParticipantReadService` mencari nama peserta memakai `ILIKE` hanya ketika `includePii` aktif dan mengambil nama peserta/nomor ciphertext pada jalur izin. Fase 1 harus mempertahankan izin `participant.pii.read`, Owner MFA gate yang ada, dan pencarian nama tanpa decrypt massal. Jangan menambahkan HMAC pencarian nama sebelum threat model, normalisasi, dan kebutuhan pencarian disepakati.
+- WhatsApp worker membaca nomor Booker plaintext dan nama peserta plaintext untuk pesan. Consumer ini harus dipindahkan ke layanan dekripsi terotorisasi dengan purpose berbeda, tanpa memasukkan plaintext ke Outbox.
+
+### 2. Constraint, trigger, dan strategi migrasi
+
+- `booking_participants_v1_required_fields_ck` serta deferred `enforce_v1_booking_checkout_completeness()` masih mensyaratkan Booker email/phone plaintext dan emergency-contact name/relationship/phone plaintext. Trigger versi terbaru juga memvalidasi intake v1/v2, participant count, ciphertext nomor peserta, dan alamat berdasarkan snapshot requirement.
+- Migrasi `20261226140000_booking_participant_phone_encryption` dan `20261226130000_whatsapp_recipient_encryption` menggunakan fail-fast guard sebelum perubahan storage. Pola ini wajib dipertahankan untuk backfill baru.
+- Fase 1 harus menambahkan ciphertext columns dan purpose-specific encryption dahulu; siapkan backfill aplikasi yang memakai key instalasi; verifikasi decryptability dan coverage; baru ubah CHECK/trigger agar mewajibkan ciphertext. Kolom plaintext tidak boleh dihapus pada fase expand/backfill. Drop kolom plaintext hanya setelah seluruh consumer, legacy policy, dan data preflight terbukti aman pada migrasi forward-only terpisah.
+- Trigger checkout harus mempertahankan pembedaan intake version 0 legacy, intake v1/v2 aktif, dan state anonymized yang eksplisit. Tidak boleh menganggap NULL/empty sebagai anonymized secara implisit.
+
+### 3. AuditEvent, alasan bisnis, dan idempotency
+
+- Sanitizer AuditService melakukan penyaringan berdasarkan nama key; string bebas pada `reason`, `legalBasisReference`, dan nilai generik metadata masih dapat memuat PII. AuditEvent read service mengembalikan reason/metadata sesuai izin tanpa redaksi tambahan.
+- Refund creation/decision menyimpan alasan pada data bisnis dan mengembalikan alasan dalam response/idempotency snapshot. Reschedule menyimpan reason dan special approval reason pada request, metadata audit, dan snapshot. Finance reconciliation menyimpan `referenceNote`/reason reversal dan meneruskannya ke audit. Payment exception dan refund payout exception menyimpan failure/resolution reason serta bukti terstruktur.
+- Keputusan implementasi: jangan menghapus alasan bisnis yang merupakan bukti operasional. Pisahkan kolom bisnis dari AuditEvent; definisikan field allowlist, batas panjang, instruksi agar tidak memasukkan PII, dan perlakuan akses/retensi untuk catatan bebas. AuditEvent hanya menerima metadata terstruktur allowlist dan reason operasional yang tervalidasi; tidak ada raw PII.
+- Checkout create path yang diperiksa menyimpan snapshot harga dari product/package/departure, bukan Booker/participant PII. Namun response snapshot pembayaran dapat membawa Snap Token; Snap Token perlu retensi/expiry terpisah dari financial reference yang wajib dipertahankan.
+- Outbox pada jalur Booking/WhatsApp harus menyimpan referensi dan template context minimum, bukan nomor atau identitas plaintext. Worker mengambil recipient/identitas dari PII service saat pengiriman.
+
+### 4. Retensi, anonymization, dan evidence
+
+- BusinessRules menetapkan abandoned checkout tanpa pembayaran awal berhasil dibersihkan setelah 7 hari dari authoritative checkout-expiry atau terminal PaymentAttempt; cleanup ditunda bila ada payment UNKNOWN, unresolved exception, delayed success, atau provider status belum terverifikasi. Yang dibersihkan adalah PII, bukan Booking/Booker/Participant rows atau bukti transaksi.
+- Peserta yang telah mengikuti perjalanan mengikuti retensi minimal 12 bulan kalender pascaperjalanan; bukan penghapusan otomatis tepat pada hari ke-12 bulan. Booking yang tidak pernah menjadi perjalanan memerlukan event awal retensi yang didefinisikan sebelum cleanup diaktifkan.
+- D8 menetapkan generic Booking/Participant retention worker bukan V1. Pemeriksaan source tree/migration/runtime workload coordinator menemukan worker Media Cleanup dan worker operasional lain, tetapi tidak menemukan Booking/Participant abandoned-checkout cleanup worker atau migration khususnya.
+- `RetentionAssignment`, `LegalHoldCase`, dan `RestrictedEvidenceRecord` adalah model generik. `RestrictedEvidenceRecord` memakai FK RESTRICT ke Participant/Booking dan storage key; evidence tidak boleh dihapus dengan menghapus parent row.
+- Migrasi `20261212100000_m1a_sg001_ktp_cleanup` memeriksa nol row TemporaryRestrictedUpload dan nol KTP_FRONT RestrictedEvidence sebelum menghapus tabel upload sementara dan aturan KTP checkout. NUN V1 tidak mengunggah KTP. Ini hanya membuktikan preflight saat migrasi dijalankan, bukan kondisi database/object storage deployment saat ini. Bukti generik non-KTP tetap memerlukan lifecycle/retention sesuai kebijakan.
+- Restore coordinator sudah mem-pause worker terdaftar termasuk Media Cleanup, H-3 forfeiture, dan WhatsApp Delivery. Worker Booking/Participant cleanup belum ada, sehingga bila kelak dibuat harus didaftarkan ke workload coordinator dan diuji pause/resume serta quarantine restore.
+
+### 5. WhatsApp delivery dan keamanan
+
+- Worker saat ini menandai respons provider sebagai `DELIVERED`; webhook belum membedakan seluruh status `SENT`, `DELIVERED`, dan `READ`, serta ada risiko callback datang sebelum provider reference tersimpan. Fase reliability terpisah harus membedakan ACCEPTED/SENT/DELIVERED/READ/FAILED dan menyelesaikan callback race tanpa duplicate send.
+- Outbox processed dan delivery failed adalah dua fakta berbeda; kegagalan provider tidak boleh mengulang event secara otomatis tanpa idempotency/deduplication yang aman.
+- Akses emergency-contact belum memiliki consumer operasional yang terkonfirmasi pada jalur yang diaudit. Enkripsi boleh dilakukan sebagai proteksi at-rest, tetapi akses penuh tidak dibuka sampai use case, permission, dan audit reason ditetapkan.
+- Log, error, AuditEvent, idempotency snapshot, Outbox, provider display data, dan delivery persistence harus diuji sebagai permukaan salinan data; jangan menganggap enkripsi kolom utama otomatis melindungi semua salinan.
+
+### 6. Batas bukti dan gerbang menuju Fase 1
+
+- Audit ini adalah audit source-level pada branch remediation. Tidak ada akses langsung yang membuktikan row count, legacy ciphertext coverage, nilai data aktual, object storage inventory, backup, atau key availability pada instalasi/database klien.
+- Sebelum migrasi yang memerlukan backfill dijalankan pada database target, operator wajib menjalankan read-only preflight untuk row count, plaintext presence, ciphertext coverage, key version/decryptability, FK/evidence, payment state, dan storage disposition. Preflight harus fail-closed dan menghasilkan laporan tanpa PII.
+- Tidak ada perubahan D1–D10 yang dilakukan dalam penutupan audit ini. D4/D5/D6/D8/D9/D10 akan diselaraskan saat rancangan migrasi dan implementasi fase terkait sudah konkret; ImplementationProgress tetap satu-satunya tracker.
+- PR #177 tetap OPEN/DRAFT dengan base `main`; `main` tidak diubah. Working tree lokal dan CI pada exact HEAD harus diverifikasi terpisah; pemeriksaan remote tidak membuktikan kondisi lokal atau kelulusan test.
+
+### 7. Urutan Fase 1 yang disetujui secara teknis
+
+1. Tambahkan purpose baru pada `ParticipantPiiEncryptionService` dengan AAD purpose-specific tanpa mengubah purpose lama.
+2. Tambahkan ciphertext columns/versi untuk Booker dan data peserta yang masih plaintext; pertahankan plaintext columns sementara.
+3. Buat backfill command aplikasi yang menggunakan key instalasi, dapat dijalankan ulang secara aman, melaporkan jumlah sukses/gagal tanpa mencetak PII, dan tidak mengubah plaintext.
+4. Tambahkan read-only verification command untuk decryptability, purpose, key version, coverage, dan orphan/missing ciphertext.
+5. Ubah checkout write path dan semua consumer (Admin read, participant read, WhatsApp, permit/operational consumer yang terbukti perlu) untuk menulis/membaca ciphertext dengan izin yang tepat.
+6. Setelah seluruh consumer siap, buat migrasi fail-fast yang mengubah CHECK/deferred trigger dan menolak plaintext aktif; jangan drop kolom legacy pada migrasi yang sama.
+7. Tambahkan test unit, integration, migration/preflight, permission, query/search, worker, concurrency, dan rollback-forward recovery. Drop plaintext hanya pada fase kontrak berikutnya setelah bukti deployment mendukung.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
