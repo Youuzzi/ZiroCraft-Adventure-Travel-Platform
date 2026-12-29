@@ -8,10 +8,13 @@ BACKEND = ROOT / "apps" / "backend"
 
 RENAMES = {
     "identity-access/audit/audit.service.js": "identity-access/audit/service.js",
+    "audit/audit.service.js": "audit/service.js",
     "identity-access/audit/audit-read.service.js": "identity-access/audit/read.service.js",
     "identity-access/audit/audit-read.controller.js": "identity-access/audit/read.controller.js",
     "identity-access/auth/auth.types.js": "identity-access/auth/types.js",
+    "auth/auth.types.js": "auth/types.js",
     "identity-access/auth/auth.service.js": "identity-access/auth/service.js",
+    "auth/auth.service.js": "auth/service.js",
     "identity-access/auth/auth.controller.js": "identity-access/auth/controller.js",
     "outbox/outbox.service.js": "outbox/service.js",
     "public-access/public-access-grant.service.js": "public-access/grant.service.js",
@@ -63,7 +66,7 @@ def main() -> None:
         updated = original
         for old, new in RENAMES.items():
             # Only rewrite relative module specifiers, preserving their relative prefix.
-            pattern = re.compile(r"(?P<open>['\"](?:\.\.?/)+)" + re.escape(old) + r"(?P<close>['\"])")
+            pattern = re.compile(r"(?P<open>['\"](?:\.\.?/)+(?:[^'\"]*/)*?)" + re.escape(old) + r"(?P<close>['\"])")
             updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
             replacements += count
         relative_path = path.relative_to(ROOT).as_posix()
