@@ -32,12 +32,12 @@ describe('ParticipantReadService', () => {
         .mockResolvedValue([{ participantId: rows[0]!.participantId, amountMinor: 2500n }]),
     };
     const audit = { record: vi.fn() };
-    const service = new ParticipantReadService,
+    const service = new ParticipantReadService(
       prisma as never,
       allocation as never,
       audit as never,
       { reveal: vi.fn().mockReturnValue('+628123456789') } as never,
-      pii as never,
+      { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
     );
 
     const result = await service.list(
