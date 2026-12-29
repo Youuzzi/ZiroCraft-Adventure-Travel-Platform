@@ -384,7 +384,7 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 #### 11.4.1 Pengaturan ulang mandiri
 
-1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/permintaan`.
+1. Form meminta email dan mengirim `POST /api/v1/auth/password/reset/request`.
 2. Selalu tampilkan pesan generik yang sama, terlepas dari apakah akun ditemukan, aktif, atau memenuhi syarat. Jangan mengungkap keberadaan akun.
 3. Email reset hanya dikirim untuk User ACTIVE dengan email terverifikasi; UI tidak mengirim password melalui email.
 4. Link email membawa token pada URL fragment (bukan query string). Halaman membaca token dari fragment, segera membersihkan fragment dari address bar/history, lalu mengirim `token` serta `newPassword` ke `POST /api/v1/auth/password/reset/confirm` melalui HTTPS POST body.
@@ -394,20 +394,20 @@ Dokumen ini tidak mengaktifkan endpoint target, mengubah role catalog, atau memb
 
 Token delivery dan handoff peramban harus memakai mekanisme secure delivery yang ditetapkan backend; jangan membuat pola URL/token alternatif di frontend.
 
-#### 11.4.2 Mengubah kata sandi sendiri — TARGET
+#### 11.4.2 Mengubah kata sandi sendiri
 
-Endpoint `POST /api/v1/auth/password/change` mengikuti kontrak pada [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). UI hanya boleh mengaktifkan alur ini setelah endpoint, otorisasi, audit, dan kriteria penerimaan peramban terkait memenuhi kontraknya.
+Form ini tersedia pada `/dashboard/account` untuk current user yang memiliki session aktif. Route ini juga boleh diakses Admin tanpa permission operasional karena hanya mengubah kredensial dirinya sendiri. Endpoint dan guard backend tetap menjadi otoritas.
 
 - Hanya tersedia untuk current user pada session aktif; tidak ada UI atau endpoint untuk mengganti password staf lain.
 - Kirim `currentPassword`, `newPassword`, dan Idempotency-Key ke `POST /api/v1/auth/password/change`.
 - Bila MFA aktif, minta fresh TOTP step-up dari session yang sama.
-- Setelah berhasil, seluruh session user dicabut dan cookie saat ini dibersihkan; UI kembali ke halaman login.
+- Setelah berhasil, token reset yang masih aktif dan seluruh session user dicabut, cookie saat ini dibersihkan, dan UI kembali ke halaman login.
 
 ### 11.5 Direktori staf dan undangan
 
 #### 11.5.1 Direktori staf
 
-- `GET /api/v1/admin/users` hanya dipanggil jika effective permission memuat `identity.user.read`.
+- `GET /api/v1/admin/users` saat ini hanya dipanggil jika effective permission memuat `identity.permission.read`, sesuai route runtime aktif pada [Kontrak API](../api/APIContracts.md).
 - Filter dan pagination harus menggunakan allowlist server; tampilkan data minimum seperti identitas kerja, status, dan metadata yang memang diizinkan.
 - Jangan menampilkan password/hash, session identifier/token, MFA secret, recovery code, invitation/reset token, atau detail kredensial.
 - Status yang ditampilkan mengikuti enum siklus hidup: `INVITED`, `ACTIVE`, `SUSPENDED`, `DISABLED`.
@@ -549,7 +549,7 @@ Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terika
 
 ### 13.3 Sitemap portal internal — route aktual dan target navigasi V1
 
-Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite/accept`. Pengaturan ulang kata sandi tersedia melalui `/forgot-password` dan `/password/reset`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
+Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite/accept`. Pengaturan ulang kata sandi tersedia melalui `/forgot-password` dan `/password/reset`; penggantian kata sandi sendiri tersedia melalui `/dashboard/account`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
 
 | Route aktual                   | Area                | Status/cakupan saat ini                                                                                                                                                                        |
 | ------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -572,6 +572,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/media`             | Media Library       | Aset media, scan, visibility, dan delivery                                                                                                                                                     |
 | `/dashboard/finance`           | Finance             | Finance Overview, Reports/Export, dan Expense workspace; Admin hanya melihat Overview/Reports/Export sesuai permission, sedangkan Expense write workspace hanya untuk Owner dengan kontrol MFA |
 | `/dashboard/access`            | Settings            | Akses Admin dan permission per akun                                                                                                                                                            |
+| `/dashboard/account`           | Akun saya           | Ganti kata sandi sendiri; dapat diakses session aktif tanpa permission operasional                                                                                                             |
 | `/dashboard/audit`             | Settings            | Audit Log read-only                                                                                                                                                                            |
 | `/dashboard/system-backup`     | Settings            | Backup dan pemulihan; Owner-only                                                                                                                                                               |
 | `/dashboard/settings`          | Settings            | Pengaturan operasional, termasuk WhatsApp NUN yang opsional dan OFF secara default                                                                                                             |

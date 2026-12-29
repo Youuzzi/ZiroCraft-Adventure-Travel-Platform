@@ -13,6 +13,7 @@ import type { AuditRequestContext } from '../../../common/request-context.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import { sealIdentityDeliveryPayload } from '../security/identity-delivery-envelope.js';
+import type { AuthenticatedUser } from './types.js';
 
 type IdentityTransaction = Pick<PrismaService, '$queryRaw' | '$executeRaw'>;
 
@@ -1098,6 +1099,88 @@ export class IdentityLifecycleService {
       }
       throw error;
     }
+  }
+
+  async changePassword(
+    user: AuthenticatedUser,
+    currentPassword: string,
+    newPassword: string,
+    key: string | undefined,
+    context: AuditRequestContext,
+  ): Promise<{ changed: true }> {
+    const idempotencyKey = this.requireIdempotencyKey(key);
+
+    const scope = `identity.password.change:${user.userId}`;
+    const requestHash = createHmac('sha256', this.rateLimitKey())
+      .update('identity.password.change\0')
+      .update(JSON.stringify({ userId: user.userId, currentPassword, newPassword }))
+      .digest('hex');
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) {
+        if (replay.response_reference !== user.userId) {
+          throw new ConflictException({ code: 'IDEMPOTENCY_REFERENCE_MISMATCH' });
+        }
+        return { changed: true };
+      }
+
+      const users = await tx.$queryRaw<
+        Array<{ id: string; password_hash: string; status: string; mfa_enabled: boolean }>
+      >`
+        SELECT u.id, u.password_hash, u.status,
+          EXISTS (
+            SELECT 1 FROM mfa_credentials mc
+            WHERE mc.user_id = u.id AND mc.verified_at IS NOT NULL AND mc.revoked_at IS NULL
+          ) AS mfa_enabled
+        FROM users u
+        WHERE u.id = ${user.userId}::uuid
+        FOR UPDATE OF u
+      `;
+      const currentUser = users[0];
+      if (!currentUser || currentUser.status !== 'ACTIVE') {
+        throw new UnauthorizedException({ code: 'UNAUTHENTICATED' });
+      }
+      if (currentUser.mfa_enabled) {
+        const verifiedAt = user.mfaVerifiedAt ? Date.parse(user.mfaVerifiedAt) : Number.NaN;
+        const age = Date.now() - verifiedAt;
+        if (user.mfaMethod !== 'TOTP' || !Number.isFinite(verifiedAt) || age < 0 || age > 300_000) {
+          throw new ForbiddenException({ code: 'MFA_STEP_UP_REQUIRED' });
+        }
+      }
+      if (!(await this.passwordHasher.verify(currentPassword, currentUser.password_hash))) {
+        throw new UnauthorizedException({ code: 'CURRENT_PASSWORD_INVALID' });
+      }
+
+      const passwordHash = await this.passwordHasher.hash(newPassword);
+      await tx.$executeRaw`
+        UPDATE users SET password_hash = ${passwordHash}, updated_at = NOW()
+        WHERE id = ${user.userId}::uuid AND status = 'ACTIVE'
+      `;
+      await tx.$executeRaw`
+        UPDATE password_reset_tokens SET revoked_at = NOW()
+        WHERE user_id = ${user.userId}::uuid AND consumed_at IS NULL AND revoked_at IS NULL
+      `;
+      const revokedSessions = await tx.$executeRaw`
+        UPDATE sessions SET revoked_at = NOW()
+        WHERE user_id = ${user.userId}::uuid AND revoked_at IS NULL
+      `;
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, user.userId);
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId: user.userId,
+        action: 'PASSWORD_CHANGED',
+        entityType: 'USER',
+        entityId: user.userId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        metadata: { sessionsRevoked: revokedSessions },
+      });
+      return { changed: true };
+    });
   }
 
   private async cancelQueuedIdentityEmails(

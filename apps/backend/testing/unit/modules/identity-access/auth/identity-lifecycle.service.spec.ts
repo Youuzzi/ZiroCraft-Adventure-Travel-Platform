@@ -1,10 +1,14 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
 import {
   IdentityLifecycleService,
   isAdminDelegatablePermissionCode,
 } from '../../../../../src/modules/identity-access/auth/identity-lifecycle.service.js';
+import type { AuthenticatedUser } from '../../../../../src/modules/identity-access/auth/types.js';
+import { PasswordHasher } from '../../../../../src/modules/identity-access/security/password-hasher.js';
 
 describe('IdentityLifecycleService first Owner bootstrap', () => {
   const tx = { $queryRaw: vi.fn(), $executeRaw: vi.fn() };
@@ -135,6 +139,133 @@ describe('IdentityLifecycleService first Owner bootstrap', () => {
     await expect(service.bootstrapFirstOwner(input)).rejects.toBeInstanceOf(ConflictException);
     expect(tx.$executeRaw).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('IdentityLifecycleService.changePassword', () => {
+  const transaction = { $queryRaw: vi.fn(), $executeRaw: vi.fn() };
+  const prisma = {
+    $transaction: vi.fn(async (callback: (tx: typeof transaction) => unknown) =>
+      callback(transaction),
+    ),
+  };
+  const hasher = { verify: vi.fn(), hash: vi.fn() };
+  const user: AuthenticatedUser = {
+    sessionId: 'session-id',
+    userId: 'b4c31151-31ac-4d74-aea8-22e254d2d0fa',
+    email: 'staff@example.test',
+    displayName: 'Staff',
+    permissions: [],
+    isOwner: false,
+    mfaEnabled: false,
+  };
+  const context = {
+    requestId: 'password-change-request',
+    sourceIp: '127.0.0.1',
+    userAgent: 'identity-lifecycle-unit-test',
+  };
+  const originalRateLimitKey = process.env.RATE_LIMIT_HMAC_KEY;
+  let service: IdentityLifecycleService;
+
+  beforeEach(() => {
+    transaction.$queryRaw.mockReset();
+    transaction.$executeRaw.mockReset();
+    hasher.verify.mockReset();
+    hasher.hash.mockReset();
+    process.env.RATE_LIMIT_HMAC_KEY = Buffer.alloc(32, 17).toString('base64');
+    service = new IdentityLifecycleService(
+      prisma as never,
+      new AuditService(),
+      hasher as unknown as PasswordHasher,
+    );
+  });
+
+  afterEach(() => {
+    if (originalRateLimitKey === undefined) delete process.env.RATE_LIMIT_HMAC_KEY;
+    else process.env.RATE_LIMIT_HMAC_KEY = originalRateLimitKey;
+  });
+
+  it('changes the password, revokes sessions, stores an idempotency record, and audits without password data', async () => {
+    transaction.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: user.userId, password_hash: 'existing-hash', status: 'ACTIVE', mfa_enabled: false },
+      ]);
+    transaction.$executeRaw.mockResolvedValue(1);
+    hasher.verify.mockResolvedValue(true);
+    hasher.hash.mockResolvedValue('replacement-hash');
+
+    await expect(
+      service.changePassword(user, 'old-password', 'replacement-password', 'change-key', context),
+    ).resolves.toEqual({ changed: true });
+
+    expect(hasher.verify).toHaveBeenCalledWith('old-password', 'existing-hash');
+    expect(hasher.hash).toHaveBeenCalledWith('replacement-password');
+    expect(transaction.$executeRaw).toHaveBeenCalledTimes(5);
+    const auditCall = transaction.$executeRaw.mock.calls.find((call) =>
+      call.includes('PASSWORD_CHANGED'),
+    );
+    expect(auditCall).toBeDefined();
+    expect(JSON.stringify(auditCall)).not.toContain('old-password');
+    expect(JSON.stringify(auditCall)).not.toContain('replacement-password');
+  });
+
+  it('rejects an incorrect current password without updating sessions or credentials', async () => {
+    transaction.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: user.userId, password_hash: 'existing-hash', status: 'ACTIVE', mfa_enabled: false },
+      ]);
+    hasher.verify.mockResolvedValue(false);
+
+    await expect(
+      service.changePassword(user, 'wrong-password', 'replacement-password', 'wrong-key', context),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(transaction.$executeRaw).not.toHaveBeenCalled();
+    expect(hasher.hash).not.toHaveBeenCalled();
+  });
+
+  it('requires recent TOTP step-up when MFA is active', async () => {
+    transaction.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { id: user.userId, password_hash: 'existing-hash', status: 'ACTIVE', mfa_enabled: true },
+      ]);
+
+    await expect(
+      service.changePassword(
+        {
+          ...user,
+          mfaEnabled: true,
+          mfaMethod: 'TOTP',
+          mfaVerifiedAt: new Date(Date.now() - 301_000).toISOString(),
+        },
+        'old-password',
+        'replacement-password',
+        'mfa-key',
+        context,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(transaction.$executeRaw).not.toHaveBeenCalled();
+    expect(hasher.verify).not.toHaveBeenCalled();
+  });
+
+  it('rejects an idempotency key reused for a different secret request fingerprint', async () => {
+    transaction.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { request_hash: 'another-request', response_reference: user.userId },
+      ]);
+
+    await expect(
+      service.changePassword(user, 'old-password', 'replacement-password', 'reused-key', context),
+    ).rejects.toMatchObject({
+      response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
+    });
+    expect(transaction.$executeRaw).not.toHaveBeenCalled();
   });
 });
 

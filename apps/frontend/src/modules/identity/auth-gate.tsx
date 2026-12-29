@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { getCurrentSession, type AuthSession } from '@/modules/identity/auth';
 
 const AuthSessionContext = createContext<AuthSession | null>(null);
@@ -14,6 +14,7 @@ export function useAuthSession(): AuthSession {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(null);
 
@@ -22,8 +23,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
     getCurrentSession()
       .then((session) => {
         if (!active) return;
-        if (session.permissions.length === 0 && !(session.isOwner && session.mfaEnabled)) {
-          router.replace('/admin');
+        if (
+          session.permissions.length === 0 &&
+          !(session.isOwner && session.mfaEnabled) &&
+          !(pathname === '/dashboard/account' && !session.isOwner)
+        ) {
+          router.replace(session.isOwner ? '/admin' : '/dashboard/account');
           return;
         }
         setSession(session);
@@ -36,9 +41,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [pathname, router]);
 
-  if (!ready) {
+  const permissionGateClosed =
+    session !== null &&
+    session.permissions.length === 0 &&
+    !(session.isOwner && session.mfaEnabled) &&
+    !(pathname === '/dashboard/account' && !session.isOwner);
+
+  if (!ready || permissionGateClosed) {
     return (
       <main className="grid min-h-screen place-items-center bg-slate-50 px-5">
         <p role="status" className="text-sm text-slate-600">

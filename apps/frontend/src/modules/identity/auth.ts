@@ -104,3 +104,17 @@ export async function confirmPasswordReset(
     body: JSON.stringify({ token, newPassword }),
   });
 }
+
+export async function changeCurrentPassword(
+  currentPassword: string,
+  newPassword: string,
+  stepUpCode?: string,
+): Promise<void> {
+  if (stepUpCode) await verifyStepUp(stepUpCode);
+  await apiRequest<{ changed: true }>('/auth/password/change', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': crypto.randomUUID() },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  setCsrfToken(undefined);
+}

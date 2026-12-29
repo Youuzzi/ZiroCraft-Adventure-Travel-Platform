@@ -60,3 +60,15 @@ export class ConfirmPasswordResetDto {
   @MaxLength(128)
   newPassword!: string;
 }
+
+export class ChangeIdentityPasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(1024)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(12)
+  @MaxLength(128)
+  newPassword!: string;
+}

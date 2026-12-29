@@ -18,6 +18,7 @@ import type { ApiRequest } from '../../../common/request-context.js';
 import { auditRequestContext } from '../../../common/request-context.js';
 import { CurrentUser } from './current-user.decorator.js';
 import type { AuthenticatedUser } from './types.js';
+import { clearSessionCookie } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { PermissionsGuard } from '../authorization/permissions.guard.js';
 import { RequirePermissions } from '../authorization/permissions.decorator.js';
@@ -28,6 +29,7 @@ import { CsrfGuard } from '../security/csrf.guard.js';
 import { IdentityLifecycleService } from './identity-lifecycle.service.js';
 import {
   AcceptIdentityInvitationDto,
+  ChangeIdentityPasswordDto,
   IdentityRoleAssignmentDto,
   ConfirmPasswordResetDto,
   CreateIdentityInvitationDto,
@@ -307,5 +309,28 @@ export class IdentityLifecycleController {
       context.requestId,
     );
     return this.lifecycle.confirmPasswordReset(body.token, body.newPassword, context);
+  }
+
+  @Post('auth/password/change')
+  @Header('Cache-Control', 'no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard)
+  async changePassword(
+    @Body() body: ChangeIdentityPasswordDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.lifecycle.changePassword(
+      user,
+      body.currentPassword,
+      body.newPassword,
+      key,
+      auditRequestContext(request),
+    );
+    response.setHeader('Set-Cookie', clearSessionCookie());
+    return result;
   }
 }

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
 import { IdentityLifecycleService } from '../../../../../src/modules/identity-access/auth/identity-lifecycle.service.js';
+import type { AuthenticatedUser } from '../../../../../src/modules/identity-access/auth/types.js';
 import { PasswordHasher } from '../../../../../src/modules/identity-access/security/password-hasher.js';
 import { IdentityEmailDeliveryWorker } from '../../../../../src/modules/identity-access/security/identity-email-delivery.worker.js';
 import type { IdentityDeliveryEnvelope } from '../../../../../src/modules/identity-access/security/identity-delivery-envelope.js';
@@ -41,6 +42,7 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
   let secondDb!: PrismaService;
   let first!: IdentityLifecycleService;
   let second!: IdentityLifecycleService;
+  let passwordHasher!: PasswordHasher;
   let actorId!: string;
 
   beforeAll(async () => {
@@ -66,9 +68,9 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
       ON CONFLICT (user_id, role_id) DO NOTHING
     `;
     const audit = new AuditService();
-    const hasher = new PasswordHasher();
-    first = new IdentityLifecycleService(firstDb, audit, hasher);
-    second = new IdentityLifecycleService(secondDb, audit, hasher);
+    passwordHasher = new PasswordHasher();
+    first = new IdentityLifecycleService(firstDb, audit, passwordHasher);
+    second = new IdentityLifecycleService(secondDb, audit, passwordHasher);
   }, 30_000);
 
   afterAll(async () => {
@@ -80,6 +82,92 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     else process.env.IDENTITY_DELIVERY_ACTIVE_KEY_VERSION = originalActiveKey;
     if (originalRateLimitKey === undefined) delete process.env.RATE_LIMIT_HMAC_KEY;
     else process.env.RATE_LIMIT_HMAC_KEY = originalRateLimitKey;
+  });
+
+  it('changes the current user password atomically and revokes every session', async () => {
+    const userEmail = `m2b-password-change-${randomUUID()}@example.invalid`;
+    const currentPassword = 'current-password-strong';
+    const newPassword = 'replacement-password-strong';
+    const users = await firstDb.$queryRaw<Array<{ id: string }>>`
+      INSERT INTO users (email, normalized_email, display_name, password_hash, status, email_verified_at)
+      VALUES (${userEmail}, ${userEmail.toLowerCase()}, 'Password Change User',
+        ${await passwordHasher.hash(currentPassword)}, 'ACTIVE', NOW())
+      RETURNING id
+    `;
+    const userId = users[0]!.id;
+    const pendingResetHash = createHash('sha256').update(randomUUID()).digest('hex');
+    await firstDb.$executeRaw`
+      INSERT INTO sessions (user_id, token_hash, expires_at, device_metadata)
+      VALUES
+        (${userId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"PASSWORD_ONLY"}'::jsonb),
+        (${userId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"MFA_PENDING"}'::jsonb)
+    `;
+    await firstDb.$executeRaw`
+      INSERT INTO password_reset_tokens (user_id, email_normalized, token_hash, expires_at)
+      VALUES (${userId}::uuid, ${userEmail.toLowerCase()}, ${pendingResetHash}, NOW() + INTERVAL '15 minutes')
+    `;
+    const user: AuthenticatedUser = {
+      sessionId: randomUUID(),
+      userId,
+      email: userEmail,
+      displayName: 'Password Change User',
+      permissions: [],
+      isOwner: false,
+      mfaEnabled: false,
+    };
+    const key = `m2b-password-change-${randomUUID()}`;
+
+    await expect(
+      first.changePassword(user, 'incorrect-current-password', newPassword, key, context()),
+    ).rejects.toThrow();
+    await expect(
+      first.changePassword(
+        {
+          ...user,
+          mfaEnabled: true,
+          mfaMethod: 'TOTP',
+          mfaVerifiedAt: new Date(Date.now() - 301_000).toISOString(),
+        },
+        currentPassword,
+        newPassword,
+        key,
+        context(),
+      ),
+    ).rejects.toThrow();
+
+    const results = await Promise.all([
+      first.changePassword(user, currentPassword, newPassword, key, context()),
+      second.changePassword(user, currentPassword, newPassword, key, context()),
+    ]);
+
+    expect(results).toEqual([{ changed: true }, { changed: true }]);
+    const accounts = await firstDb.$queryRaw<Array<{ password_hash: string }>>`
+      SELECT password_hash FROM users WHERE id = ${userId}::uuid
+    `;
+    expect(await passwordHasher.verify(newPassword, accounts[0]!.password_hash)).toBe(true);
+    expect(await passwordHasher.verify(currentPassword, accounts[0]!.password_hash)).toBe(false);
+    const sessions = await firstDb.$queryRaw<Array<{ active: number; revoked: number }>>`
+      SELECT
+        count(*) FILTER (WHERE revoked_at IS NULL)::int AS active,
+        count(*) FILTER (WHERE revoked_at IS NOT NULL)::int AS revoked
+      FROM sessions WHERE user_id = ${userId}::uuid
+    `;
+    expect(sessions[0]).toEqual({ active: 0, revoked: 2 });
+    const resetTokens = await firstDb.$queryRaw<Array<{ revoked_at: Date | null }>>`
+      SELECT revoked_at FROM password_reset_tokens
+      WHERE user_id = ${userId}::uuid AND token_hash = ${pendingResetHash}
+    `;
+    expect(resetTokens[0]?.revoked_at).not.toBeNull();
+    const auditEvents = await firstDb.$queryRaw<Array<{ action: string; metadata: unknown }>>`
+      SELECT action, metadata FROM audit_events
+      WHERE entity_type = 'USER' AND entity_id = ${userId}::uuid AND action = 'PASSWORD_CHANGED'
+    `;
+    expect(auditEvents).toHaveLength(1);
+    expect(JSON.stringify(auditEvents[0]?.metadata)).not.toContain(currentPassword);
+    expect(JSON.stringify(auditEvents[0]?.metadata)).not.toContain(newPassword);
+    await expect(
+      second.changePassword(user, currentPassword, 'different-password-strong', key, context()),
+    ).rejects.toThrow();
   });
 
   it('grants and revokes only delegable Admin roles with atomic audit and idempotency', async () => {

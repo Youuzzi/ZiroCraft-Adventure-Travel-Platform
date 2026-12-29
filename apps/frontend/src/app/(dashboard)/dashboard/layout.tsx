@@ -346,6 +346,12 @@ function DashboardShell({ children }: Readonly<{ children: ReactNode }>) {
                 <p className="text-xs font-semibold">Admin NUN</p>
                 <p className="text-[11px] text-slate-500">Sesi terverifikasi</p>
               </div>
+              <Link
+                href="/dashboard/account"
+                className="px-2 py-2 text-xs font-semibold text-brand-900 underline-offset-4 hover:underline"
+              >
+                Akun saya
+              </Link>
               <Button
                 variant="ghost"
                 size="icon"

@@ -4618,3 +4618,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Perubahan:** heading pertama diganti menjadi `Otorisasi dan batas aktivasi`; bagian kesalahan dan penerimaan dinomori ulang menjadi 11 dan 12. Tidak ada kontrak endpoint atau isi tabel yang diubah.
 - **Verifikasi:** audit heading dan pencarian referensi anchor selesai; `git diff --check` lulus dan Prettier `--check` D5 lulus.
 - **Status:** koreksi struktur D5 selesai dan terverifikasi lokal; hasil CI commit terkait masih perlu dipantau.
+
+## Identity — self-service ganti kata sandi (2026-12-29)
+
+- **Temuan:** SecuritySpecification dan D10 telah mensyaratkan perubahan kata sandi sendiri, tetapi route runtime dan UI belum ada. D5 juga salah menandai `GET /admin/users` sebagai target, padahal controller dan UI sudah memakainya.
+- **Perubahan:** menambahkan `POST /auth/password/change` dengan current-password verification, kebijakan MFA step-up kondisional 300 detik, HMAC request fingerprint untuk idempotency, rotasi hash, pencabutan token reset outstanding dan seluruh session, AuditEvent `PASSWORD_CHANGED` tanpa secret, serta clear cookie. Menambahkan halaman `/dashboard/account`, link header, dan akses self-service terbatas untuk Admin tanpa permission operasional. D5/D7 disinkronkan ke route aktual; lifecycle suspend/disable/reactivate/revoke-all staf tetap menunggu keputusan scope target Owner yang diminta ke Owner.
+- **File:** `apps/backend/src/modules/identity-access/auth/identity-lifecycle.{service,controller,dto}.ts`; unit/PostgreSQL integration tests Identity; `apps/frontend/src/modules/identity/{auth,auth-gate,change-password-view}.tsx`; route account dan dashboard layout; D5, D7, tracker.
+- **Verifikasi lokal:** backend dan frontend TypeScript typecheck, ESLint pada file terdampak, serta build Nest/Next lulus; Prettier terarah lulus; unit test Identity/Auth 16/16 lulus dengan test bootstrap Owner lama tetap dipertahankan. PostgreSQL integration test baru ditambahkan tetapi tidak dijalankan terhadap database lokal karena tidak ada database test disposable yang dikonfirmasi. Tidak ada schema/migration berubah.
+- **CI:** run `52527936690` pada SHA `59ad8f8f` mendahului implementasi ini; lint/build/typecheck/tests pada run itu lulus, tetapi `Check repository formatting` gagal. CI untuk perubahan self-service belum berjalan.
+- **Status:** implementasi self-service selesai dan terverifikasi secara lokal; PostgreSQL integration dan CI untuk SHA baru masih menunggu. Tidak ada perubahan ke `main` atau PR #177.
