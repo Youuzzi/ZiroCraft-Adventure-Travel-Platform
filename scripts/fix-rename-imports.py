@@ -180,9 +180,9 @@ def main() -> None:
             for old, new in RENAMES.items():
                 # Rewrite relative module specifiers while preserving their relative prefix.
                 pattern = re.compile(
-                    r"(?P<open>['\\\"](?:\\.\\.?/)+(?:[^'\\\"]*/)*?)"
+                    r"""(?P<open>['"](?:\.\.?/)+(?:[^'"]*/)*?)"""
                     + re.escape(old)
-                    + r"(?P<close>['\\\"])"
+                    + r"""(?P<close>['"])"""
                 )
                 updated, count = pattern.subn(
                     lambda match: match.group("open") + new + match.group("close"),
@@ -191,7 +191,7 @@ def main() -> None:
                 replacements += count
             relative_path = path.relative_to(ROOT).as_posix()
             for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
-                pattern = re.compile(r"(?P<open>['\\\"])" + re.escape(old) + r"(?P<close>['\\\"])")
+                pattern = re.compile(r"""(?P<open>['"])""" + re.escape(old) + r"""(?P<close>['"])""")
                 updated, count = pattern.subn(
                     lambda match: match.group("open") + new + match.group("close"),
                     updated,
