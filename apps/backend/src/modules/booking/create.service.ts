@@ -215,11 +215,18 @@ export class CreateBookingService {
       const policy = await this.loadActiveRefundPolicy(tx);
       const bookingId = randomUUID();
       const bookingReference = this.createReference('NUN');
+      const bookerName = body.booker.fullName.trim();
+      const bookerEmail = body.booker.email.trim().toLowerCase();
+      const bookerPhone = this.normalizePhone(body.booker.phone);
       const bookerRows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        'INSERT INTO bookers (full_name, email, phone) VALUES ($1, $2, $3) RETURNING id::text AS id',
-        body.booker.fullName.trim(),
-        body.booker.email.trim().toLowerCase(),
-        this.normalizePhone(body.booker.phone),
+        'INSERT INTO bookers (full_name, email, phone, full_name_ciphertext, email_ciphertext, phone_ciphertext) ' +
+          'VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text AS id',
+        bookerName,
+        bookerEmail,
+        bookerPhone,
+        this.pii.encrypt(bookerName, 'BOOKER_NAME'),
+        this.pii.encrypt(bookerEmail, 'BOOKER_EMAIL'),
+        this.pii.encrypt(bookerPhone, 'BOOKER_PHONE'),
       );
       if (!bookerRows[0]) throw new ConflictException({ code: 'BOOKER_CREATE_FAILED' });
 
@@ -262,6 +269,12 @@ export class CreateBookingService {
         const participant = item.participant;
         if (item.slot === undefined)
           throw new ConflictException({ code: 'CHECKOUT_CONTEXT_SLOT_MISMATCH' });
+        const participantName = participant.fullName.trim();
+        const dateOfBirth = participant.dateOfBirth;
+        const genderCode = participant.gender;
+        const emergencyContactName = participant.emergencyContact.name.trim();
+        const emergencyContactRelationship = participant.emergencyContact.relationship.trim();
+        const emergencyContactPhone = this.normalizePhone(participant.emergencyContact.phone);
         const nikCiphertext = Buffer.from(this.pii.encrypt(participant.nik, 'NIK'), 'utf8');
         const protectedPhone = this.whatsappRecipients.protect(
           this.normalizePhone(participant.phone),
@@ -275,27 +288,35 @@ export class CreateBookingService {
           : null;
         await tx.$executeRawUnsafe(
           'INSERT INTO booking_participants (' +
-            'id, participant_reference, booking_id, full_name, identity_reference_ciphertext, phone, ' +
-            'phone_ciphertext, phone_lookup_hash, phone_masked, emergency_contact_name, emergency_contact_phone, checkout_participant_slot_id, date_of_birth, ' +
-            'gender_code, registered_address_ciphertext, hiking_booking_code, emergency_contact_relationship, ' +
-            'health_notes_ciphertext, intake_schema_version, status' +
-            ") VALUES ($1::uuid, $2, $3::uuid, $4, $5, NULL, $6, $7, $8, $9, $10, $11::uuid, $12::date, $13, $14, $15, $16, $17, 2, 'ACTIVE')",
+            'id, participant_reference, booking_id, full_name, full_name_ciphertext, date_of_birth_ciphertext, ' +
+            'gender_code_ciphertext, identity_reference_ciphertext, phone, phone_ciphertext, phone_lookup_hash, phone_masked, ' +
+            'emergency_contact_name, emergency_contact_name_ciphertext, emergency_contact_phone, emergency_contact_phone_ciphertext, ' +
+            'checkout_participant_slot_id, date_of_birth, gender_code, registered_address_ciphertext, hiking_booking_code, ' +
+            'emergency_contact_relationship, emergency_contact_relationship_ciphertext, health_notes_ciphertext, ' +
+            'intake_schema_version, status' +
+            ") VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, NULL, $9, $10, $11, $12, $13, $14, $15, $16::uuid, $17::date, $18, $19, $20, $21, $22, $23, 2, 'ACTIVE')",
           item.id,
           this.createReference('PAX'),
           bookingId,
-          participant.fullName.trim(),
+          participantName,
+          this.pii.encrypt(participantName, 'PARTICIPANT_NAME'),
+          this.pii.encrypt(dateOfBirth, 'PARTICIPANT_DATE_OF_BIRTH'),
+          this.pii.encrypt(genderCode, 'PARTICIPANT_GENDER'),
           nikCiphertext,
           protectedPhone.ciphertext,
           protectedPhone.lookupHash,
           protectedPhone.masked,
-          participant.emergencyContact.name.trim(),
-          this.normalizePhone(participant.emergencyContact.phone),
+          emergencyContactName,
+          this.pii.encrypt(emergencyContactName, 'EMERGENCY_CONTACT_NAME'),
+          emergencyContactPhone,
+          this.pii.encrypt(emergencyContactPhone, 'EMERGENCY_CONTACT_PHONE'),
           participant.checkoutParticipantSlotId,
-          participant.dateOfBirth,
-          participant.gender,
+          dateOfBirth,
+          genderCode,
           addressCiphertext,
           participant.hikingBookingCode?.trim() || null,
-          participant.emergencyContact.relationship.trim(),
+          emergencyContactRelationship,
+          this.pii.encrypt(emergencyContactRelationship, 'EMERGENCY_CONTACT_RELATIONSHIP'),
           healthCiphertext,
         );
       }
