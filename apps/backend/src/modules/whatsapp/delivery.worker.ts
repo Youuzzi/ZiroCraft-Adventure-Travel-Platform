@@ -20,8 +20,8 @@ type ExpiredMessage = {
   delivery_status: string | null;
 };
 type Envelope = {
-  templateName: string;
-  languageCode: string;
+  templateName?: string;
+  languageCode?: string;
   bodyParameters?: string[];
   notificationKind?: 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY';
 };
@@ -59,10 +59,11 @@ function parseEnvelope(value: unknown): Envelope {
     throw new Error('WHATSAPP_EVENT_PAYLOAD_INVALID');
   const row = value as Record<string, unknown>;
   if (
-    typeof row.templateName !== 'string' ||
-    !/^[a-z][a-z0-9_]{0,511}$/.test(row.templateName) ||
-    typeof row.languageCode !== 'string' ||
-    !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode) ||
+    (row.notificationKind !== 'BOOKING_SUMMARY' &&
+      (typeof row.templateName !== 'string' ||
+        !/^[a-z][a-z0-9_]{0,511}$/.test(row.templateName) ||
+        typeof row.languageCode !== 'string' ||
+        !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode))) ||
     (row.notificationKind !== undefined && !['BOOKING_CONFIRMED', 'BOOKING_SUMMARY'].includes(String(row.notificationKind))) ||
     (row.bodyParameters !== undefined &&
       (!Array.isArray(row.bodyParameters) ||
@@ -584,6 +585,8 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         await this.cancelClaimed(message.id, deliveryId);
         return;
       }
+      if (!envelope.templateName || !envelope.languageCode)
+        throw new Error('WHATSAPP_TEMPLATE_CONFIGURATION_INVALID');
       const result = await this.client.sendTemplate({
         recipient,
         templateName: envelope.templateName,
