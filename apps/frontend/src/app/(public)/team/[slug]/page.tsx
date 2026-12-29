@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, BadgeCheck, BriefcaseBusiness, UserRound } from 'lucide-react';
-import { getTeamRepository } from '@/features/team/team-provider';
+import { getTeamRepository } from '@/features/team/provider';
 
 type TeamMemberPageProps = { params: Promise<{ slug: string }> };
 

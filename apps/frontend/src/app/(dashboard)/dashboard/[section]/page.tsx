@@ -1,29 +1,29 @@
 import { notFound } from 'next/navigation';
-import { DashboardPreviewTable } from '@/features/dashboard/dashboard-preview-table';
-import { getDashboardPreviewRows } from '@/features/dashboard/dashboard-preview-data';
+import { DashboardPreviewTable } from '@/features/dashboard/preview-table';
+import { getDashboardPreviewRows } from '@/features/dashboard/preview-data';
 import { CmsLandingPageEditor } from '@/modules/website-content/cms-landing-page-editor';
 import { CmsMediaLibrary } from '@/modules/website-content/cms-media-library';
 import { PackageManagementView } from '@/features/packages/package-management-view';
 import { DestinationManagementView } from '@/features/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
-import { CatalogSourceManagementView } from '@/modules/catalog/catalog-source-management-view';
+import { CatalogSourceManagementView } from '@/modules/catalog/source-management-view';
 import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';
-import { FinanceWorkspaceView } from '@/modules/finance/finance-workspace-view';
-import { AuditLogView } from '@/modules/audit/audit-log-view';
+import { FinanceWorkspaceView } from '@/modules/finance/workspace-view';
+import { AuditLogView } from '@/modules/audit/log-view';
 import { AdminAccessView } from '@/modules/identity/admin-access-view';
 import { TripManagementView } from '@/modules/catalog/trip-management-view';
 import { TripAvailabilityView } from '@/modules/catalog/trip-availability-view';
 import { CmsGalleryManager } from '@/modules/website-content/cms-gallery-manager';
 import { CmsNavigationManager } from '@/modules/website-content/cms-navigation-manager';
 import { CmsTeamDirectoryManager } from '@/modules/team/cms-team-directory-manager';
-import { CatalogPricingManagementView } from '@/modules/catalog/catalog-pricing-management-view';
-import { SystemBackupView } from '@/modules/system-backup/system-backup-view';
-import { BookingManagementView } from '@/modules/booking/booking-management-view';
+import { CatalogPricingManagementView } from '@/modules/catalog/pricing-management-view';
+import { SystemBackupView } from '@/modules/system-backup/view';
+import { BookingManagementView } from '@/modules/booking/management-view';
 import { PaymentAttemptManagementView } from '@/modules/booking/payment-attempt-management-view';
 import { RefundManagementView } from '@/modules/booking/refund-management-view';
 import { ParticipantPaymentReminderView } from '@/modules/booking/participant-payment-reminder-view';
 import { ParticipantManagementView } from '@/modules/booking/participant-management-view';
-import { WhatsAppSettingsView } from '@/modules/whatsapp/whatsapp-settings-view';
+import { WhatsAppSettingsView } from '@/modules/whatsapp/settings-view';
 
 const sections = {
   bookings: {

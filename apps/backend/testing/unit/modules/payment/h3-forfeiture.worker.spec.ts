@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import type { OutboxService } from '../../../../src/modules/outbox/service.js';
-import type { PaymentAllocationService } from '../../../../src/modules/payment/payment-allocation.service.js';
-import type { PaymentAttemptService } from '../../../../src/modules/payment/payment-attempt.service.js';
-import { PaymentH3ForfeitureWorker } from '../../../../src/modules/payment/payment-h3-forfeiture.worker.js';
+import type { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
+import type { PaymentAttemptService } from '../../../../src/modules/payment/attempt.service.js';
+import { PaymentH3ForfeitureWorker } from '../../../../src/modules/payment/h3-forfeiture.worker.js';
 
 const candidate = {
   assignment_id: '00000000-0000-4000-8000-000000000001',

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import { PaymentAttemptService } from '../../../../src/modules/payment/payment-attempt.service.js';
+import { PaymentAttemptService } from '../../../../src/modules/payment/attempt.service.js';
 import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';
-import { PaymentAllocationService } from '../../../../src/modules/payment/payment-allocation.service.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 import { PublicAccessGrantService } from '../../../../src/modules/public-access/grant.service.js';
 import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import { OutboxService } from '../../../../src/modules/outbox/service.js';

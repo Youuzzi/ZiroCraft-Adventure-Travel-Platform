@@ -1,6 +1,6 @@
 import { getDestinationRepository } from '@/features/destinations/destination-provider';
 import { getPackageRepository } from '@/features/packages/package-provider';
-import { getTeamRepository } from '@/features/team/team-provider';
+import { getTeamRepository } from '@/features/team/provider';
 
 export type DashboardPreviewRow = {
   id: string;

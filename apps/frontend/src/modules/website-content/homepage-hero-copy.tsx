@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { ArrowDownRight, ArrowRight } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
 import { getDataRepositories } from '@/lib/data-provider';
-import { defaultHomepageHeroContent } from '@/features/website-content/website-content-model';
+import { defaultHomepageHeroContent } from '@/features/website-content/model';
 import { getWebsiteContentChangeEvent } from '@/features/website-content/mock-website-content-repository';
-import type { HomepageHeroContent } from '@/features/website-content/website-content-model';
+import type { HomepageHeroContent } from '@/features/website-content/model';
 
 type CmsHeroCopy = { title: string; subtitle?: string; body?: string };
 

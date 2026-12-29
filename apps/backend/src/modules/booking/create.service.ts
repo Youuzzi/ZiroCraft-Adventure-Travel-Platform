@@ -12,7 +12,7 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { OutboxService } from '../outbox/service.js';
-import { PaymentObligationService } from '../payment/payment-obligation.service.js';
+import { PaymentObligationService } from '../payment/obligation.service.js';
 import { BookingPriceCalculator } from './price-calculator.js';
 import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 import { CheckoutContextService } from './checkout-context.service.js';

@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { defaultHomepageHeroContent } from '@/features/website-content/website-content-model';
-import type { HomepageHeroContent } from '@/features/website-content/website-content-model';
+import { defaultHomepageHeroContent } from '@/features/website-content/model';
+import type { HomepageHeroContent } from '@/features/website-content/model';
 import { getDataRepositories } from '@/lib/data-provider';
 
 const fields: { key: keyof HomepageHeroContent; label: string; maxLength: number }[] = [

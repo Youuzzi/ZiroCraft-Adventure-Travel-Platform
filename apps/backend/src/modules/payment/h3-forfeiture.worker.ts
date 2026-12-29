@@ -3,8 +3,8 @@ import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/service.js';
-import { PaymentAllocationService, minorUnitsToMoney } from './payment-allocation.service.js';
-import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentAllocationService, minorUnitsToMoney } from './allocation.service.js';
+import { PaymentAttemptService } from './attempt.service.js';
 import { OutboxService } from '../outbox/service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 

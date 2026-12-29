@@ -19,7 +19,7 @@ import { CsrfTokenService } from '../identity-access/security/csrf-token.service
 import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
 import { PublicAccessGrantService } from '../public-access/grant.service.js';
 import { CreatePaymentAttemptDto } from './dto/create-payment-attempt.dto.js';
-import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentAttemptService } from './attempt.service.js';
 
 function readCookie(cookieHeader: string | undefined, name: string): string | undefined {
   if (!cookieHeader) return undefined;

@@ -11,7 +11,7 @@ import { getDataRepositories } from '@/lib/data-provider';
 import type {
   PublicSiteHeaderConfiguration,
   SiteNavigationItem,
-} from '@/features/website-content/website-content-model';
+} from '@/features/website-content/model';
 
 function targetHref(item: SiteNavigationItem): string {
   if (item.targetType === 'URL') return item.target;

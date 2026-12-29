@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { OutboxService } from '../../../../src/modules/outbox/service.js';
-import { PaymentObligationService } from '../../../../src/modules/payment/payment-obligation.service.js';
+import { PaymentObligationService } from '../../../../src/modules/payment/obligation.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const productId = randomUUID();

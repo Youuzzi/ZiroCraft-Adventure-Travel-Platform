@@ -4,7 +4,7 @@ import {
   moneyToMinorUnits,
   splitByLargestRemainder,
   type ParticipantMinorShare,
-} from '../payment/payment-allocation.service.js';
+} from '../payment/allocation.service.js';
 
 type DateRange = { from: Date | null; to: Date | null };
 type MoneyRow = {

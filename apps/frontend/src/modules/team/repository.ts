@@ -1,4 +1,4 @@
-import type { DemoTeamProfile } from '@/features/team/team-model';
+import type { DemoTeamProfile } from '@/features/team/model';
 
 export interface TeamRepository {
   getAll(): Promise<DemoTeamProfile[]>;

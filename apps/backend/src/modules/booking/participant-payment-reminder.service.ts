@@ -5,7 +5,7 @@ import type { AuditRequestContext } from '../../common/request-context.js';
 import {
   PaymentAllocationService,
   minorUnitsToMoney,
-} from '../payment/payment-allocation.service.js';
+} from '../payment/allocation.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
 
 type ReminderCandidate = {

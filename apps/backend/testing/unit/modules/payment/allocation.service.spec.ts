@@ -4,7 +4,7 @@ import {
   moneyToMinorUnits,
   minorUnitsToMoney,
   splitByLargestRemainder,
-} from '../../../../src/modules/payment/payment-allocation.service.js';
+} from '../../../../src/modules/payment/allocation.service.js';
 
 const ids = [
   '00000000-0000-4000-8000-000000000003',

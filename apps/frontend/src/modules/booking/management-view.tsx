@@ -4,7 +4,7 @@ import { formatIdr } from '@/lib/money';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
-import { BookingCancellationReviewPanel } from './booking-cancellation-review-panel';
+import { BookingCancellationReviewPanel } from './cancellation-review-panel';
 
 type DepartureCohort = {
   departureId: string;

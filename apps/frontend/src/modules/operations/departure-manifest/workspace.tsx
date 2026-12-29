@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/features/identity/auth-gate';
-import { DepartureManifestPanel } from './departure-manifest-panel';
+import { DepartureManifestPanel } from './panel';
 
 type DepartureOption = {
   id: string;

@@ -16,7 +16,7 @@ import { CapacityAllocationService } from '../scheduling/capacity-allocation.ser
 import {
   PaymentAllocationService,
   minorUnitsToMoney,
-} from '../payment/payment-allocation.service.js';
+} from '../payment/allocation.service.js';
 import type { CreateBookingRescheduleDto } from './reschedule.dto.js';
 import {
   classifyRescheduleRequestWindow,

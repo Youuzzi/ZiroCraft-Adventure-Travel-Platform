@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getDashboardSummaryCopy } from '../../../../src/modules/dashboard/dashboard-summary.ts';
+import { getDashboardSummaryCopy } from '../../../../src/modules/dashboard/summary.ts';
 
 test('API dashboard identifies counts as published public content', () => {
   const copy = getDashboardSummaryCopy(true);

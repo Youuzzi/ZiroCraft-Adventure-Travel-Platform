@@ -8,10 +8,10 @@ import type { PackageRepository } from '@/features/packages/package-repository';
 import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
 import { ApiTeamRepository } from '@/modules/team/api';
 import { MockTeamRepository } from '@/features/team/mock-team-repository';
-import type { TeamRepository } from '@/features/team/team-repository';
+import type { TeamRepository } from '@/features/team/repository';
 import { ApiWebsiteContentRepository } from '@/modules/website-content/api';
 import { MockWebsiteContentRepository } from '@/features/website-content/mock-website-content-repository';
-import type { WebsiteContentRepository } from '@/features/website-content/website-content-repository';
+import type { WebsiteContentRepository } from '@/features/website-content/repository';
 
 export type DataRepositories = {
   destinations: DestinationRepository;

@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from '@/lib/api/client';
-import type { DemoTeamProfile, OperationalTeamRole } from '@/features/team/team-model';
-import type { TeamRepository } from '@/features/team/team-repository';
+import type { DemoTeamProfile, OperationalTeamRole } from '@/features/team/model';
+import type { TeamRepository } from '@/features/team/repository';
 
 type ApiMedia = {
   url: string;

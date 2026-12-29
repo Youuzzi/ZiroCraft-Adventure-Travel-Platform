@@ -23,7 +23,7 @@ import {
   type PaymentStage,
   minorUnitsToMoney,
   moneyToMinorUnits,
-} from './payment-allocation.service.js';
+} from './allocation.service.js';
 
 type PaymentTx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;
 type BookingReferenceRow = { id: string; departure_id: string };

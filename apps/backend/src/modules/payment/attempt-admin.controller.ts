@@ -21,7 +21,7 @@ import { CsrfTokenService } from '../identity-access/security/csrf-token.service
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { ReconcilePaymentAttemptDto } from './dto/reconcile-payment-attempt.dto.js';
-import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentAttemptService } from './attempt.service.js';
 
 @Controller('admin/payments/attempts')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

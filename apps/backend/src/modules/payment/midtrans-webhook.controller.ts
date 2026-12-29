@@ -1,7 +1,7 @@
 import { Body, Controller, Header, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { auditRequestContext } from '../../common/request-context.js';
 import type { ApiRequest } from '../../common/request-context.js';
-import { PaymentAttemptService } from './payment-attempt.service.js';
+import { PaymentAttemptService } from './attempt.service.js';
 import type { MidtransNotification } from './midtrans.service.js';
 
 @Controller('public/payments/midtrans')

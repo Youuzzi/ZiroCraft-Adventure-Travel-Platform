@@ -5,8 +5,8 @@ import { OutboxService } from '../../../../src/modules/outbox/service.js';
 import { PublicAccessGrantService } from '../../../../src/modules/public-access/grant.service.js';
 import { CapacityAllocationService } from '../../../../src/modules/scheduling/capacity-allocation.service.js';
 import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';
-import { PaymentAllocationService } from '../../../../src/modules/payment/payment-allocation.service.js';
-import { PaymentAttemptService } from '../../../../src/modules/payment/payment-attempt.service.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
+import { PaymentAttemptService } from '../../../../src/modules/payment/attempt.service.js';
 
 describe('PaymentAttemptService Midtrans notification boundary', () => {
   let midtrans: {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   fetchAllActiveCrewProfiles,
   type CrewProfileOption,
-} from '../../../../../src/modules/operations/crew-roster/crew-roster-data.ts';
+} from '../../../../../src/modules/operations/crew-roster/profile-options.ts';
 
 function profile(id: number): CrewProfileOption {
   return {

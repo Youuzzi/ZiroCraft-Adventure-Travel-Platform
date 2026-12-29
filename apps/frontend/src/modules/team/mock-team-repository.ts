@@ -1,4 +1,4 @@
-import type { TeamRepository } from '@/features/team/team-repository';
+import type { TeamRepository } from '@/features/team/repository';
 
 export class MockTeamRepository implements TeamRepository {
   async getAll() {
