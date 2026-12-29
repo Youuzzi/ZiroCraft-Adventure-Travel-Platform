@@ -240,7 +240,7 @@ def compare(baseline: dict, current: dict) -> list[str]:
     old_unresolved = set(baseline.get("unresolved_local_imports", []))
     introduced = sorted(set(current.get("unresolved_local_imports", [])) - old_unresolved)
     if introduced:
-        messages.append("import lokal tidak terselesaikan: " + "; ".join(introduced[:30]))
+        messages.append("import lokal tidak terselesaikan: " + "; ".join(introduced))
     return messages
 
 
