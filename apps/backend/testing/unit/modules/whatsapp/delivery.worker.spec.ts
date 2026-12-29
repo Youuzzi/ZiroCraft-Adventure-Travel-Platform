@@ -46,12 +46,16 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
             languageCode: 'id',
             ...(eventType === 'WHATSAPP_BOOKING_CONFIRMATION_V1'
               ? { notificationKind: 'BOOKING_CONFIRMED' }
-              : {}),
+              : eventType === 'WHATSAPP_BOOKING_SUMMARY_V1'
+                ? { notificationKind: 'BOOKING_SUMMARY' }
+                : {}),
           },
           aggregate_id: '33333333-3333-4333-8333-333333333333',
         },
       ];
     }
+    if (sql.includes('COUNT(DISTINCT participant.id)'))
+      return [{ booking_reference: 'BKG-ONE', trip_title: 'Trip One', departure_references: 'DEP-ONE', participant_count: 2, confirmation_status: 'Terkonfirmasi' }];
     if (sql.includes('SELECT participant.full_name'))
       return [
         {
@@ -245,6 +249,7 @@ describe('WhatsAppDeliveryWorker', () => {
         'booking.participant.forfeited.v1',
         'BOOKING_CONFIRMED',
         'WHATSAPP_BOOKING_CONFIRMATION_V1',
+        'WHATSAPP_BOOKING_SUMMARY_V1',
       ],
     );
     expect(f.txQuery).toHaveBeenCalledWith(
@@ -393,6 +398,77 @@ describe('WhatsAppDeliveryWorker', () => {
       languageCode: 'id',
       bodyParameters: ['Participant One', 'BKG-ONE', 'Trip One', 'DEP-ONE', 'P-ONE'],
     });
+  });
+
+  it('creates a separate encrypted Booker summary even when the Booker shares a participant phone', async () => {
+    const previousName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = 'booking_confirmation';
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = 'id';
+    const f = fixture({ eventType: 'BOOKING_CONFIRMED' });
+    f.txQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM booking_participants participant')) {
+        return [{
+          participant_id: '33333333-3333-4333-8333-333333333333',
+          phone_ciphertext: 'encrypted-same-phone',
+        }];
+      }
+      if (sql.includes('FROM bookings booking') && sql.includes('booker.phone')) {
+        return [{ booker_id: '55555555-5555-4555-8555-555555555555', phone: '+6281234567890' }];
+      }
+      return [];
+    });
+    try {
+      await f.worker.processBatch();
+      expect(f.outbox.enqueue).toHaveBeenCalledTimes(2);
+      expect(f.outbox.enqueue).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+        expect.objectContaining({
+          deduplicationKey: expect.stringContaining('booking-summary:' + messageId),
+          eventType: 'WHATSAPP_BOOKING_SUMMARY_V1',
+          aggregateType: 'BOOKING',
+          payload: { notificationKind: 'BOOKING_SUMMARY' },
+        }),
+      );
+      expect(f.deliveries.createPending).toHaveBeenCalledTimes(2);
+      expect(f.deliveries.createPending).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+        '44444444-4444-4444-8444-444444444444',
+        '+6281234567890',
+      );
+      const summaryPayload = f.outbox.enqueue.mock.calls[1]?.[1]?.payload;
+      expect(JSON.stringify(summaryPayload)).not.toContain('+6281234567890');
+      expect(JSON.stringify(summaryPayload)).not.toContain('P-ONE');
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
+      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
+  });
+
+  it('sends a Booker summary without participant references', async () => {
+    const previousName = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE;
+    process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME = 'booking_summary';
+    process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE = 'id';
+    const f = fixture({ eventType: 'WHATSAPP_BOOKING_SUMMARY_V1' });
+    try {
+      await f.worker.processBatch();
+      expect(f.client.sendTemplate).toHaveBeenCalledWith({
+        recipient: '+6281234567890',
+        templateName: 'booking_summary',
+        languageCode: 'id',
+        bodyParameters: ['BKG-ONE', 'Trip One', 'DEP-ONE', '2', 'Terkonfirmasi'],
+      });
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME;
+      else process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME = previousName;
+      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE;
+      else process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
   });
 
   it('consumes a booking confirmation event without fan-out when automation is OFF', async () => {
