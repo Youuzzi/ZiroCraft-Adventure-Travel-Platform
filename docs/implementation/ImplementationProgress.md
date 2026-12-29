@@ -2,19 +2,27 @@
 
 Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot mencatat keadaan branch yang telah diverifikasi; riwayat kronologis di bawah dipertahankan untuk menyimpan keputusan, bukti, dan hasil lama.
 
-## Baseline awal terverifikasi — 2026-12-29
+## Baseline remote terverifikasi — 2026-12-30
 
-| Area                     | Status                                   | Bukti atau batasan                                                                                                                              |
-| ------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch                   | Aktif dan sinkron dengan origin          | `remediation/audit-findings-2026-12-20`, HEAD `0d4aafa1ee24b8f6adf699333696ad6e4543c7e5`                                                        |
-| Working tree             | Tidak ada perubahan tracked              | Hanya `apps/backend/rush-logs/`, `apps/frontend/rush-logs/`, dan `packages/database/rush-logs/` yang untracked; jangan stage atau hapus         |
-| CI                       | Lulus pada exact HEAD                    | [Run 52521961066](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/52521961066), workflow `CI`, conclusion `success` |
-| `main`                   | Tidak diintegrasikan                     | `ff4ee2ef` mengubah halaman check-order; branch ini sudah menampilkan akses Booking privat yang sama, jadi merge tidak diperlukan               |
-| Rename backend/frontend  | Selesai pada batch terdahulu             | Commits `804c8e6d` dan `9f718677`; formatting empat file diselesaikan pada `0d4aafa1`                                                           |
-| Rename guard             | Ada satu selisih baseline yang diketahui | Snapshot lokal berasal dari `ea475c3`; satu judul test AuditReadService ditambahkan kemudian pada `9078882e`. Import unresolved: 0              |
-| Kematangan modul         | Perlu verifikasi ulang bertahap          | Label kematangan dari audit sebelumnya belum dianggap status terkini tanpa pemeriksaan kontrak dan test pada branch ini                         |
-| Migrasi lokal PostgreSQL | Belum diperiksa ulang                    | Riwayat 9.620–9.621 mencatat database lokal pernah berhenti pada migration yang gagal dan memerlukan recovery terkontrol                        |
-| Status PR #177           | Tidak diubah oleh pekerjaan ini          | Pembacaan status GitHub memerlukan autentikasi yang tidak tersedia pada sesi ini                                                                |
+| Area | Status | Bukti atau batasan |
+| --- | --- | --- |
+| Branch aktif | Terverifikasi | `remediation/audit-findings-2026-12-20`, PR #177 head `1c07b16a2eed01a6b9ff279b70830474f4eb6906` |
+| PR #177 | Open dan Draft | Base `main`; tidak di-merge, tidak diubah menjadi Ready for Review |
+| `main` | Tidak disentuh | Seluruh pekerjaan lanjutan tetap diarahkan ke branch remediation |
+| Working tree lokal | Belum diverifikasi | Pemeriksaan remote tidak dapat membuktikan keadaan file lokal; jangan mengasumsikan working tree bersih |
+| CI exact HEAD | Belum terverifikasi | Tidak ada workflow run maupun status check yang dikembalikan untuk SHA `1c07b16a`; bukti CI historis pada SHA lain tidak boleh dianggap berlaku untuk HEAD ini |
+| Audit penutup | Sedang berjalan | Fase 0: inventaris consumer PII, free-text audit/reason, refund/payment exception, reconciliation, WhatsApp delivery, dan retensi |
+| Implementasi audit terpadu | Belum dimulai | Tidak ada perubahan kode atau migrasi dalam audit awal ini |
+
+### Temuan audit terkonfirmasi pada HEAD 1c07b16a
+
+- `ParticipantPiiEncryptionService` memakai AES-256-GCM dan key version `v1/v2`, tetapi purpose yang tersedia baru `NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`, `WHATSAPP_RECIPIENT`, dan `PERMIT_CODE`.
+- `bookers.full_name`, `bookers.email`, dan `bookers.phone` masih dibaca/disimpan sebagai plaintext pada alur checkout/summary; data peserta seperti `full_name`, tanggal lahir, dan sebagian kontak darurat juga belum seluruhnya terenkripsi.
+- `ParticipantReadService` membaca `booking_participants.full_name` langsung ketika workspace meminta detail PII; jalur ini harus dialihkan ke layanan enkripsi/dekripsi yang terotorisasi sebelum kolom plaintext dihentikan.
+- `AuditService` hanya menyaring properti berdasarkan nama key. Nilai string bebas tetap diteruskan, dan `event.reason` disimpan langsung; teks bebas dari modul cancellation, reschedule, refund, dan payment exception perlu dipetakan sebelum kontrak audit diperketat.
+- Refund creation/decision menggunakan alasan bebas pada entitas bisnis dan/atau idempotency response, sehingga perbaikannya tidak cukup dilakukan hanya pada sanitizer AuditEvent.
+- Status delivery WhatsApp masih memerlukan pemisahan bukti provider acceptance, sent, delivered, dan read serta penanganan callback race condition.
+- Temuan di atas adalah hasil pembacaan source code. Kondisi database klien, data legacy aktual, object storage, dan ketersediaan key belum dapat dibuktikan dari repository.
 
 ## Urutan kerja aktif
 
