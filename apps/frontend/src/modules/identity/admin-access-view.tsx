@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 import { verifyStepUp } from '@/modules/identity/auth';
 
 type AdminUser = {
@@ -25,8 +26,13 @@ type UserPermission = {
 type UserPermissionResponse = { userId: string; status: string; permissions: UserPermission[] };
 type PendingChange = { code: string; grant: boolean };
 type PendingInvitationAction = { userId: string; action: 'resend' | 'revoke' };
+type PendingLifecycleAction = {
+  userId: string;
+  action: 'suspend' | 'disable' | 'reactivate' | 'sessions/revoke-all';
+};
 
 export function AdminAccessView() {
+  const session = useAuthSession();
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [catalog, setCatalog] = useState<PermissionDefinition[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -50,6 +56,11 @@ export function AdminAccessView() {
   const [invitationActionReason, setInvitationActionReason] = useState('');
   const [invitationActionStepUpCode, setInvitationActionStepUpCode] = useState('');
   const [invitationActionSaving, setInvitationActionSaving] = useState(false);
+  const [pendingLifecycleAction, setPendingLifecycleAction] =
+    useState<PendingLifecycleAction | null>(null);
+  const [lifecycleReason, setLifecycleReason] = useState('');
+  const [lifecycleStepUpCode, setLifecycleStepUpCode] = useState('');
+  const [lifecycleSaving, setLifecycleSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -95,6 +106,10 @@ export function AdminAccessView() {
   }, [selectedUserId, refresh]);
 
   const selectedAdmin = admins.find((admin) => admin.userId === selectedUserId) ?? null;
+  const canManageLifecycle =
+    session.isOwner || session.permissions.includes('identity.user.manage');
+  const canRevokeSessions =
+    session.isOwner || session.permissions.includes('identity.session.revoke');
   const assignmentMap = useMemo(
     () => new Map(assignments.map((item) => [item.code, item])),
     [assignments],
@@ -202,6 +217,40 @@ export function AdminAccessView() {
       setError(cause instanceof ApiError ? cause.code : 'IDENTITY_INVITATION_ACTION_FAILED');
     } finally {
       setInvitationActionSaving(false);
+    }
+  }
+
+  async function saveLifecycleAction(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pendingLifecycleAction) return;
+    setLifecycleSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await verifyStepUp(lifecycleStepUpCode.trim());
+      await apiRequest(
+        '/admin/users/' + pendingLifecycleAction.userId + '/' + pendingLifecycleAction.action,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': crypto.randomUUID() },
+          body: JSON.stringify({ reason: lifecycleReason.trim() }),
+        },
+      );
+      const label = {
+        suspend: 'Akun Admin ditangguhkan.',
+        disable: 'Akun Admin dinonaktifkan.',
+        reactivate: 'Akun Admin diaktifkan kembali.',
+        'sessions/revoke-all': 'Semua sesi akun Admin telah dicabut.',
+      }[pendingLifecycleAction.action];
+      setNotice(label);
+      setPendingLifecycleAction(null);
+      setLifecycleReason('');
+      setLifecycleStepUpCode('');
+      setRefresh((value) => value + 1);
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.code : 'IDENTITY_USER_LIFECYCLE_FAILED');
+    } finally {
+      setLifecycleSaving(false);
     }
   }
 
@@ -456,6 +505,167 @@ export function AdminAccessView() {
                       {assignments.filter((item) => item.granted).length} permission aktif
                     </span>
                   </div>
+                  {selectedAdmin.userId !== session.user.id &&
+                  ((canManageLifecycle && ['ACTIVE', 'SUSPENDED'].includes(selectedAdmin.status)) ||
+                    (canRevokeSessions &&
+                      ['ACTIVE', 'SUSPENDED'].includes(selectedAdmin.status))) ? (
+                    <section className="mt-4 border border-slate-200 bg-slate-50 p-4">
+                      <h3 className="text-sm font-semibold text-ink">Status dan sesi akun</h3>
+                      <p className="mt-1 text-xs leading-5 text-ink-secondary">
+                        Tindakan ini hanya tersedia untuk akun Admin lain dan memerlukan alasan
+                        serta konfirmasi MFA terbaru.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {canManageLifecycle && selectedAdmin.status === 'ACTIVE' ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingLifecycleAction({
+                                  userId: selectedAdmin.userId,
+                                  action: 'suspend',
+                                });
+                                setLifecycleReason('');
+                                setLifecycleStepUpCode('');
+                              }}
+                              className="min-h-9 border border-amber-700 px-3 text-xs font-semibold text-amber-900"
+                            >
+                              Tangguhkan akun
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingLifecycleAction({
+                                  userId: selectedAdmin.userId,
+                                  action: 'disable',
+                                });
+                                setLifecycleReason('');
+                                setLifecycleStepUpCode('');
+                              }}
+                              className="min-h-9 border border-red-700 px-3 text-xs font-semibold text-red-800"
+                            >
+                              Nonaktifkan permanen
+                            </button>
+                          </>
+                        ) : null}
+                        {canManageLifecycle && selectedAdmin.status === 'SUSPENDED' ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingLifecycleAction({
+                                  userId: selectedAdmin.userId,
+                                  action: 'reactivate',
+                                });
+                                setLifecycleReason('');
+                                setLifecycleStepUpCode('');
+                              }}
+                              className="min-h-9 border border-forest px-3 text-xs font-semibold text-forest"
+                            >
+                              Aktifkan kembali
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPendingLifecycleAction({
+                                  userId: selectedAdmin.userId,
+                                  action: 'disable',
+                                });
+                                setLifecycleReason('');
+                                setLifecycleStepUpCode('');
+                              }}
+                              className="min-h-9 border border-red-700 px-3 text-xs font-semibold text-red-800"
+                            >
+                              Nonaktifkan permanen
+                            </button>
+                          </>
+                        ) : null}
+                        {canRevokeSessions &&
+                        ['ACTIVE', 'SUSPENDED'].includes(selectedAdmin.status) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingLifecycleAction({
+                                userId: selectedAdmin.userId,
+                                action: 'sessions/revoke-all',
+                              });
+                              setLifecycleReason('');
+                              setLifecycleStepUpCode('');
+                            }}
+                            className="min-h-9 border border-slate-500 px-3 text-xs font-semibold text-slate-800"
+                          >
+                            Cabut semua sesi
+                          </button>
+                        ) : null}
+                      </div>
+                      {pendingLifecycleAction?.userId === selectedAdmin.userId ? (
+                        <form
+                          onSubmit={saveLifecycleAction}
+                          className="mt-4 space-y-3 border-t border-slate-200 pt-4"
+                        >
+                          <h4 className="text-sm font-semibold text-ink">
+                            {pendingLifecycleAction.action === 'suspend'
+                              ? 'Tangguhkan akun Admin'
+                              : pendingLifecycleAction.action === 'disable'
+                                ? 'Nonaktifkan akun Admin secara permanen'
+                                : pendingLifecycleAction.action === 'reactivate'
+                                  ? 'Aktifkan kembali akun Admin'
+                                  : 'Cabut semua sesi akun Admin'}
+                          </h4>
+                          <label className="block text-xs font-medium text-ink-secondary">
+                            Alasan (8–240 karakter)
+                            <textarea
+                              required
+                              minLength={8}
+                              maxLength={240}
+                              rows={2}
+                              value={lifecycleReason}
+                              onChange={(event) => setLifecycleReason(event.target.value)}
+                              className="mt-1.5 w-full border border-slate-300 bg-white px-2 py-2 text-xs text-ink"
+                            />
+                          </label>
+                          <label className="block text-xs font-medium text-ink-secondary">
+                            Kode MFA terbaru
+                            <input
+                              required
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              pattern="[0-9]{6}"
+                              maxLength={6}
+                              value={lifecycleStepUpCode}
+                              onChange={(event) =>
+                                setLifecycleStepUpCode(
+                                  event.target.value.replace(/\D/g, '').slice(0, 6),
+                                )
+                              }
+                              className="mt-1.5 min-h-9 w-full border border-slate-300 bg-white px-2 text-xs text-ink"
+                            />
+                          </label>
+                          <div className="flex gap-2">
+                            <button
+                              type="submit"
+                              disabled={
+                                lifecycleSaving ||
+                                lifecycleReason.trim().length < 8 ||
+                                lifecycleStepUpCode.length !== 6
+                              }
+                              className="min-h-9 bg-brand-700 px-3 text-xs font-semibold text-white disabled:opacity-50"
+                            >
+                              {lifecycleSaving ? 'Memproses…' : 'Konfirmasi tindakan'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingLifecycleAction(null)}
+                              disabled={lifecycleSaving}
+                              className="min-h-9 border border-slate-300 px-3 text-xs text-ink"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        </form>
+                      ) : null}
+                    </section>
+                  ) : null}
                   <label className="mt-4 block text-xs font-medium text-ink-secondary">
                     Cari permission
                     <input

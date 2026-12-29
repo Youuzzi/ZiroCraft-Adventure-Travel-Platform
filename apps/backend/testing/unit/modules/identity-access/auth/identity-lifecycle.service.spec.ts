@@ -281,6 +281,8 @@ describe('Admin permission delegation policy', () => {
     ]) {
       expect(isAdminDelegatablePermissionCode(code)).toBe(true);
     }
+    expect(isAdminDelegatablePermissionCode('identity.user.manage')).toBe(true);
+    expect(isAdminDelegatablePermissionCode('identity.session.revoke')).toBe(true);
   });
 
   it('denies Finance workspace write and source-record permissions', () => {
@@ -305,6 +307,8 @@ describe('Admin permission delegation policy', () => {
   it('denies identity, backup, malformed, and unknown Finance permissions', () => {
     for (const code of [
       'identity.permission.manage',
+      'identity.user.invite',
+      'identity.role.manage',
       'system.backup.restore',
       'finance.future.superpower',
       'Bad Code',

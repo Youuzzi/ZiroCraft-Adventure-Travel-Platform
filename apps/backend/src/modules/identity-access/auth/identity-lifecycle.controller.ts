@@ -254,6 +254,94 @@ export class IdentityLifecycleController {
     return this.lifecycle.revokeInvitation(userId, body.reason, key, user.userId, context);
   }
 
+  @Post('admin/users/:userId/suspend')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.user.manage')
+  @RequireStepUp(300)
+  async suspendUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.suspendUser(
+      userId,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
+  }
+
+  @Post('admin/users/:userId/disable')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.user.manage')
+  @RequireStepUp(300)
+  async disableUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.disableUser(
+      userId,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
+  }
+
+  @Post('admin/users/:userId/reactivate')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.user.manage')
+  @RequireStepUp(300)
+  async reactivateUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.reactivateUser(
+      userId,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
+  }
+
+  @Post('admin/users/:userId/sessions/revoke-all')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionAuthGuard, CsrfGuard, PermissionsGuard, StepUpGuard)
+  @RequirePermissions('identity.session.revoke')
+  @RequireStepUp(300)
+  async revokeAllUserSessions(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() body: IdentityLifecycleReasonDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.lifecycle.revokeAllUserSessions(
+      userId,
+      body.reason,
+      key,
+      user.userId,
+      auditRequestContext(request),
+    );
+  }
+
   @Post('auth/invitations/accept')
   @Header('Cache-Control', 'no-store')
   @HttpCode(HttpStatus.OK)

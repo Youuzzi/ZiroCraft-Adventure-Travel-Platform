@@ -315,6 +315,192 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     ).rejects.toThrow();
   }, 30_000);
 
+  it('limits lifecycle targets to other ADMIN users and records atomic audited transitions', async () => {
+    async function createUser(label: string, status = 'ACTIVE') {
+      const email = `m2b-lifecycle-${label}-${randomUUID()}@example.invalid`;
+      const users = await firstDb.$queryRaw<Array<{ id: string }>>`
+        INSERT INTO users (email, normalized_email, display_name, password_hash, status)
+        VALUES (${email}, ${email.toLowerCase()}, ${label}, '!', ${status}) RETURNING id
+      `;
+      return users[0]!.id;
+    }
+
+    async function assignRole(userId: string, roleCode: 'ADMIN' | 'OWNER') {
+      await firstDb.$executeRaw`
+        INSERT INTO user_roles (user_id, role_id, assigned_by_user_id, created_at)
+        SELECT ${userId}::uuid, id, NULL, NOW() FROM roles
+        WHERE code = ${roleCode} AND is_system = true
+        ON CONFLICT (user_id, role_id) DO NOTHING
+      `;
+    }
+
+    const adminActorId = await createUser('admin-actor');
+    const targetId = await createUser('admin-target');
+    const ownerTargetId = await createUser('owner-target');
+    const noPermissionActorId = await createUser('no-permission-actor');
+    await Promise.all([
+      assignRole(adminActorId, 'ADMIN'),
+      assignRole(targetId, 'ADMIN'),
+      assignRole(ownerTargetId, 'OWNER'),
+      assignRole(ownerTargetId, 'ADMIN'),
+      assignRole(noPermissionActorId, 'ADMIN'),
+    ]);
+    await firstDb.$executeRaw`
+      INSERT INTO user_permission_grants (user_id, permission_id, granted_by_user_id, reason)
+      SELECT ${adminActorId}::uuid, permission.id, ${actorId}::uuid, 'Lifecycle integration fixture'
+      FROM permissions permission
+      WHERE permission.code IN ('identity.user.manage', 'identity.session.revoke')
+    `;
+    await firstDb.$executeRaw`
+      INSERT INTO sessions (user_id, token_hash, expires_at, device_metadata)
+      VALUES
+        (${targetId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"PASSWORD_ONLY"}'::jsonb),
+        (${targetId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"MFA_PENDING"}'::jsonb)
+    `;
+
+    await expect(
+      first.suspendUser(
+        targetId,
+        'Suspend account for incident review.',
+        `m2b-life-no-permission-${randomUUID()}`,
+        noPermissionActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      first.suspendUser(
+        adminActorId,
+        'Admin must not suspend own account.',
+        `m2b-life-self-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      first.suspendUser(
+        ownerTargetId,
+        'Owner accounts are outside lifecycle scope.',
+        `m2b-life-owner-target-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      first.disableUser(
+        ownerTargetId,
+        'Owner accounts are outside lifecycle scope.',
+        `m2b-life-owner-target-owner-actor-${randomUUID()}`,
+        actorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+
+    const suspendKey = `m2b-life-suspend-${randomUUID()}`;
+    await expect(
+      first.suspendUser(
+        targetId,
+        'Suspend account for incident review.',
+        suspendKey,
+        adminActorId,
+        context(),
+      ),
+    ).resolves.toEqual({ userId: targetId, status: 'SUSPENDED' });
+    await expect(
+      first.suspendUser(
+        targetId,
+        'Suspend account for incident review.',
+        suspendKey,
+        adminActorId,
+        context(),
+      ),
+    ).resolves.toEqual({ userId: targetId, status: 'SUSPENDED' });
+    const suspended = await firstDb.$queryRaw<Array<{ status: string; active: number }>>`
+      SELECT u.status, count(s.id) FILTER (WHERE s.revoked_at IS NULL)::int AS active
+      FROM users u LEFT JOIN sessions s ON s.user_id = u.id
+      WHERE u.id = ${targetId}::uuid GROUP BY u.status
+    `;
+    expect(suspended[0]).toEqual({ status: 'SUSPENDED', active: 0 });
+    await expect(
+      first.reactivateUser(
+        targetId,
+        'Restore approved staff access.',
+        `m2b-life-reactivate-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).resolves.toEqual({ userId: targetId, status: 'ACTIVE' });
+
+    const sessionRows = await firstDb.$queryRaw<
+      Array<{ user_id: string; revoked_at: Date | null }>
+    >`
+      SELECT user_id, revoked_at FROM sessions WHERE user_id = ${targetId}::uuid ORDER BY created_at
+    `;
+    expect(sessionRows).toHaveLength(2);
+    expect(sessionRows.every((session) => session.revoked_at !== null)).toBe(true);
+
+    await firstDb.$executeRaw`
+      INSERT INTO sessions (user_id, token_hash, expires_at, device_metadata)
+      VALUES (${targetId}::uuid, ${createHash('sha256').update(randomUUID()).digest('hex')}, NOW() + INTERVAL '1 hour', '{"auth_level":"MFA_PENDING"}'::jsonb)
+    `;
+    await expect(
+      first.revokeAllUserSessions(
+        targetId,
+        'End all active staff sessions.',
+        `m2b-life-revoke-sessions-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).resolves.toEqual({ userId: targetId, revoked: true });
+    await expect(
+      first.revokeAllUserSessions(
+        adminActorId,
+        'Self session revoke-all is denied.',
+        `m2b-life-revoke-self-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      first.revokeAllUserSessions(
+        ownerTargetId,
+        'Owner sessions are outside lifecycle scope.',
+        `m2b-life-revoke-owner-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+
+    await expect(
+      first.disableUser(
+        targetId,
+        'Disable account after repeated incidents.',
+        `m2b-life-disable-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).resolves.toEqual({ userId: targetId, status: 'DISABLED' });
+    await expect(
+      first.reactivateUser(
+        targetId,
+        'Disabled is terminal and cannot reactivate.',
+        `m2b-life-disabled-reactivate-${randomUUID()}`,
+        adminActorId,
+        context(),
+      ),
+    ).rejects.toThrow();
+    const actions = await firstDb.$queryRaw<Array<{ action: string }>>`
+      SELECT action FROM audit_events WHERE entity_id = ${targetId}::uuid
+        AND action IN ('USER_SUSPENDED', 'USER_REACTIVATED', 'USER_DISABLED', 'SESSION_REVOKE_ALL')
+      ORDER BY created_at
+    `;
+    expect(actions.map((row) => row.action)).toEqual([
+      'USER_SUSPENDED',
+      'USER_REACTIVATED',
+      'SESSION_REVOKE_ALL',
+      'USER_DISABLED',
+    ]);
+  }, 30_000);
+
   it('accepts an invitation once, rolls back on audit failure, and keeps delivery token encrypted', async () => {
     const email = `m2b-invite-${randomUUID()}@example.invalid`;
     const key = `m2b-create-${randomUUID()}`;

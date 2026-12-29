@@ -59,6 +59,7 @@ const ADMIN_FINANCE_READ_EXPORT_PERMISSIONS = new Set([
 export function isAdminDelegatablePermissionCode(permissionCode: string): boolean {
   const code = permissionCode.trim();
   if (!/^[a-z][a-z0-9_.]{2,99}$/.test(code)) return false;
+  if (code === 'identity.user.manage' || code === 'identity.session.revoke') return true;
   if (code.startsWith('identity.') || code.startsWith('system.backup.')) return false;
   if (code === 'notification.integration.manage') return false;
   if (code.startsWith('finance.')) return ADMIN_FINANCE_READ_EXPORT_PERMISSIONS.has(code);
@@ -286,6 +287,7 @@ export class IdentityLifecycleService {
           'FROM users u INNER JOIN user_roles ur ON ur.user_id = u.id ' +
           "INNER JOIN roles r ON r.id = ur.role_id AND r.code = 'ADMIN' AND r.is_system = true " +
           'LEFT JOIN user_permission_grants g ON g.user_id = u.id ' +
+          "WHERE NOT EXISTS (SELECT 1 FROM user_roles owner_assignment JOIN roles owner_role ON owner_role.id = owner_assignment.role_id WHERE owner_assignment.user_id = u.id AND owner_role.code = 'OWNER' AND owner_role.is_system = true) " +
           'GROUP BY u.id, u.email, u.display_name, u.status, u.created_at ' +
           'ORDER BY u.created_at DESC, u.id',
       )
@@ -305,7 +307,7 @@ export class IdentityLifecycleService {
     const permissions = await this.prisma.$queryRawUnsafe<
       Array<{ code: string; description: string | null }>
     >(
-      "SELECT code, description FROM permissions WHERE code NOT LIKE 'identity.%' AND code NOT LIKE 'system.backup.%' ORDER BY code",
+      "SELECT code, description FROM permissions WHERE (code NOT LIKE 'identity.%' OR code IN ('identity.user.manage', 'identity.session.revoke')) AND code NOT LIKE 'system.backup.%' ORDER BY code",
     );
     return permissions.map((permission) => ({
       ...permission,
@@ -315,7 +317,7 @@ export class IdentityLifecycleService {
 
   async getUserPermissionAssignments(userId: string) {
     const users = await this.prisma.$queryRawUnsafe<Array<{ id: string; status: string }>>(
-      "SELECT u.id, u.status FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true)",
+      "SELECT u.id, u.status FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true)",
       userId,
     );
     if (!users[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
@@ -328,7 +330,7 @@ export class IdentityLifecycleService {
         granted_by_user_id: string | null;
       }>
     >(
-      "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE p.code NOT LIKE 'identity.%' AND p.code NOT LIKE 'system.backup.%' ORDER BY p.code",
+      "SELECT p.code, p.description, g.id AS grant_id, g.created_at AS granted_at, g.granted_by_user_id FROM permissions p LEFT JOIN user_permission_grants g ON g.permission_id = p.id AND g.user_id = $1::uuid AND g.revoked_at IS NULL WHERE (p.code NOT LIKE 'identity.%' OR p.code IN ('identity.user.manage', 'identity.session.revoke')) AND p.code NOT LIKE 'system.backup.%' ORDER BY p.code",
       userId,
     );
     return {
@@ -380,7 +382,7 @@ export class IdentityLifecycleService {
       );
       if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
       const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status IN ('ACTIVE','INVITED') AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status IN ('ACTIVE','INVITED') AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR UPDATE",
         userId,
       );
       if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
@@ -434,11 +436,7 @@ export class IdentityLifecycleService {
   ) {
     const code = permissionCode.trim();
     const normalizedReason = reason.trim();
-    if (
-      !/^[a-z][a-z0-9_.]{2,99}$/.test(code) ||
-      code.startsWith('identity.') ||
-      code.startsWith('system.backup.')
-    )
+    if (!isAdminDelegatablePermissionCode(code))
       throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
     if (normalizedReason.length < 8 || normalizedReason.length > 240)
       throw new BadRequestException({ code: 'IDENTITY_PERMISSION_REASON_INVALID' });
@@ -458,7 +456,7 @@ export class IdentityLifecycleService {
       );
       if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
       const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) FOR UPDATE",
+        "SELECT u.id FROM users u WHERE u.id = $1::uuid AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR UPDATE",
         userId,
       );
       if (!targets[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
@@ -1002,6 +1000,212 @@ export class IdentityLifecycleService {
     const elapsed = performance.now() - startedAt;
     if (elapsed < 250) await new Promise((resolve) => setTimeout(resolve, 250 - elapsed));
     return { accepted: true };
+  }
+
+  async suspendUser(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    return this.changeAdminStatus(userId, 'SUSPENDED', reason, key, actorId, context);
+  }
+
+  async disableUser(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    return this.changeAdminStatus(userId, 'DISABLED', reason, key, actorId, context);
+  }
+
+  async reactivateUser(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    return this.changeAdminStatus(userId, 'ACTIVE', reason, key, actorId, context);
+  }
+
+  async revokeAllUserSessions(
+    userId: string,
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    const normalizedReason = this.requireLifecycleReason(reason);
+    if (userId === actorId) {
+      throw new ForbiddenException({ code: 'IDENTITY_SESSION_SELF_REVOKE_ALL_DENIED' });
+    }
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const scope = `identity.session.revoke-all:${actorId}`;
+    const requestHash = digest({ userId, reason: normalizedReason });
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      await this.assertAdminLifecycleActor(tx, actorId, 'identity.session.revoke');
+      await this.lockAdminLifecycleTarget(tx, userId);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, revoked: true };
+
+      const revokedSessions = await tx.$executeRaw`
+        UPDATE sessions SET revoked_at = NOW()
+        WHERE user_id = ${userId}::uuid AND revoked_at IS NULL
+      `;
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: 'SESSION_REVOKE_ALL',
+        entityType: 'USER',
+        entityId: userId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: normalizedReason,
+        metadata: { sessionsRevoked: revokedSessions },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, revoked: true };
+    });
+  }
+
+  private async changeAdminStatus(
+    userId: string,
+    nextStatus: 'ACTIVE' | 'SUSPENDED' | 'DISABLED',
+    reason: string,
+    key: string | undefined,
+    actorId: string,
+    context: AuditRequestContext,
+  ) {
+    const normalizedReason = this.requireLifecycleReason(reason);
+    if (userId === actorId) {
+      throw new ForbiddenException({ code: 'IDENTITY_USER_SELF_LIFECYCLE_DENIED' });
+    }
+    const idempotencyKey = this.requireIdempotencyKey(key);
+    const action =
+      nextStatus === 'SUSPENDED' ? 'suspend' : nextStatus === 'DISABLED' ? 'disable' : 'reactivate';
+    const scope = `identity.user.${action}:${actorId}`;
+    const requestHash = digest({ userId, nextStatus, reason: normalizedReason });
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockIdempotency(tx, scope, idempotencyKey);
+      await this.assertAdminLifecycleActor(tx, actorId, 'identity.user.manage');
+      const target = await this.lockAdminLifecycleTarget(tx, userId);
+      const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
+      if (replay) return { userId: replay.response_reference, status: nextStatus };
+
+      const allowed =
+        (nextStatus === 'SUSPENDED' && target.status === 'ACTIVE') ||
+        (nextStatus === 'DISABLED' &&
+          (target.status === 'ACTIVE' || target.status === 'SUSPENDED')) ||
+        (nextStatus === 'ACTIVE' && target.status === 'SUSPENDED');
+      if (!allowed) {
+        throw new ConflictException({ code: 'IDENTITY_USER_LIFECYCLE_TRANSITION_INVALID' });
+      }
+
+      await tx.$executeRaw`
+        UPDATE users SET status = ${nextStatus}, updated_at = NOW()
+        WHERE id = ${userId}::uuid
+      `;
+      let revokedSessions = 0;
+      if (nextStatus !== 'ACTIVE') {
+        revokedSessions = await tx.$executeRaw`
+          UPDATE sessions SET revoked_at = NOW()
+          WHERE user_id = ${userId}::uuid AND revoked_at IS NULL
+        `;
+      }
+      const auditAction =
+        nextStatus === 'SUSPENDED'
+          ? 'USER_SUSPENDED'
+          : nextStatus === 'DISABLED'
+            ? 'USER_DISABLED'
+            : 'USER_REACTIVATED';
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId: actorId,
+        action: auditAction,
+        entityType: 'USER',
+        entityId: userId,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        sourceIp: context.sourceIp,
+        userAgent: context.userAgent,
+        reason: normalizedReason,
+        metadata: {
+          previousStatus: target.status,
+          status: nextStatus,
+          sessionsRevoked: revokedSessions,
+        },
+      });
+      await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, userId);
+      return { userId, status: nextStatus };
+    });
+  }
+
+  private requireLifecycleReason(reason: string): string {
+    const normalizedReason = reason.trim();
+    if (normalizedReason.length < 8 || normalizedReason.length > 240) {
+      throw new BadRequestException({ code: 'IDENTITY_USER_LIFECYCLE_REASON_INVALID' });
+    }
+    return normalizedReason;
+  }
+
+  private async assertAdminLifecycleActor(
+    tx: IdentityTransaction,
+    actorId: string,
+    permissionCode: 'identity.user.manage' | 'identity.session.revoke',
+  ): Promise<void> {
+    const actors = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT actor.id
+      FROM users actor
+      WHERE actor.id = ${actorId}::uuid AND actor.status = 'ACTIVE'
+        AND (
+          EXISTS (
+            SELECT 1 FROM user_roles assignment
+            INNER JOIN roles role ON role.id = assignment.role_id
+            WHERE assignment.user_id = actor.id AND role.code = 'OWNER' AND role.is_system = true
+          )
+          OR EXISTS (
+            SELECT 1 FROM user_permission_grants grant_row
+            INNER JOIN permissions permission ON permission.id = grant_row.permission_id
+            WHERE grant_row.user_id = actor.id AND grant_row.revoked_at IS NULL
+              AND permission.code = ${permissionCode}
+          )
+        )
+      FOR SHARE OF actor
+    `;
+    if (!actors[0]) {
+      throw new ForbiddenException({ code: 'IDENTITY_USER_LIFECYCLE_PERMISSION_REQUIRED' });
+    }
+  }
+
+  private async lockAdminLifecycleTarget(
+    tx: IdentityTransaction,
+    userId: string,
+  ): Promise<{ status: string }> {
+    const users = await tx.$queryRaw<Array<{ status: string }>>`
+      SELECT status FROM users WHERE id = ${userId}::uuid FOR UPDATE
+    `;
+    if (!users[0]) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
+    const roles = await tx.$queryRaw<Array<{ is_admin: boolean; is_owner: boolean }>>`
+      SELECT
+        BOOL_OR(role.code = 'ADMIN' AND role.is_system = true) AS is_admin,
+        BOOL_OR(role.code = 'OWNER' AND role.is_system = true) AS is_owner
+      FROM user_roles assignment
+      INNER JOIN roles role ON role.id = assignment.role_id
+      WHERE assignment.user_id = ${userId}::uuid
+    `;
+    if (roles[0]?.is_owner || roles[0]?.is_admin !== true) {
+      throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND' });
+    }
+    return users[0];
   }
 
   async confirmPasswordReset(

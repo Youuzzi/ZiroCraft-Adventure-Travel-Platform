@@ -426,14 +426,15 @@ Form ini tersedia pada `/dashboard/account` untuk current user yang memiliki ses
 
 Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up dari session actor yang sama, permission, scope, dan konfirmasi UI yang jelas.
 
-| Aksi                | Endpoint                                                | Permission                | Perilaku yang harus ditampilkan                                     |
-| ------------------- | ------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------- |
-| Suspend             | `POST /api/v1/admin/users/{userId}/suspend`             | `identity.user.manage`    | ACTIVE→SUSPENDED; semua session target termasuk MFA_PENDING dicabut |
-| Reactivate          | `POST /api/v1/admin/users/{userId}/reactivate`          | `identity.user.manage`    | Hanya SUSPENDED→ACTIVE; session lama tidak dipulihkan               |
-| Disable             | `POST /api/v1/admin/users/{userId}/disable`             | `identity.user.manage`    | ACTIVE/SUSPENDED→DISABLED terminal; semua session dicabut           |
-| Revoke all sessions | `POST /api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` | Mencabut semua session target user lain, termasuk MFA_PENDING       |
+| Aksi                | Endpoint                                                | Permission                | Perilaku yang harus ditampilkan                                                           |
+| ------------------- | ------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------- |
+| Suspend             | `POST /api/v1/admin/users/{userId}/suspend`             | `identity.user.manage`    | ACTIVE→SUSPENDED untuk akun ADMIN lain; semua session target termasuk MFA_PENDING dicabut |
+| Reactivate          | `POST /api/v1/admin/users/{userId}/reactivate`          | `identity.user.manage`    | Hanya SUSPENDED→ACTIVE untuk akun ADMIN lain; session lama tidak dipulihkan               |
+| Disable             | `POST /api/v1/admin/users/{userId}/disable`             | `identity.user.manage`    | ACTIVE/SUSPENDED→DISABLED terminal untuk akun ADMIN lain; semua session dicabut           |
+| Revoke all sessions | `POST /api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` | Mencabut semua session akun ADMIN lain, termasuk MFA_PENDING                              |
 
 - Jangan tampilkan aksi suspend/disable untuk current user; backend tetap menolak self-suspend/self-disable.
+- OWNER tidak pernah menjadi target. Tampilkan daftar dan aksi lifecycle hanya pada akun ADMIN; backend service tetap memeriksa role target dan menolak request langsung yang mengirim userId Owner.
 - Jangan tampilkan reactivation untuk DISABLED; status DISABLED terminal.
 - Setelah mutasi sukses, refresh staff record dan permission-aware view dari server.
 - UI tidak boleh menjanjikan pemulihan session, cookie, MFA challenge, atau device lama setelah reactivation.
