@@ -251,7 +251,7 @@ Kontrak pemasangan:
 
 Kode mendukung pembacaan dua versi dan penulisan menggunakan versi aktif, dengan pengujian unit V1→V2. Provisioning via pengelola secret, pekerjaan enkripsi ulang secara berkelompok, simulasi pemulihan, kepemilikan dan panduan pemulihan saat kunci hilang tetap gerbang pemasangan; jangan retire V1 sebelum seluruh ciphertext dire-encrypt dan restore diuji.
 
-## 9.1 Enkripsi PII peserta Booking
+## 9.1 Enkripsi PII Booker dan peserta Booking
 
 Data identitas dan informasi sensitif peserta Booking menggunakan kunci khusus yang terpisah dari MFA, Identity Delivery, backup, CSRF, rate limiting, dan public-access token.
 
