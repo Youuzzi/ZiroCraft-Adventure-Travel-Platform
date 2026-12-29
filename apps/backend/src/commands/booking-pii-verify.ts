@@ -127,7 +127,7 @@ async function main(): Promise<void> {
       passed: failures === 0,
       plaintextPreserved: true,
       piiValuesLogged: false,
-    }) + '\\n');
+    }) + '\n');
     if (failures > 0) process.exitCode = 1;
   } finally {
     await db.$disconnect();
@@ -135,6 +135,6 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error) => {
-  process.stderr.write((error instanceof Error ? error.message : 'BOOKING_PII_VERIFY_FAILED') + '\\n');
+  process.stderr.write((error instanceof Error ? error.message : 'BOOKING_PII_VERIFY_FAILED') + '\n');
   process.exitCode = 1;
 });
