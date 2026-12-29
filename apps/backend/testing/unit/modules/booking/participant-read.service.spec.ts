@@ -32,12 +32,13 @@ describe('ParticipantReadService', () => {
         .mockResolvedValue([{ participantId: rows[0]!.participantId, amountMinor: 2500n }]),
     };
     const audit = { record: vi.fn() };
+    const pii = { decrypt: vi.fn().mockReturnValue('Peserta Satu') };
     const service = new ParticipantReadService(
       prisma as never,
       allocation as never,
       audit as never,
       { reveal: vi.fn().mockReturnValue('+628123456789') } as never,
-      { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
+      pii as never,
     );
 
     const result = await service.list(
@@ -82,7 +83,8 @@ describe('ParticipantReadService', () => {
       .mockResolvedValueOnce([
         {
           participantId: row.participantId,
-          participantName: 'Peserta Satu',
+          participantName: 'Legacy plaintext name',
+          participantNameCiphertext: 'encrypted-name',
           phoneCiphertext: 'ciphertext',
         },
       ]);
@@ -122,6 +124,7 @@ describe('ParticipantReadService', () => {
       phone: '+628123456789',
       paymentStatus: 'PAID',
     });
+    expect(pii.decrypt).toHaveBeenCalledWith('encrypted-name', 'PARTICIPANT_NAME');
     expect(query).toHaveBeenCalledTimes(3);
     expect(audit.record).toHaveBeenCalledOnce();
     expect(JSON.stringify(audit.record.mock.calls[0]?.[1])).not.toContain('+628123456789');
