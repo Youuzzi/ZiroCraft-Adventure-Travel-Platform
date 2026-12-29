@@ -60,6 +60,9 @@ LOCAL_RENAMES = {
     "apps/backend/src/modules/system-backup/controller.ts": {"./system-backup.dto.js": "./dto.js", "./system-backup.service.js": "./service.js"},
     "apps/backend/src/modules/system-backup/restore.controller.ts": {"./system-backup-restore.dto.js": "./restore.dto.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.dto.js": "./dto.js"},
     "apps/backend/src/modules/system-backup/system-backup.module.ts": {"./system-backup-restore.controller.js": "./restore.controller.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.controller.js": "./controller.js", "./system-backup.service.js": "./service.js"},
+    "apps/backend/src/modules/payment/attempt.service.ts": {"./payment-allocation.service.js": "./allocation.service.js"},
+    "apps/backend/src/modules/payment/h3-forfeiture.worker.ts": {"./payment-allocation.service.js": "./allocation.service.js"},
+    "apps/backend/src/modules/payment/payment.module.ts": {"./payment-allocation.service.js": "./allocation.service.js"},
     "apps/frontend/src/app/(dashboard)/dashboard/[section]/page.tsx": {
         "@/features/dashboard/dashboard-preview-data": "@/features/dashboard/preview-data",
         "@/features/dashboard/dashboard-preview-table": "@/features/dashboard/preview-table",
