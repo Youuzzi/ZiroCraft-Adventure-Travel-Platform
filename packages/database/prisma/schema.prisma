@@ -1162,6 +1162,9 @@ model CapacityAllocationParticipant {
 }
 
 model Booker {
+  full_name_ciphertext String? @db.Text
+  email_ciphertext String? @db.Text
+  phone_ciphertext String? @db.Text
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   full_name String @db.VarChar(180)
   email String? @db.VarChar(320)
@@ -1309,6 +1312,13 @@ model Booking {
 }
 
 model BookingParticipant {
+  full_name_ciphertext String? @db.Text
+  date_of_birth_ciphertext String? @db.Text
+  gender_code_ciphertext String? @db.Text
+  emergency_contact_name_ciphertext String? @db.Text
+  emergency_contact_phone_ciphertext String? @db.Text
+  emergency_contact_relationship_ciphertext String? @db.Text
+  special_notes_ciphertext String? @db.Text
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   participant_reference String @db.VarChar(40)
   booking_id String @db.Uuid
