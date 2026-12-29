@@ -4597,3 +4597,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Perubahan:** D7 dan D8 diperbarui agar menunjuk direktori aktual. Pencarian seluruh D1–D10 di luar tracker tidak menemukan referensi lain `apps/web` atau `apps/api`; referensi `packages/shared/` di D6 bersifat kondisional dan tetap benar.
 - **Verifikasi:** pemeriksaan sumber path/command selesai; Prettier `--check` lulus untuk D7 dan D8. `git diff --check` tidak menemukan whitespace error. `rush.cmd format:check` gagal pada 155 file di tree; ini termasuk banyak file lama dan tracker yang sebelumnya sudah tercatat tidak terformat, sehingga tidak dilakukan format massal. CI commit `4e6fd7a622c264e457a596d51e210e97204bdca6` masih berjalan pada saat validasi ini.
 - **Status:** koreksi dokumentasi selesai dan tervalidasi secara terarah; hasil CI penuh masih menunggu.
+
+## Verifikasi runtime — contoh environment operasional (2026-12-29)
+
+- **Temuan:** `.env.example` belum memuat konfigurasi provider WhatsApp, Backup/Restore, Finance export worker, dan Finance reconciliation importer yang dipakai source serta dijelaskan pada D9.
+- **Perubahan:** menambahkan nama variabel keempat kelompok tersebut. Secret/credential dikosongkan; restore eksplisit tetap `false`. `BACKUP_MAINTENANCE_CONFIRMED` tidak ditambahkan karena command/service mengatur nilai itu secara internal di dalam operasi terkontrol. Kunci enkripsi bertingkat dicantumkan per versi.
+- **Verifikasi:** perbandingan nama variabel langsung dengan source tidak menemukan variabel aplikasi yang hilang selain flag internal tersebut; dynamic key lookup dan `BACKUP_DATABASE_URL` yang dibaca helper tervalidasi terpisah. `git diff --check` lulus. `rush format:check` tetap gagal pada 155 file, termasuk file yang tidak terkait.
+- **Status:** dokumentasi contoh environment diperbarui; menunggu CI untuk commit terdorong.
