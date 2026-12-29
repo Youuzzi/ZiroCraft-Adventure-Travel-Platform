@@ -13,10 +13,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { h3PaymentDeadlineJakarta } from './calendar-policy.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
-import {
-  PaymentAllocationService,
-  minorUnitsToMoney,
-} from '../payment/allocation.service.js';
+import { PaymentAllocationService, minorUnitsToMoney } from '../payment/allocation.service.js';
 import type { CreateBookingRescheduleDto } from './reschedule.dto.js';
 import {
   classifyRescheduleRequestWindow,

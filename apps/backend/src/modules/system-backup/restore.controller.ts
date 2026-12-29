@@ -37,10 +37,7 @@ import { RequireStepUp } from '../identity-access/authorization/step-up.decorato
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { SystemBackupReasonDto } from './system-backup.dto.js';
-import {
-  SystemBackupRestoreService,
-  type RestoreSignoffChecklist,
-} from './restore.service.js';
+import { SystemBackupRestoreService, type RestoreSignoffChecklist } from './restore.service.js';
 import {
   SystemBackupRestoreConfirmDto,
   SystemBackupRestoreRollbackDto,
