@@ -16,11 +16,14 @@ ALTER TABLE travel_products
     FOREIGN KEY (availability_changed_by_user_id) REFERENCES users(id)
     ON DELETE RESTRICT ON UPDATE RESTRICT;
 
+-- ON is the column default. Only legacy UNPUBLISHED products need a data
+-- transition; avoid no-op UPDATEs on DRAFT owners because the deferred CMS
+-- revision-pointer guard validates every updated TravelProduct at commit.
 UPDATE travel_products
-SET availability_status = CASE WHEN status = 'UNPUBLISHED' THEN 'OFF' ELSE 'ON' END,
-    availability_reason = CASE WHEN status = 'UNPUBLISHED'
-      THEN 'Status sebelumnya tidak dipublikasikan saat migrasi' ELSE NULL END,
-    availability_changed_at = updated_at;
+SET availability_status = 'OFF',
+    availability_reason = 'Status sebelumnya tidak dipublikasikan saat migrasi',
+    availability_changed_at = updated_at
+WHERE status = 'UNPUBLISHED';
 
 CREATE INDEX travel_products_public_availability_idx
   ON travel_products(status, availability_status, updated_at DESC);
