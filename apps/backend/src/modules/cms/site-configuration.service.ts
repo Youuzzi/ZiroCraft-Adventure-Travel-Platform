@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { MediaDeliveryService } from '../media/delivery.service.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import type { PublicMediaRef } from '../media/delivery.service.js';
 import {

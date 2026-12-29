@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '../../../../../src/modules/identity-access/auth/auth.service.js';
+import { AuthService } from '../../../../../src/modules/identity-access/auth/service.js';
 
 describe('AuthService privileged Owner MFA gate', () => {
   const prisma = { $queryRaw: vi.fn() };

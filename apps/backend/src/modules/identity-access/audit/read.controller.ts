@@ -2,7 +2,7 @@ import { Controller, Get, Header, Param, ParseUUIDPipe, Query, UseGuards } from 
 import { SessionAuthGuard } from '../auth/session-auth.guard.js';
 import { RequirePermissions } from '../authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../authorization/permissions.guard.js';
-import { AuditReadService, type AuditEventFilters } from './audit-read.service.js';
+import { AuditReadService, type AuditEventFilters } from './read.service.js';
 
 @Controller('admin/audit-events')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

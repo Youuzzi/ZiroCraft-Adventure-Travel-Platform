@@ -14,7 +14,7 @@ import {
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { CreateDepartureDto } from './create-departure.dto.js';
 import { UpdateDepartureDto } from './update-departure.dto.js';

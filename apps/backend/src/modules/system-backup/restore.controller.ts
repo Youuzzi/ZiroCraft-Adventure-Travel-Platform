@@ -29,23 +29,23 @@ import { isAbsolute, join, resolve, sep } from 'node:path';
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { SystemBackupReasonDto } from './system-backup.dto.js';
+import { SystemBackupReasonDto } from './dto.js';
 import {
   SystemBackupRestoreService,
   type RestoreSignoffChecklist,
-} from './system-backup-restore.service.js';
+} from './restore.service.js';
 import {
   SystemBackupRestoreConfirmDto,
   SystemBackupRestoreRollbackDto,
   SystemBackupRestoreSignoffDto,
-} from './system-backup-restore.dto.js';
+} from './restore.dto.js';
 
 const configuredLimit = Number(process.env.BACKUP_MAX_UPLOAD_BYTES ?? 10 * 1024 * 1024 * 1024);
 const uploadLimit =

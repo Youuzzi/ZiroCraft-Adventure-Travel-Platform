@@ -15,7 +15,7 @@ import { auditRequestContext } from '../../common/request-context.js';
 import type { ApiRequest } from '../../common/request-context.js';
 import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
-import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
+import { PublicAccessGrantService } from '../public-access/grant.service.js';
 import { checkoutContextCookieName, readCheckoutContextToken } from './checkout-context.dto.js';
 import { CreateBookingDto } from './create.dto.js';
 import { CreateBookingService } from './create.service.js';

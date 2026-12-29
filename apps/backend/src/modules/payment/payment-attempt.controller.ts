@@ -17,7 +17,7 @@ import { auditRequestContext } from '../../common/request-context.js';
 import type { ApiRequest } from '../../common/request-context.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { RateLimitService } from '../identity-access/security/rate-limit.service.js';
-import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
+import { PublicAccessGrantService } from '../public-access/grant.service.js';
 import { CreatePaymentAttemptDto } from './dto/create-payment-attempt.dto.js';
 import { PaymentAttemptService } from './payment-attempt.service.js';
 

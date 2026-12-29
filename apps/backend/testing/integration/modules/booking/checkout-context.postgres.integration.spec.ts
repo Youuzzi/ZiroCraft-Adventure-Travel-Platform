@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import type { ApiRequest } from '../../../../src/common/request-context.js';
-import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import { CsrfTokenService } from '../../../../src/modules/identity-access/security/csrf-token.service.js';
 import { DeparturePublicService } from '../../../../src/modules/scheduling/departure-public.service.js';
 import { CheckoutContextService } from '../../../../src/modules/booking/checkout-context.service.js';

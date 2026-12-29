@@ -2,7 +2,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthService } from '../../../../src/modules/identity-access/auth/auth.service.js';
+import { AuthService } from '../../../../src/modules/identity-access/auth/service.js';
 import { CsrfTokenService } from '../../../../src/modules/identity-access/security/csrf-token.service.js';
 import { MediaRuntimeService } from '../../../../src/modules/media/runtime.service.js';
 import { MediaLibraryService } from '../../../../src/modules/media/library.service.js';

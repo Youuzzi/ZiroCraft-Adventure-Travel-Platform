@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NotFoundException } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import { CmsPageService } from '../../../../src/modules/cms/page.service.js';
 import { CmsTemplateRegistry } from '../../../../src/modules/cms/template.registry.js';
 

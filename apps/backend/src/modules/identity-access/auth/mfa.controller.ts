@@ -13,7 +13,7 @@ import type { Response } from 'express';
 import { auditRequestContext } from '../../../common/request-context.js';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { CurrentUser } from './current-user.decorator.js';
-import type { AuthenticatedUser } from './auth.types.js';
+import type { AuthenticatedUser } from './types.js';
 import { MfaService } from './mfa.service.js';
 import { MfaCodeDto, MfaEnrollmentVerifyDto, MfaRecoveryCodeDto } from './mfa.dto.js';
 import { buildSessionCookie, readSessionToken } from './session-cookie.js';

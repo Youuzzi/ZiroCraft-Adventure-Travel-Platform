@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
-import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import { OutboxService } from '../../../../src/modules/outbox/service.js';
 import { RefundCreationService } from '../../../../src/modules/payment/refund-creation.service.js';
 import { RefundDecisionService } from '../../../../src/modules/payment/refund-decision.service.js';
 

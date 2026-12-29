@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
+import { AuditService } from '../../../../../src/modules/identity-access/audit/service.js';
 import { IdentityLifecycleService } from '../../../../../src/modules/identity-access/auth/identity-lifecycle.service.js';
 import { PasswordHasher } from '../../../../../src/modules/identity-access/security/password-hasher.js';
 import { IdentityEmailDeliveryWorker } from '../../../../../src/modules/identity-access/security/identity-email-delivery.worker.js';

@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { createHmac, randomUUID } from 'node:crypto';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditService } from '../audit/service.js';
 import { PrismaService } from '@zirocraft/database';
 import { hashSessionToken } from '../auth/session-token.js';
 

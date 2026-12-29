@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import { MediaLibraryService } from '../../../../src/modules/media/library.service.js';
 
 const row = {

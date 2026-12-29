@@ -2,7 +2,7 @@ import { HttpException, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive } from '@zirocraft/database';
-import { AuditService } from '../identity-access/audit/audit.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
 import { MediaImageProcessingGateway } from './image-processing.gateway.js';
 import type { SafeImageVariant } from './image-processing.gateway.js';
 import { MediaVariantDatabase } from './variant.database.js';

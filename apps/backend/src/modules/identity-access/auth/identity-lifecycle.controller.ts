@@ -17,7 +17,7 @@ import type { Response } from 'express';
 import type { ApiRequest } from '../../../common/request-context.js';
 import { auditRequestContext } from '../../../common/request-context.js';
 import { CurrentUser } from './current-user.decorator.js';
-import type { AuthenticatedUser } from './auth.types.js';
+import type { AuthenticatedUser } from './types.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
 import { PermissionsGuard } from '../authorization/permissions.guard.js';
 import { RequirePermissions } from '../authorization/permissions.decorator.js';

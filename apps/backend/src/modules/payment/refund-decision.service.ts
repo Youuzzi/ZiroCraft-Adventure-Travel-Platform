@@ -3,8 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
-import { OutboxService } from '../outbox/outbox.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
+import { OutboxService } from '../outbox/service.js';
 
 type IdempotencyRow = {
   request_hash: string;

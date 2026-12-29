@@ -14,7 +14,7 @@ import {
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';

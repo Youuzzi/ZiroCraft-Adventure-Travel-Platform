@@ -19,14 +19,14 @@ import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { SystemBackupReasonDto } from './system-backup.dto.js';
-import { SystemBackupService } from './system-backup.service.js';
+import { SystemBackupReasonDto } from './dto.js';
+import { SystemBackupService } from './service.js';
 
 @Controller('admin/system-backups')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

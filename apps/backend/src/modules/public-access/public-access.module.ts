@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PublicAccessGrantService } from './public-access-grant.service.js';
+import { PublicAccessGrantService } from './grant.service.js';
 
 @Module({
   providers: [PublicAccessGrantService],

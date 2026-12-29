@@ -14,15 +14,15 @@ import {
 import type { ApiRequest } from '../../common/request-context.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { SessionAuthGuard } from '../identity-access/auth/session-auth.guard.js';
 import { RequirePermissions } from '../identity-access/authorization/permissions.decorator.js';
 import { PermissionsGuard } from '../identity-access/authorization/permissions.guard.js';
 import { RequireStepUp } from '../identity-access/authorization/step-up.decorator.js';
 import { StepUpGuard } from '../identity-access/authorization/step-up.guard.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
-import { CreateExpenseDto, VoidExpenseDto } from './expense.dto.js';
-import { ExpenseService } from './expense.service.js';
+import { CreateExpenseDto, VoidExpenseDto } from './dto.js';
+import { ExpenseService } from './service.js';
 
 @Controller('admin/finance/expenses')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

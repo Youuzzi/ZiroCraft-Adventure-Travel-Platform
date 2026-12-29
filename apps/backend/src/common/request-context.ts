@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { AuthenticatedUser } from '../modules/identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../modules/identity-access/auth/types.js';
 
 export interface ApiRequest extends Request {
   requestId: string;

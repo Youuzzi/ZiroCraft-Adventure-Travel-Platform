@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { OutboxService } from './outbox.service.js';
+import { OutboxService } from './service.js';
 
 @Module({
   providers: [OutboxService],

@@ -10,7 +10,7 @@ import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditService } from '../audit/service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import { sealIdentityDeliveryPayload } from '../security/identity-delivery-envelope.js';
 

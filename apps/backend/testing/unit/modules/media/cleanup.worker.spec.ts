@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
 import { MediaCleanupDatabase } from '../../../../src/modules/media/cleanup.database.js';
 import { MediaCleanupWorker } from '../../../../src/modules/media/cleanup.worker.js';
 import { MediaPublicDeliveryGateway } from '../../../../src/modules/media/public-delivery.gateway.js';

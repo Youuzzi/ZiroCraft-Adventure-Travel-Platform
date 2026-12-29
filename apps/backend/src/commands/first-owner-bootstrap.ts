@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../modules/identity-access/audit/audit.service.js';
+import { AuditService } from '../modules/identity-access/audit/service.js';
 import { IdentityLifecycleService } from '../modules/identity-access/auth/identity-lifecycle.service.js';
 import { PasswordHasher } from '../modules/identity-access/security/password-hasher.js';
 

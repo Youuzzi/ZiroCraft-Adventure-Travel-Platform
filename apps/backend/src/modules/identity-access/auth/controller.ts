@@ -13,9 +13,9 @@ import {
 import type { Response } from 'express';
 import { auditRequestContext } from '../../../common/request-context.js';
 import type { ApiRequest } from '../../../common/request-context.js';
-import { AuthService } from './auth.service.js';
+import { AuthService } from './service.js';
 import { CurrentUser } from './current-user.decorator.js';
-import type { AuthenticatedUser } from './auth.types.js';
+import type { AuthenticatedUser } from './types.js';
 import { LoginDto } from './login.dto.js';
 import { buildSessionCookie, clearSessionCookie, readSessionToken } from './session-cookie.js';
 import { SessionAuthGuard } from './session-auth.guard.js';

@@ -9,7 +9,7 @@ import { SiteConfigurationService } from './site-configuration.service.js';
 import { CmsStarterProvisioningService } from './starter-provisioning.service.js';
 import { auditRequestContext } from '../../common/request-context.js';
 import { CurrentUser } from '../identity-access/auth/current-user.decorator.js';
-import type { AuthenticatedUser } from '../identity-access/auth/auth.types.js';
+import type { AuthenticatedUser } from '../identity-access/auth/types.js';
 import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
   PreviewSiteConfigurationDto,

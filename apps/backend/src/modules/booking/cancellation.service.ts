@@ -8,8 +8,8 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
-import { OutboxService } from '../outbox/outbox.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
+import { OutboxService } from '../outbox/service.js';
 import type {
   BookingCancellationRequestFilters,
   CreateBookingCancellationRequestDto,

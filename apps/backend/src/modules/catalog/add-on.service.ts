@@ -7,7 +7,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/audit.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
 import { TravelProductRevisionCoordinator } from './travel-product-revision.coordinator.js';
 import { CatalogPricingBase } from './pricing.base.js';
 import type { PricingExecutor, EligibilityRow, AddOnRow, ProductAddOnRow } from './pricing.base.js';

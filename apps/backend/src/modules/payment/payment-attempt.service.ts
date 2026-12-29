@@ -11,9 +11,9 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../identity-access/audit/audit.service.js';
-import { OutboxService } from '../outbox/outbox.service.js';
-import { PublicAccessGrantService } from '../public-access/public-access-grant.service.js';
+import { AuditService } from '../identity-access/audit/service.js';
+import { OutboxService } from '../outbox/service.js';
+import { PublicAccessGrantService } from '../public-access/grant.service.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import { isPaymentReceivedBeforeJakartaDeadline } from '../booking/calendar-policy.js';
 import type { MidtransNotification, MidtransTransactionStatus } from './midtrans.service.js';

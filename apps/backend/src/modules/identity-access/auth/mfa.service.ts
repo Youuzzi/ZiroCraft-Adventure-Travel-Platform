@@ -7,10 +7,10 @@ import {
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditService } from '../audit/service.js';
 import { MfaEncryptionService } from '../security/mfa-encryption.service.js';
 import { TotpService } from '../security/totp.service.js';
-import type { AuthenticatedUser } from './auth.types.js';
+import type { AuthenticatedUser } from './types.js';
 import { hashSessionToken } from './session-token.js';
 
 interface PendingCredentialRow {
