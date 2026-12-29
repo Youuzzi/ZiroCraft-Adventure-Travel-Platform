@@ -73,8 +73,8 @@ function parseEnvelope(value: unknown): Envelope {
     throw new Error('WHATSAPP_EVENT_PAYLOAD_INVALID');
   }
   return {
-    templateName: row.templateName,
-    languageCode: row.languageCode,
+    ...(typeof row.templateName === 'string' ? { templateName: row.templateName } : {}),
+    ...(typeof row.languageCode === 'string' ? { languageCode: row.languageCode } : {}),
     ...(row.bodyParameters === undefined ? {} : { bodyParameters: row.bodyParameters as string[] }),
     ...(row.notificationKind === undefined
       ? {}
