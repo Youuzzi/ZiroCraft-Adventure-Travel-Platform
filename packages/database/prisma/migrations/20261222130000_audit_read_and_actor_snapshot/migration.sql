@@ -1,11 +1,8 @@
+-- AuditEvent is append-only. Historical rows cannot be backfilled in place;
+-- actor_display_name intentionally remains NULL for events created before this snapshot.
+-- New HUMAN events receive the display-name snapshot from the INSERT trigger below.
 ALTER TABLE audit_events
-  ADD COLUMN actor_display_name VARCHAR(160);
-
-UPDATE audit_events event
-SET actor_display_name = actor.display_name
-FROM users actor
-WHERE event.actor_user_id = actor.id
-  AND event.actor_display_name IS NULL;
+  ADD COLUMN IF NOT EXISTS actor_display_name VARCHAR(160);
 
 INSERT INTO permissions (code, description)
 VALUES ('audit.read', 'Membaca Audit Log immutable dengan filter dan detail event.')
