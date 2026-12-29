@@ -13,7 +13,8 @@ describe('BookingReadService', () => {
           bookingStatus: 'CONFIRMED',
           confirmedAt: new Date('2026-12-23T10:00:00.000Z'),
           createdAt: new Date('2026-12-23T09:00:00.000Z'),
-          bookerName: 'Booker Test',
+          bookerName: 'Legacy Booker Name',
+          bookerNameCiphertext: 'encrypted-booker-name',
           tripTitle: 'Gunung Test',
           departureReference: 'DEP-ABC123',
           departureStartsAt: new Date('2027-01-10T01:00:00.000Z'),
@@ -27,7 +28,8 @@ describe('BookingReadService', () => {
         },
       ])
       .mockResolvedValueOnce([{ total: 1n }]);
-    const service = new BookingReadService({ $queryRawUnsafe: query } as never, { decrypt: vi.fn() } as never);
+    const pii = { decrypt: vi.fn().mockReturnValue('Booker Test') };
+    const service = new BookingReadService({ $queryRawUnsafe: query } as never, pii as never);
     const result = await service.list({ q: 'NUN-ABC123', limit: '25', offset: '0' });
 
     expect(result.meta).toEqual({ limit: 25, offset: 0, total: 1 });
@@ -40,6 +42,7 @@ describe('BookingReadService', () => {
       paidAmount: '1000000.00',
       remainingAmount: '1000000.00',
     });
+    expect(pii.decrypt).toHaveBeenCalledWith('encrypted-booker-name', 'BOOKER_NAME');
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[0]?.[0]).toContain('booking.confirmed_at IS NOT NULL');
     expect(query.mock.calls[1]?.[0]).toContain('booking.confirmed_at IS NOT NULL');
