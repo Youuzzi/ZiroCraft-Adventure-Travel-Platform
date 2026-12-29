@@ -97,6 +97,7 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     client as unknown as WhatsAppCloudApiClient,
     deliveries as unknown as WhatsAppDeliveryPersistence,
     outbox as unknown as OutboxService,
+    { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
   );
   return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client, outbox };
 }
