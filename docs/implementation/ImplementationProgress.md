@@ -24,6 +24,20 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Status delivery WhatsApp masih memerlukan pemisahan bukti provider acceptance, sent, delivered, dan read serta penanganan callback race condition.
 - Temuan di atas adalah hasil pembacaan source code. Kondisi database klien, data legacy aktual, object storage, dan ketersediaan key belum dapat dibuktikan dari repository.
 
+### Audit lanjutan — consumer PII dan teks bebas
+
+- `BookingReadService` (`admin-read.service.ts`) memilih `booker.full_name` langsung dan memakai `ILIKE` pada nama Booker untuk pencarian. Enkripsi nama akan mengubah kontrak pencarian; pencarian berdasarkan booking reference/product tetap tersedia, sedangkan pencarian nama perlu keputusan desain (misalnya HMAC tokenisasi terpisah) sebelum implementasi.
+- `ParticipantReadService` (`participant-read.service.ts`) memilih `booking_participants.full_name` langsung dan memakai `ILIKE` nama ketika `includePii` aktif. Dekripsi harus tetap berada di jalur izin `participant.pii.read`; pencarian nama tidak boleh dilakukan dengan decrypt massal tanpa batas.
+- `WhatsAppDeliveryWorker` masih mengambil `bookers.phone` plaintext untuk ringkasan Booker dan `booking_participants.full_name` plaintext untuk personalisasi konfirmasi. Perubahan schema harus mengalihkan keduanya ke layanan PII dengan tujuan yang berbeda.
+- Refund creation menyimpan `reason` pada `refunds.reason`, memasukkannya ke idempotency request hash, dan mengembalikan/merekamnya pada audit. Refund decision menyimpan `decision_reason` serta memasukkan alasan ke response snapshot idempotency. Jangan menghapus alasan bisnis; desain perlu memisahkan catatan operasional dari AuditEvent dan menentukan apakah kolom bisnis tetap teks terbatas atau perlu proteksi tambahan.
+- Reschedule menyimpan `body.reason` dan `specialApproval.approvalReason` pada tabel request, response snapshot, serta AuditEvent metadata/reason. Data tersebut harus dianggap teks bebas yang dapat mengandung PII.
+- Finance reconciliation menyimpan `referenceNote` pada `reconciliation_records.reference_note` dan meneruskannya sebagai AuditEvent reason; reversal menyimpan `reason` dan `evidenceReference`. Validasi panjang tidak mencegah PII masuk.
+- Payment exception dan refund payout exception menyimpan alasan/failure reason pada tabel operasional, mengembalikannya pada detail, dan meneruskannya ke AuditEvent. Perlu inventaris tiap kolom bisnis dan endpoint sebelum menetapkan sanitasi atau masking agar bukti operasional tidak hilang.
+- AuditEvent sanitization harus memiliki kontrak eksplisit: metadata hanya data terstruktur yang diizinkan; reason dan legal-basis reference dibatasi serta tidak boleh memuat data pribadi; jangan melakukan regex redaction yang merusak bukti tanpa aturan dan pengujian.
+- `Booker` juga direferensikan oleh `PrivateTripRequest`; seluruh consumer Private Trip dan alur request/offer perlu dipetakan sebelum kolom Booker plaintext dapat dihentikan. Audit jalur tersebut masih terbuka.
+- Constraint checkout saat ini secara eksplisit mewajibkan Booker `email` dan `phone` plaintext serta peserta `emergency_contact_name`, `emergency_contact_relationship`, dan `emergency_contact_phone` plaintext. Migrasi harus mengubah CHECK dan deferred trigger secara atomik setelah backfill tervalidasi.
+- Migration `20261226140000_booking_participant_phone_encryption` adalah contoh fail-fast yang harus dipertahankan. Jangan mengedit migrasi historis; buat migrasi baru dan prosedur backfill aplikasi yang sesuai dengan key instalasi.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
