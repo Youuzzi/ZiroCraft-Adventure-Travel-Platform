@@ -151,7 +151,11 @@ export class AuditReadService {
       id: row.id,
       actorType: row.actor_type,
       actorUserId: row.actor_user_id,
-      actorName: row.actor_display_name ?? row.actor_reference ?? 'Aktor sistem',
+      actorName:
+        row.actor_display_name ??
+        (row.actor_type === 'HUMAN'
+          ? 'Pengguna (nama historis tidak tersedia)'
+          : (row.actor_reference ?? 'Aktor sistem')),
       action: row.action,
       entityType: row.entity_type,
       entityId: row.entity_id,
