@@ -291,7 +291,7 @@ export class CreateBookingService {
             'id, participant_reference, booking_id, full_name, full_name_ciphertext, date_of_birth_ciphertext, ' +
             'gender_code_ciphertext, identity_reference_ciphertext, phone, phone_ciphertext, phone_lookup_hash, phone_masked, ' +
             'emergency_contact_name, emergency_contact_name_ciphertext, emergency_contact_phone, emergency_contact_phone_ciphertext, ' +
-            'checkout_participant_slot_id, date_of_birth, gender_code, registered_address_ciphertext, hiking_booking_code, ' +
+            'checkout_participant_slot_id, date_of_birth, gender_code, registered_address_ciphertext, hiking_booking_code_ciphertext, ' +
             'emergency_contact_relationship, emergency_contact_relationship_ciphertext, health_notes_ciphertext, ' +
             'intake_schema_version, status' +
             ") VALUES ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8, NULL, $9, $10, $11, $12, $13, $14, $15, $16::uuid, $17::date, $18, $19, $20, $21, $22, $23, 2, 'ACTIVE')",
@@ -314,7 +314,9 @@ export class CreateBookingService {
           dateOfBirth,
           genderCode,
           addressCiphertext,
-          participant.hikingBookingCode?.trim() || null,
+          participant.hikingBookingCode?.trim()
+            ? this.pii.encrypt(participant.hikingBookingCode.trim(), 'PERMIT_CODE')
+            : null,
           emergencyContactRelationship,
           this.pii.encrypt(emergencyContactRelationship, 'EMERGENCY_CONTACT_RELATIONSHIP'),
           healthCiphertext,
