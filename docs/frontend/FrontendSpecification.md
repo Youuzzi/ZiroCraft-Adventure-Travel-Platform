@@ -549,7 +549,7 @@ Rute `/booking/:reference` memakai `PublicBookingAccessGrant` cookie yang terika
 
 ### 13.3 Sitemap portal internal — route aktual dan target navigasi V1
 
-Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
+Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite/accept`. Pengaturan ulang kata sandi tersedia melalui `/forgot-password` dan `/password/reset`. Dashboard menggunakan route aktual `/dashboard` dan `/dashboard/[section]`; route section bukan kontrak otorisasi dan setiap API tetap memeriksa permission di backend.
 
 | Route aktual                   | Area                | Status/cakupan saat ini                                                                                                                                                                        |
 | ------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

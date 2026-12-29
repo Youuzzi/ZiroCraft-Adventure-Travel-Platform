@@ -4604,3 +4604,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Perubahan:** menambahkan nama variabel keempat kelompok tersebut. Secret/credential dikosongkan; restore eksplisit tetap `false`. `BACKUP_MAINTENANCE_CONFIRMED` tidak ditambahkan karena command/service mengatur nilai itu secara internal di dalam operasi terkontrol. Kunci enkripsi bertingkat dicantumkan per versi.
 - **Verifikasi:** perbandingan nama variabel langsung dengan source tidak menemukan variabel aplikasi yang hilang selain flag internal tersebut; dynamic key lookup dan `BACKUP_DATABASE_URL` yang dibaca helper tervalidasi terpisah. `git diff --check` lulus. `rush format:check` tetap gagal pada 155 file, termasuk file yang tidak terkait.
 - **Status:** dokumentasi contoh environment diperbarui; menunggu CI untuk commit terdorong.
+
+## Verifikasi frontend — route autentikasi (2026-12-29)
+
+- **Temuan:** D7 menyebut `/invite`, sedangkan route Next.js aktual berada di `/invite/accept`. D7 juga belum mencatat halaman `/forgot-password` dan `/password/reset` yang tersedia.
+- **Perubahan:** rute diperbaiki dan kedua halaman pemulihan kata sandi dicatat tanpa mengubah kontrak API atau perilaku UI.
+- **Verifikasi:** source route aktual ditemukan pada `apps/frontend/src/app/(auth)/invite/accept/page.tsx`, `forgot-password/page.tsx`, dan `password/reset/page.tsx`; `git diff --check` lulus. CI terbaru belum dapat diperiksa karena koneksi TLS GitHub gagal pada percobaan query.
+- **Status:** dokumentasi route diperbarui; CI remote perlu diperiksa ulang.
