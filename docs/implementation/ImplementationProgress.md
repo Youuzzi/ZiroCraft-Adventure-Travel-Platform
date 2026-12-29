@@ -99,6 +99,17 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 6. Setelah seluruh consumer siap, buat migrasi fail-fast yang mengubah CHECK/deferred trigger dan menolak plaintext aktif; jangan drop kolom legacy pada migrasi yang sama.
 7. Tambahkan test unit, integration, migration/preflight, permission, query/search, worker, concurrency, dan rollback-forward recovery. Drop plaintext hanya pada fase kontrak berikutnya setelah bukti deployment mendukung.
 
+## Fase 1 — langkah 1–2: purpose enkripsi dan expand schema (2026-12-30)
+
+**Status:** perubahan source dan migrasi expand telah dibuat pada branch remediation. Belum ada backfill, perubahan consumer, contract migration, atau klaim test lulus.
+
+- `ParticipantPiiEncryptionService` sekarang mengenali purpose baru: `BOOKER_NAME`, `BOOKER_EMAIL`, `BOOKER_PHONE`, `PARTICIPANT_NAME`, `PARTICIPANT_DATE_OF_BIRTH`, `PARTICIPANT_GENDER`, `EMERGENCY_CONTACT_NAME`, `EMERGENCY_CONTACT_PHONE`, `EMERGENCY_CONTACT_RELATIONSHIP`, dan `PARTICIPANT_SPECIAL_NOTES`.
+- Purpose lama (`NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`, `WHATSAPP_RECIPIENT`, `PERMIT_CODE`) dan AAD envelope tidak diubah. Test unit menambahkan round-trip, purpose isolation, dan kompatibilitas purpose lama untuk purpose baru.
+- Prisma schema ditambah kolom ciphertext nullable pada `bookers` untuk nama/email/nomor dan pada `booking_participants` untuk nama/tanggal lahir/gender/kontak darurat/catatan khusus.
+- Migrasi `20261230100000_booking_pii_encryption_expand` hanya menambahkan kolom nullable dan komentar purpose. Migrasi tidak mengisi data, tidak mengubah CHECK/deferred trigger, tidak menghapus kolom plaintext, dan tidak mengubah data historis.
+- Tahap ini belum mengubah checkout write path maupun read/WhatsApp consumer. Aplikasi masih memakai plaintext sampai backfill dan consumer cutover diselesaikan; jangan menjalankan contract migration lebih dulu.
+- Verifikasi yang masih wajib: exact-head CI, Prisma schema validation/generate, unit test, migrasi PostgreSQL pada schema kosong dan database representatif, serta audit constraint/trigger. Belum ada test yang dijalankan oleh assistant pada runtime repository.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
