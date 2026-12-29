@@ -1,3 +1,34 @@
+# Implementation Progress — NUN ADVENTURE
+
+Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot mencatat keadaan branch yang telah diverifikasi; riwayat kronologis di bawah dipertahankan untuk menyimpan keputusan, bukti, dan hasil lama.
+
+## Baseline awal terverifikasi — 2026-12-29
+
+| Area                     | Status                                   | Bukti atau batasan                                                                                                                              |
+| ------------------------ | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch                   | Aktif dan sinkron dengan origin          | `remediation/audit-findings-2026-12-20`, HEAD `0d4aafa1ee24b8f6adf699333696ad6e4543c7e5`                                                        |
+| Working tree             | Tidak ada perubahan tracked              | Hanya `apps/backend/rush-logs/`, `apps/frontend/rush-logs/`, dan `packages/database/rush-logs/` yang untracked; jangan stage atau hapus         |
+| CI                       | Lulus pada exact HEAD                    | [Run 52521961066](https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform/actions/runs/52521961066), workflow `CI`, conclusion `success` |
+| `main`                   | Tidak diintegrasikan                     | `ff4ee2ef` mengubah halaman check-order; branch ini sudah menampilkan akses Booking privat yang sama, jadi merge tidak diperlukan |
+| Rename backend/frontend  | Selesai pada batch terdahulu             | Commits `804c8e6d` dan `9f718677`; formatting empat file diselesaikan pada `0d4aafa1`                                                           |
+| Rename guard             | Ada satu selisih baseline yang diketahui | Snapshot lokal berasal dari `ea475c3`; satu judul test AuditReadService ditambahkan kemudian pada `9078882e`. Import unresolved: 0              |
+| Kematangan modul         | Perlu verifikasi ulang bertahap          | Label kematangan dari audit sebelumnya belum dianggap status terkini tanpa pemeriksaan kontrak dan test pada branch ini                         |
+| Migrasi lokal PostgreSQL | Belum diperiksa ulang                    | Riwayat 9.620–9.621 mencatat database lokal pernah berhenti pada migration yang gagal dan memerlukan recovery terkontrol                        |
+| Status PR #177           | Tidak diubah oleh pekerjaan ini          | Pembacaan status GitHub memerlukan autentikasi yang tidak tersedia pada sesi ini                                                                |
+
+## Urutan kerja aktif
+
+1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
+2. Audit dan sinkronisasi D1–D10 terhadap tree terbaru masih harus dilakukan per dokumen, tanpa mengubah keputusan bisnis yang telah disetujui.
+3. Audit modul dilanjutkan satu unit pada satu waktu. Status “matang” dari catatan terdahulu perlu bukti terbaru sebelum dipakai sebagai klaim readiness.
+
+## Riwayat implementasi terperinci
+
+Riwayat berikut dipertahankan, tidak diringkas atau dihapus. Gunakan snapshot di atas untuk status terkini dan bagian kronologis ini untuk konteks keputusan serta bukti terdahulu.
+
+<details>
+<summary>Buka riwayat kronologis</summary>
+
 ### 9.127 — Koreksi kontrak props foto untuk sumber media CMS
 
 - CI #4350 (run ID `51053563113`) pada exact commit `c7244ae67521e221ecba2808b8f33446a35b58f7` berhasil menjalankan migrasi, seluruh PostgreSQL 18.7 schema/behavior assertions, lint, serta build API/database; gagal hanya pada pemeriksaan tipe saat build web.
@@ -4557,3 +4588,5 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Tidak ada file frontend yang di-rename atau dipindah karena audit tidak menemukan nama/path yang salah atau berlebihan setelah batch rename terdahulu. Tidak ada konsolidasi, perubahan API, dependency, atau perilaku runtime.
 - Typecheck dan lint frontend lulus; kelima test file pada script package lulus (14/14). Build Next berhasil compile dan memeriksa tipe, lalu berhenti saat prerender `/about` karena `NEXT_PUBLIC_API_BASE_URL` tidak dikonfigurasi pada environment lokal.
 - **Status:** normalisasi path dan referensi test selesai. Sisa verifikasi akhir dilakukan setelah kedua batch; kegagalan prerender memerlukan environment build dengan URL API yang ditetapkan. `rush-logs/` tidak disentuh.
+
+</details>
