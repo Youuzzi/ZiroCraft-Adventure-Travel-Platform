@@ -146,13 +146,13 @@ async function main(): Promise<void> {
     if ((incomplete[0]?.bookers ?? 0n) !== 0n || (incomplete[0]?.participants ?? 0n) !== 0n) {
       throw new Error('BOOKING_PII_BACKFILL_INCOMPLETE');
     }
-    process.stdout.write(JSON.stringify({ bookersProcessed, participantsProcessed, plaintextPreserved: true, piiValuesLogged: false }) + '\\n');
+    process.stdout.write(JSON.stringify({ bookersProcessed, participantsProcessed, plaintextPreserved: true, piiValuesLogged: false }) + '\n');
   } finally {
     await db.$disconnect();
   }
 }
 
 void main().catch((error) => {
-  process.stderr.write((error instanceof Error ? error.message : 'BOOKING_PII_BACKFILL_FAILED') + '\\n');
+  process.stderr.write((error instanceof Error ? error.message : 'BOOKING_PII_BACKFILL_FAILED') + '\n');
   process.exitCode = 1;
 });
