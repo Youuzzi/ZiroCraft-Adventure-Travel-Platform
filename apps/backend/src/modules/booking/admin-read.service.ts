@@ -110,7 +110,7 @@ export class BookingReadService {
           'ELSE \'PAYMENT_REVIEW\' END AS "paymentStatus"',
           joins,
           'WHERE ' + where,
-          'GROUP BY booking.id, booker.full_name, product.slug, revision.content_snapshot,',
+          'GROUP BY booking.id, booker.full_name, booker.full_name_ciphertext, product.slug, revision.content_snapshot,',
           'departure.departure_reference, departure.starts_at, departure.ends_at,',
           'obligation.id, obligation.amount_due, obligation.deposit_amount, obligation.payment_plan, cohort_departures.departure_cohorts',
           'ORDER BY booking.confirmed_at DESC, booking.id DESC LIMIT $5::integer OFFSET $6::integer',
