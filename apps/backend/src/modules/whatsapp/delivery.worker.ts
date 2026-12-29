@@ -7,6 +7,13 @@ import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 
 type ClaimedMessage = { id: string; attempt_count: number; event_type: string };
+type ExpiredMessage = {
+  id: string;
+  attempt_count: number;
+  event_type: string;
+  delivery_id: string | null;
+  delivery_status: string | null;
+};
 type Envelope = { templateName: string; languageCode: string; bodyParameters?: string[] };
 
 const AUTOMATIC_EVENT = 'WHATSAPP_AUTOMATIC_TEMPLATE_V1';
@@ -89,6 +96,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     try {
       await this.cancelDisabledAutomaticMessages();
+      await this.recoverExpiredLeases();
       for (let count = 0; count < 10 && !this.paused; count += 1) {
         const claimed = await this.prisma.$queryRawUnsafe<ClaimedMessage[]>(
           'WITH candidate AS (SELECT id, event_type FROM outbox_messages WHERE event_type = ANY($1::varchar[]) ' +
@@ -132,6 +140,73 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.running = false;
     }
+  }
+
+  private async recoverExpiredLeases(): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const expired = await tx.$queryRawUnsafe<ExpiredMessage[]>(
+        'SELECT message.id::text AS id, message.attempt_count, message.event_type, ' +
+          'delivery.id::text AS delivery_id, delivery.status AS delivery_status ' +
+          'FROM outbox_messages message LEFT JOIN notification_deliveries delivery ' +
+          "ON delivery.outbox_message_id = message.id AND delivery.channel = 'WHATSAPP' " +
+          "WHERE message.event_type = ANY($1::varchar[]) AND message.status = 'PROCESSING' " +
+          'AND message.lease_until <= NOW() ORDER BY message.lease_until, message.created_at ' +
+          'FOR UPDATE OF message SKIP LOCKED LIMIT 50',
+        [AUTOMATIC_EVENT, MANUAL_EVENT, FORFEITURE_EVENT],
+      );
+
+      for (const message of expired) {
+        if (message.event_type === FORFEITURE_EVENT) {
+          await tx.$executeRawUnsafe(
+            "UPDATE outbox_messages SET status = 'RETRY_WAIT', available_at = NOW(), " +
+              'lease_owner = NULL, lease_until = NULL, last_error = NULL ' +
+              "WHERE id = $1::uuid AND status = 'PROCESSING' AND lease_until <= NOW()",
+            message.id,
+          );
+          continue;
+        }
+
+        // A PROCESSING recipient may already have been accepted by Meta. Since the
+        // provider does not offer a verified idempotency contract, never resend it
+        // automatically after a worker crash or an uncertain network outcome.
+        const outcomeUnknown = message.delivery_status === 'PROCESSING';
+        const safeToRetry = ['PENDING', 'RETRY_WAIT'].includes(message.delivery_status ?? '');
+        const errorCode = outcomeUnknown
+          ? 'WHATSAPP_DELIVERY_OUTCOME_UNKNOWN'
+          : safeToRetry
+            ? 'WHATSAPP_DELIVERY_LEASE_EXPIRED_BEFORE_SEND'
+            : message.delivery_id
+              ? 'WHATSAPP_DELIVERY_STATE_UNRECOVERABLE'
+              : 'WHATSAPP_DELIVERY_RECORD_MISSING';
+        const status = safeToRetry ? 'RETRY_WAIT' : 'DEAD_LETTER';
+        const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'UPDATE outbox_messages SET status = $2, available_at = NOW(), lease_owner = NULL, ' +
+            'lease_until = NULL, last_error = $3, ' +
+            "dead_lettered_at = CASE WHEN $2::varchar = 'DEAD_LETTER' THEN NOW() ELSE NULL END " +
+            "WHERE id = $1::uuid AND status = 'PROCESSING' AND lease_until <= NOW() " +
+            'RETURNING id::text AS id',
+          message.id,
+          status,
+          errorCode,
+        );
+        if (!rows.length || !outcomeUnknown || !message.delivery_id) continue;
+
+        await tx.$executeRawUnsafe(
+          "UPDATE notification_deliveries SET status = 'FAILED', updated_at = NOW() " +
+            "WHERE id = $1::uuid AND status = 'PROCESSING'",
+          message.delivery_id,
+        );
+        await tx.$executeRawUnsafe(
+          'INSERT INTO notification_delivery_attempts ' +
+            '(notification_delivery_id, attempt_number, status, error_code, attempted_at) ' +
+            "VALUES ($1::uuid, $2, 'FAILED', $3, NOW()) " +
+            'ON CONFLICT (notification_delivery_id, attempt_number) DO NOTHING',
+          message.delivery_id,
+          message.attempt_count,
+          errorCode,
+        );
+      }
+    });
   }
 
   private async cancelDisabledAutomaticMessages(): Promise<void> {

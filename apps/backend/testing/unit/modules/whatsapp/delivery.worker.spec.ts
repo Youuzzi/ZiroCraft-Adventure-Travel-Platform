@@ -187,4 +187,80 @@ describe('WhatsAppDeliveryWorker', () => {
         process.env.WHATSAPP_FORFEITURE_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
+
+  it('dead-letters an expired provider call with unknown outcome instead of risking a duplicate send', async () => {
+    const f = fixture();
+    f.txQuery.mockImplementation(async (sql: string) =>
+      sql.includes('SELECT message.id::text AS id, message.attempt_count')
+        ? [
+            {
+              id: messageId,
+              attempt_count: 3,
+              event_type: 'WHATSAPP_MANUAL_TEMPLATE_V1',
+              delivery_id: deliveryId,
+              delivery_status: 'PROCESSING',
+            },
+          ]
+        : sql.includes('UPDATE outbox_messages SET status = $2')
+          ? [{ id: messageId }]
+          : [],
+    );
+    f.query.mockResolvedValue([]);
+
+    await f.worker.processBatch();
+
+    expect(f.txQuery).toHaveBeenCalledWith(
+      expect.stringContaining('message.lease_until <= NOW()'),
+      [
+        'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+        'WHATSAPP_MANUAL_TEMPLATE_V1',
+        'booking.participant.forfeited.v1',
+      ],
+    );
+    expect(f.txQuery).toHaveBeenCalledWith(
+      expect.stringContaining('SET status = $2'),
+      messageId,
+      'DEAD_LETTER',
+      'WHATSAPP_DELIVERY_OUTCOME_UNKNOWN',
+    );
+    expect(f.txExecute).toHaveBeenCalledWith(
+      expect.stringContaining("SET status = 'FAILED'"),
+      deliveryId,
+    );
+    expect(f.txExecute).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO notification_delivery_attempts'),
+      deliveryId,
+      3,
+      'WHATSAPP_DELIVERY_OUTCOME_UNKNOWN',
+    );
+    expect(f.client.sendTemplate).not.toHaveBeenCalled();
+  });
+
+  it('requeues an expired claim only when the recipient was still pending before provider send', async () => {
+    const f = fixture();
+    f.txQuery.mockImplementation(async (sql: string) =>
+      sql.includes('SELECT message.id::text AS id, message.attempt_count')
+        ? [
+            {
+              id: messageId,
+              attempt_count: 1,
+              event_type: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+              delivery_id: deliveryId,
+              delivery_status: 'PENDING',
+            },
+          ]
+        : [],
+    );
+    f.query.mockResolvedValue([]);
+
+    await f.worker.processBatch();
+
+    expect(f.txQuery).toHaveBeenCalledWith(
+      expect.stringContaining('SET status = $2'),
+      messageId,
+      'RETRY_WAIT',
+      'WHATSAPP_DELIVERY_LEASE_EXPIRED_BEFORE_SEND',
+    );
+    expect(f.client.sendTemplate).not.toHaveBeenCalled();
+  });
 });
