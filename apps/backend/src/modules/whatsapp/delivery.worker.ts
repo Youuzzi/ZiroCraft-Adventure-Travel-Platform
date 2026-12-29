@@ -275,8 +275,9 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       !/^[a-z][a-z0-9_]{0,511}$/.test(templateName) ||
       !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)
     ) {
-      await this.finishSourceEvent(
+      await this.recordFailure(
         message,
+        undefined,
         'WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NOT_CONFIGURED',
       );
       return;
