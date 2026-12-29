@@ -37,6 +37,7 @@ describe('ParticipantReadService', () => {
       allocation as never,
       audit as never,
       { reveal: vi.fn().mockReturnValue('+628123456789') } as never,
+      { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
     );
 
     const result = await service.list(
@@ -102,6 +103,7 @@ describe('ParticipantReadService', () => {
       allocation as never,
       audit as never,
       { reveal: vi.fn().mockReturnValue('+628123456789') } as never,
+      { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
     );
 
     const result = await service.list(
