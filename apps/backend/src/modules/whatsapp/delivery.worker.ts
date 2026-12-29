@@ -5,6 +5,7 @@ import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
 import { OutboxService } from '../outbox/outbox.service.js';
+import { ParticipantPiiEncryptionService } from '../booking/security/participant-pii-encryption.service.js';
 
 type ClaimedMessage = {
   id: string;
@@ -29,7 +30,7 @@ type BookingConfirmationRecipient = {
   participant_id: string;
   phone_ciphertext: string | null;
 };
-type BookingSummaryRecipient = { booker_id: string; phone: string | null };
+type BookingSummaryRecipient = { booker_id: string; phone: string | null; phone_ciphertext: string | null };
 type BookingSummaryParameters = {
   booking_reference: string;
   trip_title: string;
@@ -39,6 +40,7 @@ type BookingSummaryParameters = {
 };
 type BookingConfirmationParameters = {
   full_name: string;
+  full_name_ciphertext: string | null;
   booking_reference: string;
   participant_reference: string;
   departure_reference: string;
@@ -95,6 +97,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     private readonly client: WhatsAppCloudApiClient,
     private readonly deliveries: WhatsAppDeliveryPersistence,
     private readonly outbox: OutboxService,
+    private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -333,7 +336,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         );
       }
       const bookers = await tx.$queryRawUnsafe<BookingSummaryRecipient[]>(
-        'SELECT booker.id::text AS booker_id, booker.phone FROM bookings booking ' +
+        'SELECT booker.id::text AS booker_id, booker.phone, booker.phone_ciphertext FROM bookings booking ' +
           'INNER JOIN bookers booker ON booker.id = booking.booker_id ' +
           "WHERE booking.id = $1::uuid AND booking.status = 'CONFIRMED' FOR UPDATE OF booker",
         message.aggregate_id,
@@ -348,14 +351,17 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           aggregateId: message.aggregate_id,
           payload: { notificationKind: 'BOOKING_SUMMARY' },
         });
-        if (!booker.phone || !E164_PATTERN.test(booker.phone)) {
+        const bookerPhone = booker.phone_ciphertext
+          ? this.pii.decrypt(booker.phone_ciphertext, 'BOOKER_PHONE')
+          : booker.phone;
+        if (!bookerPhone || !E164_PATTERN.test(bookerPhone)) {
           await tx.$executeRawUnsafe(
             "UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = NOW(), " +
               "last_error = 'WHATSAPP_BOOKER_RECIPIENT_UNAVAILABLE' WHERE id = $1::uuid AND status = 'PENDING'",
             summary.outboxMessageId,
           );
         } else {
-          await this.deliveries.createPending(tx, summary.outboxMessageId, booker.phone);
+          await this.deliveries.createPending(tx, summary.outboxMessageId, bookerPhone);
         }
       }
       const completed = await tx.$executeRawUnsafe(
@@ -400,7 +406,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     participantId: string,
   ): Promise<BookingConfirmationParameters | null> {
     const rows = await this.prisma.$queryRawUnsafe<BookingConfirmationParameters[]>(
-      'SELECT participant.full_name, booking.booking_reference, participant.participant_reference, ' +
+      'SELECT participant.full_name, participant.full_name_ciphertext, booking.booking_reference, participant.participant_reference, ' +
         "departure.departure_reference, COALESCE(revision.content_snapshot #>> '{content,title}', product.slug) AS trip_title " +
         'FROM booking_participants participant ' +
         "INNER JOIN bookings booking ON booking.id = participant.booking_id AND booking.status = 'CONFIRMED' " +
@@ -414,7 +420,14 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         'ORDER BY assignment.assignment_sequence DESC LIMIT 1',
       participantId,
     );
-    return rows[0] ?? null;
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      ...row,
+      full_name: row.full_name_ciphertext
+        ? this.pii.decrypt(row.full_name_ciphertext, 'PARTICIPANT_NAME')
+        : row.full_name,
+    };
   }
 
   private async bookingSummaryParameters(bookingId: string): Promise<BookingSummaryParameters | null> {
