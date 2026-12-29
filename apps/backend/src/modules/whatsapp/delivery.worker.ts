@@ -421,7 +421,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     const rows = await this.prisma.$queryRawUnsafe<BookingSummaryParameters[]>(
       'SELECT booking.booking_reference, ' +
         "COALESCE(revision.content_snapshot #>> '{content,title}', product.slug) AS trip_title, " +
-        "COALESCE(STRING_AGG(DISTINCT departure.departure_reference, ', ' ORDER BY departure.departure_reference), booking.departure_id::text) AS departure_references, " +
+        "COALESCE(STRING_AGG(DISTINCT departure.departure_reference, ', ' ORDER BY departure.departure_reference), 'Belum ditetapkan') AS departure_references, " +
         'COUNT(DISTINCT participant.id)::int AS participant_count, ' +
         "'Terkonfirmasi'::text AS confirmation_status " +
         'FROM bookings booking ' +
