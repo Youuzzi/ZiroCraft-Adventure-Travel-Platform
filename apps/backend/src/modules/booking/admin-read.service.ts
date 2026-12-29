@@ -96,7 +96,7 @@ export class BookingReadService {
         [
           'SELECT booking.id, booking.booking_reference AS "bookingReference", booking.status AS "bookingStatus",',
           'booking.confirmed_at AS "confirmedAt", booking.created_at AS "createdAt",',
-          'booker.full_name AS \\"bookerName\\", booker.full_name_ciphertext AS \\"bookerNameCiphertext\\",',
+          `booker.full_name AS "bookerName", booker.full_name_ciphertext AS "bookerNameCiphertext",`,
           "COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS \"tripTitle\",",
           'departure.departure_reference AS "departureReference",',
           'cohort_departures.departure_cohorts AS "departureCohorts",',
