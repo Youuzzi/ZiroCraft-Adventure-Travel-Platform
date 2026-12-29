@@ -44,7 +44,7 @@ async function backfillBookers(db: ReturnType<typeof createDatabaseClient>, pii:
         WHERE (full_name IS NOT NULL AND full_name_ciphertext IS NULL)
           OR (email IS NOT NULL AND email_ciphertext IS NULL)
           OR (phone IS NOT NULL AND phone_ciphertext IS NULL)
-        ORDER BY id LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED
+        ORDER BY id LIMIT ${BATCH_SIZE} FOR UPDATE
       `;
       for (const row of rows) {
         const fullName = protectField({ source: row.full_name, ciphertext: row.full_name_ciphertext, purpose: 'BOOKER_NAME' }, pii);
@@ -88,7 +88,7 @@ async function backfillParticipants(db: ReturnType<typeof createDatabaseClient>,
           OR (emergency_contact_phone IS NOT NULL AND emergency_contact_phone_ciphertext IS NULL)
           OR (emergency_contact_relationship IS NOT NULL AND emergency_contact_relationship_ciphertext IS NULL)
           OR (special_notes IS NOT NULL AND special_notes_ciphertext IS NULL)
-        ORDER BY id LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED
+        ORDER BY id LIMIT ${BATCH_SIZE} FOR UPDATE
       `;
       for (const row of rows) {
         const fullName = protectField({ source: row.full_name, ciphertext: row.full_name_ciphertext, purpose: 'PARTICIPANT_NAME' }, pii);
@@ -128,6 +128,24 @@ async function main(): Promise<void> {
     await db.$connect();
     const bookersProcessed = await backfillBookers(db, pii);
     const participantsProcessed = await backfillParticipants(db, pii);
+    const incomplete = await db.$queryRaw<Array<{ bookers: bigint; participants: bigint }>>`
+      SELECT
+        (SELECT count(*) FROM bookers WHERE
+          (full_name IS NOT NULL AND full_name_ciphertext IS NULL)
+          OR (email IS NOT NULL AND email_ciphertext IS NULL)
+          OR (phone IS NOT NULL AND phone_ciphertext IS NULL))::bigint AS bookers,
+        (SELECT count(*) FROM booking_participants WHERE
+          (full_name IS NOT NULL AND full_name_ciphertext IS NULL)
+          OR (date_of_birth IS NOT NULL AND date_of_birth_ciphertext IS NULL)
+          OR (gender_code IS NOT NULL AND gender_code_ciphertext IS NULL)
+          OR (emergency_contact_name IS NOT NULL AND emergency_contact_name_ciphertext IS NULL)
+          OR (emergency_contact_phone IS NOT NULL AND emergency_contact_phone_ciphertext IS NULL)
+          OR (emergency_contact_relationship IS NOT NULL AND emergency_contact_relationship_ciphertext IS NULL)
+          OR (special_notes IS NOT NULL AND special_notes_ciphertext IS NULL))::bigint AS participants
+    `;
+    if ((incomplete[0]?.bookers ?? 0n) !== 0n || (incomplete[0]?.participants ?? 0n) !== 0n) {
+      throw new Error('BOOKING_PII_BACKFILL_INCOMPLETE');
+    }
     process.stdout.write(JSON.stringify({ bookersProcessed, participantsProcessed, plaintextPreserved: true, piiValuesLogged: false }) + '\\n');
   } finally {
     await db.$disconnect();
