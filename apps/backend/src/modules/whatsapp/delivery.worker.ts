@@ -6,7 +6,12 @@ import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 
-type ClaimedMessage = { id: string; attempt_count: number; event_type: string };
+type ClaimedMessage = {
+  id: string;
+  attempt_count: number;
+  event_type: string;
+  aggregate_id: string;
+};
 type ExpiredMessage = {
   id: string;
   attempt_count: number;
@@ -14,11 +19,29 @@ type ExpiredMessage = {
   delivery_id: string | null;
   delivery_status: string | null;
 };
-type Envelope = { templateName: string; languageCode: string; bodyParameters?: string[] };
+type Envelope = {
+  templateName: string;
+  languageCode: string;
+  bodyParameters?: string[];
+  notificationKind?: 'BOOKING_CONFIRMED';
+};
+type BookingConfirmationRecipient = {
+  participant_id: string;
+  phone_ciphertext: string | null;
+};
+type BookingConfirmationParameters = {
+  full_name: string;
+  booking_reference: string;
+  participant_reference: string;
+  departure_reference: string;
+  trip_title: string;
+};
 
 const AUTOMATIC_EVENT = 'WHATSAPP_AUTOMATIC_TEMPLATE_V1';
 const MANUAL_EVENT = 'WHATSAPP_MANUAL_TEMPLATE_V1';
 const FORFEITURE_EVENT = 'booking.participant.forfeited.v1';
+const BOOKING_CONFIRMED_EVENT = 'BOOKING_CONFIRMED';
+const BOOKING_CONFIRMATION_EVENT = 'WHATSAPP_BOOKING_CONFIRMATION_V1';
 const SETTING_KEY = 'whatsapp.automation.enabled';
 
 function parseEnvelope(value: unknown): Envelope {
@@ -30,6 +53,7 @@ function parseEnvelope(value: unknown): Envelope {
     !/^[a-z][a-z0-9_]{0,511}$/.test(row.templateName) ||
     typeof row.languageCode !== 'string' ||
     !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode) ||
+    (row.notificationKind !== undefined && row.notificationKind !== 'BOOKING_CONFIRMED') ||
     (row.bodyParameters !== undefined &&
       (!Array.isArray(row.bodyParameters) ||
         row.bodyParameters.length > 20 ||
@@ -41,6 +65,9 @@ function parseEnvelope(value: unknown): Envelope {
     templateName: row.templateName,
     languageCode: row.languageCode,
     ...(row.bodyParameters === undefined ? {} : { bodyParameters: row.bodyParameters as string[] }),
+    ...(row.notificationKind === undefined
+      ? {}
+      : { notificationKind: row.notificationKind as 'BOOKING_CONFIRMED' }),
   };
 }
 
@@ -105,8 +132,14 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
             'FOR UPDATE SKIP LOCKED LIMIT 1) ' +
             "UPDATE outbox_messages message SET status = 'PROCESSING', lease_owner = $2, " +
             "lease_until = NOW() + INTERVAL '45 seconds', attempt_count = message.attempt_count + 1 " +
-            'FROM candidate WHERE message.id = candidate.id RETURNING message.id::text AS id, message.attempt_count, message.event_type',
-          [AUTOMATIC_EVENT, MANUAL_EVENT, FORFEITURE_EVENT],
+            'FROM candidate WHERE message.id = candidate.id RETURNING message.id::text AS id, message.attempt_count, message.event_type, message.aggregate_id::text AS aggregate_id',
+          [
+            AUTOMATIC_EVENT,
+            MANUAL_EVENT,
+            FORFEITURE_EVENT,
+            BOOKING_CONFIRMED_EVENT,
+            BOOKING_CONFIRMATION_EVENT,
+          ],
           this.workerId,
         );
         const message = claimed[0];
@@ -119,6 +152,18 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
               error instanceof Error && /^WHATSAPP_[A-Z0-9_]{1,100}$/.test(error.message)
                 ? error.message
                 : 'WHATSAPP_FORFEITURE_ENQUEUE_FAILED';
+            await this.recordFailure(message, undefined, code);
+          }
+          continue;
+        }
+        if (message.event_type === BOOKING_CONFIRMED_EVENT) {
+          try {
+            await this.enqueueBookingConfirmations(message);
+          } catch (error) {
+            const code =
+              error instanceof Error && /^WHATSAPP_[A-Z0-9_]{1,100}$/.test(error.message)
+                ? error.message
+                : 'WHATSAPP_BOOKING_CONFIRMATION_ENQUEUE_FAILED';
             await this.recordFailure(message, undefined, code);
           }
           continue;
@@ -152,11 +197,20 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           "WHERE message.event_type = ANY($1::varchar[]) AND message.status = 'PROCESSING' " +
           'AND message.lease_until <= NOW() ORDER BY message.lease_until, message.created_at ' +
           'FOR UPDATE OF message SKIP LOCKED LIMIT 50',
-        [AUTOMATIC_EVENT, MANUAL_EVENT, FORFEITURE_EVENT],
+        [
+          AUTOMATIC_EVENT,
+          MANUAL_EVENT,
+          FORFEITURE_EVENT,
+          BOOKING_CONFIRMED_EVENT,
+          BOOKING_CONFIRMATION_EVENT,
+        ],
       );
 
       for (const message of expired) {
-        if (message.event_type === FORFEITURE_EVENT) {
+        if (
+          message.event_type === FORFEITURE_EVENT ||
+          message.event_type === BOOKING_CONFIRMED_EVENT
+        ) {
           await tx.$executeRawUnsafe(
             "UPDATE outbox_messages SET status = 'RETRY_WAIT', available_at = NOW(), " +
               'lease_owner = NULL, lease_until = NULL, last_error = NULL ' +
@@ -209,14 +263,128 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  private async enqueueBookingConfirmations(message: ClaimedMessage): Promise<void> {
+    if (!(await this.automationEnabledForEvent(message.id))) {
+      await this.finishSourceEvent(message, 'AUTOMATION_DISABLED');
+      return;
+    }
+    const templateName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME?.trim() ?? '';
+    const languageCode =
+      process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
+    if (
+      !/^[a-z][a-z0-9_]{0,511}$/.test(templateName) ||
+      !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)
+    ) {
+      await this.finishSourceEvent(
+        message,
+        'WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NOT_CONFIGURED',
+      );
+      return;
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const recipients = await tx.$queryRawUnsafe<BookingConfirmationRecipient[]>(
+        'SELECT participant.id::text AS participant_id, participant.phone_ciphertext ' +
+          'FROM booking_participants participant ' +
+          "INNER JOIN bookings booking ON booking.id = participant.booking_id AND booking.status = 'CONFIRMED' " +
+          'INNER JOIN booking_participant_departure_assignments assignment ' +
+          'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = booking.id ' +
+          "AND assignment.status = 'ACTIVE' " +
+          "WHERE booking.id = $1::uuid AND participant.status = 'ACTIVE' " +
+          'ORDER BY participant.participant_reference FOR UPDATE OF participant',
+        message.aggregate_id,
+      );
+      for (const recipient of recipients) {
+        const created = await this.outbox.enqueue(tx, {
+          deduplicationKey:
+            'whatsapp:booking-confirmed:' + message.id + ':' + recipient.participant_id,
+          eventType: BOOKING_CONFIRMATION_EVENT,
+          eventVersion: 1,
+          aggregateType: 'BOOKING_PARTICIPANT',
+          aggregateId: recipient.participant_id,
+          payload: { templateName, languageCode, notificationKind: 'BOOKING_CONFIRMED' },
+        });
+        if (!recipient.phone_ciphertext) {
+          await tx.$executeRawUnsafe(
+            "UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = NOW(), " +
+              "last_error = 'WHATSAPP_RECIPIENT_UNAVAILABLE' WHERE id = $1::uuid AND status = 'PENDING'",
+            created.outboxMessageId,
+          );
+          continue;
+        }
+        await this.deliveries.createPending(
+          tx,
+          created.outboxMessageId,
+          this.deliveries.revealRecipient(recipient.phone_ciphertext),
+        );
+      }
+      const completed = await tx.$executeRawUnsafe(
+        "UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(), lease_owner = NULL, " +
+          'lease_until = NULL, last_error = NULL WHERE id = $1::uuid AND event_type = $2 ' +
+          "AND status = 'PROCESSING' AND lease_owner = $3 AND lease_until > NOW()",
+        message.id,
+        BOOKING_CONFIRMED_EVENT,
+        this.workerId,
+      );
+      if (completed !== 1) throw new Error('WHATSAPP_BOOKING_CONFIRMATION_LEASE_LOST');
+    });
+  }
+
+  private async finishSourceEvent(message: ClaimedMessage, reason: string): Promise<void> {
+    const completed = await this.prisma.$executeRawUnsafe(
+      "UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(), lease_owner = NULL, " +
+        'lease_until = NULL, last_error = $4 WHERE id = $1::uuid AND event_type = $2 ' +
+        "AND status = 'PROCESSING' AND lease_owner = $3 AND lease_until > NOW()",
+      message.id,
+      message.event_type,
+      this.workerId,
+      reason,
+    );
+    if (completed !== 1) throw new Error('WHATSAPP_SOURCE_EVENT_LEASE_LOST');
+  }
+
+  private async automationEnabledForEvent(messageId: string): Promise<boolean> {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ enabled: boolean }>>(
+      'SELECT EXISTS (' +
+        'SELECT 1 FROM outbox_messages message INNER JOIN app_settings setting ' +
+        "ON setting.setting_key = $2 AND setting.setting_value = 'true'::jsonb " +
+        'AND setting.updated_at <= message.created_at WHERE message.id = $1::uuid' +
+        ') AS enabled',
+      messageId,
+      SETTING_KEY,
+    );
+    return rows[0]?.enabled === true;
+  }
+
+  private async bookingConfirmationParameters(
+    participantId: string,
+  ): Promise<BookingConfirmationParameters | null> {
+    const rows = await this.prisma.$queryRawUnsafe<BookingConfirmationParameters[]>(
+      'SELECT participant.full_name, booking.booking_reference, participant.participant_reference, ' +
+        "departure.departure_reference, COALESCE(revision.content_snapshot #>> '{content,title}', product.slug) AS trip_title " +
+        'FROM booking_participants participant ' +
+        "INNER JOIN bookings booking ON booking.id = participant.booking_id AND booking.status = 'CONFIRMED' " +
+        'INNER JOIN booking_participant_departure_assignments assignment ' +
+        'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = booking.id ' +
+        "AND assignment.status = 'ACTIVE' " +
+        'INNER JOIN departures departure ON departure.id = assignment.departure_id ' +
+        'INNER JOIN travel_products product ON product.id = booking.travel_product_id ' +
+        'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id ' +
+        "WHERE participant.id = $1::uuid AND participant.status = 'ACTIVE' " +
+        'ORDER BY assignment.assignment_sequence DESC LIMIT 1',
+      participantId,
+    );
+    return rows[0] ?? null;
+  }
+
   private async cancelDisabledAutomaticMessages(): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "UPDATE outbox_messages message SET status = 'PROCESSED', processed_at = NOW(), last_error = 'AUTOMATION_DISABLED' " +
-          "WHERE message.event_type = $1 AND message.status IN ('PENDING', 'RETRY_WAIT') " +
+          "WHERE message.event_type = ANY($1::varchar[]) AND message.status IN ('PENDING', 'RETRY_WAIT') " +
           "AND NOT EXISTS (SELECT 1 FROM app_settings setting WHERE setting.setting_key = $2 AND setting.setting_value = 'true'::jsonb) " +
           'RETURNING message.id::text AS id',
-        AUTOMATIC_EVENT,
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT],
         SETTING_KEY,
       );
       if (rows.length)
@@ -230,7 +398,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async enqueueForfeitureNotification(message: ClaimedMessage): Promise<void> {
-    if (!(await this.automationEnabled())) {
+    if (!(await this.automationEnabledForEvent(message.id))) {
       await this.finishForfeitureEvent(message.id, 'AUTOMATION_DISABLED');
       return;
     }
@@ -252,7 +420,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       await this.finishForfeitureEvent(message.id, 'WHATSAPP_FORFEITURE_RECIPIENT_UNAVAILABLE');
       return;
     }
-    if (!(await this.automationEnabled())) {
+    if (!(await this.automationEnabledForEvent(message.id))) {
       await this.finishForfeitureEvent(message.id, 'AUTOMATION_DISABLED');
       return;
     }
@@ -295,9 +463,9 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     let deliveryId: string | undefined;
     try {
       const rows = await this.prisma.$queryRawUnsafe<
-        Array<{ id: string; payload: unknown; event_type: string }>
+        Array<{ id: string; payload: unknown; event_type: string; aggregate_id: string }>
       >(
-        'SELECT message.event_type, message.payload, delivery.id::text AS id FROM outbox_messages message ' +
+        'SELECT message.event_type, message.payload, message.aggregate_id::text AS aggregate_id, delivery.id::text AS id FROM outbox_messages message ' +
           'JOIN notification_deliveries delivery ON delivery.outbox_message_id = message.id ' +
           "WHERE message.id = $1::uuid AND message.status = 'PROCESSING' AND message.lease_owner = $2 " +
           "AND message.lease_until > NOW() AND delivery.channel = 'WHATSAPP' AND delivery.status = 'PROCESSING' LIMIT 1",
@@ -307,18 +475,39 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       const row = rows[0];
       deliveryId = row?.id;
       if (!row || !deliveryId) throw new Error('WHATSAPP_DELIVERY_RECORD_MISSING');
-      if (row.event_type === AUTOMATIC_EVENT && !(await this.automationEnabled())) {
+      if (
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT].includes(row.event_type) &&
+        !(await this.automationEnabledForEvent(message.id))
+      ) {
         await this.cancelClaimed(message.id, deliveryId);
         return;
       }
       const envelope = parseEnvelope(row.payload);
+      let bodyParameters = envelope.bodyParameters;
+      if (envelope.notificationKind === 'BOOKING_CONFIRMED') {
+        const parameters = await this.bookingConfirmationParameters(row.aggregate_id);
+        if (!parameters) {
+          await this.cancelClaimed(message.id, deliveryId, 'PARTICIPANT_NOT_ELIGIBLE');
+          return;
+        }
+        bodyParameters = [
+          parameters.full_name,
+          parameters.booking_reference,
+          parameters.trip_title,
+          parameters.departure_reference,
+          parameters.participant_reference,
+        ];
+      }
       const recipient = await this.deliveries.revealForActiveLease(
         this.prisma,
         deliveryId,
         this.workerId,
       );
       if (!recipient) throw new Error('WHATSAPP_RECIPIENT_LEASE_UNAVAILABLE');
-      if (row.event_type === AUTOMATIC_EVENT && !(await this.automationEnabled())) {
+      if (
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT].includes(row.event_type) &&
+        !(await this.automationEnabledForEvent(message.id))
+      ) {
         await this.cancelClaimed(message.id, deliveryId);
         return;
       }
@@ -326,9 +515,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         recipient,
         templateName: envelope.templateName,
         languageCode: envelope.languageCode,
-        ...(envelope.bodyParameters === undefined
-          ? {}
-          : { bodyParameters: envelope.bodyParameters }),
+        ...(bodyParameters === undefined ? {} : { bodyParameters }),
       });
       await this.prisma.$transaction(async (tx) => {
         const completed = await tx.$executeRawUnsafe(
@@ -366,22 +553,19 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async automationEnabled(): Promise<boolean> {
-    const rows = await this.prisma.$queryRawUnsafe<Array<{ enabled: boolean }>>(
-      "SELECT COALESCE((SELECT setting_value = 'true'::jsonb FROM app_settings WHERE setting_key = $1), FALSE) AS enabled",
-      SETTING_KEY,
-    );
-    return rows[0]?.enabled === true;
-  }
-
-  private async cancelClaimed(messageId: string, deliveryId: string): Promise<void> {
+  private async cancelClaimed(
+    messageId: string,
+    deliveryId: string,
+    reason = 'AUTOMATION_DISABLED',
+  ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const released = await tx.$executeRawUnsafe(
         "UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(), lease_owner = NULL, " +
-          "lease_until = NULL, last_error = 'AUTOMATION_DISABLED' WHERE id = $1::uuid AND status = 'PROCESSING' " +
+          "lease_until = NULL, last_error = $3 WHERE id = $1::uuid AND status = 'PROCESSING' " +
           'AND lease_owner = $2 AND lease_until > NOW()',
         messageId,
         this.workerId,
+        reason,
       );
       if (released !== 1) return;
       const cancelled = await tx.$executeRawUnsafe(

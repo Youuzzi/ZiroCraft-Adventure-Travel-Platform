@@ -954,7 +954,7 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 - Meta credential hanya dibaca dari secret store/environment; tidak pernah masuk database, CMS response, AuditEvent, Outbox payload, log, backup plaintext, atau error response.
 - Owner CMS tidak meminta token/ID teknis; tanpa konfigurasi developer yang valid, UI menjelaskan status belum siap dan menolak enable.
 - WhatsApp ON/OFF memerlukan Owner + MFA step-up; OFF menghentikan pengiriman baru dan tidak menyebabkan backlog blast ketika ON kembali.
-- Konfirmasi pembayaran dibuat per peserta, dikirim ke nomor peserta, dan Booker menerima ringkasan tanpa kode peserta lain; nomor sama dideduplikasi tanpa membocorkan data peserta lain.
+- Konfirmasi pembayaran dibuat sebagai delivery personal terpisah untuk setiap peserta, termasuk bila beberapa peserta memakai nomor yang sama; setiap pesan hanya memuat data dan kode penerimanya. Booker menerima ringkasan terpisah tanpa kode peserta lain.
 - H-7/H-3 hanya dikirim kepada peserta ACTIVE yang memiliki sisa pembayaran pada window Asia/Jakarta; H-2 hanya setelah status FORFEITED final dan rekonsiliasi attempt/provider selesai.
 - Template WhatsApp hanya dikirim setelah status template approved pada Meta; template draft/rejected/paused tidak dapat digunakan.
 - Webhook memverifikasi challenge/signature, menolak signature invalid/replay/cross-installation, dan memproses delivery status idempoten.

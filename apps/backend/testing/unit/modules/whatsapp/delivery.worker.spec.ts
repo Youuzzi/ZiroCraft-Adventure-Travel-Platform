@@ -12,7 +12,9 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
   const txQuery = vi.fn(async (sql: string, ...args: unknown[]) => {
     if (sql.includes('UPDATE outbox_messages message SET status =')) {
-      return options.enabled === false && args[0] === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1'
+      return options.enabled === false &&
+        Array.isArray(args[0]) &&
+        args[0].includes('WHATSAPP_AUTOMATIC_TEMPLATE_V1')
         ? [{ id: messageId }]
         : [];
     }
@@ -24,7 +26,14 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     if (sql.includes('WITH candidate AS')) {
       if (options.enabled === false && eventType === 'WHATSAPP_AUTOMATIC_TEMPLATE_V1') return [];
       return query.mock.calls.filter((call) => call[0].includes('WITH candidate AS')).length === 1
-        ? [{ id: messageId, attempt_count: 1, event_type: eventType }]
+        ? [
+            {
+              id: messageId,
+              attempt_count: 1,
+              event_type: eventType,
+              aggregate_id: '33333333-3333-4333-8333-333333333333',
+            },
+          ]
         : [];
     }
     if (sql.includes('SELECT message.event_type, message.payload')) {
@@ -32,12 +41,30 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
         {
           id: deliveryId,
           event_type: eventType,
-          payload: { templateName: 'booking_confirmation', languageCode: 'id' },
+          payload: {
+            templateName: 'booking_confirmation',
+            languageCode: 'id',
+            ...(eventType === 'WHATSAPP_BOOKING_CONFIRMATION_V1'
+              ? { notificationKind: 'BOOKING_CONFIRMED' }
+              : {}),
+          },
+          aggregate_id: '33333333-3333-4333-8333-333333333333',
         },
       ];
     }
+    if (sql.includes('SELECT participant.full_name'))
+      return [
+        {
+          full_name: 'Participant One',
+          booking_reference: 'BKG-ONE',
+          participant_reference: 'P-ONE',
+          departure_reference: 'DEP-ONE',
+          trip_title: 'Trip One',
+        },
+      ];
     if (sql.includes('SELECT COALESCE((SELECT setting_value'))
       return [{ enabled: options.enabled ?? true }];
+    if (sql.includes('SELECT EXISTS (')) return [{ enabled: options.enabled ?? true }];
     return [];
   });
   const execute = vi.fn(async () => 1);
@@ -49,6 +76,7 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     ),
   };
   const deliveries = {
+    revealRecipient: vi.fn((ciphertext: string) => ciphertext),
     revealForActiveLease: vi.fn().mockResolvedValue('+6281234567890'),
     revealForfeitedParticipantRecipient: vi.fn().mockResolvedValue({
       participantId: '33333333-3333-4333-8333-333333333333',
@@ -75,8 +103,8 @@ describe('WhatsAppDeliveryWorker', () => {
     await f.worker.processBatch();
 
     expect(f.txQuery).toHaveBeenCalledWith(
-      expect.stringContaining('message.event_type = $1'),
-      'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+      expect.stringContaining('message.event_type = ANY($1::varchar[])'),
+      ['WHATSAPP_AUTOMATIC_TEMPLATE_V1', 'WHATSAPP_BOOKING_CONFIRMATION_V1'],
       'whatsapp.automation.enabled',
     );
     expect(f.txExecute).toHaveBeenCalledWith(expect.stringContaining("SET status = 'CANCELLED'"), [
@@ -215,6 +243,8 @@ describe('WhatsAppDeliveryWorker', () => {
         'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
         'WHATSAPP_MANUAL_TEMPLATE_V1',
         'booking.participant.forfeited.v1',
+        'BOOKING_CONFIRMED',
+        'WHATSAPP_BOOKING_CONFIRMATION_V1',
       ],
     );
     expect(f.txQuery).toHaveBeenCalledWith(
@@ -262,5 +292,94 @@ describe('WhatsAppDeliveryWorker', () => {
       'WHATSAPP_DELIVERY_LEASE_EXPIRED_BEFORE_SEND',
     );
     expect(f.client.sendTemplate).not.toHaveBeenCalled();
+  });
+
+  it('fans BOOKING_CONFIRMED out to each active participant with a private recipient payload', async () => {
+    const previousName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = 'booking_confirmation';
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = 'id';
+    const f = fixture({ eventType: 'BOOKING_CONFIRMED' });
+    f.txQuery.mockImplementation(async (sql: string) =>
+      sql.includes('FROM booking_participants participant')
+        ? Array.from({ length: 5 }, (_, index) => ({
+            id: `33333333-3333-4333-8333-33333333333${index}`,
+            participant_id: `33333333-3333-4333-8333-33333333333${index}`,
+            phone_ciphertext: index === 4 ? null : 'encrypted-shared-recipient',
+          }))
+        : [],
+    );
+
+    try {
+      await f.worker.processBatch();
+
+      expect(f.outbox.enqueue).toHaveBeenCalledTimes(5);
+      expect(f.outbox.enqueue).toHaveBeenNthCalledWith(
+        1,
+        expect.anything(),
+        expect.objectContaining({
+          deduplicationKey: expect.stringContaining('booking-confirmed:' + messageId),
+          eventType: 'WHATSAPP_BOOKING_CONFIRMATION_V1',
+          aggregateType: 'BOOKING_PARTICIPANT',
+          payload: {
+            templateName: 'booking_confirmation',
+            languageCode: 'id',
+            notificationKind: 'BOOKING_CONFIRMED',
+          },
+        }),
+      );
+      expect(f.deliveries.createPending).toHaveBeenCalledTimes(4);
+      expect(f.deliveries.createPending).toHaveBeenNthCalledWith(
+        1,
+        expect.anything(),
+        '44444444-4444-4444-8444-444444444444',
+        'encrypted-shared-recipient',
+      );
+      expect(f.txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'DEAD_LETTER'"),
+        '44444444-4444-4444-8444-444444444444',
+      );
+      expect(f.txExecute).toHaveBeenCalledWith(
+        expect.stringContaining("SET status = 'PROCESSED'"),
+        messageId,
+        'BOOKING_CONFIRMED',
+        expect.stringMatching(/^whatsapp:/),
+      );
+      expect(f.client.sendTemplate).not.toHaveBeenCalled();
+    } finally {
+      if (previousName === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
+  });
+
+  it('builds booking confirmation parameters only for the recipient participant', async () => {
+    const f = fixture({ eventType: 'WHATSAPP_BOOKING_CONFIRMATION_V1' });
+    await f.worker.processBatch();
+
+    expect(f.client.sendTemplate).toHaveBeenCalledWith({
+      recipient: '+6281234567890',
+      templateName: 'booking_confirmation',
+      languageCode: 'id',
+      bodyParameters: ['Participant One', 'BKG-ONE', 'Trip One', 'DEP-ONE', 'P-ONE'],
+    });
+  });
+
+  it('consumes a booking confirmation event without fan-out when automation is OFF', async () => {
+    const f = fixture({ eventType: 'BOOKING_CONFIRMED', enabled: false });
+    await f.worker.processBatch();
+
+    expect(f.outbox.enqueue).not.toHaveBeenCalled();
+    expect(f.deliveries.createPending).not.toHaveBeenCalled();
+    expect(f.execute).toHaveBeenCalledWith(
+      expect.stringContaining('last_error = $4'),
+      messageId,
+      'BOOKING_CONFIRMED',
+      expect.stringMatching(/^whatsapp:/),
+      'AUTOMATION_DISABLED',
+    );
   });
 });

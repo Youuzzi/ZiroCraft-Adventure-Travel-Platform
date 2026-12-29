@@ -13,6 +13,10 @@ const E164_PATTERN = /^\+[1-9]\d{7,14}$/;
 export class WhatsAppDeliveryPersistence {
   constructor(private readonly recipients: WhatsAppRecipientProtectionService) {}
 
+  revealRecipient(ciphertext: string): string {
+    return this.recipients.reveal(ciphertext);
+  }
+
   async createPending(
     tx: WhatsAppDeliveryTransaction,
     outboxMessageId: string,
