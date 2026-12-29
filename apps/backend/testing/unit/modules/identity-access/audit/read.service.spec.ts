@@ -45,6 +45,19 @@ describe('AuditReadService', () => {
     expect(queryRawUnsafe.mock.calls[0]?.[1]).toBeNull();
   });
 
+  it('does not mislabel historical human events when no immutable name snapshot exists', async () => {
+    const historicalEvent = { ...event, actor_display_name: null };
+    const queryRawUnsafe = vi
+      .fn()
+      .mockResolvedValueOnce([historicalEvent])
+      .mockResolvedValueOnce([{ total: 1n }]);
+    const service = new AuditReadService({ $queryRawUnsafe: queryRawUnsafe } as never);
+
+    const result = await service.list({});
+
+    expect(result.items[0]?.actorName).toBe('Pengguna (nama historis tidak tersedia)');
+  });
+
   it('rejects invalid actor filters before querying', async () => {
     const queryRawUnsafe = vi.fn();
     const service = new AuditReadService({ $queryRawUnsafe: queryRawUnsafe } as never);
