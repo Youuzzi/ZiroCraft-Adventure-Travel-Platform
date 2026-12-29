@@ -4,6 +4,7 @@ import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/allocation.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
+import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 export type ParticipantReadFilters = {
   q?: string;
@@ -29,6 +30,7 @@ type ParticipantRow = {
 type ParticipantPiiRow = {
   participantId: string;
   participantName: string;
+  participantNameCiphertext: string | null;
   phoneCiphertext: string | null;
 };
 
@@ -42,6 +44,7 @@ export class ParticipantReadService {
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
     private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
+    private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
   async list(
@@ -111,7 +114,8 @@ export class ParticipantReadService {
       const piiRows =
         includePii && rows.length > 0
           ? await tx.$queryRawUnsafe<ParticipantPiiRow[]>(
-              'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
+              'SELECT id::text AS "participantId", full_name AS "participantName", ' +
+                'full_name_ciphertext AS "participantNameCiphertext", phone_ciphertext AS "phoneCiphertext" ' +
                 'FROM booking_participants WHERE id = ANY($1::uuid[])',
               rows.map((row) => row.participantId),
             )
@@ -133,7 +137,11 @@ export class ParticipantReadService {
           departureReference: row.departureReference,
           departureStartsAt: row.departureStartsAt,
           assignmentStatus: row.assignmentStatus,
-          participantName: pii?.participantName ?? null,
+          participantName: pii
+            ? pii.participantNameCiphertext
+              ? this.pii.decrypt(pii.participantNameCiphertext, 'PARTICIPANT_NAME')
+              : pii.participantName
+            : null,
           phone: pii?.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
           remainingAmount: remaining === null ? null : minorUnitsToMoney(remaining),
           paymentStatus:
