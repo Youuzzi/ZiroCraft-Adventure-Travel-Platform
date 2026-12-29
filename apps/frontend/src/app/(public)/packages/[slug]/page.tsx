@@ -6,7 +6,7 @@ import { use, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, MapPin, ShieldAlert, X } from 'lucide-react';
 import { SharePageButton } from '@/components/share-page-button';
 import { buttonStyles } from '@/components/ui/button';
-import { getPackageRepository } from '@/features/packages/package-provider';
+import { getPackageRepository } from '@/modules/packages/package-provider';
 import type { PublicTravelProduct } from '@/modules/packages/public-travel-product-model';
 
 type PackageDetailPageProps = { params: Promise<{ slug: string }> };

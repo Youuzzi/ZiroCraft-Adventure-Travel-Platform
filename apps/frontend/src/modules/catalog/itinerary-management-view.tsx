@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 
 type ItineraryItem = {
   id?: string;

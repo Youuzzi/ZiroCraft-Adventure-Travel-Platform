@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { ArrowRight, CalendarDays, Compass } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
 import { buttonStyles } from '@/components/ui/button';
-import { PackagePathways } from '@/features/packages/package-pathways';
-import { PackageCatalog } from '@/features/packages/package-catalog';
+import { PackagePathways } from '@/modules/packages/package-pathways';
+import { PackageCatalog } from '@/modules/packages/package-catalog';
 import { visualAssets } from '@/lib/visual-assets';
 
 export default function PackagesPage() {

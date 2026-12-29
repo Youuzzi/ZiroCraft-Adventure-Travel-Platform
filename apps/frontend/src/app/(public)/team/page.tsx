@@ -1,4 +1,4 @@
-import { TeamDirectory } from '@/features/team/directory';
+import { TeamDirectory } from '@/modules/team/directory';
 
 export const dynamic = 'force-dynamic';
 

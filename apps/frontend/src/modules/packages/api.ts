@@ -1,8 +1,8 @@
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { BackendContractUnavailableError } from '@/lib/api/errors';
 import type { PackageRepository } from '@/modules/packages/package-repository';
-import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
-import type { ManagedPackage } from '@/features/packages/package-cms-model';
+import type { PackageManagementRepository } from '@/modules/packages/package-management-repository';
+import type { ManagedPackage } from '@/modules/packages/package-cms-model';
 import type {
   PublicTravelProduct,
   PublicTravelProductSummary,

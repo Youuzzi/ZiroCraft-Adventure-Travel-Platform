@@ -11,9 +11,9 @@ import {
 } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
 import { EditorialPhoto } from '@/components/editorial-photo';
-import { FeaturedDestinationList } from '@/features/destinations/featured-destination-list';
-import { PackagePathways } from '@/features/packages/package-pathways';
-import { HomepageHeroCopy } from '@/features/website-content/homepage-hero-copy';
+import { FeaturedDestinationList } from '@/modules/destinations/featured-destination-list';
+import { PackagePathways } from '@/modules/packages/package-pathways';
+import { HomepageHeroCopy } from '@/modules/website-content/homepage-hero-copy';
 import { visualAssets } from '@/lib/visual-assets';
 import {
   getPublishedContentPage,

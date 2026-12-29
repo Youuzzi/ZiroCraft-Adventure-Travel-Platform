@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOTS = (ROOT / "apps" / "backend", ROOT / "apps" / "frontend")
+IGNORED_DIRS = {"node_modules", "dist", ".next", "out", "coverage", "rush-logs", ".rush"}
 
 RENAMES = {
     "identity-access/audit/service.js": "identity-access/audit/audit.service.js",
@@ -64,8 +66,8 @@ LOCAL_RENAMES = {
     "apps/backend/src/modules/payment/h3-forfeiture.worker.ts": {"./payment-allocation.service.js": "./allocation.service.js"},
     "apps/backend/src/modules/payment/payment.module.ts": {"./payment-allocation.service.js": "./allocation.service.js"},
     "apps/frontend/src/app/(dashboard)/dashboard/[section]/page.tsx": {
-        "@/features/dashboard/dashboard-preview-data": "@/features/dashboard/preview-data",
-        "@/features/dashboard/dashboard-preview-table": "@/features/dashboard/preview-table",
+        "@/modules/dashboard/dashboard-preview-data": "@/modules/dashboard/preview-data",
+        "@/modules/dashboard/dashboard-preview-table": "@/modules/dashboard/preview-table",
         "@/modules/audit/audit-log-view": "@/modules/audit/log-view",
         "@/modules/booking/booking-management-view": "@/modules/booking/management-view",
         "@/modules/catalog/catalog-pricing-management-view": "@/modules/catalog/pricing-management-view",
@@ -78,24 +80,24 @@ LOCAL_RENAMES = {
         "@/modules/operations/departure-manifest/departure-manifest-workspace": "@/modules/operations/departure-manifest/workspace",
     },
     "apps/frontend/src/app/(dashboard)/dashboard/page.tsx": {
-        "@/features/team/team-provider": "@/features/team/provider",
+        "@/modules/team/team-provider": "@/modules/team/provider",
         "@/modules/dashboard/dashboard-summary": "@/modules/dashboard/summary",
     },
     "apps/frontend/src/app/(public)/team/[slug]/page.tsx": {
-        "@/features/team/team-provider": "@/features/team/provider",
+        "@/modules/team/team-provider": "@/modules/team/provider",
     },
     "apps/frontend/src/app/(public)/team/page.tsx": {
-        "@/features/team/team-directory": "@/features/team/directory",
+        "@/modules/team/team-directory": "@/modules/team/directory",
     },
     "apps/frontend/src/components/public-site-footer.tsx": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
     },
     "apps/frontend/src/components/public-site-header.tsx": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
     },
     "apps/frontend/src/lib/data-provider.ts": {
-        "@/features/team/team-repository": "@/features/team/repository",
-        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+        "@/modules/team/team-repository": "@/modules/team/repository",
+        "@/modules/website-content/website-content-repository": "@/modules/website-content/repository",
     },
     "apps/frontend/src/modules/booking/management-view.tsx": {
         "./booking-cancellation-review-panel": "./cancellation-review-panel",
@@ -107,10 +109,10 @@ LOCAL_RENAMES = {
         "./catalog-product-media-manager": "./product-media-manager",
     },
     "apps/frontend/src/modules/dashboard/preview-data.ts": {
-        "@/features/team/team-provider": "@/features/team/provider",
+        "@/modules/team/team-provider": "@/modules/team/provider",
     },
     "apps/frontend/src/modules/dashboard/preview-table.tsx": {
-        "@/features/dashboard/dashboard-preview-data": "@/features/dashboard/preview-data",
+        "@/modules/dashboard/dashboard-preview-data": "@/modules/dashboard/preview-data",
     },
     "apps/frontend/src/modules/finance/workspace-view.tsx": {
         "./finance-overview-view": "./overview-view",
@@ -127,41 +129,41 @@ LOCAL_RENAMES = {
         "@/modules/operations/departure-manifest/departure-manifest-panel": "@/modules/operations/departure-manifest/panel",
     },
     "apps/frontend/src/modules/team/api.ts": {
-        "@/features/team/team-model": "@/features/team/model",
-        "@/features/team/team-repository": "@/features/team/repository",
+        "@/modules/team/team-model": "@/modules/team/model",
+        "@/modules/team/team-repository": "@/modules/team/repository",
     },
     "apps/frontend/src/modules/team/demo-team-profiles.ts": {
-        "@/features/team/team-model": "@/features/team/model",
+        "@/modules/team/team-model": "@/modules/team/model",
     },
     "apps/frontend/src/modules/team/directory-preview.tsx": {
-        "@/features/team/team-model": "@/features/team/model",
+        "@/modules/team/team-model": "@/modules/team/model",
     },
     "apps/frontend/src/modules/team/directory.tsx": {
-        "@/features/team/team-directory-preview": "@/features/team/directory-preview",
-        "@/features/team/team-provider": "@/features/team/provider",
+        "@/modules/team/team-directory-preview": "@/modules/team/directory-preview",
+        "@/modules/team/team-provider": "@/modules/team/provider",
     },
     "apps/frontend/src/modules/team/mock-team-repository.ts": {
-        "@/features/team/team-repository": "@/features/team/repository",
+        "@/modules/team/team-repository": "@/modules/team/repository",
     },
     "apps/frontend/src/modules/team/repository.ts": {
-        "@/features/team/team-model": "@/features/team/model",
+        "@/modules/team/team-model": "@/modules/team/model",
     },
     "apps/frontend/src/modules/website-content/api.ts": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
-        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
+        "@/modules/website-content/website-content-repository": "@/modules/website-content/repository",
     },
     "apps/frontend/src/modules/website-content/homepage-content-editor.tsx": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
     },
     "apps/frontend/src/modules/website-content/homepage-hero-copy.tsx": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
     },
     "apps/frontend/src/modules/website-content/mock-website-content-repository.ts": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
-        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
+        "@/modules/website-content/website-content-repository": "@/modules/website-content/repository",
     },
     "apps/frontend/src/modules/website-content/repository.ts": {
-        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/modules/website-content/website-content-model": "@/modules/website-content/model",
     },
     "apps/frontend/testing/unit/modules/dashboard/summary.test.ts": {
         "../../../../src/modules/dashboard/dashboard-summary.ts": "../../../../src/modules/dashboard/summary.ts",
@@ -175,34 +177,37 @@ def main() -> None:
     changed_files = 0
     replacements = 0
     for source_root in SOURCE_ROOTS:
-        for path in source_root.rglob("*"):
-            if not path.is_file() or path.suffix not in {".ts", ".tsx", ".js", ".mjs", ".cjs"}:
-                continue
-            original = path.read_text(encoding="utf-8")
-            updated = original
-            for old, new in RENAMES.items():
-                # Rewrite relative module specifiers while preserving their relative prefix.
-                pattern = re.compile(
-                    r"""(?P<open>['"](?:\.\.?/)+(?:[^'"]*/)*?)"""
-                    + re.escape(old)
-                    + r"""(?P<close>['"])"""
-                )
-                updated, count = pattern.subn(
-                    lambda match: match.group("open") + new + match.group("close"),
-                    updated,
-                )
-                replacements += count
-            relative_path = path.relative_to(ROOT).as_posix()
-            for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
-                pattern = re.compile(r"""(?P<open>['"])""" + re.escape(old) + r"""(?P<close>['"])""")
-                updated, count = pattern.subn(
-                    lambda match: match.group("open") + new + match.group("close"),
-                    updated,
-                )
-                replacements += count
-            if updated != original:
-                path.write_text(updated, encoding="utf-8", newline="")
-                changed_files += 1
+        for directory, subdirectories, filenames in os.walk(source_root):
+            subdirectories[:] = [name for name in subdirectories if name not in IGNORED_DIRS]
+            for filename in filenames:
+                path = Path(directory) / filename
+                if path.suffix not in {".ts", ".tsx", ".js", ".mjs", ".cjs"}:
+                    continue
+                original = path.read_text(encoding="utf-8")
+                updated = original
+                for old, new in RENAMES.items():
+                    # Rewrite relative module specifiers while preserving their relative prefix.
+                    pattern = re.compile(
+                        r"""(?P<open>['"](?:\.\.?/)+(?:[^'"]*/)*?)"""
+                        + re.escape(old)
+                        + r"""(?P<close>['"])"""
+                    )
+                    updated, count = pattern.subn(
+                        lambda match: match.group("open") + new + match.group("close"),
+                        updated,
+                    )
+                    replacements += count
+                relative_path = path.relative_to(ROOT).as_posix()
+                for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
+                    pattern = re.compile(r"""(?P<open>['"])""" + re.escape(old) + r"""(?P<close>['"])""")
+                    updated, count = pattern.subn(
+                        lambda match: match.group("open") + new + match.group("close"),
+                        updated,
+                    )
+                    replacements += count
+                if updated != original:
+                    path.write_text(updated, encoding="utf-8", newline="")
+                    changed_files += 1
     print(f"File berubah: {changed_files}")
     print(f"Import diperbarui: {replacements}")
     print("Tidak ada perubahan jika script dijalankan ulang setelah semua referensi diperbaiki.")

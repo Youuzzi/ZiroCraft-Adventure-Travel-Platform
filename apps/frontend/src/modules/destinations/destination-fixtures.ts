@@ -1,5 +1,5 @@
 import { visualAssets } from '@/lib/visual-assets';
-import type { DestinationRecord } from '@/features/destinations/destination-model';
+import type { DestinationRecord } from '@/modules/destinations/destination-model';
 
 // Fixture riset internal. Data ini belum disahkan NUN dan tidak diterbitkan oleh mock repository
 // publik; harga di dalamnya bukan penawaran atau biaya operasional NUN ADVENTURE.

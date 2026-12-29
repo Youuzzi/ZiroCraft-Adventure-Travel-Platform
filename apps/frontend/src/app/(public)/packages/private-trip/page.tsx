@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
 import { EditorialPhoto } from '@/components/editorial-photo';
-import { PrivateTripCatalog } from '@/features/packages/private-trip-catalog';
+import { PrivateTripCatalog } from '@/modules/packages/private-trip-catalog';
 import { visualAssets } from '@/lib/visual-assets';
 
 export default function PrivateTripPage() {

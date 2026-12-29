@@ -1,17 +1,17 @@
 import { ApiDestinationRepository } from '@/modules/destinations/api';
-import { MockDestinationRepository } from '@/features/destinations/mock-destination-repository';
-import type { DestinationRepository } from '@/features/destinations/destination-repository';
-import type { DestinationManagementRepository } from '@/features/destinations/destination-management-repository';
+import { MockDestinationRepository } from '@/modules/destinations/mock-destination-repository';
+import type { DestinationRepository } from '@/modules/destinations/destination-repository';
+import type { DestinationManagementRepository } from '@/modules/destinations/destination-management-repository';
 import { ApiPackageRepository } from '@/modules/packages/api';
-import { MockPackageRepository } from '@/features/packages/mock-package-repository';
-import type { PackageRepository } from '@/features/packages/package-repository';
-import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
+import { MockPackageRepository } from '@/modules/packages/mock-package-repository';
+import type { PackageRepository } from '@/modules/packages/package-repository';
+import type { PackageManagementRepository } from '@/modules/packages/package-management-repository';
 import { ApiTeamRepository } from '@/modules/team/api';
-import { MockTeamRepository } from '@/features/team/mock-team-repository';
-import type { TeamRepository } from '@/features/team/repository';
+import { MockTeamRepository } from '@/modules/team/mock-team-repository';
+import type { TeamRepository } from '@/modules/team/repository';
 import { ApiWebsiteContentRepository } from '@/modules/website-content/api';
-import { MockWebsiteContentRepository } from '@/features/website-content/mock-website-content-repository';
-import type { WebsiteContentRepository } from '@/features/website-content/repository';
+import { MockWebsiteContentRepository } from '@/modules/website-content/mock-website-content-repository';
+import type { WebsiteContentRepository } from '@/modules/website-content/repository';
 
 export type DataRepositories = {
   destinations: DestinationRepository;

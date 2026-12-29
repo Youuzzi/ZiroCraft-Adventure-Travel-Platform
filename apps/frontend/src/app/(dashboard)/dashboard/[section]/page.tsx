@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation';
-import { DashboardPreviewTable } from '@/features/dashboard/preview-table';
-import { getDashboardPreviewRows } from '@/features/dashboard/preview-data';
+import { DashboardPreviewTable } from '@/modules/dashboard/preview-table';
+import { getDashboardPreviewRows } from '@/modules/dashboard/preview-data';
 import { CmsLandingPageEditor } from '@/modules/website-content/cms-landing-page-editor';
 import { CmsMediaLibrary } from '@/modules/website-content/cms-media-library';
-import { PackageManagementView } from '@/features/packages/package-management-view';
-import { DestinationManagementView } from '@/features/destinations/destination-management-view';
+import { PackageManagementView } from '@/modules/packages/package-management-view';
+import { DestinationManagementView } from '@/modules/destinations/destination-management-view';
 import { CmsContentEditor } from '@/modules/website-content/cms-content-editor';
 import { CatalogSourceManagementView } from '@/modules/catalog/source-management-view';
 import { DepartureManagementView } from '@/modules/scheduling/departure-management-view';

@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PackageCard } from '@/features/packages/package-card';
+import { PackageCard } from '@/modules/packages/package-card';
 import type { PublicTravelProductSummary } from '@/modules/packages/public-travel-product-model';
-import { getPackageRepository } from '@/features/packages/package-provider';
-import { getMockPackageChangeEvent } from '@/features/packages/mock-package-repository';
+import { getPackageRepository } from '@/modules/packages/package-provider';
+import { getMockPackageChangeEvent } from '@/modules/packages/mock-package-repository';
 
 type FilterValue = 'ALL' | string;
 

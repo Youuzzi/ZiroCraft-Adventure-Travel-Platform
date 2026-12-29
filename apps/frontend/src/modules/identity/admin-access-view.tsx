@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { verifyStepUp } from '@/features/identity/auth';
+import { verifyStepUp } from '@/modules/identity/auth';
 
 type AdminUser = {
   userId: string;

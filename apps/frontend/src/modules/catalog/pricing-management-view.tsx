@@ -4,7 +4,7 @@ import { formatIdr } from '@/lib/money';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, RefreshCw, Save, X } from 'lucide-react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 import { CatalogItineraryManagementView } from '@/modules/catalog/itinerary-management-view';
 import { PackageInclusionsExclusionsManagementView } from '@/modules/catalog/package-inclusions-exclusions-management-view';
 import { ProductAddOnsManagementView } from '@/modules/catalog/product-add-ons-management-view';

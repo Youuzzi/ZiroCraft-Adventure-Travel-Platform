@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { DestinationItineraryOption } from '@/features/destinations/destination-model';
+import type { DestinationItineraryOption } from '@/modules/destinations/destination-model';
 
 export function DestinationItinerarySelector({
   options,

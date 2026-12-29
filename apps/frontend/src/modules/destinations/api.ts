@@ -1,9 +1,9 @@
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { BackendContractUnavailableError } from '@/lib/api/errors';
-import type { PublicDestinationRecord } from '@/features/destinations/destination-model';
-import type { DestinationRepository } from '@/features/destinations/destination-repository';
-import type { DestinationManagementRepository } from '@/features/destinations/destination-management-repository';
-import type { ManagedDestination } from '@/features/destinations/destination-cms-model';
+import type { PublicDestinationRecord } from '@/modules/destinations/destination-model';
+import type { DestinationRepository } from '@/modules/destinations/destination-repository';
+import type { DestinationManagementRepository } from '@/modules/destinations/destination-management-repository';
+import type { ManagedDestination } from '@/modules/destinations/destination-cms-model';
 type List<T> = {
   data: T[];
   meta: { page: number; pageSize: number; totalItems: number; totalPages: number };

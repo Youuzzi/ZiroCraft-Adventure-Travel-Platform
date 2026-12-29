@@ -2,13 +2,13 @@ import {
   defaultHomepageHeroContent,
   defaultPublicSiteHeaderConfiguration,
   defaultPublicSiteFooterConfiguration,
-} from '@/features/website-content/model';
+} from '@/modules/website-content/model';
 import type {
   HomepageHeroContent,
   PublicSiteHeaderConfiguration,
   PublicSiteFooterConfiguration,
-} from '@/features/website-content/model';
-import type { WebsiteContentRepository } from '@/features/website-content/repository';
+} from '@/modules/website-content/model';
+import type { WebsiteContentRepository } from '@/modules/website-content/repository';
 
 const storageKey = 'nun-adventure:mock:homepage-hero:v1';
 const changeEvent = 'nun-adventure:mock-content-changed';

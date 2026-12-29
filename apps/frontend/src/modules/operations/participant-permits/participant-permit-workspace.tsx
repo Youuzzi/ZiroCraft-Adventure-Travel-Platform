@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 
 type Departure = {
   id: string;

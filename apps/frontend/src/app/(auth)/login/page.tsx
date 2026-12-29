@@ -12,7 +12,7 @@ import {
   startMfaEnrollment,
   verifyMfa,
   verifyRecoveryCode,
-} from '@/features/identity/auth';
+} from '@/modules/identity/auth';
 import { ApiError } from '@/lib/api/client';
 
 type Phase = 'credentials' | 'challenge' | 'enroll' | 'recovery';

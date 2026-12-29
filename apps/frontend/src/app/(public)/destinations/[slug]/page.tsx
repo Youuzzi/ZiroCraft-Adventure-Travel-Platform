@@ -3,8 +3,8 @@ import { use, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
-import { getDestinationRepository } from '@/features/destinations/destination-provider';
-import type { PublicDestinationRecord } from '@/features/destinations/destination-model';
+import { getDestinationRepository } from '@/modules/destinations/destination-provider';
+import type { PublicDestinationRecord } from '@/modules/destinations/destination-model';
 type Props = { params: Promise<{ slug: string }> };
 function price(value: string | null) {
   if (!value) return 'Harga mengikuti pilihan perjalanan';

@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
-import { confirmPasswordReset } from '@/features/identity/auth';
+import { confirmPasswordReset } from '@/modules/identity/auth';
 import { ApiError } from '@/lib/api/client';
 
 export function ResetPassword({ token }: { token: string }) {

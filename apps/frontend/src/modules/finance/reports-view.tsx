@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiCsvDownloadRequest, apiRequest } from '@/lib/api/client';
 import { formatIdr } from '@/lib/money';
 import { verifyStepUp } from '@/modules/identity/auth';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 
 const reports = [
   { key: 'booking-value', label: 'Nilai Booking' },

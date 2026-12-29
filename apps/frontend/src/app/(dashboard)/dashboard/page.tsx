@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, Compass, FileText, MapPinned, UsersRound } from 'lucide-react';
-import { getDestinationRepository } from '@/features/destinations/destination-provider';
-import { getPackageRepository } from '@/features/packages/package-provider';
-import { getTeamRepository } from '@/features/team/provider';
+import { getDestinationRepository } from '@/modules/destinations/destination-provider';
+import { getPackageRepository } from '@/modules/packages/package-provider';
+import { getTeamRepository } from '@/modules/team/provider';
 import { getDashboardSummaryCopy } from '@/modules/dashboard/summary';
 
 export const dynamic = 'force-dynamic';

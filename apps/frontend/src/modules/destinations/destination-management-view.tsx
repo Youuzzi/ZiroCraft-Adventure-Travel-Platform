@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { DestinationRecord, ItineraryDay } from '@/features/destinations/destination-model';
-import type { ManagedDestination } from '@/features/destinations/destination-cms-model';
-import { getMockDestinationChangeEvent } from '@/features/destinations/mock-destination-repository';
+import type { DestinationRecord, ItineraryDay } from '@/modules/destinations/destination-model';
+import type { ManagedDestination } from '@/modules/destinations/destination-cms-model';
+import { getMockDestinationChangeEvent } from '@/modules/destinations/mock-destination-repository';
 import { getDataRepositories } from '@/lib/data-provider';
 import { visualAssets } from '@/lib/visual-assets';
 

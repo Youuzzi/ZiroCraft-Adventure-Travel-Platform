@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiBlobRequest, apiRequest } from '@/lib/api/client';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 import { CatalogProductMediaManager } from './product-media-manager';
 
 type Revision = {

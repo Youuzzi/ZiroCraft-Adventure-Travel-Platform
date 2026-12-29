@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Compass } from 'lucide-react';
 import { EditorialPhoto } from '@/components/editorial-photo';
-import { DestinationCatalog } from '@/features/destinations/destination-catalog';
+import { DestinationCatalog } from '@/modules/destinations/destination-catalog';
 import { visualAssets } from '@/lib/visual-assets';
 
 export default function DestinationsPage() {

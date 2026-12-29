@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"testing/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "node --test testing/unit/modules/booking/participant-age.test.ts testing/unit/modules/dashboard/dashboard-summary.test.ts testing/unit/modules/operations/crew-roster/crew-roster-data.test.ts testing/unit/modules/booking/payment-deadline-display.test.ts testing/unit/lib/money.test.ts"
+    "test": "node --test testing/unit/modules/booking/participant-age.test.ts testing/unit/modules/dashboard/summary.test.ts testing/unit/modules/operations/crew-roster/profile-options.test.ts testing/unit/modules/booking/payment-deadline-display.test.ts testing/unit/lib/money.test.ts"
   },
   "dependencies": {
     "clsx": "2.1.1",

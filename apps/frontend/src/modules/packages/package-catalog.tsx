@@ -1,5 +1,5 @@
-import { PackageCatalogInteractive } from '@/features/packages/package-catalog-interactive';
-import { getPackageRepository } from '@/features/packages/package-provider';
+import { PackageCatalogInteractive } from '@/modules/packages/package-catalog-interactive';
+import { getPackageRepository } from '@/modules/packages/package-provider';
 import type { PublicTravelProductSummary } from '@/modules/packages/public-travel-product-model';
 
 export async function PackageCatalog() {

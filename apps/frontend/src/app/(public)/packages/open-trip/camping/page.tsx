@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, TentTree } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
 import { EditorialPhoto } from '@/components/editorial-photo';
-import { PackageCategoryCatalog } from '@/features/packages/package-category-catalog';
+import { PackageCategoryCatalog } from '@/modules/packages/package-category-catalog';
 import { visualAssets } from '@/lib/visual-assets';
 
 const productInformation = [

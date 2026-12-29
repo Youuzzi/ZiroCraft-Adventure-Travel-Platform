@@ -3,9 +3,9 @@ import type {
   PublicTravelProduct,
   PublicTravelProductSummary,
 } from '@/modules/packages/public-travel-product-model';
-import type { ManagedPackage } from '@/features/packages/package-cms-model';
-import type { PackageManagementRepository } from '@/features/packages/package-management-repository';
-import type { TravelPackage } from '@/features/packages/package-model';
+import type { ManagedPackage } from '@/modules/packages/package-cms-model';
+import type { PackageManagementRepository } from '@/modules/packages/package-management-repository';
+import type { TravelPackage } from '@/modules/packages/package-model';
 
 const storageKey = 'nun-adventure:mock:packages:v1';
 const changedEvent = 'nun-adventure:mock-packages-changed';

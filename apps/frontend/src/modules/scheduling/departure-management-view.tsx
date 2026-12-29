@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 import { CrewRosterPanel } from '@/modules/operations/crew-roster/panel';
 import { DepartureManifestPanel } from '@/modules/operations/departure-manifest/panel';
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ApiError, apiFileRequest, apiRequest, apiUploadRequest } from '@/lib/api/client';
-import { verifyStepUp } from '@/features/identity/auth';
+import { verifyStepUp } from '@/modules/identity/auth';
 
 type BackupJob = {
   id: string;

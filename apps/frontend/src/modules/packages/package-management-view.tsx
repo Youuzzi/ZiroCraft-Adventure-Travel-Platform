@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { ManagedPackage } from '@/features/packages/package-cms-model';
-import type { TravelPackage } from '@/features/packages/package-model';
-import type { ItineraryDay } from '@/features/destinations/destination-model';
-import type { DestinationRecord } from '@/features/destinations/destination-model';
-import { getMockPackageChangeEvent } from '@/features/packages/mock-package-repository';
+import type { ManagedPackage } from '@/modules/packages/package-cms-model';
+import type { TravelPackage } from '@/modules/packages/package-model';
+import type { ItineraryDay } from '@/modules/destinations/destination-model';
+import type { DestinationRecord } from '@/modules/destinations/destination-model';
+import { getMockPackageChangeEvent } from '@/modules/packages/mock-package-repository';
 import { getDataRepositories } from '@/lib/data-provider';
 import { visualAssets } from '@/lib/visual-assets';
 

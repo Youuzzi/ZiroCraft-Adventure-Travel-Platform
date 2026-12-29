@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Search, UserRound } from 'lucide-react';
-import { demoTeamCategories } from '@/features/team/model';
-import type { DemoTeamCategory, DemoTeamProfile } from '@/features/team/model';
+import { demoTeamCategories } from '@/modules/team/model';
+import type { DemoTeamCategory, DemoTeamProfile } from '@/modules/team/model';
 type TeamSummary = { totalMembers?: number; totalTrips?: number; averageRating?: number };
 
 export function TeamDirectoryPreview({

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
-import type { DestinationSummary } from '@/features/destinations/featured-destinations';
+import type { DestinationSummary } from '@/modules/destinations/featured-destinations';
 export function DestinationCard({ destination: d }: { destination: DestinationSummary }) {
   return (
     <Link

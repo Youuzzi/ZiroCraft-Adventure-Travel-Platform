@@ -1,4 +1,4 @@
-import type { DemoTeamProfile } from '@/features/team/model';
+import type { DemoTeamProfile } from '@/modules/team/model';
 
 const demoNote =
   'Konten ilustratif untuk pratinjau direktori. Profil ini bukan anggota resmi dan tidak menyatakan pengalaman atau ketersediaan nyata.';

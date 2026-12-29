@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { DestinationCard } from '@/features/destinations/destination-card';
-import type { DestinationSummary } from '@/features/destinations/featured-destinations';
-import { toDestinationSummary } from '@/features/destinations/featured-destinations';
-import { getDestinationRepository } from '@/features/destinations/destination-provider';
-import { getMockDestinationChangeEvent } from '@/features/destinations/mock-destination-repository';
+import { DestinationCard } from '@/modules/destinations/destination-card';
+import type { DestinationSummary } from '@/modules/destinations/featured-destinations';
+import { toDestinationSummary } from '@/modules/destinations/featured-destinations';
+import { getDestinationRepository } from '@/modules/destinations/destination-provider';
+import { getMockDestinationChangeEvent } from '@/modules/destinations/mock-destination-repository';
 export function DestinationCatalogInteractive({
   destinations,
 }: {

@@ -28,8 +28,8 @@ import {
 import { Button, buttonStyles } from '@/components/ui/button';
 import { NunAdventureLogo } from '@/components/nun-adventure-logo';
 import { SkipLink } from '@/components/skip-link';
-import { AuthGate, useAuthSession } from '@/features/identity/auth-gate';
-import { logout } from '@/features/identity/auth';
+import { AuthGate, useAuthSession } from '@/modules/identity/auth-gate';
+import { logout } from '@/modules/identity/auth';
 
 type NavigationItem = {
   label: string;

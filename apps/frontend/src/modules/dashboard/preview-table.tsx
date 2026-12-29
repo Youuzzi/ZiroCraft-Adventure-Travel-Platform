@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { DashboardPreviewRow } from '@/features/dashboard/preview-data';
+import type { DashboardPreviewRow } from '@/modules/dashboard/preview-data';
 
 type DashboardSection = {
   title: string;

@@ -1,5 +1,5 @@
-import { PackageCard } from '@/features/packages/package-card';
-import { getPackageRepository } from '@/features/packages/package-provider';
+import { PackageCard } from '@/modules/packages/package-card';
+import { getPackageRepository } from '@/modules/packages/package-provider';
 
 export async function PrivateTripCatalog() {
   const products = (await getPackageRepository().getAll()).filter(

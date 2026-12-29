@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { buttonStyles } from '@/components/ui/button';
-import type { DestinationRecord } from '@/features/destinations/destination-model';
+import type { DestinationRecord } from '@/modules/destinations/destination-model';
 
 export function DestinationTripOptions({ destination }: { destination: DestinationRecord }) {
   const message = `Halo NUN ADVENTURE, saya ingin bertanya tentang perjalanan ke ${destination.name} via ${destination.routeName}.`;

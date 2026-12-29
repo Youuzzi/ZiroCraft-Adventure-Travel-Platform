@@ -9,7 +9,7 @@ import { getDataRepositories } from '@/lib/data-provider';
 import type {
   PublicSiteFooterConfiguration,
   SiteNavigationItem,
-} from '@/features/website-content/model';
+} from '@/modules/website-content/model';
 
 function hrefFor(item: SiteNavigationItem): string {
   if (item.targetType === 'URL') return item.target;

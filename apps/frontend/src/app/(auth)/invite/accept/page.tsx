@@ -1,4 +1,4 @@
-import { AcceptInvite } from '@/features/identity/accept-invite';
+import { AcceptInvite } from '@/modules/identity/accept-invite';
 
 type InvitePageProps = {
   searchParams: Promise<{ token?: string }>;

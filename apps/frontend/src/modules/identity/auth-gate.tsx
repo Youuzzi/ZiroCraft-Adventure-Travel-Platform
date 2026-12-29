@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { getCurrentSession, type AuthSession } from '@/features/identity/auth';
+import { getCurrentSession, type AuthSession } from '@/modules/identity/auth';
 
 const AuthSessionContext = createContext<AuthSession | null>(null);
 

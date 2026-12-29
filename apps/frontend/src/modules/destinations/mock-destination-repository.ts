@@ -1,7 +1,7 @@
-import type { DestinationRepository } from '@/features/destinations/destination-repository';
-import type { ManagedDestination } from '@/features/destinations/destination-cms-model';
-import type { DestinationManagementRepository } from '@/features/destinations/destination-management-repository';
-import type { PublicDestinationRecord } from '@/features/destinations/destination-model';
+import type { DestinationRepository } from '@/modules/destinations/destination-repository';
+import type { ManagedDestination } from '@/modules/destinations/destination-cms-model';
+import type { DestinationManagementRepository } from '@/modules/destinations/destination-management-repository';
+import type { PublicDestinationRecord } from '@/modules/destinations/destination-model';
 const key = 'nun-adventure:mock:destinations:v1',
   eventName = 'nun-adventure:mock-destinations-changed';
 function valid(v: unknown): v is ManagedDestination {

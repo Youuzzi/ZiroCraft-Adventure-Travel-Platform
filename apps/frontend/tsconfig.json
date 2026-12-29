@@ -19,7 +19,6 @@
       }
     ],
     "paths": {
-      "@/features/*": ["./src/modules/*"],
       "@/*": ["./src/*"]
     },
     "allowImportingTsExtensions": true

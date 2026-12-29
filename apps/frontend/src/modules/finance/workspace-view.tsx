@@ -3,7 +3,7 @@
 import { ExpenseManagementView } from './expense-management-view';
 import { FinanceOverviewView } from './overview-view';
 import { FinanceReportsView } from './reports-view';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 
 export function FinanceWorkspaceView() {
   const session = useAuthSession();

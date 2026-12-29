@@ -2,7 +2,7 @@ import type {
   HomepageHeroContent,
   PublicSiteHeaderConfiguration,
   PublicSiteFooterConfiguration,
-} from '@/features/website-content/model';
+} from '@/modules/website-content/model';
 
 export interface WebsiteContentRepository {
   getHomepageHero(): Promise<HomepageHeroContent>;

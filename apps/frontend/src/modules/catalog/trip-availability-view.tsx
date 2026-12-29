@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
-import { verifyStepUp } from '@/features/identity/auth';
-import { useAuthSession } from '@/features/identity/auth-gate';
+import { verifyStepUp } from '@/modules/identity/auth';
+import { useAuthSession } from '@/modules/identity/auth-gate';
 
 type TripAvailability = {
   id: string;

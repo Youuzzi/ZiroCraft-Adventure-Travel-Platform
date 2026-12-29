@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { TeamDirectoryPreview } from '@/features/team/directory-preview';
-import { getTeamRepository } from '@/features/team/provider';
+import { TeamDirectoryPreview } from '@/modules/team/directory-preview';
+import { getTeamRepository } from '@/modules/team/provider';
 import { ApiError, apiRequest } from '@/lib/api/client';
 
 type TeamSummary = { totalMembers?: number; totalTrips?: number; averageRating?: number };

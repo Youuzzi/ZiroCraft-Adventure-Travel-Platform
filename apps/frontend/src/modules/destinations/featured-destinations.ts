@@ -1,5 +1,5 @@
-import { getDestinationRepository } from '@/features/destinations/destination-provider';
-import type { PublicDestinationRecord } from '@/features/destinations/destination-model';
+import { getDestinationRepository } from '@/modules/destinations/destination-provider';
+import type { PublicDestinationRecord } from '@/modules/destinations/destination-model';
 import type { VisualAsset } from '@/lib/visual-assets';
 export type DestinationSummary = {
   id: string;

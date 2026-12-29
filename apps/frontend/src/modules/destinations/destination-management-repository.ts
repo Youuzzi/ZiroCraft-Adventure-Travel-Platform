@@ -1,4 +1,4 @@
-import type { ManagedDestination } from '@/features/destinations/destination-cms-model';
+import type { ManagedDestination } from '@/modules/destinations/destination-cms-model';
 
 export interface DestinationManagementRepository {
   getAllForManagement(): Promise<ManagedDestination[]>;

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Mail } from 'lucide-react';
-import { requestPasswordReset } from '@/features/identity/auth';
+import { requestPasswordReset } from '@/modules/identity/auth';
 import { ApiError } from '@/lib/api/client';
 
 export default function ForgotPasswordPage() {

@@ -1,4 +1,4 @@
-import type { ManagedPackage, ManagedPackageInput } from '@/features/packages/package-cms-model';
+import type { ManagedPackage, ManagedPackageInput } from '@/modules/packages/package-cms-model';
 
 export interface PackageManagementRepository {
   getAllForManagement(): Promise<ManagedPackage[]>;
