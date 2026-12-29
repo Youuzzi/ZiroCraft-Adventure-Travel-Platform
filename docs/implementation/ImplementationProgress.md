@@ -4654,7 +4654,6 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Test/verifikasi:** WhatsApp unit 38/38 lulus; PostgreSQL integration recovery dan fan-out 2/2 lulus pada database `zirocraft_travel_test` dengan provider mock. Backend typecheck, lint, dan build lulus. Prettier terarah pada source, test, D1/D2/D9/D10 lulus; tracker tetap memiliki kegagalan format historis yang sudah tercatat dan tidak diformat massal. `git diff --check` lulus; tidak ada koneksi atau pesan Meta produksi.
 - **Status:** delivery konfirmasi peserta selesai pada worker dan terverifikasi. Ringkasan Booker yang terpisah tetap tercantum pada kontrak D1/D2 dan belum termasuk tahap ini; perlu ditangani agar seluruh kontrak lama terpenuhi. Template approval visibility dan UI monitoring tetap tahap berikut.
 
-
 ## WhatsApp — remediasi pasca fan-out konfirmasi peserta (2026-12-29)
 
 - **Temuan:** source event `BOOKING_CONFIRMED` sebelumnya ditandai `PROCESSED` ketika nama/bahasa template konfirmasi belum dikonfigurasi. Kondisi tersebut menyembunyikan pekerjaan yang belum menghasilkan delivery dan tidak dapat dipulihkan otomatis setelah konfigurasi diperbaiki.
