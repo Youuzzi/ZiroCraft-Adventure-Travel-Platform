@@ -108,7 +108,11 @@ describe('WhatsAppDeliveryWorker', () => {
 
     expect(f.txQuery).toHaveBeenCalledWith(
       expect.stringContaining('message.event_type = ANY($1::varchar[])'),
-      ['WHATSAPP_AUTOMATIC_TEMPLATE_V1', 'WHATSAPP_BOOKING_CONFIRMATION_V1'],
+      [
+        'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+        'WHATSAPP_BOOKING_CONFIRMATION_V1',
+        'WHATSAPP_BOOKING_SUMMARY_V1',
+      ],
       'whatsapp.automation.enabled',
     );
     expect(f.txExecute).toHaveBeenCalledWith(expect.stringContaining("SET status = 'CANCELLED'"), [
