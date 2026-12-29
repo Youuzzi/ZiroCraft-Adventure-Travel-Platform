@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BACKEND = ROOT / "apps" / "backend"
+SOURCE_ROOTS = (ROOT / "apps" / "backend", ROOT / "apps" / "frontend")
 
 RENAMES = {
     "identity-access/audit/audit.service.js": "identity-access/audit/service.js",
@@ -31,6 +31,12 @@ RENAMES = {
     "system-backup/system-backup-restore.controller.js": "system-backup/restore.controller.js",
     "system-backup/system-backup-restore.dto.js": "system-backup/restore.dto.js",
     "system-backup/system-backup-restore.service.js": "system-backup/restore.service.js",
+    "payment/payment-allocation.service.js": "payment/allocation.service.js",
+    "payment-attempt-admin.controller.js": "attempt-admin.controller.js",
+    "payment-attempt.controller.js": "attempt.controller.js",
+    "payment-attempt.service.js": "attempt.service.js",
+    "payment-h3-forfeiture.worker.js": "h3-forfeiture.worker.js",
+    "payment-obligation.service.js": "obligation.service.js",
 }
 
 LOCAL_RENAMES = {
@@ -54,32 +60,150 @@ LOCAL_RENAMES = {
     "apps/backend/src/modules/system-backup/controller.ts": {"./system-backup.dto.js": "./dto.js", "./system-backup.service.js": "./service.js"},
     "apps/backend/src/modules/system-backup/restore.controller.ts": {"./system-backup-restore.dto.js": "./restore.dto.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.dto.js": "./dto.js"},
     "apps/backend/src/modules/system-backup/system-backup.module.ts": {"./system-backup-restore.controller.js": "./restore.controller.js", "./system-backup-restore.service.js": "./restore.service.js", "./system-backup.controller.js": "./controller.js", "./system-backup.service.js": "./service.js"},
+    "apps/frontend/src/app/(dashboard)/dashboard/[section]/page.tsx": {
+        "@/features/dashboard/dashboard-preview-data": "@/features/dashboard/preview-data",
+        "@/features/dashboard/dashboard-preview-table": "@/features/dashboard/preview-table",
+        "@/modules/audit/audit-log-view": "@/modules/audit/log-view",
+        "@/modules/booking/booking-management-view": "@/modules/booking/management-view",
+        "@/modules/catalog/catalog-pricing-management-view": "@/modules/catalog/pricing-management-view",
+        "@/modules/catalog/catalog-source-management-view": "@/modules/catalog/source-management-view",
+        "@/modules/finance/finance-workspace-view": "@/modules/finance/workspace-view",
+        "@/modules/system-backup/system-backup-view": "@/modules/system-backup/view",
+        "@/modules/whatsapp/whatsapp-settings-view": "@/modules/whatsapp/settings-view",
+    },
+    "apps/frontend/src/app/(dashboard)/dashboard/manifest/page.tsx": {
+        "@/modules/operations/departure-manifest/departure-manifest-workspace": "@/modules/operations/departure-manifest/workspace",
+    },
+    "apps/frontend/src/app/(dashboard)/dashboard/page.tsx": {
+        "@/features/team/team-provider": "@/features/team/provider",
+        "@/modules/dashboard/dashboard-summary": "@/modules/dashboard/summary",
+    },
+    "apps/frontend/src/app/(public)/team/[slug]/page.tsx": {
+        "@/features/team/team-provider": "@/features/team/provider",
+    },
+    "apps/frontend/src/app/(public)/team/page.tsx": {
+        "@/features/team/team-directory": "@/features/team/directory",
+    },
+    "apps/frontend/src/components/public-site-footer.tsx": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+    },
+    "apps/frontend/src/components/public-site-header.tsx": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+    },
+    "apps/frontend/src/lib/data-provider.ts": {
+        "@/features/team/team-repository": "@/features/team/repository",
+        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+    },
+    "apps/frontend/src/modules/booking/management-view.tsx": {
+        "./booking-cancellation-review-panel": "./cancellation-review-panel",
+    },
+    "apps/frontend/src/modules/catalog/pricing-management-view.tsx": {
+        "@/modules/catalog/catalog-itinerary-management-view": "@/modules/catalog/itinerary-management-view",
+    },
+    "apps/frontend/src/modules/catalog/trip-management-view.tsx": {
+        "./catalog-product-media-manager": "./product-media-manager",
+    },
+    "apps/frontend/src/modules/dashboard/preview-data.ts": {
+        "@/features/team/team-provider": "@/features/team/provider",
+    },
+    "apps/frontend/src/modules/dashboard/preview-table.tsx": {
+        "@/features/dashboard/dashboard-preview-data": "@/features/dashboard/preview-data",
+    },
+    "apps/frontend/src/modules/finance/workspace-view.tsx": {
+        "./finance-overview-view": "./overview-view",
+        "./finance-reports-view": "./reports-view",
+    },
+    "apps/frontend/src/modules/operations/crew-roster/panel.tsx": {
+        "./crew-roster-data": "./profile-options",
+    },
+    "apps/frontend/src/modules/operations/departure-manifest/workspace.tsx": {
+        "./departure-manifest-panel": "./panel",
+    },
+    "apps/frontend/src/modules/scheduling/departure-management-view.tsx": {
+        "@/modules/operations/crew-roster/crew-roster-panel": "@/modules/operations/crew-roster/panel",
+        "@/modules/operations/departure-manifest/departure-manifest-panel": "@/modules/operations/departure-manifest/panel",
+    },
+    "apps/frontend/src/modules/team/api.ts": {
+        "@/features/team/team-model": "@/features/team/model",
+        "@/features/team/team-repository": "@/features/team/repository",
+    },
+    "apps/frontend/src/modules/team/demo-team-profiles.ts": {
+        "@/features/team/team-model": "@/features/team/model",
+    },
+    "apps/frontend/src/modules/team/directory-preview.tsx": {
+        "@/features/team/team-model": "@/features/team/model",
+    },
+    "apps/frontend/src/modules/team/directory.tsx": {
+        "@/features/team/team-directory-preview": "@/features/team/directory-preview",
+        "@/features/team/team-provider": "@/features/team/provider",
+    },
+    "apps/frontend/src/modules/team/mock-team-repository.ts": {
+        "@/features/team/team-repository": "@/features/team/repository",
+    },
+    "apps/frontend/src/modules/team/repository.ts": {
+        "@/features/team/team-model": "@/features/team/model",
+    },
+    "apps/frontend/src/modules/website-content/api.ts": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+    },
+    "apps/frontend/src/modules/website-content/homepage-content-editor.tsx": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+    },
+    "apps/frontend/src/modules/website-content/homepage-hero-copy.tsx": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+    },
+    "apps/frontend/src/modules/website-content/mock-website-content-repository.ts": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+        "@/features/website-content/website-content-repository": "@/features/website-content/repository",
+    },
+    "apps/frontend/src/modules/website-content/repository.ts": {
+        "@/features/website-content/website-content-model": "@/features/website-content/model",
+    },
+    "apps/frontend/testing/unit/modules/dashboard/summary.test.ts": {
+        "../../../../src/modules/dashboard/dashboard-summary.ts": "../../../../src/modules/dashboard/summary.ts",
+    },
+    "apps/frontend/testing/unit/modules/operations/crew-roster/profile-options.test.ts": {
+        "../../../../../src/modules/operations/crew-roster/crew-roster-data.ts": "../../../../../src/modules/operations/crew-roster/profile-options.ts",
+    },
 }
 
 def main() -> None:
     changed_files = 0
     replacements = 0
-    for path in BACKEND.rglob("*"):
-        if not path.is_file() or path.suffix not in {".ts", ".tsx", ".js", ".mjs", ".cjs"}:
-            continue
-        original = path.read_text(encoding="utf-8")
-        updated = original
-        for old, new in RENAMES.items():
-            # Only rewrite relative module specifiers, preserving their relative prefix.
-            pattern = re.compile(r"(?P<open>['\"](?:\.\.?/)+(?:[^'\"]*/)*?)" + re.escape(old) + r"(?P<close>['\"])")
-            updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
-            replacements += count
-        relative_path = path.relative_to(ROOT).as_posix()
-        for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
-            pattern = re.compile(r"(?P<open>['\"])" + re.escape(old) + r"(?P<close>['\"])")
-            updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
-            replacements += count
-        if updated != original:
-            path.write_text(updated, encoding="utf-8", newline="")
-            changed_files += 1
+    for source_root in SOURCE_ROOTS:
+        for path in source_root.rglob("*"):
+            if not path.is_file() or path.suffix not in {".ts", ".tsx", ".js", ".mjs", ".cjs"}:
+                continue
+            original = path.read_text(encoding="utf-8")
+            updated = original
+            for old, new in RENAMES.items():
+                # Rewrite relative module specifiers while preserving their relative prefix.
+                pattern = re.compile(
+                    r"(?P<open>['\\\"](?:\\.\\.?/)+(?:[^'\\\"]*/)*?)"
+                    + re.escape(old)
+                    + r"(?P<close>['\\\"])"
+                )
+                updated, count = pattern.subn(
+                    lambda match: match.group("open") + new + match.group("close"),
+                    updated,
+                )
+                replacements += count
+            relative_path = path.relative_to(ROOT).as_posix()
+            for old, new in LOCAL_RENAMES.get(relative_path, {}).items():
+                pattern = re.compile(r"(?P<open>['\\\"])" + re.escape(old) + r"(?P<close>['\\\"])")
+                updated, count = pattern.subn(
+                    lambda match: match.group("open") + new + match.group("close"),
+                    updated,
+                )
+                replacements += count
+            if updated != original:
+                path.write_text(updated, encoding="utf-8", newline="")
+                changed_files += 1
     print(f"File berubah: {changed_files}")
     print(f"Import diperbarui: {replacements}")
     print("Tidak ada perubahan jika script dijalankan ulang setelah semua referensi diperbaiki.")
+
 
 if __name__ == "__main__":
     main()
