@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { randomUUID } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import { TravelProductSnapshotBuilder } from './travel-product-snapshot.builder.js';
 import { TravelProductSnapshotRegistry } from './travel-product-snapshot.registry.js';
 

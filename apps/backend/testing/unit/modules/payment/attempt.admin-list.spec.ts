@@ -5,8 +5,8 @@ import { PaymentAttemptService } from '../../../../src/modules/payment/attempt.s
 import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';
 import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 import { PublicAccessGrantService } from '../../../../src/modules/public-access/grant.service.js';
-import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
-import { OutboxService } from '../../../../src/modules/outbox/service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { CapacityAllocationService } from '../../../../src/modules/scheduling/capacity-allocation.service.js';
 
 describe('PaymentAttemptService admin listing', () => {

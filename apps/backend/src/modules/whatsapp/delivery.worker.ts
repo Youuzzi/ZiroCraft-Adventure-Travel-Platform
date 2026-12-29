@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { isRuntimeMaintenanceActive, PrismaService } from '@zirocraft/database';
 import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
-import { OutboxService } from '../outbox/service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
 
 type ClaimedMessage = { id: string; attempt_count: number; event_type: string };
 type Envelope = { templateName: string; languageCode: string; bodyParameters?: string[] };

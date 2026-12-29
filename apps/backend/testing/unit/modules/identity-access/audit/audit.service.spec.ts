@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AuditService } from '../../../../../src/modules/identity-access/audit/service.js';
+import { AuditService } from '../../../../../src/modules/identity-access/audit/audit.service.js';
 
 describe('AuditService actor provenance', () => {
   it('persists a HUMAN actor with the User ID and no actor reference', async () => {

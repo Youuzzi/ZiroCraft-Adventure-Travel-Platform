@@ -9,7 +9,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import { FinanceExportArtifactStorage } from './finance-export-artifact-storage.service.js';
 import { FinanceExportDatabaseConnections } from './finance-export-database-connections.service.js';
 import { FinanceReportService } from './finance-report.service.js';

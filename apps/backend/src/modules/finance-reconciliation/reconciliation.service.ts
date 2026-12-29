@@ -7,7 +7,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateReconciliationDto } from './dto/create-reconciliation.dto.js';
 
 type Executor = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe'>;

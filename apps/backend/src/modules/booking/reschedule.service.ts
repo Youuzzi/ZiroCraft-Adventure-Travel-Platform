@@ -9,8 +9,8 @@ import {
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
-import { OutboxService } from '../outbox/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
+import { OutboxService } from '../outbox/outbox.service.js';
 import { h3PaymentDeadlineJakarta } from './calendar-policy.js';
 import { CapacityAllocationService } from '../scheduling/capacity-allocation.service.js';
 import {

@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../../common/request-context.js';
-import { AuditService } from '../audit/service.js';
+import { AuditService } from '../audit/audit.service.js';
 import { PasswordHasher } from '../security/password-hasher.js';
 import type { AuthenticatedSession, AuthenticatedUser } from './types.js';
 import { hashSessionToken } from './session-token.js';

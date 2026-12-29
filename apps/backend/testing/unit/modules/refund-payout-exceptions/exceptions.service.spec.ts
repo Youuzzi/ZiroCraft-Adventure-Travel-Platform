@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import type { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 import { RefundPayoutExceptionsService } from '../../../../src/modules/refund-payout-exceptions/exceptions.service.js';
 

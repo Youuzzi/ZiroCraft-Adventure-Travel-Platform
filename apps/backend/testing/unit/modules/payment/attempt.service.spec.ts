@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
-import { OutboxService } from '../../../../src/modules/outbox/service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { PublicAccessGrantService } from '../../../../src/modules/public-access/grant.service.js';
 import { CapacityAllocationService } from '../../../../src/modules/scheduling/capacity-allocation.service.js';
 import { MidtransService } from '../../../../src/modules/payment/midtrans.service.js';

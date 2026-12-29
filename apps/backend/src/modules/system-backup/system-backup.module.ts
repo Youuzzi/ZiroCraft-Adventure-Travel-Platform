@@ -6,8 +6,8 @@ import { WhatsAppModule } from '../whatsapp/whatsapp.module.js';
 import { FinanceOverviewModule } from '../finance-overview/finance-overview.module.js';
 import { RuntimeMaintenanceService } from './runtime-maintenance.service.js';
 import { RuntimeWorkloadCoordinator } from './runtime-workload-coordinator.service.js';
-import { SystemBackupController } from './controller.js';
-import { SystemBackupService } from './service.js';
+import { SystemBackupController } from './system-backup.controller.js';
+import { SystemBackupService } from './system-backup.service.js';
 import { SystemBackupRestoreController } from './restore.controller.js';
 import { SystemBackupRestoreService } from './restore.service.js';
 

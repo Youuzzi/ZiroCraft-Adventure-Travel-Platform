@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../identity-access/audit/service.js';
+import { AuditService } from '../../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../../common/request-context.js';
 import { WhatsAppRecipientProtectionService } from '../../whatsapp/recipient-protection.service.js';
 

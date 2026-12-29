@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import { MediaScannerDatabase } from '../../../../src/modules/media/scanner.database.js';
 import { MediaScannerGateway } from '../../../../src/modules/media/scanner.gateway.js';
 import { MediaScanWorker } from '../../../../src/modules/media/scan.worker.js';

@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
-import { AuditService } from './audit/service.js';
+import { AuditService } from './audit/audit.service.js';
 import { AuditReadController } from './audit/read.controller.js';
 import { AuditReadService } from './audit/read.service.js';
-import { AuthController } from './auth/controller.js';
+import { AuthController } from './auth/auth.controller.js';
 import { IdentityLifecycleController } from './auth/identity-lifecycle.controller.js';
 import { IdentityLifecycleService } from './auth/identity-lifecycle.service.js';
 import { MfaController } from './auth/mfa.controller.js';
 import { MfaService } from './auth/mfa.service.js';
-import { AuthService } from './auth/service.js';
+import { AuthService } from './auth/auth.service.js';
 import { SessionAuthGuard } from './auth/session-auth.guard.js';
 import { PermissionsGuard } from './authorization/permissions.guard.js';
 import { StepUpGuard } from './authorization/step-up.guard.js';

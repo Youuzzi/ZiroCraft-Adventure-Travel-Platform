@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import { CmsTemplateRegistry } from '../../../../src/modules/cms/template.registry.js';
 import { SiteConfigurationRegistry } from '../../../../src/modules/cms/site-configuration.registry.js';
 import { CmsStarterProvisioningService } from '../../../../src/modules/cms/starter-provisioning.service.js';

@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { OutboxService } from '../../../../src/modules/outbox/service.js';
+import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 
 const AGGREGATE_ID = '11111111-1111-4111-8111-111111111111';
 

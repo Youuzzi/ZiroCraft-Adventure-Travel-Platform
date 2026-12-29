@@ -8,7 +8,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { CreateDepartureDto } from './create-departure.dto.js';
 import type { UpdateDepartureDto } from './update-departure.dto.js';
 import type { ReplaceDepartureMeetingPointsDto } from './replace-departure-meeting-points.dto.js';

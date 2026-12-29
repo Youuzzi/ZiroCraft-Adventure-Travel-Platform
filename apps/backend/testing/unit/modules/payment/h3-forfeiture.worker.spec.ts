@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
-import type { OutboxService } from '../../../../src/modules/outbox/service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
+import type { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import type { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 import type { PaymentAttemptService } from '../../../../src/modules/payment/attempt.service.js';
 import { PaymentH3ForfeitureWorker } from '../../../../src/modules/payment/h3-forfeiture.worker.js';

@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import type { MediaStorageGateway } from '../../../../src/modules/media/storage.gateway.js';
 import type { TeamMemberContentDto } from '../../../../src/modules/cms/dto/team-member-content.dto.js';
 import { UpdateTeamMemberProfileDraftDto } from '../../../../src/modules/cms/dto/update-team-member-profile-draft.dto.js';

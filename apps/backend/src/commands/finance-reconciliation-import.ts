@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createDatabaseClient } from '@zirocraft/database';
-import { AuditService } from '../modules/identity-access/audit/service.js';
+import { AuditService } from '../modules/identity-access/audit/audit.service.js';
 
 const sourceColumns = {
   PAYMENT_TRANSACTION: 'payment_transaction_id',

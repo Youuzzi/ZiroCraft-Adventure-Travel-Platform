@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import { CmsSourceService } from '../../../../src/modules/cms/source.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);

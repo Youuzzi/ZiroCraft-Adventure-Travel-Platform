@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
 import { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
-import type { OutboxService } from '../../../../src/modules/outbox/service.js';
+import type { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
 
 const messageId = '11111111-1111-4111-8111-111111111111';

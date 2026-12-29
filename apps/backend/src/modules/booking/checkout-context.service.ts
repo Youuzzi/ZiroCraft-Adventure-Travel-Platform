@@ -10,7 +10,7 @@ import type { Response } from 'express';
 import { PrismaService } from '@zirocraft/database';
 import { auditRequestContext } from '../../common/request-context.js';
 import type { ApiRequest } from '../../common/request-context.js';
-import { AuditService } from '../identity-access/audit/service.js';
+import { AuditService } from '../identity-access/audit/audit.service.js';
 import { CsrfTokenService } from '../identity-access/security/csrf-token.service.js';
 import { DeparturePublicService } from '../scheduling/departure-public.service.js';
 import {

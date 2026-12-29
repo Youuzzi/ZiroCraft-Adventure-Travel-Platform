@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import type { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import type { AuthenticatedUser } from '../../../../src/modules/identity-access/auth/types.js';
 import { MediaDeliveryDatabase } from '../../../../src/modules/media/delivery.database.js';
 import { MediaVisibilityService } from '../../../../src/modules/media/visibility.service.js';

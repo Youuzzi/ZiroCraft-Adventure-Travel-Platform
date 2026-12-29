@@ -7,7 +7,7 @@ import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PNG } from 'pngjs';
 import { PrismaService } from '@zirocraft/database';
-import { AuditService } from '../../../../src/modules/identity-access/audit/service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 import type { AuthenticatedUser } from '../../../../src/modules/identity-access/auth/types.js';
 import { MediaDeliveryDatabase } from '../../../../src/modules/media/delivery.database.js';
 import { MediaDeliveryService } from '../../../../src/modules/media/delivery.service.js';
