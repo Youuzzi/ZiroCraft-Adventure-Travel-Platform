@@ -10,7 +10,7 @@ const deliveryId = '22222222-2222-4222-8222-222222222222';
 
 function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
-  const txQuery = vi.fn(async (sql: string, ...args: unknown[]) => {
+  const txQuery = vi.fn(async (sql: string, ...args: unknown[]): Promise<Array<{ id: string } | { participant_id: string; phone_ciphertext: string } | { booker_id: string; phone: string }>> => {
     if (sql.includes('UPDATE outbox_messages message SET status =')) {
       return options.enabled === false &&
         Array.isArray(args[0]) &&
