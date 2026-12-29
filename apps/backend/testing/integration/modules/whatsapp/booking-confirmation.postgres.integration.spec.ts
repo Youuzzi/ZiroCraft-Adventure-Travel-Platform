@@ -257,7 +257,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     expect(provider.sendTemplate.mock.calls.some((call) => call[0].bodyParameters?.includes('P-WA-0'))).toBe(true);
     const summaryCall = provider.sendTemplate.mock.calls.find((call) => call[0].templateName === 'booking_summary');
     expect(summaryCall?.[0].bodyParameters).toEqual(['BKG-WA-' + bookingId.slice(0, 8), 'wa-confirm-' + bookingId, 'WA-' + bookingId.slice(0, 8), '5', 'Terkonfirmasi']);
-    expect(summaryCall?.[0].bodyParameters?.some((parameter) => parameter.startsWith('P-WA-'))).toBe(false);
+    expect(summaryCall?.[0].bodyParameters?.some((parameter: string) => parameter.startsWith('P-WA-'))).toBe(false);
     expect(provider.sendTemplate.mock.calls.map((call) => call[0].bodyParameters)).toEqual(
       expect.arrayContaining([
         ['Participant 0', expect.any(String), expect.any(String), expect.any(String), 'P-WA-0'],
