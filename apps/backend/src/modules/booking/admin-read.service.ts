@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
+import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 export type BookingReadFilters = {
   q?: string;
@@ -17,6 +18,7 @@ type BookingReadRow = {
   confirmedAt: Date;
   createdAt: Date;
   bookerName: string;
+  bookerNameCiphertext: string | null;
   tripTitle: string;
   departureReference: string;
   departureStartsAt: Date;
@@ -34,7 +36,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
 
 @Injectable()
 export class BookingReadService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pii: ParticipantPiiEncryptionService,
+  ) {}
 
   async list(input: BookingReadFilters) {
     const filters = this.normalize(input);
@@ -91,7 +96,7 @@ export class BookingReadService {
         [
           'SELECT booking.id, booking.booking_reference AS "bookingReference", booking.status AS "bookingStatus",',
           'booking.confirmed_at AS "confirmedAt", booking.created_at AS "createdAt",',
-          'booker.full_name AS "bookerName",',
+          'booker.full_name AS \\"bookerName\\", booker.full_name_ciphertext AS \\"bookerNameCiphertext\\",',
           "COALESCE(revision.content_snapshot->'content'->>'title', product.slug) AS \"tripTitle\",",
           'departure.departure_reference AS "departureReference",',
           'cohort_departures.departure_cohorts AS "departureCohorts",',
@@ -126,7 +131,9 @@ export class BookingReadService {
         bookingStatus: row.bookingStatus,
         confirmedAt: row.confirmedAt,
         createdAt: row.createdAt,
-        bookerName: row.bookerName,
+        bookerName: row.bookerNameCiphertext
+          ? this.pii.decrypt(row.bookerNameCiphertext, 'BOOKER_NAME')
+          : row.bookerName,
         tripTitle: row.tripTitle,
         departureReference: row.departureReference,
         departureStartsAt: row.departureStartsAt,
