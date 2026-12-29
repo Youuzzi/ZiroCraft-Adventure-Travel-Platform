@@ -4825,3 +4825,12 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Commit perbaikan integration fixture: `57c150ac89352561674d978f954452b7553da74f`. Commit perbaikan unit fixture: `5dad8059f61eaec2174b453fd41a719f655cd8ac`.
 - **Validasi:** belum ada test/typecheck lokal yang dijalankan dari sesi ini. CI exact-head untuk commit terbaru harus menjadi bukti bahwa seluruh tiga diagnostic hilang; jangan menganggap perbaikan selesai hanya karena patch diterima GitHub.
 - PR #177 tetap OPEN/DRAFT, base `main`; `main` tidak disentuh dan PR tidak di-merge.
+
+### 9.442 — CI follow-up: memperbaiki inferensi tipe mock SQL WhatsApp
+
+- CI #5502 pada HEAD `53463d4c393a324d77a094e8ac16754b6deae555` mengonfirmasi bahwa perbaikan constructor worker dan PostgreSQL fixtures telah melewati langkah sebelumnya, tetapi `rush typecheck` masih gagal pada `delivery.worker.spec.ts:112`.
+- Akar masalah tersisa bukan bentuk row test yang belum disebutkan dalam union `txQuery`, melainkan inferensi tipe terpisah pada mock `query`: beberapa cabang return menentukan union row tanpa `full_name_ciphertext`, sehingga `mockResolvedValue` menolak fixture encrypted participant.
+- Perbaikan: hasil mock `query` kini diberi tipe eksplisit `Promise<Array<Record<string, unknown>>>`, sesuai karakteristik mock raw SQL dan menghindari union inferensi cabang yang tidak lengkap. Tidak mengubah production code.
+- Commit koreksi: `35b1f5f7d43c7488b1fb79a93d1c762ab93a12d2`.
+- CI #5503 berjalan pada exact HEAD tersebut; hasil typecheck, unit/integration tests, dan seluruh job masih menunggu. Tidak ada klaim lulus sebelum run selesai.
+- PR #177 tetap OPEN/DRAFT, base `main`; `main` tidak disentuh.
