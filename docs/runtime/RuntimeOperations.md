@@ -2160,3 +2160,22 @@ Lakukan upgrade pada maintenance window dengan API dan worker dihentikan agar wr
 5. Verifikasi schema assertions dan uji pembacaan/pencatatan Permit dengan akun Admin yang memiliki permission khusus. Baru setelah itu hidupkan kembali API/worker.
 
 Pada database baru tanpa kode izin lama, kedua migration dapat diterapkan langsung dan command backfill menjadi no-op. Jika backfill menemukan nilai kosong/invalid atau keadaan kolom ganda yang tidak konsisten, command berhenti tanpa mencetak PII; jangan memaksa migration contract. Pulihkan dari backup atau investigasi data sebelum melanjutkan.
+
+
+## Enkripsi PII Booker dan peserta Booking — prosedur upgrade bertahap
+
+Key `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` dan `PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION` harus diprovisikan per instalasi dari secret manager. Setiap key adalah Base64 tepat 32 byte. Jangan pernah menyalin key ke Git, file contoh, log, atau tiket. Reader harus memiliki seluruh key version yang dibutuhkan ciphertext/backup.
+
+Migration `20261230100000_booking_pii_encryption_expand` hanya menambahkan kolom ciphertext nullable pada Booker dan BookingParticipant. Migration ini tidak melakukan backfill, tidak mengubah plaintext, dan tidak menghapus kolom legacy.
+
+### Urutan operasional
+
+1. Ambil dan verifikasi backup sesuai kebijakan instalasi. Pastikan database target, versi schema, key V1/V2, dan akses operator telah diidentifikasi.
+2. Deploy artifact yang berisi schema expand, checkout dual-write, consumer yang kompatibel, dan command PII. Jalankan migration expand melalui deployment pipeline; jangan jalankan contract migration yang belum tersedia.
+3. Dari folder `apps/backend`, build artifact backend agar command berada di `dist/commands`. Jalankan `rushx booking:pii:backfill` dengan `DATABASE_URL` dan key PII pada environment proses. Command mengenkripsi row yang belum memiliki ciphertext, memverifikasi ciphertext yang sudah ada pada row yang diproses, memakai batch/row lock, dan mempertahankan plaintext.
+4. Jalankan `rushx booking:pii:verify` pada database yang sama. Command read-only memeriksa coverage, dekripsi berdasarkan purpose/key version, dan kecocokan dengan plaintext sumber selama masa transisi. Exit code non-zero atau counter missing/decrypt failure/mismatch berarti hentikan rollout; jangan memaksa lanjut.
+5. Pastikan checkout baru dual-write ciphertext dan plaintext selama masa kompatibilitas; pastikan BookingRead, ParticipantRead yang berizin, dan WhatsApp menggunakan purpose dekripsi yang benar. Uji pencarian Admin, akses tanpa permission, kegagalan key, dan seluruh jalur notifikasi.
+6. Jangan menghapus/men-null plaintext melalui backfill. Pencarian substring Booker/peserta masih bergantung pada kolom plaintext; strategi pengganti harus disetujui dan diuji sebelum kolom legacy dapat dikontrakkan.
+7. Migration contract/kolom drop hanya boleh dirancang dan dijalankan melalui perubahan forward-only terpisah setelah data preflight, seluruh consumer, trigger/CHECK, retention/anonymization, pencarian, key recovery, dan backup/restore telah diverifikasi. Tidak ada contract migration pada tahap expand ini.
+
+Command tidak mencetak nilai PII, ciphertext, key, atau row identifier; output hanya agregat jumlah dan status. Command harus dihentikan bila key tidak tersedia/invalid atau data tidak dapat diverifikasi. Jalankan pada maintenance window yang disetujui bila beban/lock database mengharuskannya; jangan menganggap hasil source-level atau unit test sebagai bukti data production telah ter-backfill.
