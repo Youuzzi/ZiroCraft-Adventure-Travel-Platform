@@ -92,17 +92,40 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     enqueue: vi.fn().mockResolvedValue({ outboxMessageId: '44444444-4444-4444-8444-444444444444' }),
   };
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
+  const pii = { decrypt: vi.fn((ciphertext: string) => ciphertext) };
   const worker = new WhatsAppDeliveryWorker(
     prisma as unknown as PrismaService,
     client as unknown as WhatsAppCloudApiClient,
     deliveries as unknown as WhatsAppDeliveryPersistence,
     outbox as unknown as OutboxService,
-    { decrypt: vi.fn((ciphertext: string) => ciphertext) } as never,
+    pii as never,
   );
-  return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client, outbox };
+  return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client, outbox, pii };
 }
 
 describe('WhatsAppDeliveryWorker', () => {
+  it('decrypts participant name with the participant-name purpose for confirmation templates', async () => {
+    const f = fixture();
+    f.query.mockResolvedValue([
+      {
+        full_name: 'Legacy plaintext name',
+        full_name_ciphertext: 'encrypted-participant-name',
+        booking_reference: 'NUN-ONE',
+        participant_reference: 'PAX-ONE',
+        departure_reference: 'DEP-ONE',
+        trip_title: 'Trip One',
+      },
+    ]);
+    const readParameters = Reflect.get(f.worker, 'bookingConfirmationParameters') as (
+      participantId: string,
+    ) => Promise<{ full_name: string } | null>;
+
+    const result = await readParameters.call(f.worker, '33333333-3333-4333-8333-333333333333');
+
+    expect(result?.full_name).toBe('encrypted-participant-name');
+    expect(f.pii.decrypt).toHaveBeenCalledWith('encrypted-participant-name', 'PARTICIPANT_NAME');
+  });
+
   it('cancels queued automatic messages while automation is OFF before claiming work', async () => {
     const f = fixture({ eventType: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1', enabled: false });
     await f.worker.processBatch();
