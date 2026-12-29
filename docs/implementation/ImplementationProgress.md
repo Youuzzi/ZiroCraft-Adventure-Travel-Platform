@@ -4611,3 +4611,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Perubahan:** rute diperbaiki dan kedua halaman pemulihan kata sandi dicatat tanpa mengubah kontrak API atau perilaku UI.
 - **Verifikasi:** source route aktual ditemukan pada `apps/frontend/src/app/(auth)/invite/accept/page.tsx`, `forgot-password/page.tsx`, dan `password/reset/page.tsx`; `git diff --check` lulus. CI terbaru belum dapat diperiksa karena koneksi TLS GitHub gagal pada percobaan query.
 - **Status:** dokumentasi route diperbarui; CI remote perlu diperiksa ulang.
+
+## Audit D5 — heading kontrak System Backup (2026-12-29)
+
+- **Temuan:** D5 memiliki dua heading `### 10. Kesalahan domain` berurutan pada bagian System Backup. Isi heading pertama menjelaskan otorisasi/batas aktivasi, sedangkan heading kedua memuat tabel kode error. Heading penerimaan setelahnya bernomor 11.
+- **Perubahan:** heading pertama diganti menjadi `Otorisasi dan batas aktivasi`; bagian kesalahan dan penerimaan dinomori ulang menjadi 11 dan 12. Tidak ada kontrak endpoint atau isi tabel yang diubah.
+- **Verifikasi:** audit heading dan pencarian referensi anchor selesai; `git diff --check` lulus dan Prettier `--check` D5 lulus.
+- **Status:** koreksi struktur D5 selesai dan terverifikasi lokal; hasil CI commit terkait masih perlu dipantau.

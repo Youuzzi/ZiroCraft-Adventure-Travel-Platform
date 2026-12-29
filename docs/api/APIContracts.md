@@ -1752,11 +1752,11 @@ Seluruh endpoint berikut Owner-only. Permission dan role mapping ditetapkan pada
 
 Restore job yang terhenti sebelum maintenance marker dan sebelum journal/swap dimulai ditandai `FAILED` dengan safe code `SYSTEM_BACKUP_RESTORE_INTERRUPTED_BEFORE_SWAP`; Owner boleh mengulang confirm setelah preflight ulang, fresh MFA, reason, exact phrase, dan Idempotency-Key baru. State `QUARANTINED` atau journal fase non-terminal tidak dapat di-retry melalui confirm. Upload/verification alone never restores data. Both upload and confirm endpoints are idempotent for the same actor/key/payload and cannot create a second active restore. Conflicting payloads return deterministic conflict. If deployment preflight fails, no restore job may transition to execution. Restore failure/rollback uncertainty leaves the installation quarantined. Post-restore Owner/RBAC/MFA/session, AuditEvent/Outbox, media, Legal Hold/retention, and provider side effects must be reviewed under [Operasional Runtime](../runtime/RuntimeOperations.md). This API is not available to ADMIN even if other CMS permissions are granted.
 
-### 10. Kesalahan domain
+### 10. Otorisasi dan batas aktivasi
 
 Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md). Tabel route pada dokumen ini hanya memetakan capability ke endpoint; tabel ini tidak membuat katalog permission kedua. Restricted Evidence bersifat opsional dan tidak aktif pada NUN V1. Permission Legal Hold/retention target baru dapat digunakan setelah schema/runtime gate [Skema Basis Data](../database/DatabaseSchema.md)/[Operasional Runtime](../runtime/RuntimeOperations.md) terpenuhi; generic Booking/Participant retention bukan scope V1.
 
-### 10. Kesalahan domain
+### 11. Kesalahan domain
 
 | Kode kesalahan                           | HTTP | Kondisi                                                                                                                                                                                            |
 | ---------------------------------------- | ---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1781,7 +1781,7 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | `LEGAL_HOLD_ACTIVE`                      |  409 | Record masih berada dalam Legal Hold aktif                                                                                                                                                         |
 | `RETENTION_POLICY_NOT_APPROVED`          |  409 | Policy belum berstatus ACTIVE/disetujui                                                                                                                                                            |
 
-### 11. Penerimaan dan bukti rilis
+### 12. Penerimaan dan bukti rilis
 
 Skenario penerimaan, ketergantungan, risiko tersisa, dan gerbang produksi Operations/Finance/Outbox ditetapkan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md). MediaAsset upload/claim/read, Finance archive generation, Legal Hold, worker/Outbox lifecycle, dan destructive boundary dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md); SQL event/schema berada pada [Skema Basis Data](../database/DatabaseSchema.md). Status runtime per route, source dan evidence pengujian, exact SHA, dan verifikasi environment hanya dicatat pada tracker `ImplementationProgress.md`.
 
