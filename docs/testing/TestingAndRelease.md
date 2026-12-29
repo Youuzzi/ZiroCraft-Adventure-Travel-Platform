@@ -1484,6 +1484,25 @@ Skenario berikut melengkapi cakupan pengujian lintas domain yang sebelumnya belu
 - **Search/filter/export/report tidak menerima atau mengeluarkan full NIK:** pencarian menggunakan mekanisme yang disetujui tanpa plaintext leakage.
 - **Backup/restore dan log redaction tidak mengubah NIK menjadi plaintext atau menghilangkan key-version provenance.:**
 
+### Enkripsi PII Booker dan peserta Booking
+
+- **Purpose isolation:** setiap field menggunakan purpose AAD yang tepat; ciphertext BOOKER_NAME tidak dapat didekripsi sebagai BOOKER_EMAIL/PHONE atau PARTICIPANT_NAME, dan seluruh purpose baru tidak dapat dipertukarkan.
+- **Backward compatibility:** ciphertext lama untuk NIK, REGISTERED_ADDRESS, HEALTH_NOTES, WHATSAPP_RECIPIENT, dan PERMIT_CODE tetap dapat dibaca dengan purpose/key version lama; penambahan purpose tidak mengubah AAD lama.
+- **Key versions:** writer mengikuti active version; reader mendukung V1/V2; key hilang, salah ukuran, versi tidak dikenal, tag rusak, ciphertext malformed, atau purpose salah ditolak tanpa plaintext fallback.
+- **Checkout dual-write atomik:** Booker name/email/phone dan peserta name/DOB/gender/emergency contact disimpan sebagai ciphertext pada transaksi Booking yang sama; kegagalan enkripsi membatalkan checkout seluruhnya. Kolom plaintext dipertahankan selama compatibility window.
+- **Permit code contract:** checkout menulis `hiking_booking_code_ciphertext` dengan purpose PERMIT_CODE; tidak mereferensikan kolom plaintext yang telah dihapus.
+- **Backfill resumable:** batch hanya mengisi ciphertext yang belum ada; plaintext tidak diubah/dihapus; ciphertext existing diverifikasi terhadap source pada row yang diproses; empty legacy value, purpose mismatch, decrypt failure, dan mismatch menyebabkan batch gagal tanpa PII di output.
+- **Backfill concurrency:** row lock mencegah lost update; re-run idempoten; transaksi gagal tidak meninggalkan ciphertext parsial; batch limit/timeout dan lock behavior diuji pada PostgreSQL.
+- **Verification read-only:** seluruh Booker/Participant row dipindai; missing ciphertext, decrypt failure, purpose/key version salah, dan plaintext-ciphertext mismatch dihitung; hasil hanya aggregate counter dan exit code.
+- **Authorized read:** BookingRead mempertahankan output Booker yang sudah ada dan mendekripsi purpose BOOKER_NAME; ParticipantRead hanya mendekripsi PARTICIPANT_NAME pada jalur participant.pii.read dan tetap tidak mengambil PII saat permission tidak ada.
+- **WhatsApp:** nama peserta didekripsi dengan PARTICIPANT_NAME dan nomor Booker dengan BOOKER_PHONE hanya di worker delivery; Outbox tidak menyimpan plaintext recipient/nama; recipient peserta tetap memakai WHATSAPP_RECIPIENT.
+- **Legacy fallback selama transisi:** row tanpa ciphertext masih dapat memakai plaintext hanya sebelum contract state; setelah coverage/consumer cutover, jalur legacy harus ditutup dengan contract migration dan tidak boleh menjadi fallback diam-diam.
+- **Pencarian nama:** pencarian substring yang masih menggunakan plaintext harus tetap berfungsi selama transisi; contract drop ditolak sampai strategi pencarian pengganti disetujui dan uji precision/recall serta kebocoran indeks selesai.
+- **Sensitive fields without consumer:** emergency contact relationship/name/phone dan special notes tidak boleh mendapat endpoint/decryption scope umum hanya karena tersedia ciphertext.
+- **Logging and audit:** output command, log, AuditEvent, Outbox, idempotency snapshot, dan error tidak boleh mengandung plaintext PII, ciphertext, key, atau full provider payload.
+- **Migration compatibility:** clean database deploy dan upgrade database representatif diuji; expand migration hanya menambah nullable columns; contract migration harus fail-fast bila ada missing/invalid ciphertext dan tidak boleh menghapus plaintext sebelum seluruh gerbang terpenuhi.
+- **Restore and rotation:** backup/restore mempertahankan key version yang diperlukan; V1 tidak dipensiunkan selama ciphertext/backup yang sah masih memerlukannya; key loss/tamper mempertahankan fail-closed behavior.
+
 ### Private Trip Request (warisan/ditunda)
 
 > Legacy/deferred test cases. Tidak termasuk acceptance V1 dan tidak boleh digunakan untuk menyatakan Private Trip runtime selesai. Private Trip katalog publik wajib diuji melalui alur Booking standar dan price tier.
