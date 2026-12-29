@@ -23,11 +23,19 @@ type Envelope = {
   templateName: string;
   languageCode: string;
   bodyParameters?: string[];
-  notificationKind?: 'BOOKING_CONFIRMED';
+  notificationKind?: 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY';
 };
 type BookingConfirmationRecipient = {
   participant_id: string;
   phone_ciphertext: string | null;
+};
+type BookingSummaryRecipient = { booker_id: string; phone: string | null };
+type BookingSummaryParameters = {
+  booking_reference: string;
+  trip_title: string;
+  departure_references: string;
+  participant_count: number;
+  confirmation_status: string;
 };
 type BookingConfirmationParameters = {
   full_name: string;
@@ -42,7 +50,9 @@ const MANUAL_EVENT = 'WHATSAPP_MANUAL_TEMPLATE_V1';
 const FORFEITURE_EVENT = 'booking.participant.forfeited.v1';
 const BOOKING_CONFIRMED_EVENT = 'BOOKING_CONFIRMED';
 const BOOKING_CONFIRMATION_EVENT = 'WHATSAPP_BOOKING_CONFIRMATION_V1';
+const BOOKING_SUMMARY_EVENT = 'WHATSAPP_BOOKING_SUMMARY_V1';
 const SETTING_KEY = 'whatsapp.automation.enabled';
+const E164_PATTERN = /^\\+[1-9]\\d{7,14}$/;
 
 function parseEnvelope(value: unknown): Envelope {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -53,7 +63,7 @@ function parseEnvelope(value: unknown): Envelope {
     !/^[a-z][a-z0-9_]{0,511}$/.test(row.templateName) ||
     typeof row.languageCode !== 'string' ||
     !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode) ||
-    (row.notificationKind !== undefined && row.notificationKind !== 'BOOKING_CONFIRMED') ||
+    (row.notificationKind !== undefined && !['BOOKING_CONFIRMED', 'BOOKING_SUMMARY'].includes(String(row.notificationKind))) ||
     (row.bodyParameters !== undefined &&
       (!Array.isArray(row.bodyParameters) ||
         row.bodyParameters.length > 20 ||
@@ -67,7 +77,7 @@ function parseEnvelope(value: unknown): Envelope {
     ...(row.bodyParameters === undefined ? {} : { bodyParameters: row.bodyParameters as string[] }),
     ...(row.notificationKind === undefined
       ? {}
-      : { notificationKind: row.notificationKind as 'BOOKING_CONFIRMED' }),
+      : { notificationKind: row.notificationKind as 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY' }),
   };
 }
 
@@ -139,6 +149,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
             FORFEITURE_EVENT,
             BOOKING_CONFIRMED_EVENT,
             BOOKING_CONFIRMATION_EVENT,
+            BOOKING_SUMMARY_EVENT,
           ],
           this.workerId,
         );
@@ -203,6 +214,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           FORFEITURE_EVENT,
           BOOKING_CONFIRMED_EVENT,
           BOOKING_CONFIRMATION_EVENT,
+          BOOKING_SUMMARY_EVENT,
         ],
       );
 
@@ -319,6 +331,32 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           this.deliveries.revealRecipient(recipient.phone_ciphertext),
         );
       }
+      const bookers = await tx.$queryRawUnsafe<BookingSummaryRecipient[]>(
+        'SELECT booker.id::text AS booker_id, booker.phone FROM bookings booking ' +
+          'INNER JOIN bookers booker ON booker.id = booking.booker_id ' +
+          "WHERE booking.id = $1::uuid AND booking.status = 'CONFIRMED' FOR UPDATE OF booker",
+        message.aggregate_id,
+      );
+      const booker = bookers[0];
+      if (booker) {
+        const summary = await this.outbox.enqueue(tx, {
+          deduplicationKey: 'whatsapp:booking-summary:' + message.id + ':' + booker.booker_id,
+          eventType: BOOKING_SUMMARY_EVENT,
+          eventVersion: 1,
+          aggregateType: 'BOOKING',
+          aggregateId: message.aggregate_id,
+          payload: { notificationKind: 'BOOKING_SUMMARY' },
+        });
+        if (!booker.phone || !E164_PATTERN.test(booker.phone)) {
+          await tx.$executeRawUnsafe(
+            "UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = NOW(), " +
+              "last_error = 'WHATSAPP_BOOKER_RECIPIENT_UNAVAILABLE' WHERE id = $1::uuid AND status = 'PENDING'",
+            summary.outboxMessageId,
+          );
+        } else {
+          await this.deliveries.createPending(tx, summary.outboxMessageId, booker.phone);
+        }
+      }
       const completed = await tx.$executeRawUnsafe(
         "UPDATE outbox_messages SET status = 'PROCESSED', processed_at = NOW(), lease_owner = NULL, " +
           'lease_until = NULL, last_error = NULL WHERE id = $1::uuid AND event_type = $2 ' +
@@ -378,6 +416,26 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     return rows[0] ?? null;
   }
 
+  private async bookingSummaryParameters(bookingId: string): Promise<BookingSummaryParameters | null> {
+    const rows = await this.prisma.$queryRawUnsafe<BookingSummaryParameters[]>(
+      'SELECT booking.booking_reference, ' +
+        "COALESCE(revision.content_snapshot #>> '{content,title}', product.slug) AS trip_title, " +
+        "COALESCE(STRING_AGG(DISTINCT departure.departure_reference, ', ' ORDER BY departure.departure_reference), booking.departure_id::text) AS departure_references, " +
+        'COUNT(DISTINCT participant.id)::int AS participant_count, ' +
+        "'Terkonfirmasi'::text AS confirmation_status " +
+        'FROM bookings booking ' +
+        'INNER JOIN travel_products product ON product.id = booking.travel_product_id ' +
+        'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id ' +
+        'LEFT JOIN booking_participants participant ON participant.booking_id = booking.id AND participant.status = \'ACTIVE\' ' +
+        'LEFT JOIN booking_participant_departure_assignments assignment ON assignment.booking_participant_id = participant.id AND assignment.booking_id = booking.id AND assignment.status = \'ACTIVE\' ' +
+        'LEFT JOIN departures departure ON departure.id = assignment.departure_id ' +
+        "WHERE booking.id = $1::uuid AND booking.status = 'CONFIRMED' " +
+        'GROUP BY booking.id, product.slug, revision.content_snapshot',
+      bookingId,
+    );
+    return rows[0] ?? null;
+  }
+
   private async cancelDisabledAutomaticMessages(): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
@@ -385,7 +443,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           "WHERE message.event_type = ANY($1::varchar[]) AND message.status IN ('PENDING', 'RETRY_WAIT') " +
           "AND NOT EXISTS (SELECT 1 FROM app_settings setting WHERE setting.setting_key = $2 AND setting.setting_value = 'true'::jsonb) " +
           'RETURNING message.id::text AS id',
-        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT],
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT, BOOKING_SUMMARY_EVENT],
         SETTING_KEY,
       );
       if (rows.length)
@@ -477,7 +535,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       deliveryId = row?.id;
       if (!row || !deliveryId) throw new Error('WHATSAPP_DELIVERY_RECORD_MISSING');
       if (
-        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT].includes(row.event_type) &&
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT, BOOKING_SUMMARY_EVENT].includes(row.event_type) &&
         !(await this.automationEnabledForEvent(message.id))
       ) {
         await this.cancelClaimed(message.id, deliveryId);
@@ -498,6 +556,20 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           parameters.departure_reference,
           parameters.participant_reference,
         ];
+      } else if (envelope.notificationKind === 'BOOKING_SUMMARY') {
+        const parameters = await this.bookingSummaryParameters(row.aggregate_id);
+        if (!parameters) {
+          await this.cancelClaimed(message.id, deliveryId, 'BOOKING_NOT_ELIGIBLE');
+          return;
+        }
+        const templateName = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME?.trim() ?? '';
+        const languageCode = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
+        if (!/^[a-z][a-z0-9_]{0,511}$/.test(templateName) || !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)) {
+          throw new Error('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NOT_CONFIGURED');
+        }
+        bodyParameters = [parameters.booking_reference, parameters.trip_title, parameters.departure_references, String(parameters.participant_count), parameters.confirmation_status];
+        envelope.templateName = templateName;
+        envelope.languageCode = languageCode;
       }
       const recipient = await this.deliveries.revealForActiveLease(
         this.prisma,
@@ -506,7 +578,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       );
       if (!recipient) throw new Error('WHATSAPP_RECIPIENT_LEASE_UNAVAILABLE');
       if (
-        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT].includes(row.event_type) &&
+        [AUTOMATIC_EVENT, BOOKING_CONFIRMATION_EVENT, BOOKING_SUMMARY_EVENT].includes(row.event_type) &&
         !(await this.automationEnabledForEvent(message.id))
       ) {
         await this.cancelClaimed(message.id, deliveryId);
