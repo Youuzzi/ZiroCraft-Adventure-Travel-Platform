@@ -52,7 +52,7 @@ const BOOKING_CONFIRMED_EVENT = 'BOOKING_CONFIRMED';
 const BOOKING_CONFIRMATION_EVENT = 'WHATSAPP_BOOKING_CONFIRMATION_V1';
 const BOOKING_SUMMARY_EVENT = 'WHATSAPP_BOOKING_SUMMARY_V1';
 const SETTING_KEY = 'whatsapp.automation.enabled';
-const E164_PATTERN = /^\\+[1-9]\\d{7,14}$/;
+const E164_PATTERN = /^\+[1-9]\d{7,14}$/;
 
 function parseEnvelope(value: unknown): Envelope {
   if (!value || typeof value !== 'object' || Array.isArray(value))
