@@ -40,7 +40,7 @@ def main() -> None:
         updated = original
         for old, new in RENAMES.items():
             # Only rewrite relative module specifiers, preserving their relative prefix.
-            pattern = re.compile(r"(?P<open>['\"](?:\\.{1,2}/)+)" + re.escape(old) + r"(?P<close>['\"])")
+            pattern = re.compile(r"(?P<open>['\"](?:\\.\\.?/)+)" + re.escape(old) + r"(?P<close>['\"])")
             updated, count = pattern.subn(lambda m: m.group("open") + new + m.group("close"), updated)
             replacements += count
         if updated != original:
