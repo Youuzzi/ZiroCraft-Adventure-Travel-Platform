@@ -5,6 +5,7 @@ import type { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cl
 import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
 import type { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
+import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -198,6 +199,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       provider as unknown as WhatsAppCloudApiClient,
       deliveries,
       new OutboxService(),
+      new ParticipantPiiEncryptionService(),
     );
 
     vi.stubEnv('WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME', 'booking_confirmation');
@@ -311,6 +313,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
         provider as unknown as WhatsAppCloudApiClient,
         {} as WhatsAppDeliveryPersistence,
         {} as OutboxService,
+        new ParticipantPiiEncryptionService(),
       );
       await worker.processBatch();
 
