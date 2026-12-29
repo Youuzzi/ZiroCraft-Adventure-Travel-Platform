@@ -218,8 +218,14 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       'whatsapp:booking-confirmed:' + outboxId + ':%',
     );
     expect(provider.sendTemplate).toHaveBeenCalledTimes(5);
-    expect(provider.sendTemplate.mock.calls.map((call) => call[0].bodyParameters?.[4])).toEqual(
-      expect.arrayContaining(['P-WA-0', 'P-WA-1', 'P-WA-2', 'P-WA-3', 'P-WA-4']),
+    expect(provider.sendTemplate.mock.calls.map((call) => call[0].bodyParameters)).toEqual(
+      expect.arrayContaining([
+        ['Participant 0', expect.any(String), expect.any(String), expect.any(String), 'P-WA-0'],
+        ['Participant 1', expect.any(String), expect.any(String), expect.any(String), 'P-WA-1'],
+        ['Participant 2', expect.any(String), expect.any(String), expect.any(String), 'P-WA-2'],
+        ['Participant 3', expect.any(String), expect.any(String), expect.any(String), 'P-WA-3'],
+        ['Participant 4', expect.any(String), expect.any(String), expect.any(String), 'P-WA-4'],
+      ]),
     );
     expect(messages).toHaveLength(5);
     expect(
