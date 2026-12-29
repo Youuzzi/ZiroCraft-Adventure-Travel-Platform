@@ -140,6 +140,18 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Pencarian nama Admin masih membaca kolom plaintext sementara. Menghapus plaintext akan mengubah kemampuan pencarian substring; tidak ada blind-index/token search yang ditambahkan tanpa threat model dan keputusan eksplisit. Pertahankan kolom plaintext sampai strategi pencarian/retensi disepakati dan seluruh consumer terpetakan.
 - Tidak ada kolom plaintext yang dihapus atau dinull-kan oleh perubahan fase ini. Contract migration tetap ditahan sampai verification penuh, preflight database target, dan keputusan pencarian nama selesai.
 
+## Fase 1 — langkah 6: consumer cutover dan sinkronisasi D8–D10 (2026-12-30)
+
+- BookingRead, ParticipantRead, dan WhatsApp worker sekarang membaca ciphertext untuk field Booker/participant yang memang sudah mereka konsumsi. Decryption memakai purpose spesifik dan jalur permission existing; fallback plaintext hanya untuk row legacy selama masa transisi.
+- Test unit diperbarui untuk dependency injection dan mencakup dekripsi nama Booker, nama peserta pada Participants workspace, nama peserta pada template WhatsApp, serta nomor Booker pada ringkasan WhatsApp. Source test telah ditulis; belum ada bukti eksekusi.
+- D8 `SecuritySpecification.md` §9.1 diperbarui untuk daftar purpose AAD lengkap, field scope, fail-closed behavior, expand/backfill/verify/consumer-cutover/contract, dan larangan plaintext removal sebelum seluruh gerbang selesai.
+- D9 `RuntimeOperations.md` ditambah prosedur upgrade bertahap untuk migration expand, command `booking:pii:backfill`, command read-only `booking:pii:verify`, dan larangan contract/drop sebelum preflight, consumer, search, key recovery, serta backup/restore siap.
+- D10 `TestingAndRelease.md` ditambah acceptance matrix purpose isolation, dual-write, backfill concurrency/re-run, verify, authorization, WhatsApp, legacy search, logging, migration compatibility, dan restore/rotation.
+- Pencarian substring nama masih menggunakan kolom plaintext; ini disengaja selama transisi. Tidak ada blind index baru atau penghapusan plaintext yang dilakukan. Emergency contact/special notes belum memiliki consumer decryption.
+- Checkout permit code sekarang menulis ciphertext sesuai kolom hasil migration contract. Temuan mismatch source/schema/migration ditutup pada jalur checkout tersebut.
+- **Fase 1 belum selesai:** command backfill/verify belum dieksekusi, exact-head CI belum tersedia, dan PostgreSQL integration/migration/catalog tests belum dijalankan. Tidak ada klaim database target telah dimigrasikan atau data historis telah terenkripsi.
+- PR #177 tetap OPEN/DRAFT dan base `main`; `main` tidak diubah. Semua perubahan fase ini berada pada branch remediation.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
