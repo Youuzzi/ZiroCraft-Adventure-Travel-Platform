@@ -122,6 +122,14 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Belum dilakukan consumer cutover. Admin read, participant read, dan WhatsApp masih dapat membaca kolom plaintext. Jangan menjalankan contract migration atau menghapus plaintext sebelum consumer cutover, pencarian nama, constraint/trigger, dan verification report selesai.
 - Belum ada klaim bahwa migration/command/typecheck/unit tests lulus. CI exact HEAD dan PostgreSQL integration wajib diperiksa setelah rangkaian source changes stabil.
 
+## Fase 1 — langkah 4: verifikasi ciphertext dan koreksi permit checkout (2026-12-30)
+
+- Command `booking:pii:verify` ditambahkan sebagai pemeriksaan read-only untuk seluruh Booker dan peserta. Command memeriksa coverage, dekripsi per purpose, dan kecocokan ciphertext dengan plaintext legacy saat keduanya tersedia. Hasil hanya agregat counter; nilai PII tidak dicetak. Command mengembalikan exit code gagal bila ada field hilang, gagal didekripsi, atau mismatch.
+- Ditemukan dan diperbaiki ketidaksesuaian checkout permit code: setelah migration `20261226171000_permit_code_encryption_contract` menghapus kolom plaintext `hiking_booking_code`, checkout masih mencoba menulis kolom lama. Checkout sekarang menulis `hiking_booking_code_ciphertext` menggunakan purpose `PERMIT_CODE`, sesuai schema dan migration contract.
+- Command backfill dan verify sudah memiliki script package masing-masing. Keduanya belum dijalankan karena assistant tidak memiliki koneksi ke database instalasi target.
+- Perlu pengujian command pada PostgreSQL representatif, termasuk resume/re-run, row kosong/NULL, ciphertext rusak, ciphertext purpose salah, key version v1/v2, dan perubahan concurrent. Tidak boleh menganggap source commit sebagai bukti bahwa command sudah aman dijalankan pada production.
+- Consumer Admin/WhatsApp dan pencarian nama belum dipindahkan ke ciphertext. Plaintext masih dipertahankan untuk kompatibilitas; tahap contract/drop plaintext belum dimulai.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
