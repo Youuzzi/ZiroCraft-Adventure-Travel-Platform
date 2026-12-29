@@ -10,7 +10,7 @@ const deliveryId = '22222222-2222-4222-8222-222222222222';
 
 function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
-  const txQuery = vi.fn(async (sql: string, ...args: unknown[]): Promise<Array<{ id: string } | { participant_id: string; phone_ciphertext: string } | { booker_id: string; phone: string }>> => {
+  const txQuery = vi.fn(async (sql: string, ...args: unknown[]): Promise<Array<{ id: string } | { participant_id: string; phone_ciphertext: string } | { booker_id: string; phone: string | null; phone_ciphertext?: string | null }>> => {
     if (sql.includes('UPDATE outbox_messages message SET status =')) {
       return options.enabled === false &&
         Array.isArray(args[0]) &&
@@ -124,6 +124,48 @@ describe('WhatsAppDeliveryWorker', () => {
 
     expect(result?.full_name).toBe('encrypted-participant-name');
     expect(f.pii.decrypt).toHaveBeenCalledWith('encrypted-participant-name', 'PARTICIPANT_NAME');
+  });
+
+  it('decrypts Booker WhatsApp recipient from Booker-purpose ciphertext', async () => {
+    const previousName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = 'booking_confirmation';
+    process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = 'id';
+    const f = fixture();
+    f.pii.decrypt.mockReturnValue('+6281234567890');
+    f.txQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('FROM booking_participants participant')) return [];
+      if (sql.includes('SELECT booker.id::text AS booker_id')) {
+        return [{
+          booker_id: '55555555-5555-4555-8555-555555555555',
+          phone: null,
+          phone_ciphertext: 'encrypted-booker-phone',
+        }];
+      }
+      return [];
+    });
+    const enqueue = Reflect.get(f.worker, 'enqueueBookingConfirmations') as (
+      message: { id: string; attempt_count: number; event_type: string; aggregate_id: string },
+    ) => Promise<void>;
+    try {
+      await enqueue.call(f.worker, {
+        id: messageId,
+        attempt_count: 1,
+        event_type: 'BOOKING_CONFIRMED',
+        aggregate_id: '33333333-3333-4333-8333-333333333333',
+      });
+      expect(f.pii.decrypt).toHaveBeenCalledWith('encrypted-booker-phone', 'BOOKER_PHONE');
+      expect(f.deliveries.createPending).toHaveBeenCalledWith(
+        expect.anything(),
+        '44444444-4444-4444-8444-444444444444',
+        '+6281234567890',
+      );
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
+      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+      else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
+    }
   });
 
   it('cancels queued automatic messages while automation is OFF before claiming work', async () => {
