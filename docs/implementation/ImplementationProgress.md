@@ -110,6 +110,18 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Tahap ini belum mengubah checkout write path maupun read/WhatsApp consumer. Aplikasi masih memakai plaintext sampai backfill dan consumer cutover diselesaikan; jangan menjalankan contract migration lebih dulu.
 - Verifikasi yang masih wajib: exact-head CI, Prisma schema validation/generate, unit test, migrasi PostgreSQL pada schema kosong dan database representatif, serta audit constraint/trigger. Belum ada test yang dijalankan oleh assistant pada runtime repository.
 
+## Fase 1 — langkah 3: checkout dual-write dan backfill aplikasi (2026-12-30)
+
+**Status:** checkout baru mulai mengisi ciphertext untuk Booker dan field peserta yang sudah memiliki purpose. Backfill command sudah tersedia, tetapi belum dijalankan terhadap database mana pun dan belum diverifikasi pada PostgreSQL.
+
+- `CreateBookingService` sekarang menulis plaintext legacy dan ciphertext purpose-bound secara atomik pada transaksi checkout yang sama. Data plaintext tetap dipertahankan sementara agar consumer Admin/WhatsApp yang belum dipindahkan tidak terputus.
+- Booker baru mengenkripsi nama, email, dan nomor menggunakan purpose masing-masing. Peserta baru mengenkripsi nama, tanggal lahir, gender, nama/nomor/relasi kontak darurat; special notes tetap nullable karena DTO checkout V1 tidak menerima field tersebut.
+- Command `booking:pii:backfill` menambah ciphertext untuk row historis yang belum memiliki ciphertext. Ia tidak menghapus/mengubah plaintext, memverifikasi ciphertext yang sudah ada terhadap plaintext sumber pada row yang diproses, menggunakan transaksi batch + row lock, dan melakukan pemeriksaan akhir terhadap coverage yang hilang.
+- Output command hanya berupa jumlah row dan status, bukan nilai PII. Jika ciphertext tidak dapat didekripsi, purpose salah, nilai legacy kosong, atau mismatch, batch gagal tanpa mencetak nilai.
+- Command backfill belum memiliki verification pass penuh untuk setiap ciphertext yang sudah lengkap; langkah berikutnya adalah command verify read-only yang mendekripsi seluruh ciphertext per purpose dan membandingkan dengan plaintext selama masa transisi.
+- Belum dilakukan consumer cutover. Admin read, participant read, dan WhatsApp masih dapat membaca kolom plaintext. Jangan menjalankan contract migration atau menghapus plaintext sebelum consumer cutover, pencarian nama, constraint/trigger, dan verification report selesai.
+- Belum ada klaim bahwa migration/command/typecheck/unit tests lulus. CI exact HEAD dan PostgreSQL integration wajib diperiksa setelah rangkaian source changes stabil.
+
 ## Urutan kerja aktif
 
 1. Baseline Git dan CI diverifikasi; tidak ada merge dari `main`.
