@@ -15,7 +15,8 @@
     "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js",
     "identity:bootstrap:first-owner": "node dist/commands/first-owner-bootstrap.js",
     "backup:runtime": "node dist/commands/backup-runtime.js",
-    "participant:permit:backfill": "node dist/commands/participant-permit-backfill.js"
+    "participant:permit:backfill": "node dist/commands/participant-permit-backfill.js",
+    "booking:pii:backfill": "node dist/commands/booking-pii-backfill.js"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
