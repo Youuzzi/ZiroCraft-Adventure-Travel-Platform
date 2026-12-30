@@ -63,7 +63,7 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       );
       const snapshotId = randomUUID();
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_price_snapshots (id, booking_id, currency, subtotal, grand_total, snapshot_data) VALUES ($1::uuid, $2::uuid, 'IDR', 1000000, 1000000, '{}'::jsonb)",
+        "INSERT INTO booking_price_snapshots (id, booking_id, currency, subtotal, grand_total, snapshot_data) VALUES ($1::uuid, $2::uuid, 'IDR', 1000000, 1000000, '{\"schemaVersion\":1,\"sourceSnapshot\":{\"travelProduct\":{\"content\":{\"title\":\"Immutable Snapshot Trip\"}},\"package\":{\"name\":\"Immutable Snapshot Package\"},\"departure\":{\"startsAt\":\"2027-01-01T00:00:00.000Z\"}}}'::jsonb)",
         snapshotId,
         bookingId,
       );
@@ -182,6 +182,13 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       recognizedPaid: '0.00',
       collectibleOutstanding: '1000000',
     });
+    expect(allocation.meta).toMatchObject({
+      bookingReference: 'BKG-PAY-' + productId.slice(0, 8),
+      tripTitle: 'Immutable Snapshot Trip',
+      packageName: 'Immutable Snapshot Package',
+      bookingTotal: '1000000.00',
+    });
+    expect(allocation.meta.departureStartsAt).toEqual(new Date('2027-01-01T00:00:00.000Z'));
     expect(allocation.data).toHaveLength(2);
     expect(allocation.data).toEqual(
       expect.arrayContaining([
