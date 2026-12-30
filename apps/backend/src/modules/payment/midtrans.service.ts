@@ -106,7 +106,11 @@ export class MidtransService {
     if (
       payload &&
       typeof payload === 'object' &&
-      (payload as Record<string, unknown>).status_code === '404'
+      (payload as Record<string, unknown>).status_code === '404' &&
+      (payload as Record<string, unknown>).status_message ===
+        'The requested resource is not found' &&
+      !('transaction_id' in (payload as Record<string, unknown>)) &&
+      !('transaction_status' in (payload as Record<string, unknown>))
     ) {
       return null;
     }
