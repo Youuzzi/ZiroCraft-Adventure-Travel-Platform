@@ -12,6 +12,7 @@ const departureId = randomUUID();
 const bookingId = randomUUID();
 const bookerId = randomUUID();
 const participantId = randomUUID();
+const secondParticipantId = randomUUID();
 
 describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
@@ -53,10 +54,12 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         randomUUID(),
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Synthetic Integration Participant', 'ACTIVE')",
+        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Synthetic Integration Participant One', 'ACTIVE'), ($4::uuid, $5, $3::uuid, 'Synthetic Integration Participant Two', 'ACTIVE')",
         participantId,
         'NUN-P-PAY-' + participantId.slice(0, 8),
         bookingId,
+        secondParticipantId,
+        'NUN-P-PAY-' + secondParticipantId.slice(0, 8),
       );
       const snapshotId = randomUUID();
       await tx.$executeRawUnsafe(
@@ -65,11 +68,14 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         bookingId,
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_price_snapshot_lines (id, price_snapshot_id, booking_id, participant_id, allocation_scope, line_type, description, quantity, unit_amount, line_total) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'PARTICIPANT', 'PACKAGE', 'Synthetic integration line', 1, 1000000, 1000000)",
+        "INSERT INTO booking_price_snapshot_lines (id, price_snapshot_id, booking_id, participant_id, allocation_scope, line_type, description, quantity, unit_amount, line_total) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'PARTICIPANT', 'PACKAGE', 'Synthetic participant one line', 1, 1, 1), ($5::uuid, $2::uuid, $3::uuid, $6::uuid, 'PARTICIPANT', 'PACKAGE', 'Synthetic participant two line', 1, 2, 2), ($7::uuid, $2::uuid, $3::uuid, NULL, 'BOOKING_SHARED', 'FEE', 'Synthetic shared line', 1, 999997, 999997)",
         randomUUID(),
         snapshotId,
         bookingId,
         participantId,
+        randomUUID(),
+        secondParticipantId,
+        randomUUID(),
       );
     });
     const obligation = await db.$transaction((tx) =>
@@ -176,12 +182,23 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       recognizedPaid: '0.00',
       collectibleOutstanding: '1000000',
     });
-    expect(allocation.data[0]).toMatchObject({
-      participantReference: expect.stringMatching(/^NUN-P-PAY-/),
-      amountDue: '1000000.00',
-      paidAmount: '0.00',
-      remainingAmount: '1000000.00',
-    });
+    expect(allocation.data).toHaveLength(2);
+    expect(allocation.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          participantReference: 'NUN-P-PAY-' + participantId.slice(0, 8),
+          amountDue: '333333',
+          paidAmount: '0',
+          remainingAmount: '333333',
+        }),
+        expect.objectContaining({
+          participantReference: 'NUN-P-PAY-' + secondParticipantId.slice(0, 8),
+          amountDue: '666667',
+          paidAmount: '0',
+          remainingAmount: '666667',
+        }),
+      ]),
+    );
     expect(after[0]?.total).toBe(before[0]?.total);
   });
 
@@ -198,10 +215,11 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         'MIDTRANS-READ-' + transactionId.slice(0, 8),
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO payment_transaction_participant_allocations (payment_transaction_id, booking_id, booking_participant_id, payment_stage, allocated_amount, currency, allocation_algorithm, allocation_version) VALUES ($1::uuid, $2::uuid, $3::uuid, 'FULL', 1000000, 'IDR', 'LARGEST_REMAINDER', 1)",
+        "INSERT INTO payment_transaction_participant_allocations (payment_transaction_id, booking_id, booking_participant_id, payment_stage, allocated_amount, currency, allocation_algorithm, allocation_version) VALUES ($1::uuid, $2::uuid, $3::uuid, 'FULL', 333333, 'IDR', 'LARGEST_REMAINDER', 1), ($1::uuid, $2::uuid, $4::uuid, 'FULL', 666667, 'IDR', 'LARGEST_REMAINDER', 1)",
         transactionId,
         bookingId,
         participantId,
+        secondParticipantId,
       );
     });
     const list = await paymentRead.listTransactions({ bookingId, page: '1', pageSize: '20' });
@@ -219,15 +237,21 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     expect(detail.data).toMatchObject({
       transactionReference: reference,
       recognitionStatus: 'RECOGNIZED',
-      allocations: [
+      allocations: expect.arrayContaining([
         expect.objectContaining({
-          participantReference: expect.stringMatching(/^NUN-P-PAY-/),
-          allocatedAmount: '1000000.00',
-          netAllocated: '1000000.00',
+          participantReference: 'NUN-P-PAY-' + participantId.slice(0, 8),
+          allocatedAmount: '333333.00',
+          netAllocated: '333333.00',
         }),
-      ],
+        expect.objectContaining({
+          participantReference: 'NUN-P-PAY-' + secondParticipantId.slice(0, 8),
+          allocatedAmount: '666667.00',
+          netAllocated: '666667.00',
+        }),
+      ]),
     });
-    expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant');
+    expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant One');
+    expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant Two');
   });
 
   it('rejects a duplicate provider order reference across attempts', async () => {
