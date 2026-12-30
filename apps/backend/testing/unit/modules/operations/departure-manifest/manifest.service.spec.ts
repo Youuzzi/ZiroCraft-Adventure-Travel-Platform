@@ -4,6 +4,7 @@ import { DepartureManifestService } from '../../../../../src/modules/operations/
 const departureId = '11111111-1111-4111-8111-111111111111';
 const participantId = '22222222-2222-4222-8222-222222222222';
 const ciphertext = 'ciphertext-never-return-this';
+const nameCiphertext = 'encrypted-participant-name';
 
 function createService(rows: unknown[]) {
   const query = vi.fn().mockResolvedValue(rows);
@@ -14,11 +15,18 @@ function createService(rows: unknown[]) {
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const recipients = { reveal: vi.fn().mockReturnValue('+6281234567890') };
+  const pii = { decrypt: vi.fn().mockReturnValue('Participant Example') };
   return {
-    service: new DepartureManifestService(prisma as never, audit as never, recipients as never),
+    service: new DepartureManifestService(
+      prisma as never,
+      audit as never,
+      recipients as never,
+      pii as never,
+    ),
     query,
     audit,
     recipients,
+    pii,
   };
 }
 
@@ -31,13 +39,14 @@ const departureRow = {
 
 describe('DepartureManifestService', () => {
   it('returns only the allowlisted participant projection and masks the final four phone digits', async () => {
-    const { service, audit, recipients } = createService([
+    const { service, audit, recipients, pii } = createService([
       {
         ...departureRow,
         bookingReference: 'NUN-B-001',
         participantReference: 'NUN-P-001',
         participantId,
-        fullName: 'Participant Example',
+        fullName: 'Legacy plaintext must not win',
+        fullNameCiphertext: nameCiphertext,
         phoneCiphertext: ciphertext,
         intakeComplete: true,
       },
@@ -66,7 +75,10 @@ describe('DepartureManifestService', () => {
       ],
     });
     expect(JSON.stringify(result)).not.toContain(ciphertext);
+    expect(JSON.stringify(result)).not.toContain(nameCiphertext);
+    expect(JSON.stringify(result)).not.toContain('Legacy plaintext must not win');
     expect(JSON.stringify(result)).not.toContain('+6281234567890');
+    expect(pii.decrypt).toHaveBeenCalledWith(nameCiphertext, 'PARTICIPANT_NAME');
     expect(recipients.reveal).toHaveBeenCalledWith(ciphertext);
     expect(audit.record).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain('+6281234567890');
@@ -81,6 +93,7 @@ describe('DepartureManifestService', () => {
         participantReference: null,
         participantId: null,
         fullName: null,
+        fullNameCiphertext: null,
         phoneCiphertext: null,
         intakeComplete: null,
       },
@@ -111,6 +124,10 @@ describe('DepartureManifestService', () => {
     const topLevelProjection = sql.slice(0, sql.indexOf('FROM departures'));
     expect(topLevelProjection).not.toContain('identity_reference_ciphertext');
     expect(topLevelProjection).not.toContain('health_notes_ciphertext');
+    expect(sql).toContain(
+      'WHEN participant.full_name_ciphertext IS NULL THEN participant.full_name',
+    );
+    expect(sql).toContain('participant.date_of_birth_ciphertext IS NOT NULL');
   });
 
   it('does not return a phone or expose raw decrypt failures', async () => {
@@ -121,6 +138,7 @@ describe('DepartureManifestService', () => {
         participantReference: 'NUN-P-001',
         participantId,
         fullName: 'Participant Example',
+        fullNameCiphertext: null,
         phoneCiphertext: ciphertext,
         intakeComplete: false,
       },
@@ -138,6 +156,32 @@ describe('DepartureManifestService', () => {
     });
   });
 
+  it('fails closed when an encrypted participant name cannot be decrypted', async () => {
+    const { service, pii } = createService([
+      {
+        ...departureRow,
+        bookingReference: 'NUN-B-001',
+        participantReference: 'NUN-P-001',
+        participantId,
+        fullName: null,
+        fullNameCiphertext: nameCiphertext,
+        phoneCiphertext: null,
+        intakeComplete: false,
+      },
+    ]);
+    pii.decrypt.mockImplementation(() => {
+      throw new Error('PARTICIPANT_PII_ENCRYPTION_KEY_V1=secret');
+    });
+
+    await expect(
+      service.read(departureId, '33333333-3333-4333-8333-333333333333', {
+        requestId: 'manifest-pii-failure',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'MANIFEST_PII_UNAVAILABLE' },
+    });
+  });
+
   it('fails closed and does not return PII when AuditEvent persistence fails', async () => {
     const { service, audit } = createService([
       {
@@ -146,6 +190,7 @@ describe('DepartureManifestService', () => {
         participantReference: 'NUN-P-001',
         participantId,
         fullName: 'Participant Example',
+        fullNameCiphertext: null,
         phoneCiphertext: ciphertext,
         intakeComplete: true,
       },

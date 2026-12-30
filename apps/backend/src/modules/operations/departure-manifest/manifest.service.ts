@@ -3,6 +3,7 @@ import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../../common/request-context.js';
 import { WhatsAppRecipientProtectionService } from '../../whatsapp/recipient-protection.service.js';
+import { ParticipantPiiEncryptionService } from '../../booking/security/participant-pii-encryption.service.js';
 
 type ManifestRow = {
   departureId: string;
@@ -13,6 +14,7 @@ type ManifestRow = {
   participantReference: string | null;
   participantId: string | null;
   fullName: string | null;
+  fullNameCiphertext: string | null;
   phoneCiphertext: string | null;
   intakeComplete: boolean | null;
 };
@@ -40,6 +42,7 @@ export class DepartureManifestService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly recipients: WhatsAppRecipientProtectionService,
+    private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
   async read(
@@ -58,6 +61,7 @@ export class DepartureManifestService {
           eligible.participant_reference AS "participantReference",
           eligible.id::text AS "participantId",
           eligible.full_name AS "fullName",
+          eligible.full_name_ciphertext AS "fullNameCiphertext",
           eligible.phone_ciphertext AS "phoneCiphertext",
           eligible."intakeComplete"
         FROM departures departure
@@ -66,7 +70,11 @@ export class DepartureManifestService {
             booking.booking_reference,
             participant.participant_reference,
             participant.id AS id,
-            participant.full_name AS full_name,
+            CASE
+              WHEN participant.full_name_ciphertext IS NULL THEN participant.full_name
+              ELSE NULL
+            END AS full_name,
+            participant.full_name_ciphertext AS full_name_ciphertext,
             participant.phone_ciphertext AS phone_ciphertext,
             (
               booking.checkout_intake_version IN (1, 2)
@@ -79,11 +87,11 @@ export class DepartureManifestService {
               AND length(btrim(participant.phone_ciphertext)) > 0
               AND participant.phone_lookup_hash ~ '^[0-9a-f]{64}$'
               AND participant.phone_masked IS NOT NULL
-              AND participant.date_of_birth IS NOT NULL
-              AND participant.gender_code IN ('MALE', 'FEMALE')
-              AND btrim(COALESCE(participant.emergency_contact_name, '')) <> ''
-              AND btrim(COALESCE(participant.emergency_contact_relationship, '')) <> ''
-              AND btrim(COALESCE(participant.emergency_contact_phone, '')) <> ''
+              AND ((participant.date_of_birth_ciphertext IS NOT NULL AND octet_length(participant.date_of_birth_ciphertext) > 0) OR participant.date_of_birth IS NOT NULL)
+              AND ((participant.gender_code_ciphertext IS NOT NULL AND octet_length(participant.gender_code_ciphertext) > 0) OR participant.gender_code IN ('MALE', 'FEMALE'))
+              AND ((participant.emergency_contact_name_ciphertext IS NOT NULL AND octet_length(participant.emergency_contact_name_ciphertext) > 0) OR btrim(COALESCE(participant.emergency_contact_name, '')) <> '')
+              AND ((participant.emergency_contact_relationship_ciphertext IS NOT NULL AND octet_length(participant.emergency_contact_relationship_ciphertext) > 0) OR btrim(COALESCE(participant.emergency_contact_relationship, '')) <> '')
+              AND ((participant.emergency_contact_phone_ciphertext IS NOT NULL AND octet_length(participant.emergency_contact_phone_ciphertext) > 0) OR btrim(COALESCE(participant.emergency_contact_phone, '')) <> '')
               AND (
                 (booking.checkout_intake_version = 1
                   AND participant.registered_address_ciphertext IS NOT NULL
@@ -133,11 +141,22 @@ export class DepartureManifestService {
           !row.participantId ||
           !row.bookingReference ||
           !row.participantReference ||
-          !row.fullName
+          !(row.fullNameCiphertext != null || row.fullName)
         )
           continue;
+        let fullName: string;
         let phoneMasked: string | null = null;
-        if (row.phoneCiphertext) {
+        try {
+          fullName =
+            row.fullNameCiphertext != null
+              ? this.pii.decrypt(row.fullNameCiphertext, 'PARTICIPANT_NAME')
+              : row.fullName!;
+        } catch {
+          throw new ServiceUnavailableException({
+            code: 'MANIFEST_PII_UNAVAILABLE',
+          });
+        }
+        if (row.phoneCiphertext != null) {
           try {
             const phone = this.recipients.reveal(row.phoneCiphertext);
             const digits = phone.replace(/\D/g, '');
@@ -151,7 +170,7 @@ export class DepartureManifestService {
         participants.push({
           bookingReference: row.bookingReference,
           participantReference: row.participantReference,
-          fullName: row.fullName,
+          fullName,
           phoneMasked,
           intakeComplete: row.intakeComplete === true,
         });

@@ -22,6 +22,13 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Pemeriksaan lokal: lint semua proyek lulus; typecheck backend, frontend, dan database lulus lewat TypeScript lokal; build backend dan database lulus; build frontend lulus dengan `NEXT_PUBLIC_API_BASE_URL` dan `NEXT_PUBLIC_DATA_MODE=api`; tiga file unit test Booking/PII/WhatsApp lulus (21 test). `rush.cmd typecheck` tetap terhalang error host Node yang sama.
 - Commit format `bbb5c5fbf55781f22e7582c2ff8f900b2b2068db` telah diverifikasi pada remote branch. CI run `52713221675` mulai untuk SHA tersebut dan masih berjalan pada pemeriksaan terakhir; polling berikutnya dibatasi API GitHub unauthenticated. Metadata PR #177 tidak dapat dibaca dari sesi CLI yang tidak terautentikasi; PR tidak diubah oleh recovery.
 
+### Audit PII Booking — Departure Manifest
+
+- `DepartureManifestService` sekarang memakai `full_name_ciphertext` dengan purpose `PARTICIPANT_NAME` untuk nama manifest bila ciphertext tersedia. `full_name` hanya diproyeksikan sebagai fallback ketika ciphertext null; kegagalan dekripsi menghasilkan error generik tanpa menyertakan PII/key.
+- Pemeriksaan `intakeComplete` menerima ciphertext non-kosong untuk DOB, gender, dan kontak darurat, dengan fallback plaintext selama fase backfill. Tidak ada kolom plaintext yang dihapus atau dikosongkan, dan tidak ada backfill yang dijalankan pada database deployment.
+- Unit test manifest lulus (6 test) dan backend typecheck lulus. PostgreSQL integration test lokal tidak dijalankan karena tidak tersedia `DATABASE_URL` yang teridentifikasi sebagai database test.
+- Cutover PII belum selesai: Booking Admin dan Participant workspace masih menggunakan `full_name` plaintext pada pencarian substring. Kontrak kolom legacy harus menunggu keputusan strategi pencarian yang menjaga perilaku produk, lalu backfill/verify seluruh consumer dan pemulihan harus berhasil.
+
 ### Temuan audit terkonfirmasi pada HEAD 1c07b16a
 
 - `ParticipantPiiEncryptionService` memakai AES-256-GCM dan key version `v1/v2`, tetapi purpose yang tersedia baru `NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`, `WHATSAPP_RECIPIENT`, dan `PERMIT_CODE`.

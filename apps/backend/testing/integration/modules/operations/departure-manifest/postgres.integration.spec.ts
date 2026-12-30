@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
+import { ParticipantPiiEncryptionService } from '../../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { DepartureManifestService } from '../../../../../src/modules/operations/departure-manifest/manifest.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -61,7 +62,12 @@ describe.skipIf(!enabled)('DepartureManifestService PostgreSQL integration', () 
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
   const audit = { record: async () => undefined };
   const recipients = { reveal: () => '+6281234567890' };
-  const service = new DepartureManifestService(db, audit as never, recipients as never);
+  const service = new DepartureManifestService(
+    db,
+    audit as never,
+    recipients as never,
+    new ParticipantPiiEncryptionService(),
+  );
 
   beforeAll(async () => {
     await db.$connect();
