@@ -12,14 +12,14 @@ const FIRST_UUID = '00000000-0000-0000-0000-000000000000';
 type NameRow = { id: string; ciphertext: string };
 
 async function replaceTokens(
-  tx: ReturnType<typeof createDatabaseClient>,
+  execute: (query: string, ...values: unknown[]) => Promise<number>,
   table: 'booker_name_search_tokens' | 'participant_name_search_tokens',
   subjectId: string,
   keyVersion: string,
   gramSize: number,
   tokens: Buffer[],
 ): Promise<void> {
-  await tx.$executeRawUnsafe(
+  await execute(
     `DELETE FROM ${table} WHERE subject_id = $1::uuid AND key_version = $2`,
     subjectId,
     keyVersion,
@@ -28,7 +28,7 @@ async function replaceTokens(
   const values = tokens
     .map((_, index) => `($1::uuid, $2, $3::smallint, $${index + 4}::bytea)`)
     .join(', ');
-  await tx.$executeRawUnsafe(
+  await execute(
     `INSERT INTO ${table} (subject_id, key_version, gram_size, token_hash) VALUES ${values} ON CONFLICT DO NOTHING`,
     subjectId,
     keyVersion,
@@ -51,19 +51,21 @@ async function backfillTable(
   while (true) {
     const count = await db.$transaction(
       async (tx) => {
-        const rows = await tx.$queryRaw<NameRow[]> `
-          SELECT id::text AS id, full_name_ciphertext AS ciphertext
-          FROM ${table}
-          WHERE id > ${cursor}::uuid AND full_name_ciphertext IS NOT NULL
-          ORDER BY id
-          LIMIT ${BATCH_SIZE}
-          FOR UPDATE
-        `;
+        const rows = await tx.$queryRawUnsafe<NameRow[]>(
+          `SELECT id::text AS id, full_name_ciphertext AS ciphertext
+           FROM ${table}
+           WHERE id > $1::uuid AND full_name_ciphertext IS NOT NULL
+           ORDER BY id
+           LIMIT $2
+           FOR UPDATE`,
+          cursor,
+          BATCH_SIZE,
+        );
         for (const row of rows) {
           const name = pii.decrypt(row.ciphertext, purpose);
           const result = search.createNameTokens(name, purpose, keyVersion);
           await replaceTokens(
-            tx as ReturnType<typeof createDatabaseClient>,
+            tx.$executeRawUnsafe.bind(tx),
             tokenTable,
             row.id,
             keyVersion,
