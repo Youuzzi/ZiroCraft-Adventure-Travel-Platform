@@ -124,7 +124,7 @@ export class PaymentReadService {
           input.bookingId ?? null,
           input.obligationId ?? null,
           input.stage ?? null,
-          input.provider ?? null,
+          provider,
           from,
           to,
         );
