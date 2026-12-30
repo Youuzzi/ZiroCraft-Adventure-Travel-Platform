@@ -70,6 +70,11 @@ describe('PaymentReadController HTTP permissions', () => {
         })
       ).status,
     ).toBe(200);
+    expect(listTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ page: '1', pageSize: '20' }),
+      currentUser['userId'],
+      expect.objectContaining({ requestId: 'payment-read-http-test' }),
+    );
     expect(
       (
         await fetch(`${baseUrl}/admin/payments/transactions/${ids.transaction}`, {
