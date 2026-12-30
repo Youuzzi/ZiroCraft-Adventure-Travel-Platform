@@ -31,6 +31,14 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Owner memilih keyed search index untuk mempertahankan pencarian substring nama, tetapi meminta threat model, schema, HMAC n-gram, leakage, rotasi, backfill, dan deletion lifecycle ditinjau sebelum implementasi. Draft rancangan ada di SecuritySpecification §9.1.1; selama belum disetujui, pencarian berjalan seperti semula dan tidak ada index atau contract migration.
 - Cutover PII belum selesai: Booking Admin dan Participant workspace masih menggunakan `full_name` plaintext pada pencarian substring. Manifest dan reminder memakai ciphertext-first dengan fallback selama backfill; tidak ada penambahan penyimpanan plaintext.
 
+### Verifikasi route audit pada HEAD e6814ede
+
+- Booking masih tidak memiliki `GET /admin/bookings/{bookingId}` dan `GET /public/bookings/{bookingReference}/summary` pada controller; kontrak API masih meminta detail Admin yang tidak membuka PII peserta dan ringkasan publik yang hanya dapat diakses dengan `PublicBookingAccessGrant`.
+- Controller Payment saat ini menyediakan payment attempts dan reconcile, tetapi belum menyediakan detail PaymentObligation, transactions list/detail, allocation read, atau allocation adjustment yang tercantum pada audit. Perubahan finansial memerlukan audit permission, ledger, idempotency, AuditEvent, dan concurrency sebelum implementasi.
+- Scheduling controller belum menyediakan Departure cancel, cancellation event read, atau resolution decision. Expense controller belum menyediakan attachment proof upload/read.
+- Payment Exception sudah memiliki proof upload intent completion dan GET proof. Refund Payout Exception juga memiliki upload completion dan GET proof; temuan route audit historis tersebut tidak lagi berlaku untuk keberadaan route.
+- Finance Adjustment GET/POST dan Finance Reconciliation GET/POST/reverse tersedia pada controller. Keberadaan route belum membuktikan UI, integration test, atau lifecycle operasional telah matang.
+
 ### Temuan audit terkonfirmasi pada HEAD 1c07b16a
 
 - `ParticipantPiiEncryptionService` memakai AES-256-GCM dan key version `v1/v2`, tetapi purpose yang tersedia baru `NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`, `WHATSAPP_RECIPIENT`, dan `PERMIT_CODE`.
