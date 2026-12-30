@@ -44,7 +44,10 @@ describe('PaymentReadService', () => {
     ).toBe(true);
   });
   it('uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges', async () => {
-    const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ total: 0n }]);
     const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
       callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
     );
