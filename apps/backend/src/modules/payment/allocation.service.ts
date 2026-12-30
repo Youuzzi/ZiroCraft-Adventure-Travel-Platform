@@ -4,7 +4,14 @@ import type { PrismaService } from '@zirocraft/database';
 type PaymentAllocationTransaction = Pick<PrismaService, '$queryRawUnsafe'>;
 type ParticipantRow = { id: string; status: string };
 type PriceLineRow = { participant_id: string | null; allocation_scope: string; line_total: string };
-type SnapshotRow = { grand_total: string; amount_due: string };
+type SnapshotRow = {
+  subtotal: string;
+  discount_total: string;
+  fee_total: string;
+  tax_total: string;
+  grand_total: string;
+  amount_due: string;
+};
 type PaidShareRow = { participant_id: string; paid_amount: string };
 
 export type PaymentStage = 'FULL' | 'DEPOSIT' | 'BALANCE';
@@ -191,7 +198,9 @@ export class PaymentAllocationService {
   ): Promise<ParticipantMinorShare[]> {
     const [snapshots, lines] = await Promise.all([
       tx.$queryRawUnsafe<SnapshotRow[]>(
-        'SELECT snapshot.grand_total::text AS grand_total, obligation.amount_due::text AS amount_due ' +
+        'SELECT snapshot.subtotal::text AS subtotal, snapshot.discount_total::text AS discount_total, ' +
+          'snapshot.fee_total::text AS fee_total, snapshot.tax_total::text AS tax_total, ' +
+          'snapshot.grand_total::text AS grand_total, obligation.amount_due::text AS amount_due ' +
           'FROM booking_price_snapshots snapshot JOIN payment_obligations obligation ON obligation.booking_id = snapshot.booking_id ' +
           'WHERE snapshot.booking_id = $1::uuid',
         bookingId,
@@ -204,21 +213,36 @@ export class PaymentAllocationService {
     ]);
     if (!snapshots[0] || lines.length === 0) throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_MISSING');
     const weights = new Map(participants.map((participant) => [participant.id, 0n]));
+    let lineSubtotal = 0n;
     for (const line of lines) {
+      const lineTotal = moneyToMinorUnits(line.line_total);
+      lineSubtotal += lineTotal;
       if (line.allocation_scope === 'PARTICIPANT') {
         if (!line.participant_id || !weights.has(line.participant_id)) {
           throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_PARTICIPANT_INVALID');
         }
         weights.set(
           line.participant_id,
-          weights.get(line.participant_id)! + moneyToMinorUnits(line.line_total),
+          weights.get(line.participant_id)! + lineTotal,
         );
       } else if (line.allocation_scope !== 'BOOKING_SHARED' || line.participant_id !== null) {
         throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_SCOPE_INVALID');
       }
     }
-    const grandTotal = moneyToMinorUnits(snapshots[0].grand_total);
-    if (grandTotal !== moneyToMinorUnits(snapshots[0].amount_due)) {
+    const snapshot = snapshots[0];
+    const subtotal = moneyToMinorUnits(snapshot.subtotal);
+    const discount = moneyToMinorUnits(snapshot.discount_total);
+    const fee = moneyToMinorUnits(snapshot.fee_total);
+    const tax = moneyToMinorUnits(snapshot.tax_total);
+    const grandTotal = moneyToMinorUnits(snapshot.grand_total);
+    if (
+      lineSubtotal !== subtotal ||
+      discount > subtotal ||
+      subtotal - discount + fee + tax !== grandTotal
+    ) {
+      throw new Error('PAYMENT_ALLOCATION_PRICE_SNAPSHOT_TOTAL_MISMATCH');
+    }
+    if (grandTotal !== moneyToMinorUnits(snapshot.amount_due)) {
       throw new Error('PAYMENT_ALLOCATION_OBLIGATION_SNAPSHOT_MISMATCH');
     }
     const gross = splitByLargestRemainder(
