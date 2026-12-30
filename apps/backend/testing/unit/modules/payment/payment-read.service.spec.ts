@@ -73,6 +73,23 @@ describe('PaymentReadService', () => {
     },
   );
 
+  it('rejects unsupported provider filters before querying', async () => {
+    const transaction = vi.fn();
+    const service = new PaymentReadService(
+      { $transaction: transaction } as unknown as PrismaService,
+      {} as PaymentAllocationService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
+    );
+    await expect(
+      service.listTransactions(
+        { provider: 'OTHER' },
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-provider-test' },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
   it('rejects malformed identifiers and pagination before querying', async () => {
     const transaction = vi.fn();
     const service = new PaymentReadService(
