@@ -71,7 +71,16 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
         ];
       }
       if (sql.includes('FROM booking_price_snapshots')) {
-        return [{ subtotal: '1000.00', discount_total: '0.00', fee_total: '0.00', tax_total: '0.00', grand_total: '1000.00', amount_due: '1000.00' }];
+        return [
+          {
+            subtotal: '1000.00',
+            discount_total: '0.00',
+            fee_total: '0.00',
+            tax_total: '0.00',
+            grand_total: '1000.00',
+            amount_due: '1000.00',
+          },
+        ];
       }
       if (sql.includes('FROM booking_price_snapshot_lines')) {
         return [
@@ -145,11 +154,22 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     const transactionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const bookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
     const query = vi.fn(async (sql: string) => {
-      if (sql.includes('FROM booking_participants WHERE'))
+      if (sql.includes('FROM booking_participants WHERE')) {
         return [{ id: participantOne, status: 'ACTIVE' }];
-      if (sql.includes('FROM booking_price_snapshots'))
-        return [{ subtotal: '1000.00', discount_total: '0.00', fee_total: '0.00', tax_total: '0.00', grand_total: '1000.00', amount_due: '1000.00' }];
-      if (sql.includes('FROM booking_price_snapshot_lines'))
+      }
+      if (sql.includes('FROM booking_price_snapshots')) {
+        return [
+          {
+            subtotal: '1000.00',
+            discount_total: '0.00',
+            fee_total: '0.00',
+            tax_total: '0.00',
+            grand_total: '1000.00',
+            amount_due: '1000.00',
+          },
+        ];
+      }
+      if (sql.includes('FROM booking_price_snapshot_lines')) {
         return [
           {
             participant_id: participantOne,
@@ -157,6 +177,7 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
             line_total: '1000.00',
           },
         ];
+      }
       if (sql.includes('FROM payment_transaction_participant_allocations allocation')) return [];
       return [];
     });
