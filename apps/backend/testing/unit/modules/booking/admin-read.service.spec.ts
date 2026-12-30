@@ -50,7 +50,10 @@ describe('BookingReadService', () => {
 
   it('rejects invalid filters before querying', async () => {
     const query = vi.fn();
-    const service = new BookingReadService({ $queryRawUnsafe: query } as never, { decrypt: vi.fn() } as never);
+    const service = new BookingReadService(
+      { $queryRawUnsafe: query } as never,
+      { decrypt: vi.fn() } as never,
+    );
     await expect(service.list({ departureId: 'not-a-uuid' })).rejects.toBeInstanceOf(
       BadRequestException,
     );

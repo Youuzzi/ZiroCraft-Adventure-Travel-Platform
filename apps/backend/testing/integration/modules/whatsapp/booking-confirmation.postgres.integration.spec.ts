@@ -174,10 +174,16 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       vi.stubEnv('WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE', '');
     else
       vi.stubEnv('WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE', previousTemplateLanguage);
-    if (previousSummaryTemplateName === undefined) vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME', '');
+    if (previousSummaryTemplateName === undefined)
+      vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME', '');
     else vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME', previousSummaryTemplateName);
-    if (previousSummaryTemplateLanguage === undefined) vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE', '');
-    else vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE', previousSummaryTemplateLanguage);
+    if (previousSummaryTemplateLanguage === undefined)
+      vi.stubEnv('WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE', '');
+    else
+      vi.stubEnv(
+        'WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE',
+        previousSummaryTemplateLanguage,
+      );
     await db.$disconnect();
   });
 
@@ -243,23 +249,51 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       'whatsapp:booking-confirmed:' + outboxId + ':%',
     );
     expect(provider.sendTemplate).toHaveBeenCalledTimes(6);
-    const summaryMessages = await db.$queryRawUnsafe<Array<{ event_type: string; status: string; payload: unknown }>>(
+    const summaryMessages = await db.$queryRawUnsafe<
+      Array<{ event_type: string; status: string; payload: unknown }>
+    >(
       'SELECT event_type, status, payload FROM outbox_messages WHERE deduplication_key LIKE $1',
       'whatsapp:booking-summary:' + outboxId + ':%',
     );
     expect(summaryMessages).toHaveLength(1);
-    expect(summaryMessages[0]).toMatchObject({ event_type: 'WHATSAPP_BOOKING_SUMMARY_V1', status: 'PROCESSED' });
-    const summaryDelivery = await db.$queryRawUnsafe<Array<{ status: string; recipient: string | null; recipient_normalized: string | null; recipient_ciphertext: string | null }>>(
+    expect(summaryMessages[0]).toMatchObject({
+      event_type: 'WHATSAPP_BOOKING_SUMMARY_V1',
+      status: 'PROCESSED',
+    });
+    const summaryDelivery = await db.$queryRawUnsafe<
+      Array<{
+        status: string;
+        recipient: string | null;
+        recipient_normalized: string | null;
+        recipient_ciphertext: string | null;
+      }>
+    >(
       'SELECT status, recipient, recipient_normalized, recipient_ciphertext FROM notification_deliveries WHERE outbox_message_id IN (SELECT id FROM outbox_messages WHERE deduplication_key LIKE $1)',
       'whatsapp:booking-summary:' + outboxId + ':%',
     );
     expect(summaryDelivery).toHaveLength(1);
-    expect(summaryDelivery[0]).toMatchObject({ status: 'DELIVERED', recipient: null, recipient_normalized: null });
+    expect(summaryDelivery[0]).toMatchObject({
+      status: 'DELIVERED',
+      recipient: null,
+      recipient_normalized: null,
+    });
     expect(summaryDelivery[0]?.recipient_ciphertext).not.toBeNull();
-    expect(provider.sendTemplate.mock.calls.some((call) => call[0].bodyParameters?.includes('P-WA-0'))).toBe(true);
-    const summaryCall = provider.sendTemplate.mock.calls.find((call) => call[0].templateName === 'booking_summary');
-    expect(summaryCall?.[0].bodyParameters).toEqual(['BKG-WA-' + bookingId.slice(0, 8), 'wa-confirm-' + bookingId, 'WA-' + bookingId.slice(0, 8), '5', 'Terkonfirmasi']);
-    expect(summaryCall?.[0].bodyParameters?.some((parameter: string) => parameter.startsWith('P-WA-'))).toBe(false);
+    expect(
+      provider.sendTemplate.mock.calls.some((call) => call[0].bodyParameters?.includes('P-WA-0')),
+    ).toBe(true);
+    const summaryCall = provider.sendTemplate.mock.calls.find(
+      (call) => call[0].templateName === 'booking_summary',
+    );
+    expect(summaryCall?.[0].bodyParameters).toEqual([
+      'BKG-WA-' + bookingId.slice(0, 8),
+      'wa-confirm-' + bookingId,
+      'WA-' + bookingId.slice(0, 8),
+      '5',
+      'Terkonfirmasi',
+    ]);
+    expect(
+      summaryCall?.[0].bodyParameters?.some((parameter: string) => parameter.startsWith('P-WA-')),
+    ).toBe(false);
     expect(provider.sendTemplate.mock.calls.map((call) => call[0].bodyParameters)).toEqual(
       expect.arrayContaining([
         ['Participant 0', expect.any(String), expect.any(String), expect.any(String), 'P-WA-0'],

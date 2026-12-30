@@ -2161,7 +2161,6 @@ Lakukan upgrade pada maintenance window dengan API dan worker dihentikan agar wr
 
 Pada database baru tanpa kode izin lama, kedua migration dapat diterapkan langsung dan command backfill menjadi no-op. Jika backfill menemukan nilai kosong/invalid atau keadaan kolom ganda yang tidak konsisten, command berhenti tanpa mencetak PII; jangan memaksa migration contract. Pulihkan dari backup atau investigasi data sebelum melanjutkan.
 
-
 ## Enkripsi PII Booker dan peserta Booking — prosedur upgrade bertahap
 
 Key `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2` dan `PARTICIPANT_PII_ENCRYPTION_ACTIVE_KEY_VERSION` harus diprovisikan per instalasi dari secret manager. Setiap key adalah Base64 tepat 32 byte. Jangan pernah menyalin key ke Git, file contoh, log, atau tiket. Reader harus memiliki seluruh key version yang dibutuhkan ciphertext/backup.

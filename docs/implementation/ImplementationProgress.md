@@ -4,15 +4,15 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 
 ## Baseline remote terverifikasi — 2026-12-30
 
-| Area | Status | Bukti atau batasan |
-| --- | --- | --- |
-| Branch aktif | Terverifikasi | `remediation/audit-findings-2026-12-20`, PR #177 head `1c07b16a2eed01a6b9ff279b70830474f4eb6906` |
-| PR #177 | Open dan Draft | Base `main`; tidak di-merge, tidak diubah menjadi Ready for Review |
-| `main` | Tidak disentuh | Seluruh pekerjaan lanjutan tetap diarahkan ke branch remediation |
-| Working tree lokal | Belum diverifikasi | Pemeriksaan remote tidak dapat membuktikan keadaan file lokal; jangan mengasumsikan working tree bersih |
-| CI exact HEAD | Belum terverifikasi | Tidak ada workflow run maupun status check yang dikembalikan untuk SHA `1c07b16a`; bukti CI historis pada SHA lain tidak boleh dianggap berlaku untuk HEAD ini |
-| Audit penutup | Sedang berjalan | Fase 0: inventaris consumer PII, free-text audit/reason, refund/payment exception, reconciliation, WhatsApp delivery, dan retensi |
-| Implementasi audit terpadu | Belum dimulai | Tidak ada perubahan kode atau migrasi dalam audit awal ini |
+| Area                       | Status              | Bukti atau batasan                                                                                                                                             |
+| -------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch aktif               | Terverifikasi       | `remediation/audit-findings-2026-12-20`, PR #177 head `1c07b16a2eed01a6b9ff279b70830474f4eb6906`                                                               |
+| PR #177                    | Open dan Draft      | Base `main`; tidak di-merge, tidak diubah menjadi Ready for Review                                                                                             |
+| `main`                     | Tidak disentuh      | Seluruh pekerjaan lanjutan tetap diarahkan ke branch remediation                                                                                               |
+| Working tree lokal         | Belum diverifikasi  | Pemeriksaan remote tidak dapat membuktikan keadaan file lokal; jangan mengasumsikan working tree bersih                                                        |
+| CI exact HEAD              | Belum terverifikasi | Tidak ada workflow run maupun status check yang dikembalikan untuk SHA `1c07b16a`; bukti CI historis pada SHA lain tidak boleh dianggap berlaku untuk HEAD ini |
+| Audit penutup              | Sedang berjalan     | Fase 0: inventaris consumer PII, free-text audit/reason, refund/payment exception, reconciliation, WhatsApp delivery, dan retensi                              |
+| Implementasi audit terpadu | Belum dimulai       | Tidak ada perubahan kode atau migrasi dalam audit awal ini                                                                                                     |
 
 ### Temuan audit terkonfirmasi pada HEAD 1c07b16a
 

@@ -10,16 +10,35 @@ const deliveryId = '22222222-2222-4222-8222-222222222222';
 
 function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
-  const txQuery = vi.fn(async (sql: string, ...args: unknown[]): Promise<Array<{ id: string } | { participant_id: string; phone_ciphertext: string } | { booker_id: string; phone: string | null; phone_ciphertext?: string | null } | { full_name: string; full_name_ciphertext?: string | null; booking_reference: string; participant_reference: string; departure_reference: string; trip_title: string }>> => {
-    if (sql.includes('UPDATE outbox_messages message SET status =')) {
-      return options.enabled === false &&
-        Array.isArray(args[0]) &&
-        args[0].includes('WHATSAPP_AUTOMATIC_TEMPLATE_V1')
-        ? [{ id: messageId }]
-        : [];
-    }
-    return [];
-  });
+  const txQuery = vi.fn(
+    async (
+      sql: string,
+      ...args: unknown[]
+    ): Promise<
+      Array<
+        | { id: string }
+        | { participant_id: string; phone_ciphertext: string }
+        | { booker_id: string; phone: string | null; phone_ciphertext?: string | null }
+        | {
+            full_name: string;
+            full_name_ciphertext?: string | null;
+            booking_reference: string;
+            participant_reference: string;
+            departure_reference: string;
+            trip_title: string;
+          }
+      >
+    > => {
+      if (sql.includes('UPDATE outbox_messages message SET status =')) {
+        return options.enabled === false &&
+          Array.isArray(args[0]) &&
+          args[0].includes('WHATSAPP_AUTOMATIC_TEMPLATE_V1')
+          ? [{ id: messageId }]
+          : [];
+      }
+      return [];
+    },
+  );
   const txExecute = vi.fn(async () => 1);
   const tx = { $queryRawUnsafe: txQuery, $executeRawUnsafe: txExecute };
   const query = vi.fn(async (sql: string): Promise<Array<Record<string, unknown>>> => {
@@ -55,7 +74,15 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
       ];
     }
     if (sql.includes('COUNT(DISTINCT participant.id)'))
-      return [{ booking_reference: 'BKG-ONE', trip_title: 'Trip One', departure_references: 'DEP-ONE', participant_count: 2, confirmation_status: 'Terkonfirmasi' }];
+      return [
+        {
+          booking_reference: 'BKG-ONE',
+          trip_title: 'Trip One',
+          departure_references: 'DEP-ONE',
+          participant_count: 2,
+          confirmation_status: 'Terkonfirmasi',
+        },
+      ];
     if (sql.includes('SELECT participant.full_name'))
       return [
         {
@@ -100,7 +127,19 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     outbox as unknown as OutboxService,
     pii as never,
   );
-  return { worker, prisma, query, execute, tx, txQuery, txExecute, deliveries, client, outbox, pii };
+  return {
+    worker,
+    prisma,
+    query,
+    execute,
+    tx,
+    txQuery,
+    txExecute,
+    deliveries,
+    client,
+    outbox,
+    pii,
+  };
 }
 
 describe('WhatsAppDeliveryWorker', () => {
@@ -136,17 +175,22 @@ describe('WhatsAppDeliveryWorker', () => {
     f.txQuery.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM booking_participants participant')) return [];
       if (sql.includes('SELECT booker.id::text AS booker_id')) {
-        return [{
-          booker_id: '55555555-5555-4555-8555-555555555555',
-          phone: null,
-          phone_ciphertext: 'encrypted-booker-phone',
-        }];
+        return [
+          {
+            booker_id: '55555555-5555-4555-8555-555555555555',
+            phone: null,
+            phone_ciphertext: 'encrypted-booker-phone',
+          },
+        ];
       }
       return [];
     });
-    const enqueue = Reflect.get(f.worker, 'enqueueBookingConfirmations') as (
-      message: { id: string; attempt_count: number; event_type: string; aggregate_id: string },
-    ) => Promise<void>;
+    const enqueue = Reflect.get(f.worker, 'enqueueBookingConfirmations') as (message: {
+      id: string;
+      attempt_count: number;
+      event_type: string;
+      aggregate_id: string;
+    }) => Promise<void>;
     try {
       await enqueue.call(f.worker, {
         id: messageId,
@@ -161,9 +205,11 @@ describe('WhatsAppDeliveryWorker', () => {
         '+6281234567890',
       );
     } finally {
-      if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+      if (previousName === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
       else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
-      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
       else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
@@ -478,10 +524,12 @@ describe('WhatsAppDeliveryWorker', () => {
     const f = fixture({ eventType: 'BOOKING_CONFIRMED' });
     f.txQuery.mockImplementation(async (sql: string) => {
       if (sql.includes('FROM booking_participants participant')) {
-        return [{
-          participant_id: '33333333-3333-4333-8333-333333333333',
-          phone_ciphertext: 'encrypted-same-phone',
-        }];
+        return [
+          {
+            participant_id: '33333333-3333-4333-8333-333333333333',
+            phone_ciphertext: 'encrypted-same-phone',
+          },
+        ];
       }
       if (sql.includes('FROM bookings booking') && sql.includes('booker.phone')) {
         return [{ booker_id: '55555555-5555-4555-8555-555555555555', phone: '+6281234567890' }];
@@ -512,9 +560,11 @@ describe('WhatsAppDeliveryWorker', () => {
       expect(JSON.stringify(summaryPayload)).not.toContain('+6281234567890');
       expect(JSON.stringify(summaryPayload)).not.toContain('P-ONE');
     } finally {
-      if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
+      if (previousName === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME;
       else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_NAME = previousName;
-      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
       else process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
@@ -536,7 +586,8 @@ describe('WhatsAppDeliveryWorker', () => {
     } finally {
       if (previousName === undefined) delete process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME;
       else process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME = previousName;
-      if (previousLanguage === undefined) delete process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE;
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE;
       else process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE = previousLanguage;
     }
   });
