@@ -83,8 +83,22 @@ export class PaymentReadService {
             'transaction.payment_obligation_id::text AS "obligationId", transaction.payment_stage AS stage, ' +
             'transaction.amount::text AS amount, transaction.currency, transaction.provider_reference AS "providerReference", ' +
             'transaction.received_at AS "receivedAt", attempt.provider, ' +
-            'attempt.provider_order_reference AS "providerOrderReference", \'RECOGNIZED\'::text AS "recognitionStatus" ' +
+            'attempt.provider_order_reference AS "providerOrderReference", ' +
+            'attempt.provider_status AS "providerStatus", ' +
+            'attempt.provider_transaction_reference AS "providerTransactionReference", ' +
+            'attempt.provider_transaction_at AS "providerTransactionAt", ' +
+            'attempt.provider_expires_at AS "providerExpiresAt", ' +
+            'attempt.provider_display_data->>\'paymentType\' AS "paymentType", ' +
+            'attempt.provider_display_data->>\'transactionStatus\' AS "providerTransactionStatus", ' +
+            'COALESCE(revision.content_snapshot->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
+            'package.name AS "packageName", departure.departure_reference AS "departureReference", ' +
+            'departure.starts_at AS "departureStartsAt", booking.grand_total::text AS "bookingTotal", ' +
+            '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
+            'JOIN travel_products product ON product.id = booking.travel_product_id ' +
+            'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id ' +
+            'JOIN departures departure ON departure.id = booking.departure_id ' +
+            'LEFT JOIN price_packages package ON package.id = booking.price_package_id ' +
             'LEFT JOIN payment_attempts attempt ON attempt.id = transaction.payment_attempt_id ' +
             'WHERE ($1::uuid IS NULL OR transaction.booking_id = $1::uuid) ' +
             'AND ($2::uuid IS NULL OR transaction.payment_obligation_id = $2::uuid) ' +
@@ -168,8 +182,23 @@ export class PaymentReadService {
             'transaction.booking_id::text AS "bookingId", booking.booking_reference AS "bookingReference", ' +
             'transaction.payment_obligation_id::text AS "obligationId", transaction.payment_stage AS stage, ' +
             'transaction.amount::text AS amount, transaction.currency, transaction.provider_reference AS "providerReference", ' +
-            'transaction.received_at AS "receivedAt", transaction.payment_attempt_id::text AS "paymentAttemptId", attempt.provider, attempt.provider_order_reference AS "providerOrderReference", \'RECOGNIZED\'::text AS "recognitionStatus" ' +
+            'transaction.received_at AS "receivedAt", transaction.payment_attempt_id::text AS "paymentAttemptId", ' +
+            'attempt.provider, attempt.provider_order_reference AS "providerOrderReference", ' +
+            'attempt.provider_status AS "providerStatus", ' +
+            'attempt.provider_transaction_reference AS "providerTransactionReference", ' +
+            'attempt.provider_transaction_at AS "providerTransactionAt", ' +
+            'attempt.provider_expires_at AS "providerExpiresAt", ' +
+            'attempt.provider_display_data->>\'paymentType\' AS "paymentType", ' +
+            'attempt.provider_display_data->>\'transactionStatus\' AS "providerTransactionStatus", ' +
+            'COALESCE(revision.content_snapshot->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
+            'package.name AS "packageName", departure.departure_reference AS "departureReference", ' +
+            'departure.starts_at AS "departureStartsAt", booking.grand_total::text AS "bookingTotal", ' +
+            '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
+            'JOIN travel_products product ON product.id = booking.travel_product_id ' +
+            'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id ' +
+            'JOIN departures departure ON departure.id = booking.departure_id ' +
+            'LEFT JOIN price_packages package ON package.id = booking.price_package_id ' +
             'LEFT JOIN payment_attempts attempt ON attempt.id = transaction.payment_attempt_id WHERE transaction.id = $1::uuid',
           id,
         );
@@ -207,10 +236,17 @@ export class PaymentReadService {
             'obligation.obligation_code AS "obligationCode", obligation.currency, obligation.amount_due::text AS "amountDue", ' +
             'obligation.payment_plan AS "paymentPlan", obligation.deposit_amount::text AS "depositAmount", obligation.deposit_due_at AS "depositDueAt", ' +
             'obligation.balance_due_at AS "balanceDueAt", obligation.status, obligation.created_at AS "createdAt", ' +
-            'COALESCE(SUM(transaction.amount), 0)::numeric(14,2)::text AS "recognizedPaid", COUNT(transaction.id)::int AS "recognizedTransactionCount" ' +
+            'COALESCE(SUM(transaction.amount), 0)::numeric(14,2)::text AS "recognizedPaid", COUNT(transaction.id)::int AS "recognizedTransactionCount", ' +
+            'COALESCE(revision.content_snapshot->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
+            'package.name AS "packageName", departure.departure_reference AS "departureReference", ' +
+            'departure.starts_at AS "departureStartsAt", booking.grand_total::text AS "bookingTotal" ' +
             'FROM payment_obligations obligation JOIN bookings booking ON booking.id = obligation.booking_id ' +
+            'JOIN travel_products product ON product.id = booking.travel_product_id ' +
+            'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id ' +
+            'JOIN departures departure ON departure.id = booking.departure_id ' +
+            'LEFT JOIN price_packages package ON package.id = booking.price_package_id ' +
             'LEFT JOIN payment_transactions transaction ON transaction.payment_obligation_id = obligation.id ' +
-            'WHERE obligation.id = $1::uuid GROUP BY obligation.id, booking.id',
+            'WHERE obligation.id = $1::uuid GROUP BY obligation.id, booking.id, product.id, revision.id, departure.id, package.id',
           id,
         );
         const row = rows[0];
@@ -267,8 +303,26 @@ export class PaymentReadService {
     const result = await this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
-        const booking = await tx.$queryRawUnsafe<Array<{ bookingReference: string }>>(
-          'SELECT booking_reference AS "bookingReference" FROM bookings WHERE id = $1::uuid',
+        const booking = await tx.$queryRawUnsafe<
+          Array<{
+            bookingReference: string;
+            bookingTotal: string;
+            currency: string;
+            tripTitle: string;
+            packageName: string | null;
+            departureReference: string;
+            departureStartsAt: Date;
+          }>
+        >(
+          'SELECT booking.booking_reference AS "bookingReference", booking.grand_total::text AS "bookingTotal", ' +
+            'booking.currency, COALESCE(revision.content_snapshot->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
+            'package.name AS "packageName", departure.departure_reference AS "departureReference", ' +
+            'departure.starts_at AS "departureStartsAt" ' +
+            'FROM bookings booking JOIN travel_products product ON product.id = booking.travel_product_id ' +
+            'LEFT JOIN travel_product_revisions revision ON revision.id = product.published_revision_id AND revision.travel_product_id = product.id ' +
+            'JOIN departures departure ON departure.id = booking.departure_id ' +
+            'LEFT JOIN price_packages package ON package.id = booking.price_package_id ' +
+            'WHERE booking.id = $1::uuid',
           bookingId,
         );
         if (!booking[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
@@ -331,7 +385,7 @@ export class PaymentReadService {
               (source) => source['participantReference'] === row['participantReference'],
             ),
           })),
-          meta: { bookingReference: booking[0].bookingReference },
+          meta: booking[0],
         };
       },
       { isolationLevel: 'RepeatableRead' },
