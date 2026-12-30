@@ -36,8 +36,9 @@ export class PaymentReadController {
       page?: string;
       pageSize?: string;
     },
+    @Req() request: ApiRequest,
   ) {
-    return this.payments.listTransactions(query);
+    return this.payments.listTransactions(query, this.actor(request), auditRequestContext(request));
   }
 
   @Get('admin/payments/transactions/:transactionId')
