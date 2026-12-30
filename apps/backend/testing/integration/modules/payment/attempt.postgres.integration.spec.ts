@@ -162,7 +162,7 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     });
   });
 
-  it('reads obligation and participant allocation from the same PostgreSQL snapshot without writes', async () => {
+  it('reads obligation and multi-participant allocation without writing payment records', async () => {
     const before = await db.$queryRawUnsafe<Array<{ total: bigint }>>(
       'SELECT COUNT(*)::bigint AS total FROM payment_transactions WHERE booking_id = $1::uuid',
       bookingId,
