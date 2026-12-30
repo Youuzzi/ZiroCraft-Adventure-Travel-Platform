@@ -136,6 +136,28 @@ export class PaymentReadService {
     return result;
   }
 
+  async obligationDetailByBookingReference(
+    bookingReference: string,
+    actorUserId: string,
+    context: AuditRequestContext,
+  ) {
+    const reference = this.bookingReference(bookingReference);
+    const rows = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+        return tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT obligation.id::text AS id FROM payment_obligations obligation ' +
+            'JOIN bookings booking ON booking.id = obligation.booking_id ' +
+            'WHERE booking.booking_reference = $1',
+          reference,
+        );
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'PAYMENT_OBLIGATION_NOT_FOUND' });
+    return this.obligationDetail(rows[0].id, actorUserId, context);
+  }
+
   async transactionDetail(id: string, actorUserId: string, context: AuditRequestContext) {
     this.assertUuid(id, 'PAYMENT_TRANSACTION_ID_INVALID');
     const result = await this.prisma.$transaction(
@@ -218,6 +240,26 @@ export class PaymentReadService {
       context,
     );
     return result;
+  }
+
+  async bookingAllocationsByReference(
+    bookingReference: string,
+    actorUserId: string,
+    context: AuditRequestContext,
+  ) {
+    const reference = this.bookingReference(bookingReference);
+    const rows = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+        return tx.$queryRawUnsafe<Array<{ id: string }>>(
+          'SELECT id::text AS id FROM bookings WHERE booking_reference = $1',
+          reference,
+        );
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+    if (!rows[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+    return this.bookingAllocations(rows[0].id, actorUserId, context);
   }
 
   async bookingAllocations(bookingId: string, actorUserId: string, context: AuditRequestContext) {
@@ -329,6 +371,14 @@ export class PaymentReadService {
     }
     return value;
   }
+  private bookingReference(value: string) {
+    const reference = value.trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,40}$/.test(reference)) {
+      throw new BadRequestException({ code: 'BOOKING_REFERENCE_INVALID' });
+    }
+    return reference;
+  }
+
   private assertUuid(value: string, code: string) {
     if (!UUID.test(value)) throw new BadRequestException({ code });
   }
