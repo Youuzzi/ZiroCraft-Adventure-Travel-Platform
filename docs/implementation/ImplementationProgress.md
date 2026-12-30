@@ -18,7 +18,7 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Status di bawah m
 
 1. WP1 Format: dua file yang ditandai CI sudah diberi koreksi format tanpa perubahan logika. Verifikasi akhir tetap `rush format:check`.
 2. WP2 CI: dua langkah diagnostik Prettier sementara sudah dihapus; langkah permanen lain dipertahankan. Pemakaian kata temporary pada pesan uji backup bukan langkah diagnostik dan tetap ada.
-3. WP3 Kebersihan repo: `scripts/verify-rename.py` dihapus; `origin/main` digabung dengan merge commit dua-parent `964fb4b1f178d45401583457846b3d78d021270b`. Main tidak ditulis atau dipindahkan.
+3. WP3 Kebersihan repo: alat verifikasi rename sekali pakai dihapus; `origin/main` digabung dengan merge commit dua-parent `964fb4b1f178d45401583457846b3d78d021270b`. Main tidak ditulis atau dipindahkan.
 4. WP4 Dokumentasi: route API yang terbukti belum tercatat, konfigurasi runtime/route operasional, kolom database, path arsitektur, serta route/section frontend yang berbeda dari kode telah diselaraskan. Validasi format dan exact-head CI masih wajib.
 5. WP5 Tracker: riwayat detail diringkas menjadi satu baris per workstream. Versi lengkap sebelum peringkasan tersimpan pada commit `ec691ee1b839888e44bb3268e930e3964cd2f017`.
 
