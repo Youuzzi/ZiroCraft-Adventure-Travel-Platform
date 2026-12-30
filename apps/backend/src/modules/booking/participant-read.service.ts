@@ -52,7 +52,9 @@ export class ParticipantReadService {
     includePii: boolean,
     input: ParticipantReadFilters,
     context: AuditRequestContext,
+    options: { includePhone?: boolean } = {},
   ) {
+    const includePhone = options.includePhone ?? true;
     const filters = this.normalize(input);
     return this.prisma.$transaction(async (tx) => {
       const joins = [
@@ -142,7 +144,13 @@ export class ParticipantReadService {
               ? this.pii.decrypt(pii.participantNameCiphertext, 'PARTICIPANT_NAME')
               : pii.participantName
             : null,
-          phone: pii?.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
+          ...(includePhone
+            ? {
+                phone: pii?.phoneCiphertext
+                  ? this.whatsappRecipients.reveal(pii.phoneCiphertext)
+                  : null,
+              }
+            : {}),
           remainingAmount: remaining === null ? null : minorUnitsToMoney(remaining),
           paymentStatus:
             remaining === null ? 'NOT_COLLECTIBLE' : remaining > 0n ? 'BALANCE_DUE' : 'PAID',
@@ -162,9 +170,13 @@ export class ParticipantReadService {
             requestId: context.requestId,
             sourceIp: context.sourceIp,
             userAgent: context.userAgent,
-            reason: 'Admin membuka nama/kontak peserta melalui Participants workspace',
+            reason: includePhone
+              ? 'Admin membuka nama/kontak peserta melalui Participants workspace'
+              : 'Admin membuka nama peserta untuk konteks pembayaran',
             metadata: {
-              purpose: 'PARTICIPANTS_WORKSPACE',
+              purpose: includePhone
+                ? 'PARTICIPANTS_WORKSPACE'
+                : 'PAYMENT_PARTICIPANT_NAME_LOOKUP',
               bookingReference: row.bookingReference,
               departureReference: row.departureReference,
             },
