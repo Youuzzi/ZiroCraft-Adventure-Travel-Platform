@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  ParticipantReadService,
-} from '../../../../src/modules/booking/participant-read.service.js';
+import { ParticipantReadService } from
+  '../../../../src/modules/booking/participant-read.service.js';
 
 describe('ParticipantReadService', () => {
   it(
