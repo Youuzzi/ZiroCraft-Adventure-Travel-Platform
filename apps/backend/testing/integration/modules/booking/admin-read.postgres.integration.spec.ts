@@ -49,12 +49,13 @@ describe.skipIf(!enabled)('Booking admin detail PostgreSQL integration', () => {
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total, confirmed_at) ' +
-          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, NULL, $6::uuid, 'CONFIRMED', 'OPEN_TRIP', 2, 'IDR', 2000000, NOW())",
+          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, 'CONFIRMED', 'OPEN_TRIP', 2, 'IDR', 2000000, NOW())",
         bookingId,
         bookingReference,
         bookerId,
         productId,
         departureId,
+        randomUUID(),
         randomUUID(),
       );
       await tx.$executeRawUnsafe(
