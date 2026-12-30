@@ -46,7 +46,7 @@ export class PaymentReadService {
     to?: string;
     page?: string;
     pageSize?: string;
-  }) {
+  }, actorUserId: string, context: AuditRequestContext) {
     const page = this.integer(input.page, 1, 1, 1_000_000);
     const pageSize = this.integer(input.pageSize, 20, 1, 100);
     for (const [value, code] of [
@@ -99,8 +99,8 @@ export class PaymentReadService {
           input.obligationId ?? null,
           input.stage ?? null,
           input.provider ?? null,
-          input.from ? new Date(input.from) : null,
-          input.to ? new Date(input.to) : null,
+          from,
+          to,
         );
         return {
           data: rows,
