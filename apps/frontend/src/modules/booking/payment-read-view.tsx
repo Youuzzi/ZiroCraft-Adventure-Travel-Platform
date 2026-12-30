@@ -70,6 +70,19 @@ const participantStatusLabel = (value: string) => {
   if (value === 'FORFEITED') return 'Hangus';
   return value;
 };
+function formatDetailValue(key: string, value: unknown): string {
+  if (key === 'amount' || key === 'bookingTotal') return money(String(value ?? '0'));
+  if (key === 'paymentType') return paymentMethodLabel(String(value ?? ''));
+  if (key === 'stage') return stageLabel(String(value ?? ''));
+  if (
+    ['receivedAt', 'providerTransactionAt', 'providerExpiresAt', 'departureStartsAt'].includes(key) &&
+    value
+  ) {
+    return dateTime(String(value));
+  }
+  return String(value ?? '—');
+}
+
 const cls = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
 
 export function PaymentReadView() {
@@ -308,18 +321,7 @@ export function PaymentReadView() {
             ].map((key) => (
               <div key={key}>
                 <dt className="text-slate-500">{key}</dt>
-                <dd className="break-all">
-                  {key === 'amount' || key === 'bookingTotal'
-                    ? money(String(detail[key] ?? '0'))
-                    : key === 'paymentType'
-                      ? paymentMethodLabel(String(detail[key] ?? ''))
-                      : key === 'stage'
-                        ? stageLabel(String(detail[key] ?? ''))
-                        : ['receivedAt', 'providerTransactionAt', 'providerExpiresAt', 'departureStartsAt'].includes(key) &&
-                          detail[key]
-                        ? dateTime(String(detail[key]))
-                          : String(detail[key] ?? '—')}
-                </dd>
+                <dd className="break-all">{formatDetailValue(key, detail[key])}</dd>
               </div>
             ))}
           </dl>
