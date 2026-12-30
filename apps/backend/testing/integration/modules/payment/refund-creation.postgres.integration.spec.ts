@@ -244,6 +244,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
+        'DELETE FROM audit_events WHERE entity_id IN (SELECT attempt.id FROM refund_payout_attempts attempt JOIN refunds refund ON refund.id = attempt.refund_id WHERE refund.booking_id = $1::uuid)',
+        ids.booking,
+      );
+      await tx.$executeRawUnsafe(
         'DELETE FROM refund_payout_attempts WHERE refund_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)',
         ids.booking,
       );
@@ -478,15 +482,12 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         ),
       ),
     );
-    const successful = results
-      .map((result, index) => ({ result, index }))
-      .filter(
-        (item): item is { result: PromiseFulfilledResult<Awaited<ReturnType<typeof payoutService.createAttempt>>>; index: number } =>
-          item.result.status === 'fulfilled',
-      );
+    const successful = results.flatMap((result, index) =>
+      result.status === 'fulfilled' ? [{ value: result.value, index }] : [],
+    );
     expect(successful).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    const created = successful[0]!.result.value;
+    const created = successful[0]!.value;
     const winningKey = payoutIdempotencyKeys[successful[0]!.index]!;
     const replay = await payoutService.createAttempt(
       refundId,
