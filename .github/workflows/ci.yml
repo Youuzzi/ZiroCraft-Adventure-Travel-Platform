@@ -372,5 +372,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: payment-prettier-output
-          path: \${{ runner.temp }}/payment-format/
+          path: ${{ runner.temp }}/payment-format/
           if-no-files-found: warn
