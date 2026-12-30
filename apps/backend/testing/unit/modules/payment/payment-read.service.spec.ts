@@ -126,6 +126,7 @@ describe('PaymentReadService', () => {
           bookingId: '33333333-3333-4333-8333-333333333333',
           amountDue: '1000.00',
           recognizedPaid: '300.00',
+          priceSnapshotId: '55555555-5555-4555-8555-555555555555',
         },
       ]),
     };
@@ -156,5 +157,34 @@ describe('PaymentReadService', () => {
       expect.anything(),
       expect.objectContaining({ action: 'PAYMENT_OBLIGATION_READ', metadata: { readOnly: true } }),
     );
+
+    const overpaidTx = {
+      $executeRawUnsafe: vi.fn().mockResolvedValue(undefined),
+      $queryRawUnsafe: vi.fn().mockResolvedValue([
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          bookingId: '33333333-3333-4333-8333-333333333333',
+          amountDue: '1000.00',
+          recognizedPaid: '1200.00',
+          priceSnapshotId: '55555555-5555-4555-8555-555555555555',
+        },
+      ]),
+    };
+    const overpaidService = new PaymentReadService(
+      {
+        $transaction: vi.fn(async (callback: (value: typeof overpaidTx) => Promise<unknown>) =>
+          callback(overpaidTx),
+        ),
+      } as unknown as PrismaService,
+      allocation as unknown as PaymentAllocationService,
+      audit as never,
+    );
+    await expect(
+      overpaidService.obligationDetail(
+        '22222222-2222-4222-8222-222222222222',
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-overpayment-test' },
+      ),
+    ).rejects.toThrow('PAYMENT_OBLIGATION_RECOGNIZED_OVERPAYMENT');
   });
 });
