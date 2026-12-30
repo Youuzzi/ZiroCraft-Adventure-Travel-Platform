@@ -72,6 +72,19 @@ async function backfillTable(
             result.gramSize,
             result.tokens,
           );
+          const stored = await tx.$queryRawUnsafe<Array<{ token_hash: Buffer }>>(
+            `SELECT token_hash FROM ${tokenTable}
+             WHERE subject_id = $1::uuid AND key_version = $2 AND gram_size = $3
+             ORDER BY token_hash`,
+            row.id,
+            keyVersion,
+            result.gramSize,
+          );
+          const expectedHashes = result.tokens.map((token) => token.toString('hex')).sort();
+          const storedHashes = stored.map((token) => token.token_hash.toString('hex')).sort();
+          if (JSON.stringify(storedHashes) !== JSON.stringify(expectedHashes)) {
+            throw new Error('BOOKING_PII_NAME_SEARCH_TOKEN_VERIFY_FAILED');
+          }
         }
         if (rows.length > 0) cursor = rows[rows.length - 1]!.id;
         return rows.length;

@@ -271,11 +271,11 @@ Data identitas dan informasi sensitif peserta Booking menggunakan kunci khusus y
 
 ### 9.1.1 Keyed Substring Search Booker dan Peserta
 
-**Status: Rancangan final — menunggu persetujuan Owner sebelum implementasi.**
+**Status: Disetujui Owner untuk implementasi bertahap; cutover dan penghapusan plaintext tetap tunduk pada gerbang verifikasi di bagian akhir.**
 
 Tujuannya mempertahankan pencarian substring nama Booker dan peserta tanpa menjadikan plaintext sebagai sumber pencarian permanen. Nama sumber tetap dienkripsi. Keyed HMAC n-gram hanya menghasilkan kandidat; setiap kandidat wajib didekripsi dan diverifikasi server-side. Search key terpisah dari encryption key dan seluruh key untuk fungsi lain. Search index adalah derived PII, bukan data anonim. Finance, export read-only, dan pengguna tanpa izin operasional tidak boleh mengaksesnya.
 
-Sampai Owner menyetujui rancangan secara eksplisit, pencarian yang ada tetap berjalan. Jangan membuat migration, tabel, token, index, atau implementasi keyed search; jangan menghapus atau mengontrakkan kolom plaintext yang masih dibutuhkan pencarian. Jangan memperluas penyimpanan plaintext. Tidak ada fallback plaintext apabila kelak indeks atau key bermasalah.
+Persetujuan Owner mengizinkan implementasi expand/backfill dan keyed search secara bertahap. Selama consumer belum melewati seluruh gerbang cutover, pencarian lama tetap dipertahankan agar operasional tidak terputus. Jangan menghapus atau mengontrakkan kolom plaintext yang masih dibutuhkan consumer aktif. Jangan memperluas penyimpanan plaintext. Setelah cutover, tidak ada fallback plaintext apabila indeks atau key bermasalah.
 
 #### Threat model dan batas perlindungan
 
@@ -340,7 +340,7 @@ Database backup menyimpan token dan versi key, bukan search key plaintext. Sebel
 
 Cutover hanya setelah: coverage terverifikasi; hasil sesuai perilaku yang disetujui; unit, integration, PostgreSQL concurrency, dan security tests lulus; pagination/scan memenuhi batas performa; rotasi key dan restore drill berhasil; seluruh consumer plaintext diidentifikasi dan ditangani; manifest dan output operasional tidak lagi bergantung pada plaintext; serta Owner menyetujui penghentian plaintext setelah menerima laporan verifikasi. Kolom plaintext baru boleh dihapus melalui forward-only migration setelah cutover berhasil. Setelah cutover tidak ada fallback plaintext.
 
-Persetujuan Owner harus mencakup minimum query tiga karakter, normalisasi Unicode, distinct 3-gram, struktur tabel/index, threat model dan leakage, candidate scan/cursor pagination, estimasi storage/performa, key custody/rotasi/backup/restore, backfill/verifikasi, serta cutover/penghapusan plaintext. Sampai persetujuan eksplisit diberikan, rancangan ini tidak mengizinkan implementasi index atau perubahan yang menghentikan pencarian saat ini.
+Persetujuan Owner harus mencakup minimum query tiga karakter, normalisasi Unicode, distinct 3-gram, struktur tabel/index, threat model dan leakage, candidate scan/cursor pagination, estimasi storage/performa, key custody/rotasi/backup/restore, backfill/verifikasi, serta cutover/penghapusan plaintext. Persetujuan implementasi sudah diberikan; persetujuan cutover/penghapusan plaintext tetap memerlukan laporan verifikasi akhir dan keputusan Owner tersendiri.
 
 ## 10. Kontrak audit
 
