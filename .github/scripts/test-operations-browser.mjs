@@ -610,7 +610,15 @@ try {
   await page.goto(WEB_ORIGIN + '/dashboard/bookings');
   await page.getByRole('heading', { name: 'Booking', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Detail' }).click();
-  await page.getByRole('heading', { name: 'Trip Detail Snapshot E2E' }).waitFor();
+  await page.getByRole('dialog', { name: 'Detail Booking' }).waitFor();
+  try {
+    await page
+      .getByRole('heading', { name: 'Trip Detail Snapshot E2E' })
+      .waitFor({ timeout: 10_000 });
+  } catch {
+    const dialogText = await page.getByRole('dialog', { name: 'Detail Booking' }).innerText();
+    throw new Error(`BOOKING_DETAIL_UI_MISSING: requests=${bookingDetailReadCalls}; ${dialogText}`);
+  }
   await page.getByText('NUN-P-DETAIL-E2E', { exact: true }).waitFor();
   await page.getByText('Paket Detail E2E', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Tutup' }).click();
