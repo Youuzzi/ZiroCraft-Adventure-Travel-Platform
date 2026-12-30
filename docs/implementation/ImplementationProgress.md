@@ -6,7 +6,7 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 
 | Area                  | Status              | Bukti atau batasan                                                                                                                     |
 | --------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch aktif          | Terverifikasi       | `remediation/audit-findings-2026-12-20`, HEAD lokal dan remote `3ad630c59e019830a59b9fe96d4cfa732ce9162e`                              |
+| Branch aktif          | Terverifikasi       | `remediation/audit-findings-2026-12-20`, HEAD implementasi lokal dan remote `760cc5441c58851b19c870c34c3cb995a0719a98`                 |
 | PR #177               | Draft menurut Owner | Base `main`; tidak di-merge atau diubah. CLI GraphQL tidak dapat membaca metadata PR pada sesi ini                                     |
 | `main`                | Tidak disentuh      | Seluruh pekerjaan lanjutan diarahkan ke branch remediation                                                                             |
 | Working tree awal     | Bersih              | Tidak ada staged, unstaged, atau untracked entry saat validasi tugas pematangan dimulai                                                |
@@ -28,7 +28,7 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 - Menambahkan `GET /public/bookings/{bookingReference}/summary` yang memvalidasi PublicBookingAccessGrant dalam transaksi sebelum membaca summary. Cookie wajib tunggal, format token divalidasi, route rate-limited/no-store, reference saja tidak memberi akses, dan response tidak memuat PII peserta/Booker.
 - Dashboard Bookings kini memiliki panel Detail berizin `booking.read`; halaman `/booking/{reference}` memuat Trip/Departure, Meeting Point snapshot, dan payment summary. APIContracts, FrontendSpecification, TestingAndRelease diselaraskan; tidak ada perubahan D1 DomainModel/DatabaseSchema/SystemArchitecture dan tidak ada migration.
 - Unit serta HTTP test menutup snapshot projection, PII exclusion, UUID, confirmed-only, grant enforcement, cookie duplicate rejection, no-store, rate limit, dan permission allow/deny. PostgreSQL integration test memverifikasi detail + grant-scoped summary; local run dilewati bila `DATABASE_URL` tidak tersedia. Browser E2E menambahkan alur membuka panel Booking detail dan membaca participant reference/snapshot; skenario ini menunggu run lokal/CI.
-- Verifikasi lokal: Booking unit/HTTP 10 passed; PostgreSQL integration 1 skipped karena `DATABASE_URL` tidak tersedia; backend/frontend typecheck dan lint passed; backend dan frontend build passed; Prettier check untuk seluruh file increment passed. CI exact-head untuk perubahan ini belum berjalan. Commit belum dibuat.
+- Verifikasi lokal: Booking unit/HTTP 10 passed; PostgreSQL integration 2 skipped karena `DATABASE_URL` tidak tersedia; backend/frontend typecheck dan lint passed; backend dan frontend build passed; Prettier check untuk seluruh file increment passed. CI run `52734537447` pada exact HEAD `760cc5441c58851b19c870c34c3cb995a0719a98` lulus seluruh schema, integration, browser E2E, typecheck, test, dan format checks. Commit implementasi Booking `d55fb1a1`; tiga commit berikutnya memperbaiki selector E2E dan fixture DB, semuanya sudah di branch audit.
 
 ### Pemulihan lokal dan rekonsiliasi — 2026-12-30
 
