@@ -18,7 +18,7 @@ type Tx = {
   tripTitle: string;
   packageName: string | null;
   departureReference: string;
-  departureStartsAt: string;
+  departureStartsAt: string | null;
   bookingTotal: string;
 };
 type Page = { data: Tx[]; meta: { total: number; hasNextPage: boolean } };
@@ -32,7 +32,7 @@ type Obligation = {
   tripTitle: string;
   packageName: string | null;
   departureReference: string;
-  departureStartsAt: string;
+  departureStartsAt: string | null;
   bookingTotal: string;
 };
 type AllocationMeta = {
@@ -42,7 +42,7 @@ type AllocationMeta = {
   tripTitle: string;
   packageName: string | null;
   departureReference: string;
-  departureStartsAt: string;
+  departureStartsAt: string | null;
 };
 type Reconciliation = {
   statement_provider: string;
@@ -63,8 +63,8 @@ type Allocation = {
   forfeitedAmount: string;
 };
 const money = (value: string) => formatIdr(value) ?? 'Nominal tidak valid';
-const dateTime = (value: string) =>
-  new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+const dateTime = (value: string | null | undefined) =>
+  value ? new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '—';
 const stageLabel = (value: string) => {
   if (value === 'DEPOSIT') return 'DP';
   if (value === 'BALANCE') return 'Pelunasan';
