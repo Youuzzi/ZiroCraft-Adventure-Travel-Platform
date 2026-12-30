@@ -12,7 +12,7 @@ const FIRST_UUID = '00000000-0000-0000-0000-000000000000';
 type NameRow = { id: string; ciphertext: string };
 
 async function replaceTokens(
-  execute: (query: string, ...values: unknown[]) => Promise<number>,
+  execute: ReturnType<typeof createDatabaseClient>['$executeRawUnsafe'],
   table: 'booker_name_search_tokens' | 'participant_name_search_tokens',
   subjectId: string,
   keyVersion: string,
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
         participantsProcessed,
         plaintextNamesLogged: false,
         ciphertextSourceOnly: true,
-      }) + '\\n',
+      }) + '\n',
     );
   } finally {
     await db.$disconnect();
