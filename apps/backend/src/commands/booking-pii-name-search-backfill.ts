@@ -106,7 +106,7 @@ async function main(): Promise<void> {
   try {
     await db.$connect();
     const keyVersion = search.activeKeyVersion();
-    const missingCiphertext = await db.$queryRaw<Array<{ bookers: bigint; participants: bigint }>> `
+    const missingCiphertext = await db.$queryRaw<Array<{ bookers: bigint; participants: bigint }>>`
       SELECT
         (SELECT count(*) FROM bookers WHERE full_name IS NOT NULL AND full_name_ciphertext IS NULL)::bigint AS bookers,
         (SELECT count(*) FROM booking_participants WHERE full_name IS NOT NULL AND full_name_ciphertext IS NULL)::bigint AS participants
