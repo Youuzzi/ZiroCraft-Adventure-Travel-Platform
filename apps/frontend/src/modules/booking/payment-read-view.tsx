@@ -123,12 +123,9 @@ function formatDetailValue(key: string, value: unknown): string {
   }
   if (key === 'stage') return stageLabel(String(value ?? ''));
   if (
-    [
-      'receivedAt',
-      'providerTransactionAt',
-      'providerExpiresAt',
-      'departureStartsAt',
-    ].includes(key) &&
+    ['receivedAt', 'providerTransactionAt', 'providerExpiresAt', 'departureStartsAt'].includes(
+      key,
+    ) &&
     value
   ) {
     return dateTime(String(value));
@@ -178,7 +175,7 @@ export function PaymentReadView() {
   }, [canTransactions, page]);
   const participantBookingReference = detail?.['bookingReference']
     ? String(detail['bookingReference'])
-    : allocationMeta?.bookingReference ?? null;
+    : (allocationMeta?.bookingReference ?? null);
 
   useEffect(() => {
     if (!canParticipants || !participantBookingReference) {
@@ -467,8 +464,7 @@ export function PaymentReadView() {
                     <div>Nominal baris rekening: {money(item.reconciled_amount)}</div>
                     <div className="text-xs text-slate-500">
                       Rekening {item.settlement_account_reference} · Baris{' '}
-                      {item.statement_line_reference} ·{' '}
-                      {dateTime(item.reconciled_at)}
+                      {item.statement_line_reference} · {dateTime(item.reconciled_at)}
                     </div>
                   </div>
                 ))}
@@ -479,17 +475,15 @@ export function PaymentReadView() {
               </p>
             )}
           </section>
-          <div
-            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm"
-          >
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
             <p>
               Biaya gateway, pajak atas biaya gateway, dan total potongan: belum tersedia pada data
               transaksi yang tersimpan.
             </p>
             <p className="mt-1">
-              Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan
-              rekening pada Rekonsiliasi Keuangan; nominal transaksi bukan otomatis nominal bersih
-              yang diterima.
+              Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan rekening
+              pada Rekonsiliasi Keuangan; nominal transaksi bukan otomatis nominal bersih yang
+              diterima.
             </p>
           </div>
           <button type="button" className="mt-3 text-sm underline" onClick={() => setDetail(null)}>
