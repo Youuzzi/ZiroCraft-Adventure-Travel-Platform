@@ -51,9 +51,7 @@ export class BookingPiiNameSearchService {
     }
 
     const key = this.key(keyVersion);
-    const tokens = [...grams]
-      .sort()
-      .map((gram) => this.hashGram(key, keyVersion, purpose, gram));
+    const tokens = [...grams].sort().map((gram) => this.hashGram(key, keyVersion, purpose, gram));
 
     return { keyVersion, gramSize: GRAM_SIZE, tokens };
   }
