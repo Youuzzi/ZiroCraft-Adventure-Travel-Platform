@@ -24,6 +24,13 @@ function dateBound(value: string | undefined, end: boolean): Date | null {
     midnight.setUTCHours(midnight.getUTCHours() - 7);
     return midnight;
   }
+  if (
+    !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/i.test(
+      value,
+    )
+  ) {
+    throw new BadRequestException({ code: 'PAYMENT_DATE_TIMEZONE_REQUIRED' });
+  }
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) {
     throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
@@ -63,10 +70,8 @@ export class PaymentReadService {
     }
     if (input.stage && !['FULL', 'DEPOSIT', 'BALANCE'].includes(input.stage))
       throw new BadRequestException({ code: 'PAYMENT_STAGE_INVALID' });
-    if (
-      input.provider &&
-      !PROVIDERS.includes(input.provider as (typeof PROVIDERS)[number])
-    ) {
+    const provider = input.provider?.trim().toUpperCase() || null;
+    if (provider && !PROVIDERS.includes(provider as (typeof PROVIDERS)[number])) {
       throw new BadRequestException({ code: 'PAYMENT_PROVIDER_INVALID' });
     }
     const from = dateBound(input.from, false);
@@ -109,7 +114,7 @@ export class PaymentReadService {
           input.bookingId ?? null,
           input.obligationId ?? null,
           input.stage ?? null,
-          input.provider ?? null,
+          provider,
           from,
           to,
           pageSize,
