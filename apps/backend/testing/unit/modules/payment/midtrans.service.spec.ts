@@ -64,6 +64,30 @@ describe('MidtransService', () => {
     });
   });
 
+  it('rejects Snap redirect URLs outside the configured Midtrans host', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            token: 'snap-token',
+            redirect_url: 'https://attacker.example/collect',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    await expect(
+      new MidtransService().createSnapTransaction({
+        orderId: 'NUN-BOOKING-0001',
+        amount: '500000',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'MIDTRANS_CREATE_RESPONSE_INVALID' },
+    });
+  });
+
   it('rejects fractional IDR and invalid order references before calling Midtrans', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -128,6 +152,28 @@ describe('MidtransService', () => {
         ),
       ),
     );
+    await expect(
+      new MidtransService().getTransactionStatus('NUN-BOOKING-0001'),
+    ).rejects.toMatchObject({
+      response: { code: 'MIDTRANS_STATUS_RESPONSE_INVALID' },
+    });
+  });
+
+  it('rejects a not-found envelope with unexpected provider fields', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status_code: '404',
+            status_message: 'The requested resource is not found',
+            order_id: 'OTHER-ORDER',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
     await expect(
       new MidtransService().getTransactionStatus('NUN-BOOKING-0001'),
     ).rejects.toMatchObject({
