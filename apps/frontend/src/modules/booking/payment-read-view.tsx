@@ -450,7 +450,7 @@ export function PaymentReadView() {
             )}
           </section>
           <div
-            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
+            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm"
           >
             <p>
               Biaya gateway, pajak atas biaya gateway, dan total potongan: belum tersedia pada data
