@@ -333,7 +333,7 @@ export function PaymentReadView() {
         </section>
       ) : null}
       {detail ? (
-        <section className="rounded-lg bg-slate-50 p-4" aria-label="Detail PaymentTransaction">
+        <section className="rounded-lg bg-slate-50 p-4" aria-label="Detail transaksi pembayaran">
           <h3 className="font-semibold">Detail transaksi</h3>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
             {[
