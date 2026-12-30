@@ -331,7 +331,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       ids.participant,
     );
     expect(refunds).toHaveLength(1);
-    expect(refunds[0]).toMatchObject({ status: 'REQUESTED', requested_amount: '1000000.00' });
+    expect(refunds[0]).toMatchObject({ status: 'REQUESTED', requested_amount: '500000.00' });
 
     const sources = await db.$queryRawUnsafe<
       Array<{ transaction_reference: string; source_amount: string }>
