@@ -148,11 +148,13 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
           ];
         }
         if (sql.includes('FROM booking_price_snapshot_lines')) {
-          return [{
-            participant_id: participantId,
-            allocation_scope: 'PARTICIPANT',
-            line_total: '900.00',
-          }];
+          return [
+            {
+              participant_id: participantId,
+              allocation_scope: 'PARTICIPANT',
+              line_total: '900.00',
+            },
+          ];
         }
         return [];
       });
