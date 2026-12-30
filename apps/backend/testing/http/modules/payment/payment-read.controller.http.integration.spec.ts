@@ -4,10 +4,8 @@ import type { NextFunction, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiRequest } from '../../../../src/common/request-context.js';
 import { AuthService } from '../../../../src/modules/identity-access/auth/auth.service.js';
-import { SessionAuthGuard } from
-  '../../../../src/modules/identity-access/auth/session-auth.guard.js';
-import { PermissionsGuard } from
-  '../../../../src/modules/identity-access/authorization/permissions.guard.js';
+import { SessionAuthGuard } from '../../../../src/modules/identity-access/auth/session-auth.guard.js';
+import { PermissionsGuard } from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
 import { PaymentReadController } from '../../../../src/modules/payment/payment-read.controller.js';
 import { PaymentReadService } from '../../../../src/modules/payment/payment-read.service.js';
 
@@ -133,40 +131,37 @@ describe('PaymentReadController HTTP permissions', () => {
     );
   });
 
-  it(
-    'keeps obligation and allocation reads separately permissioned and non-cacheable',
-    async () => {
-      currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
-      const obligation = await fetch(`${baseUrl}/admin/payments/obligations/${ids.obligation}`, {
-        headers: { cookie },
-      });
-      expect(obligation.status).toBe(200);
-      expect(obligation.headers.get('cache-control')).toBe('private, no-store');
-      expect(
-        (
-          await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
-            headers: { cookie },
-          })
-        ).status,
-      ).toBe(403);
-      currentUser = { ...currentUser, permissions: ['payment.allocation.read'] };
-      expect(
-        (
-          await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
-            headers: { cookie },
-          })
-        ).status,
-      ).toBe(200);
-      expect(bookingAllocations).toHaveBeenCalledWith(
-        ids.booking,
-        currentUser['userId'],
-        expect.objectContaining({ requestId: 'payment-read-http-test' }),
-      );
-      expect(obligationDetail).toHaveBeenCalledWith(
-        ids.obligation,
-        currentUser['userId'],
-        expect.objectContaining({ requestId: 'payment-read-http-test' }),
-      );
-    },
-  );
+  it('keeps obligation and allocation reads separately permissioned and non-cacheable', async () => {
+    currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
+    const obligation = await fetch(`${baseUrl}/admin/payments/obligations/${ids.obligation}`, {
+      headers: { cookie },
+    });
+    expect(obligation.status).toBe(200);
+    expect(obligation.headers.get('cache-control')).toBe('private, no-store');
+    expect(
+      (
+        await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
+          headers: { cookie },
+        })
+      ).status,
+    ).toBe(403);
+    currentUser = { ...currentUser, permissions: ['payment.allocation.read'] };
+    expect(
+      (
+        await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
+          headers: { cookie },
+        })
+      ).status,
+    ).toBe(200);
+    expect(bookingAllocations).toHaveBeenCalledWith(
+      ids.booking,
+      currentUser['userId'],
+      expect.objectContaining({ requestId: 'payment-read-http-test' }),
+    );
+    expect(obligationDetail).toHaveBeenCalledWith(
+      ids.obligation,
+      currentUser['userId'],
+      expect.objectContaining({ requestId: 'payment-read-http-test' }),
+    );
+  });
 });
