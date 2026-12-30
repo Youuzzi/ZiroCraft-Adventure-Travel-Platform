@@ -350,10 +350,13 @@ jobs:
             apps/backend/src/modules/payment/payment-read.service.ts \
             apps/backend/testing/http/modules/payment/payment-read.controller.http.integration.spec.ts \
             apps/backend/testing/integration/modules/payment/attempt.postgres.integration.spec.ts \
+            apps/backend/testing/integration/modules/payment/refund-creation.postgres.integration.spec.ts \
             apps/backend/testing/unit/modules/booking/participant-read.service.spec.ts \
             apps/backend/testing/unit/modules/payment/allocation.service.spec.ts \
             apps/backend/testing/unit/modules/payment/payment-read.service.spec.ts \
             apps/frontend/src/modules/booking/payment-read-view.tsx \
+            apps/backend/testing/integration/modules/payment/refund-creation.postgres.integration.spec.ts \
+            docs/implementation/ImplementationProgress.md \
             > "$RUNNER_TEMP/payment-format/format.patch"
           cp --parents \
             .github/scripts/test-operations-browser.mjs \
