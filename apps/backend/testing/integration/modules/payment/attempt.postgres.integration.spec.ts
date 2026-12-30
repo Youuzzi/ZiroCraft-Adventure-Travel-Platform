@@ -130,7 +130,9 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     await db.$disconnect();
   });
 
-  it('persists a Midtrans attempt bound to the obligation, stage, amount and currency', async () => {
+  it(
+    'persists a Midtrans attempt bound to the obligation, stage, amount and currency',
+    async () => {
     const attemptId = randomUUID();
     const orderReference = 'NUN-' + attemptId.replaceAll('-', '');
     await db.$executeRawUnsafe(
@@ -160,9 +162,12 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       currency: 'IDR',
       status: 'PENDING',
     });
-  });
+    },
+  );
 
-  it('reads obligation and multi-participant allocation without writing payment records', async () => {
+  it(
+    'reads obligation and multi-participant allocation without writing payment records',
+    async () => {
     const before = await db.$queryRawUnsafe<Array<{ total: bigint }>>(
       'SELECT COUNT(*)::bigint AS total FROM payment_transactions WHERE booking_id = $1::uuid',
       bookingId,
@@ -207,9 +212,12 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       ]),
     );
     expect(after[0]?.total).toBe(before[0]?.total);
-  });
+    },
+  );
 
-  it('reads a recognized transaction and its participant ledger without exposing PII or writing', async () => {
+  it(
+    'reads a recognized transaction and its participant ledger without exposing PII or writing',
+    async () => {
     const transactionId = randomUUID();
     const reference = 'PAY-READ-' + transactionId.slice(0, 8);
     await db.$transaction(async (tx) => {
@@ -263,7 +271,8 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     });
     expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant One');
     expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant Two');
-  });
+    },
+  );
 
   it('rejects a duplicate provider order reference across attempts', async () => {
     const firstId = randomUUID();
@@ -327,7 +336,9 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     ).rejects.toBeTruthy();
   });
 
-  it('serializes concurrent duplicate Midtrans event keys and rejects payload conflicts', async () => {
+  it(
+    'serializes concurrent duplicate Midtrans event keys and rejects payload conflicts',
+    async () => {
     const scope = 'midtrans.notification';
     const eventKey = createHash('sha256')
       .update('midtrans-event-' + randomUUID())
@@ -383,9 +394,12 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         eventKey,
       );
     }
-  });
+    },
+  );
 
-  it('rejects unknown attempt lifecycle statuses and non-allowlisted provider display data', async () => {
+  it(
+    'rejects unknown attempt lifecycle statuses and non-allowlisted provider display data',
+    async () => {
     await expect(
       db.$executeRawUnsafe(
         "INSERT INTO payment_attempts (payment_obligation_id, payment_stage, attempt_number, provider, provider_order_reference, amount, currency, status) VALUES ($1::uuid, 'FULL', 50, 'MIDTRANS', $2, 1000000.00, 'IDR', 'CREATED')",
@@ -400,7 +414,8 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         'NUN-DISPLAY-' + randomUUID().replaceAll('-', ''),
       ),
     ).rejects.toBeTruthy();
-  });
+    },
+  );
 
   it('rejects provider identities other than the V1 Midtrans provider', async () => {
     await expect(
