@@ -612,7 +612,7 @@ try {
   await page.getByRole('button', { name: 'Detail' }).click();
   await page.getByRole('dialog', { name: 'Detail Booking' }).waitFor();
   await page.getByText('Trip Detail Snapshot E2E', { exact: true }).waitFor();
-  await page.getByText('NUN-P-DETAIL-E2E', { exact: true }).waitFor();
+  await page.getByText('NUN-P-DETAIL-E2E · ACTIVE', { exact: true }).waitFor();
   await page.getByText('Paket Detail E2E', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Tutup' }).click();
   if (bookingDetailReadCalls !== 1) throw new Error('BOOKING_DETAIL_READ_FLOW_INVALID');
