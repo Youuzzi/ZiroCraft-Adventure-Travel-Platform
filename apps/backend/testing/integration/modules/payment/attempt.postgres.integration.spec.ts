@@ -193,7 +193,7 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         packageName: 'Immutable Snapshot Package',
         bookingTotal: '1000000.00',
       });
-      expect(allocation.meta.departureStartsAt).toEqual(new Date('2027-01-01T00:00:00.000Z'));
+      expect(allocation.meta.departureStartsAt).toBe('2027-01-01T00:00:00.000Z');
       expect(allocation.data).toHaveLength(2);
       expect(allocation.data).toEqual(
         expect.arrayContaining([
