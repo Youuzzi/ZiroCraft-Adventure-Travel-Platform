@@ -49,12 +49,42 @@ export class PaymentReadController {
     return this.payments.transactionDetail(id, this.actor(request), auditRequestContext(request));
   }
 
+  @Get('admin/payments/obligations/by-booking/:bookingReference')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @RequirePermissions('payment.obligation.read')
+  obligationDetailByBookingReference(
+    @Param('bookingReference') bookingReference: string,
+    @Req() request: ApiRequest,
+  ) {
+    return this.payments.obligationDetailByBookingReference(
+      bookingReference,
+      this.actor(request),
+      auditRequestContext(request),
+    );
+  }
+
   @Get('admin/payments/obligations/:obligationId')
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie, Origin')
   @RequirePermissions('payment.obligation.read')
   obligationDetail(@Param('obligationId') id: string, @Req() request: ApiRequest) {
     return this.payments.obligationDetail(id, this.actor(request), auditRequestContext(request));
+  }
+
+  @Get('admin/bookings/payment-allocations/by-reference/:bookingReference')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Vary', 'Cookie, Origin')
+  @RequirePermissions('payment.allocation.read')
+  bookingAllocationsByReference(
+    @Param('bookingReference') bookingReference: string,
+    @Req() request: ApiRequest,
+  ) {
+    return this.payments.bookingAllocationsByReference(
+      bookingReference,
+      this.actor(request),
+      auditRequestContext(request),
+    );
   }
 
   @Get('admin/bookings/:bookingId/payment-allocations')
