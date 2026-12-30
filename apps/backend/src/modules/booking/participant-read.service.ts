@@ -191,7 +191,8 @@ export class ParticipantReadService {
           limit: filters.limit,
           offset: filters.offset,
           total: Number(totals[0]?.total ?? 0n),
-          includesContactDetails: includePii,
+          includesParticipantNames: includePii,
+          includesContactDetails: includePii && includePhone,
           requestId: context.requestId,
         },
       };
