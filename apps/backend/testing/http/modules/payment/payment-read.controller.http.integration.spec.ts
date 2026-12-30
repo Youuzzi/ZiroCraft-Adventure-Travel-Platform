@@ -4,12 +4,10 @@ import type { NextFunction, Response } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiRequest } from '../../../../src/common/request-context.js';
 import { AuthService } from '../../../../src/modules/identity-access/auth/auth.service.js';
-import {
-  SessionAuthGuard,
-} from '../../../../src/modules/identity-access/auth/session-auth.guard.js';
-import {
-  PermissionsGuard,
-} from '../../../../src/modules/identity-access/authorization/permissions.guard.js';
+import { SessionAuthGuard } from
+  '../../../../src/modules/identity-access/auth/session-auth.guard.js';
+import { PermissionsGuard } from
+  '../../../../src/modules/identity-access/authorization/permissions.guard.js';
 import { PaymentReadController } from '../../../../src/modules/payment/payment-read.controller.js';
 import { PaymentReadService } from '../../../../src/modules/payment/payment-read.service.js';
 
