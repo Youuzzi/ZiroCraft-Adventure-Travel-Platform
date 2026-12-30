@@ -117,7 +117,7 @@ export class PaymentReadService {
     await this.recordRead(
       'PAYMENT_TRANSACTION_LIST_READ',
       'PAYMENT_TRANSACTION_LIST',
-      'FILTERED',
+      '00000000-0000-4000-8000-000000000000',
       actorUserId,
       context,
     );
