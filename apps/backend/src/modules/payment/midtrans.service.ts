@@ -74,7 +74,26 @@ export class MidtransService {
       throw new ServiceUnavailableException({ code: 'MIDTRANS_CREATE_RESPONSE_INVALID' });
     }
     const result = payload as Record<string, unknown>;
-    return { token: result.token as string, redirectUrl: result.redirect_url as string };
+    const token = result.token as string;
+    let redirectUrl: URL;
+    try {
+      redirectUrl = new URL(result.redirect_url as string);
+    } catch {
+      throw new ServiceUnavailableException({ code: 'MIDTRANS_CREATE_RESPONSE_INVALID' });
+    }
+    const expectedOrigin =
+      config.environment === 'production'
+        ? 'https://app.midtrans.com'
+        : 'https://app.sandbox.midtrans.com';
+    if (
+      redirectUrl.origin !== expectedOrigin ||
+      !redirectUrl.pathname.startsWith('/snap/v2/vtweb/') ||
+      redirectUrl.username ||
+      redirectUrl.password
+    ) {
+      throw new ServiceUnavailableException({ code: 'MIDTRANS_CREATE_RESPONSE_INVALID' });
+    }
+    return { token, redirectUrl: redirectUrl.toString() };
   }
 
   async getTransactionStatus(orderId: string): Promise<MidtransTransactionStatus | null> {
@@ -103,16 +122,18 @@ export class MidtransService {
     const payload: unknown = await response.json().catch(() => null);
     // Midtrans Sandbox may wrap the documented not-found status in an HTTP 200
     // error envelope for a Snap order with no selected payment method.
-    if (
-      payload &&
-      typeof payload === 'object' &&
-      (payload as Record<string, unknown>).status_code === '404' &&
-      (payload as Record<string, unknown>).status_message ===
-        'The requested resource is not found' &&
-      !('transaction_id' in (payload as Record<string, unknown>)) &&
-      !('transaction_status' in (payload as Record<string, unknown>))
-    ) {
-      return null;
+    if (payload && typeof payload === 'object') {
+      const body = payload as Record<string, unknown>;
+      const allowedErrorKeys = new Set(['status_code', 'status_message', 'id']);
+      const keys = Object.keys(body);
+      if (
+        body.status_code === '404' &&
+        body.status_message === 'The requested resource is not found' &&
+        keys.every((key) => allowedErrorKeys.has(key)) &&
+        (!('id' in body) || typeof body.id === 'string')
+      ) {
+        return null;
+      }
     }
     if (!this.isTransactionStatus(payload) || payload.order_id !== orderId) {
       throw new BadGatewayException({ code: 'MIDTRANS_STATUS_RESPONSE_INVALID' });
