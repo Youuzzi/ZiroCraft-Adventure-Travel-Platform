@@ -15,7 +15,11 @@ export class ParticipantReadController {
   @Header('Cache-Control', 'private, no-store')
   @Header('Vary', 'Cookie, Origin')
   @RequirePermissions('participant.read')
-  async list(@Req() request: ApiRequest, @Query() query: ParticipantReadFilters) {
+  async list(
+    @Req() request: ApiRequest,
+    @Query() query: ParticipantReadFilters,
+    @Query('nameOnly') nameOnly: string | undefined,
+  ) {
     const actorUserId = request.auth?.userId;
     if (!actorUserId || !request.auth) {
       throw new ForbiddenException({ code: 'AUTHENTICATED_ACTOR_REQUIRED' });
@@ -23,6 +27,8 @@ export class ParticipantReadController {
     const includePii =
       (request.auth.isOwner === true && request.auth.mfaEnabled) ||
       request.auth.permissions.includes('participant.pii.read');
-    return this.participants.list(actorUserId, includePii, query, auditRequestContext(request));
+    return this.participants.list(actorUserId, includePii, query, auditRequestContext(request), {
+      includePhone: nameOnly !== 'true',
+    });
   }
 }
