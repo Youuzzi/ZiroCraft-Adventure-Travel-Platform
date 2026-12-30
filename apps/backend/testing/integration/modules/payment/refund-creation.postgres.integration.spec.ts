@@ -15,18 +15,25 @@ const ids = {
   activeDeparture: randomUUID(),
   booking: randomUUID(),
   participant: randomUUID(),
+  secondParticipant: randomUUID(),
   assignment: randomUUID(),
   activeAssignment: randomUUID(),
+  secondParticipantAssignment: randomUUID(),
   rescheduleRequest: randomUUID(),
   obligation: randomUUID(),
   dpTransaction: randomUUID(),
   balanceTransaction: randomUUID(),
   policy: randomUUID(),
   cancellationRequest: randomUUID(),
+  secondCancellationRequest: randomUUID(),
   pendingCancellationRequest: randomUUID(),
 };
 const reference = (prefix: string) => prefix + '-' + ids.booking.replaceAll('-', '').slice(0, 12);
-const idempotencyKeys = ['refund-fifo-concurrency-001', 'refund-fifo-concurrency-002'];
+const idempotencyKeys = [
+  'refund-fifo-concurrency-001',
+  'refund-fifo-concurrency-002',
+  'refund-fifo-concurrency-003',
+];
 
 describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
@@ -71,7 +78,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO bookings (id, booking_reference, booker_id, travel_product_id, departure_id, price_package_id, meeting_point_id, status, participation_type_snapshot, participant_count, currency, grand_total, checkout_intake_version, data_attested_by_booker, data_attested_at, attestation_text_version, confirmed_at) ' +
-          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, 'CONFIRMED', 'OPEN_TRIP', 1, 'IDR', 2000000.00, 0, FALSE, NULL, NULL, '2026-12-01T00:00:00Z')",
+          "VALUES ($1::uuid, $2, $3::uuid, $4::uuid, $5::uuid, $6::uuid, $7::uuid, 'CONFIRMED', 'OPEN_TRIP', 2, 'IDR', 2000000.00, 0, FALSE, NULL, NULL, '2026-12-01T00:00:00Z')",
         ids.booking,
         reference('NUN-B'),
         ids.booker,
@@ -81,10 +88,12 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         randomUUID(),
       );
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Refund Fixture Participant', 'CANCELLED')",
+        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Refund Fixture Participant One', 'CANCELLED'), ($4::uuid, $5, $3::uuid, 'Refund Fixture Participant Two', 'CANCELLED')",
         ids.participant,
         reference('NUN-P'),
         ids.booking,
+        ids.secondParticipant,
+        reference('NUN-P-2'),
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO booking_reschedule_requests (id, booking_id, request_reference, scope_type, channel, request_received_at, requester_verified_at, target_departure_id, status, reason, created_by_user_id, approved_by_user_id, approval_reason, approved_at) ' +
@@ -111,6 +120,14 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         ids.participant,
         ids.activeDeparture,
         ids.rescheduleRequest,
+      );
+      await tx.$executeRawUnsafe(
+        'INSERT INTO booking_participant_departure_assignments (id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, assigned_at) ' +
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 'ACTIVE', '2026-12-01T00:00:00Z')",
+        ids.secondParticipantAssignment,
+        ids.booking,
+        ids.secondParticipant,
+        ids.departure,
       );
       await tx.$executeRawUnsafe(
         'INSERT INTO payment_obligations (id, booking_id, obligation_code, currency, amount_due, payment_plan, deposit_amount, balance_due_at, status) ' +
@@ -174,6 +191,15 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
         JSON.stringify({ version: 1, state: 'APPROVED', decision: 'APPROVED' }),
       );
       await tx.$executeRawUnsafe(
+        'INSERT INTO booking_cancellation_requests (id, booking_id, scope_type, participant_id, requested_by_type, reason, status, requested_at, reviewed_by_user_id, reviewed_at, decision_reason, policy_evaluation_snapshot) ' +
+          "VALUES ($1::uuid, $2::uuid, 'PARTICIPANT', $3::uuid, 'CUSTOMER', 'Second participant cancellation fixture', 'APPROVED', '2027-01-10T02:00:00Z', $4::uuid, '2027-01-10T03:00:00Z', 'Approved second participant fixture.', $5::jsonb)",
+        ids.secondCancellationRequest,
+        ids.booking,
+        ids.secondParticipant,
+        ids.actor,
+        JSON.stringify({ version: 1, state: 'APPROVED', decision: 'APPROVED' }),
+      );
+      await tx.$executeRawUnsafe(
         'INSERT INTO booking_cancellation_requests (id, booking_id, scope_type, participant_id, requested_by_type, reason, status, requested_at, policy_evaluation_snapshot) ' +
           "VALUES ($1::uuid, $2::uuid, 'PARTICIPANT', $3::uuid, 'CUSTOMER', 'Pending cancellation guard fixture', 'SUBMITTED', '2027-01-10T02:00:00Z', $4::jsonb)",
         ids.pendingCancellationRequest,
@@ -184,11 +210,14 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'origin'");
       await tx.$executeRawUnsafe(
         'INSERT INTO payment_transaction_participant_allocations (payment_transaction_id, booking_id, booking_participant_id, payment_stage, allocated_amount, currency, allocation_algorithm, allocation_version) ' +
-          "VALUES ($1::uuid, $2::uuid, $3::uuid, 'DEPOSIT', 1000000.00, 'IDR', 'LARGEST_REMAINDER', 1), " +
-          "($4::uuid, $2::uuid, $3::uuid, 'BALANCE', 1000000.00, 'IDR', 'LARGEST_REMAINDER', 1)",
+          "VALUES ($1::uuid, $2::uuid, $3::uuid, 'DEPOSIT', 500000.00, 'IDR', 'LARGEST_REMAINDER', 1), " +
+          "($1::uuid, $2::uuid, $4::uuid, 'DEPOSIT', 500000.00, 'IDR', 'LARGEST_REMAINDER', 1), " +
+          "($5::uuid, $2::uuid, $3::uuid, 'BALANCE', 500000.00, 'IDR', 'LARGEST_REMAINDER', 1), " +
+          "($5::uuid, $2::uuid, $4::uuid, 'BALANCE', 500000.00, 'IDR', 'LARGEST_REMAINDER', 1)",
         ids.dpTransaction,
         ids.booking,
         ids.participant,
+        ids.secondParticipant,
         ids.balanceTransaction,
       );
       await tx.$executeRawUnsafe('SET CONSTRAINTS ALL IMMEDIATE');
@@ -313,7 +342,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       refunds[0]!.id,
     );
     expect(sources).toEqual([
-      { transaction_reference: reference('PT-DP'), source_amount: '1000000.00' },
+      { transaction_reference: reference('PT-DP'), source_amount: '500000.00' },
     ]);
 
     const snapshots = await db.$queryRawUnsafe<
@@ -328,15 +357,16 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     >(
       'SELECT policy_timezone, days_before_departure, refund_percentage::text AS refund_percentage, ' +
         'paid_share_amount::text AS paid_share_amount, eligible_amount::text AS eligible_amount, departure_id::text AS departure_id ' +
-        'FROM refund_policy_calculation_snapshots WHERE booking_id = $1::uuid',
+        'FROM refund_policy_calculation_snapshots WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
       ids.booking,
+      ids.participant,
     );
     expect(snapshots[0]).toMatchObject({
       policy_timezone: 'Asia/Jakarta',
       days_before_departure: 10,
       refund_percentage: '50.0000',
-      paid_share_amount: '2000000.00',
-      eligible_amount: '1000000.00',
+      paid_share_amount: '1000000.00',
+      eligible_amount: '500000.00',
       departure_id: ids.departure,
     });
 
@@ -349,8 +379,8 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     );
     expect(decision).toMatchObject({
       status: 'APPROVED',
-      requestedAmount: '1000000.00',
-      approvedAmount: '1000000.00',
+      requestedAmount: '500000.00',
+      approvedAmount: '500000.00',
     });
     const approvedRows = await db.$queryRawUnsafe<
       Array<{ status: string; approved_amount: string }>
@@ -358,7 +388,47 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       'SELECT status, approved_amount::text AS approved_amount FROM refunds WHERE id = $1::uuid',
       refunds[0]!.id,
     );
-    expect(approvedRows[0]).toMatchObject({ status: 'APPROVED', approved_amount: '1000000.00' });
+    expect(approvedRows[0]).toMatchObject({ status: 'APPROVED', approved_amount: '500000.00' });
+
+    const secondRefund = await service.createParticipantRefund(
+      ids.booking,
+      {
+        participantReference: reference('NUN-P-2'),
+        bookingCancellationRequestId: ids.secondCancellationRequest,
+        reason: 'Second participant requested cancellation through official WhatsApp.',
+      },
+      idempotencyKeys[2]!,
+      ids.actor,
+      { requestId: 'refund-integration-second-participant' },
+    );
+    expect(secondRefund).toMatchObject({
+      status: 'REQUESTED',
+      requestedAmount: '500000.00',
+    });
+    const secondSources = await db.$queryRawUnsafe<
+      Array<{ transaction_reference: string; source_amount: string }>
+    >(
+      'SELECT pt.transaction_reference, source.source_amount::text AS source_amount ' +
+        'FROM refund_payment_transaction_sources source JOIN payment_transactions pt ON pt.id = source.payment_transaction_id ' +
+        'WHERE source.refund_id = $1::uuid ORDER BY pt.received_at, pt.id',
+      secondRefund.id,
+    );
+    expect(secondSources).toEqual([
+      { transaction_reference: reference('PT-DP'), source_amount: '500000.00' },
+    ]);
+    const secondSnapshot = await db.$queryRawUnsafe<
+      Array<{ paid_share_amount: string; eligible_amount: string; departure_id: string }>
+    >(
+      'SELECT paid_share_amount::text AS paid_share_amount, eligible_amount::text AS eligible_amount, departure_id::text AS departure_id ' +
+        'FROM refund_policy_calculation_snapshots WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
+      ids.booking,
+      ids.secondParticipant,
+    );
+    expect(secondSnapshot[0]).toMatchObject({
+      paid_share_amount: '1000000.00',
+      eligible_amount: '500000.00',
+      departure_id: ids.departure,
+    });
   });
 
   it('rejects direct Refund insertion for a cancellation request that is still pending', async () => {
