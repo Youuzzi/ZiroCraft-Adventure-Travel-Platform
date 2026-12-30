@@ -63,7 +63,7 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       );
       const snapshotId = randomUUID();
       await tx.$executeRawUnsafe(
-        "INSERT INTO booking_price_snapshots (id, booking_id, currency, subtotal, grand_total, snapshot_data) VALUES ($1::uuid, $2::uuid, 'IDR', 1000000, 1000000, '{\"schemaVersion\":1,\"sourceSnapshot\":{\"travelProduct\":{\"content\":{\"title\":\"Immutable Snapshot Trip\"}},\"package\":{\"name\":\"Immutable Snapshot Package\"},\"departure\":{\"startsAt\":\"2027-01-01T00:00:00.000Z\"}}}'::jsonb)",
+        'INSERT INTO booking_price_snapshots (id, booking_id, currency, subtotal, grand_total, snapshot_data) VALUES ($1::uuid, $2::uuid, \'IDR\', 1000000, 1000000, \'{"schemaVersion":1,"sourceSnapshot":{"travelProduct":{"content":{"title":"Immutable Snapshot Trip"}},"package":{"name":"Immutable Snapshot Package"},"departure":{"startsAt":"2027-01-01T00:00:00.000Z"}}}\'::jsonb)',
         snapshotId,
         bookingId,
       );
