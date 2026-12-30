@@ -31,7 +31,7 @@ type ParticipantPiiRow = {
   participantId: string;
   participantName: string;
   participantNameCiphertext: string | null;
-  phoneCiphertext: string | null;
+  phoneCiphertext?: string | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -117,7 +117,8 @@ export class ParticipantReadService {
         includePii && rows.length > 0
           ? await tx.$queryRawUnsafe<ParticipantPiiRow[]>(
               'SELECT id::text AS "participantId", full_name AS "participantName", ' +
-                'full_name_ciphertext AS "participantNameCiphertext", phone_ciphertext AS "phoneCiphertext" ' +
+                'full_name_ciphertext AS "participantNameCiphertext" ' +
+                (includePhone ? ', phone_ciphertext AS "phoneCiphertext" ' : '') +
                 'FROM booking_participants WHERE id = ANY($1::uuid[])',
               rows.map((row) => row.participantId),
             )
