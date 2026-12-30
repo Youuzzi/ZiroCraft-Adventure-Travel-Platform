@@ -39,9 +39,9 @@ describe('PaymentReadService', () => {
     });
     expect(execute).toHaveBeenCalledWith('SET TRANSACTION READ ONLY');
     expect(query).toHaveBeenCalledTimes(2);
-    expect(
-      query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT')),
-    ).toBe(true);
+    expect(query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT'))).toBe(
+      true,
+    );
   });
   it('uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges', async () => {
     const query = vi
@@ -90,11 +90,9 @@ describe('PaymentReadService', () => {
       { record: vi.fn().mockResolvedValue(undefined) } as never,
     );
     await expect(
-      service.listTransactions(
-        { provider: 'OTHER' },
-        '44444444-4444-4444-8444-444444444444',
-        { requestId: 'payment-read-provider-test' },
-      ),
+      service.listTransactions({ provider: 'OTHER' }, '44444444-4444-4444-8444-444444444444', {
+        requestId: 'payment-read-provider-test',
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction).not.toHaveBeenCalled();
   });
@@ -114,11 +112,9 @@ describe('PaymentReadService', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      service.listTransactions(
-        { page: '0' },
-        '44444444-4444-4444-8444-444444444444',
-        { requestId: 'payment-read-unit-test' },
-      ),
+      service.listTransactions({ page: '0' }, '44444444-4444-4444-8444-444444444444', {
+        requestId: 'payment-read-unit-test',
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction).not.toHaveBeenCalled();
   });
