@@ -1,4 +1,4 @@
--- Payment read permissions are granted per user through identity_permission_grants.
+-- Payment read permissions are granted per user through user_permission_grants.
 -- Do not add role_permissions rows: Admin users must receive an explicit grant.
 INSERT INTO permissions (code, description)
 VALUES
