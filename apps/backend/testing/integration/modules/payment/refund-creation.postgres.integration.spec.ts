@@ -487,7 +487,16 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     );
     expect(successful).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    const created = successful[0]!.value;
+    const created = successful[0]!.value as {
+      refundId: string;
+      attemptId: string;
+      attemptNumber: number;
+      status: string;
+      intendedAmount: string;
+      currency: string;
+      externalReference: string;
+      attemptedAt: string;
+    };
     const winningKey = payoutIdempotencyKeys[successful[0]!.index]!;
     const replay = await payoutService.createAttempt(
       refundId,
