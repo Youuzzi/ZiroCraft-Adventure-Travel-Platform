@@ -210,6 +210,14 @@ export class PaymentReadService {
             'WHERE allocation.payment_transaction_id = $1::uuid GROUP BY allocation.id, participant.id ORDER BY participant.participant_reference',
           id,
         );
+        const transactionAmount = moneyToMinorUnits(String(rows[0]['amount']));
+        const allocatedTotal = allocations.reduce(
+          (total, allocation) => total + moneyToMinorUnits(String(allocation['netAllocated'])),
+          0n,
+        );
+        if (allocatedTotal !== transactionAmount) {
+          throw new Error('PAYMENT_TRANSACTION_ALLOCATION_TOTAL_MISMATCH');
+        }
         return { data: { ...rows[0], allocations } };
       },
       { isolationLevel: 'RepeatableRead' },
