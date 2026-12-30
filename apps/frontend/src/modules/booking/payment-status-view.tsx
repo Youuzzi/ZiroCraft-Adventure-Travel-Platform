@@ -50,6 +50,19 @@ type PaymentInstructions = {
   paymentAttempt: PaymentAttempt | null;
 };
 
+type PublicBookingSummary = {
+  bookingReference: string;
+  bookingStatus: string;
+  participantCount: number;
+  trip: { title: string };
+  departure: { reference: string; startsAt: string; endsAt: string };
+  snapshot: {
+    meetingPoint: Record<string, unknown> | null;
+    itinerary: unknown;
+    package: Record<string, unknown> | null;
+  };
+};
+
 type ApiEnvelope<T> = { data: T; meta?: { requestId?: string; csrfToken?: string } };
 
 declare global {
@@ -100,6 +113,8 @@ function getErrorMessage(error: unknown): string {
 
 export function PaymentStatusView({ bookingReference }: { bookingReference: string }) {
   const [instructions, setInstructions] = useState<PaymentInstructions | null>(null);
+  const [summary, setSummary] = useState<PublicBookingSummary | null>(null);
+  const [summaryError, setSummaryError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -115,17 +130,30 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    try {
-      const result = await apiRequest<ApiEnvelope<PaymentInstructions>>(
-        `/public/bookings/${encodeURIComponent(bookingReference)}/payment-instructions`,
-      );
-      setInstructions(result.data);
+    setInstructions(null);
+    setError('');
+    setSummary(null);
+    setSummaryError('');
+    const encodedReference = encodeURIComponent(bookingReference);
+    const [instructionResult, summaryResult] = await Promise.allSettled([
+      apiRequest<ApiEnvelope<PaymentInstructions>>(
+        `/public/bookings/${encodedReference}/payment-instructions`,
+      ),
+      apiRequest<ApiEnvelope<PublicBookingSummary>>(`/public/bookings/${encodedReference}/summary`),
+    ]);
+    if (instructionResult.status === 'fulfilled') {
+      setInstructions(instructionResult.value.data);
       setError('');
-    } catch (caught) {
-      setError(getErrorMessage(caught));
-    } finally {
-      setLoading(false);
+    } else {
+      setError(getErrorMessage(instructionResult.reason));
     }
+    if (summaryResult.status === 'fulfilled') {
+      setSummary(summaryResult.value.data);
+      setSummaryError('');
+    } else {
+      setSummaryError('Ringkasan Booking tidak dapat dimuat saat ini.');
+    }
+    setLoading(false);
   }, [bookingReference]);
 
   useEffect(() => {
@@ -267,6 +295,28 @@ export function PaymentStatusView({ bookingReference }: { bookingReference: stri
       <p className="mt-3 text-sm text-ink-secondary">
         Referensi Booking: <strong className="font-semibold text-ink">{bookingReference}</strong>
       </p>
+
+      {summary ? (
+        <section
+          className="mt-6 space-y-2 border border-slate-200 p-5"
+          aria-label="Ringkasan Booking"
+        >
+          <h2 className="font-semibold text-ink">{summary.trip.title}</h2>
+          <p className="text-sm text-ink-secondary">
+            {summary.departure.reference} · {formatDate(summary.departure.startsAt)} ·{' '}
+            {summary.participantCount} peserta
+          </p>
+          {typeof summary.snapshot.meetingPoint?.['name'] === 'string' ? (
+            <p className="text-sm text-ink-secondary">
+              Titik kumpul: {summary.snapshot.meetingPoint['name']}
+            </p>
+          ) : null}
+        </section>
+      ) : summaryError ? (
+        <p role="status" className="mt-6 text-sm text-ink-muted">
+          {summaryError}
+        </p>
+      ) : null}
 
       {loading && !instructions ? (
         <p role="status" className="mt-8 border border-slate-200 p-5 text-sm text-ink-secondary">

@@ -26,6 +26,7 @@ let crewRosterReadCalls = 0;
 let departureManifestReadCalls = 0;
 let participantPermitReadCalls = 0;
 let participantPermitWriteCalls = 0;
+let bookingDetailReadCalls = 0;
 let authPermissions = [
   'system.backup.read',
   'system.backup.create',
@@ -40,6 +41,7 @@ let authPermissions = [
   'participant.permit.manage',
   'crew.read',
   'crew.manage',
+  'booking.read',
 ];
 let restoreJob = null;
 const crewProfiles = [];
@@ -147,6 +149,97 @@ const apiServer = createServer(async (request, response) => {
   if (request.method === 'POST' && path === '/auth/mfa/step-up') {
     await readBody(request);
     sendJson(response, 200, { status: 'ok', csrfToken: 'e2e-csrf-token' });
+    return;
+  }
+  if (request.method === 'GET' && path === '/admin/bookings') {
+    sendJson(response, 200, {
+      data: [
+        {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          bookingReference: 'NUN-B-DETAIL-E2E',
+          bookingStatus: 'CONFIRMED',
+          confirmedAt: now,
+          createdAt: now,
+          bookerName: 'Booker Detail E2E',
+          tripTitle: 'Trip Detail E2E',
+          departureReference: 'DEP-DETAIL-E2E',
+          departureStartsAt: '2027-01-20T01:00:00.000Z',
+          departureEndsAt: '2027-01-20T08:00:00.000Z',
+          departureCohorts: [],
+          participantCount: 1,
+          paymentType: 'FULL',
+          paymentStatus: 'PAID',
+          bookingTotal: '1000000.00',
+          paidAmount: '1000000.00',
+          remainingAmount: '0.00',
+        },
+      ],
+      meta: { limit: 50, offset: 0, total: 1 },
+    });
+    return;
+  }
+  if (request.method === 'GET' && path === '/admin/bookings/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') {
+    bookingDetailReadCalls += 1;
+    sendJson(response, 200, {
+      data: {
+        id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        bookingReference: 'NUN-B-DETAIL-E2E',
+        bookingStatus: 'CONFIRMED',
+        participationType: 'OPEN_TRIP',
+        confirmedAt: now,
+        createdAt: now,
+        participantCount: 1,
+        currency: 'IDR',
+        trip: { slug: 'trip-detail-e2e', title: 'Trip Detail Snapshot E2E' },
+        participants: [
+          {
+            participantReference: 'NUN-P-DETAIL-E2E',
+            status: 'ACTIVE',
+            currentDepartureReference: 'DEP-DETAIL-E2E',
+            currentDepartureStartsAt: '2027-01-20T01:00:00.000Z',
+          },
+        ],
+        departure: {
+          reference: 'DEP-DETAIL-E2E',
+          startsAt: '2027-01-20T01:00:00.000Z',
+          endsAt: '2027-01-20T08:00:00.000Z',
+        },
+        priceSnapshot: {
+          currency: 'IDR',
+          subtotal: '1000000.00',
+          discountTotal: '0.00',
+          feeTotal: '0.00',
+          taxTotal: '0.00',
+          grandTotal: '1000000.00',
+          source: { meetingPoint: { name: 'Basecamp Detail E2E' } },
+          lines: [
+            {
+              type: 'PACKAGE',
+              description: 'Paket Detail E2E',
+              quantity: '1.000',
+              unitAmount: '1000000.00',
+              lineTotal: '1000000.00',
+            },
+          ],
+        },
+        refundPolicySnapshot: {
+          code: 'NUN_STANDARD',
+          version: 1,
+          rules: { timezone: 'Asia/Jakarta' },
+          capturedAt: now,
+        },
+        payment: {
+          plan: 'FULL',
+          status: 'PAID',
+          amountDue: '1000000.00',
+          depositAmount: null,
+          depositDueAt: null,
+          balanceDueAt: null,
+          paidAmount: '1000000.00',
+          remainingAmount: '0.00',
+        },
+      },
+    });
     return;
   }
   if (request.method === 'GET' && path === '/admin/scheduling/departures') {
@@ -513,6 +606,15 @@ try {
   });
   await page.goto(WEB_ORIGIN + '/dashboard/system-backup');
   await page.getByRole('heading', { name: 'Backup & Pemulihan' }).waitFor({ timeout: 30_000 });
+
+  await page.goto(WEB_ORIGIN + '/dashboard/bookings');
+  await page.getByRole('heading', { name: 'Booking', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Detail' }).click();
+  await page.getByRole('heading', { name: 'Trip Detail Snapshot E2E' }).waitFor();
+  await page.getByText('NUN-P-DETAIL-E2E', { exact: true }).waitFor();
+  await page.getByText('Paket Detail E2E', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Tutup' }).click();
+  if (bookingDetailReadCalls !== 1) throw new Error('BOOKING_DETAIL_READ_FLOW_INVALID');
 
   const createForm = page
     .locator('form')

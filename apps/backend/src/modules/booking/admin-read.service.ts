@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
@@ -32,7 +32,55 @@ type BookingReadRow = {
   remainingAmount: string;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+type BookingDetailRow = {
+  id: string;
+  bookingReference: string;
+  bookingStatus: string;
+  participationType: string;
+  confirmedAt: Date | null;
+  createdAt: Date;
+  participantCount: number;
+  currency: string;
+  tripSlug: string;
+  tripTitle: string;
+  participants: Array<{
+    participantReference: string;
+    status: string;
+    currentDepartureReference: string | null;
+    currentDepartureStartsAt: string | null;
+  }>;
+  departureReference: string;
+  departureStartsAt: Date;
+  departureEndsAt: Date;
+  sourceSnapshot: Record<string, unknown> | null;
+  priceCurrency: string | null;
+  subtotal: string | null;
+  discountTotal: string | null;
+  feeTotal: string | null;
+  taxTotal: string | null;
+  grandTotal: string | null;
+  priceLines: Array<{
+    type: string;
+    description: string;
+    quantity: string;
+    unitAmount: string;
+    lineTotal: string;
+  }>;
+  refundPolicyCode: string | null;
+  refundPolicyVersion: number | null;
+  refundRules: Record<string, unknown> | null;
+  refundPolicyCapturedAt: Date | null;
+  paymentPlan: string | null;
+  paymentStatus: string | null;
+  amountDue: string | null;
+  depositAmount: string | null;
+  depositDueAt: Date | null;
+  balanceDueAt: Date | null;
+  paidAmount: string | null;
+  remainingAmount: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class BookingReadService {
@@ -147,6 +195,131 @@ export class BookingReadService {
         remainingAmount: row.remainingAmount,
       })),
       meta: { limit: filters.limit, offset: filters.offset, total: Number(totals[0]?.total ?? 0n) },
+    };
+  }
+
+  async detail(bookingId: string) {
+    if (!UUID.test(bookingId)) throw new BadRequestException({ code: 'BOOKING_ID_INVALID' });
+
+    const rows = await this.prisma.$queryRawUnsafe<BookingDetailRow[]>(
+      [
+        'SELECT booking.id::text AS id, booking.booking_reference AS "bookingReference",',
+        'booking.status AS "bookingStatus", booking.participation_type_snapshot AS "participationType",',
+        'booking.confirmed_at AS "confirmedAt", booking.created_at AS "createdAt",',
+        'booking.participant_count AS "participantCount", booking.currency, product.slug AS "tripSlug",',
+        'departure.departure_reference AS "departureReference", departure.starts_at AS "departureStartsAt",',
+        'departure.ends_at AS "departureEndsAt",',
+        'price_snapshot.snapshot_data->\'sourceSnapshot\' AS "sourceSnapshot",',
+        'COALESCE(price_snapshot.snapshot_data #>> \'{sourceSnapshot,travelProduct,content,title}\', product.slug) AS "tripTitle",',
+        'price_snapshot.currency AS "priceCurrency", price_snapshot.subtotal::text AS subtotal,',
+        'price_snapshot.discount_total::text AS "discountTotal", price_snapshot.fee_total::text AS "feeTotal",',
+        'price_snapshot.tax_total::text AS "taxTotal", price_snapshot.grand_total::text AS "grandTotal",',
+        'COALESCE(price_lines.items, \'[]\'::jsonb) AS "priceLines",',
+        "COALESCE(participant_summary.items, '[]'::jsonb) AS participants,",
+        'refund_snapshot.policy_code_snapshot AS "refundPolicyCode",',
+        'refund_snapshot.policy_version_snapshot AS "refundPolicyVersion",',
+        'refund_snapshot.rules_snapshot AS "refundRules", refund_snapshot.captured_at AS "refundPolicyCapturedAt",',
+        'payment_summary.payment_plan AS "paymentPlan", payment_summary.status AS "paymentStatus",',
+        'payment_summary.amount_due::text AS "amountDue", payment_summary.deposit_amount::text AS "depositAmount",',
+        'payment_summary.deposit_due_at AS "depositDueAt", payment_summary.balance_due_at AS "balanceDueAt",',
+        'payment_summary.paid_amount::text AS "paidAmount", payment_summary.remaining_amount::text AS "remainingAmount"',
+        'FROM bookings booking',
+        'INNER JOIN departures departure ON departure.id = booking.departure_id',
+        'INNER JOIN travel_products product ON product.id = booking.travel_product_id',
+        'LEFT JOIN booking_price_snapshots price_snapshot ON price_snapshot.booking_id = booking.id',
+        'LEFT JOIN booking_refund_policy_snapshots refund_snapshot ON refund_snapshot.booking_id = booking.id',
+        'LEFT JOIN LATERAL (',
+        '  SELECT jsonb_agg(jsonb_build_object(',
+        "    'type', line.line_type, 'description', line.description, 'quantity', line.quantity::text,",
+        "    'unitAmount', line.unit_amount::text, 'lineTotal', line.line_total::text",
+        '  ) ORDER BY line.id) AS items',
+        '  FROM booking_price_snapshot_lines line WHERE line.booking_id = booking.id',
+        ') price_lines ON TRUE',
+        'LEFT JOIN LATERAL (',
+        '  SELECT jsonb_agg(jsonb_build_object(',
+        "    'participantReference', participant.participant_reference, 'status', participant.status,",
+        "    'currentDepartureReference', active_departure.departure_reference,",
+        "    'currentDepartureStartsAt', active_departure.starts_at",
+        '  ) ORDER BY active_departure.starts_at NULLS LAST, participant.participant_reference) AS items',
+        '  FROM booking_participants participant',
+        '  LEFT JOIN LATERAL (',
+        '    SELECT assignment.departure_id',
+        '    FROM booking_participant_departure_assignments assignment',
+        '    WHERE assignment.booking_id = booking.id AND assignment.booking_participant_id = participant.id',
+        "      AND assignment.status = 'ACTIVE'",
+        '    ORDER BY assignment.assignment_sequence DESC LIMIT 1',
+        '  ) active_assignment ON TRUE',
+        '  LEFT JOIN departures active_departure ON active_departure.id = active_assignment.departure_id',
+        '  WHERE participant.booking_id = booking.id',
+        ') participant_summary ON TRUE',
+        'LEFT JOIN LATERAL (',
+        '  SELECT obligation.payment_plan, obligation.status, obligation.amount_due, obligation.deposit_amount,',
+        '    obligation.deposit_due_at, obligation.balance_due_at,',
+        '    COALESCE(SUM(payment.amount), 0)::numeric(14,2) AS paid_amount,',
+        '    GREATEST(obligation.amount_due - COALESCE(SUM(payment.amount), 0), 0)::numeric(14,2) AS remaining_amount',
+        '  FROM payment_obligations obligation',
+        '  LEFT JOIN payment_transactions payment ON payment.payment_obligation_id = obligation.id',
+        '  WHERE obligation.booking_id = booking.id',
+        '  GROUP BY obligation.id',
+        ') payment_summary ON TRUE',
+        'WHERE booking.id = $1::uuid AND booking.confirmed_at IS NOT NULL',
+        'LIMIT 1',
+      ].join(' '),
+      bookingId,
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+
+    return {
+      data: {
+        id: row.id,
+        bookingReference: row.bookingReference,
+        bookingStatus: row.bookingStatus,
+        participationType: row.participationType,
+        confirmedAt: row.confirmedAt,
+        createdAt: row.createdAt,
+        participantCount: row.participantCount,
+        currency: row.currency,
+        trip: { slug: row.tripSlug, title: row.tripTitle },
+        participants: row.participants,
+        departure: {
+          reference: row.departureReference,
+          startsAt: row.departureStartsAt,
+          endsAt: row.departureEndsAt,
+        },
+        priceSnapshot: row.priceCurrency
+          ? {
+              currency: row.priceCurrency,
+              subtotal: row.subtotal,
+              discountTotal: row.discountTotal,
+              feeTotal: row.feeTotal,
+              taxTotal: row.taxTotal,
+              grandTotal: row.grandTotal,
+              source: row.sourceSnapshot,
+              lines: row.priceLines,
+            }
+          : null,
+        refundPolicySnapshot: row.refundPolicyCode
+          ? {
+              code: row.refundPolicyCode,
+              version: row.refundPolicyVersion,
+              rules: row.refundRules,
+              capturedAt: row.refundPolicyCapturedAt,
+            }
+          : null,
+        payment: row.paymentPlan
+          ? {
+              plan: row.paymentPlan,
+              status: row.paymentStatus,
+              amountDue: row.amountDue,
+              depositAmount: row.depositAmount,
+              depositDueAt: row.depositDueAt,
+              balanceDueAt: row.balanceDueAt,
+              paidAmount: row.paidAmount,
+              remainingAmount: row.remainingAmount,
+            }
+          : null,
+      },
     };
   }
 

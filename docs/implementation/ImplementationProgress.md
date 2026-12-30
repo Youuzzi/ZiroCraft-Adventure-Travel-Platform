@@ -2,17 +2,33 @@
 
 Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot mencatat keadaan branch yang telah diverifikasi; riwayat kronologis di bawah dipertahankan untuk menyimpan keputusan, bukti, dan hasil lama.
 
-## Baseline remote terverifikasi — 2026-12-30
+## Baseline repo aktual terverifikasi — 2026-12-30
 
-| Area                       | Status              | Bukti atau batasan                                                                                                                                             |
-| -------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch aktif               | Terverifikasi       | `remediation/audit-findings-2026-12-20`, PR #177 head `1c07b16a2eed01a6b9ff279b70830474f4eb6906`                                                               |
-| PR #177                    | Open dan Draft      | Base `main`; tidak di-merge, tidak diubah menjadi Ready for Review                                                                                             |
-| `main`                     | Tidak disentuh      | Seluruh pekerjaan lanjutan tetap diarahkan ke branch remediation                                                                                               |
-| Working tree lokal         | Belum diverifikasi  | Pemeriksaan remote tidak dapat membuktikan keadaan file lokal; jangan mengasumsikan working tree bersih                                                        |
-| CI exact HEAD              | Belum terverifikasi | Tidak ada workflow run maupun status check yang dikembalikan untuk SHA `1c07b16a`; bukti CI historis pada SHA lain tidak boleh dianggap berlaku untuk HEAD ini |
-| Audit penutup              | Sedang berjalan     | Fase 0: inventaris consumer PII, free-text audit/reason, refund/payment exception, reconciliation, WhatsApp delivery, dan retensi                              |
-| Implementasi audit terpadu | Belum dimulai       | Tidak ada perubahan kode atau migrasi dalam audit awal ini                                                                                                     |
+| Area                  | Status              | Bukti atau batasan                                                                                                                     |
+| --------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch aktif          | Terverifikasi       | `remediation/audit-findings-2026-12-20`, HEAD lokal dan remote `3ad630c59e019830a59b9fe96d4cfa732ce9162e`                              |
+| PR #177               | Draft menurut Owner | Base `main`; tidak di-merge atau diubah. CLI GraphQL tidak dapat membaca metadata PR pada sesi ini                                     |
+| `main`                | Tidak disentuh      | Seluruh pekerjaan lanjutan diarahkan ke branch remediation                                                                             |
+| Working tree awal     | Bersih              | Tidak ada staged, unstaged, atau untracked entry saat validasi tugas pematangan dimulai                                                |
+| CI exact HEAD         | Passed              | Run `52718872100` untuk SHA `3ad630c59e019830a59b9fe96d4cfa732ce9162e`; build, lint, typecheck, test, format dan runtime checks sukses |
+| Validasi audit Claude | Sedang berjalan     | Baseline 30 Desember dari Master Prompt dicocokkan ulang dengan kode, D1–D10, tests, frontend, APIContracts, dan tracker               |
+| Pematangan modul      | Sedang berjalan     | Slice pertama: Booking read workflow; keyed PII search tetap menunggu approval Owner                                                   |
+
+### Validasi ulang audit Claude dan urutan prioritas — 2026-12-30
+
+- Tidak ditemukan laporan audit Claude mandiri di repository; baseline yang dipakai adalah temuan bertanggal 30 Desember yang disalin ke Master Prompt Owner dan riwayat pada tracker ini. HEAD awal untuk validasi adalah `3ad630c59e019830a59b9fe96d4cfa732ce9162e`.
+- D1–D10 ditinjau lintas sumber: ProductRequirements/BusinessRules mempertahankan V1 Open Trip dan Private Trip tanpa portal peserta; DomainModel/DatabaseSchema menetapkan grant, snapshot, kewajiban dan ledger; APIContracts masih mencatat booking detail/public summary dan beberapa route payment/scheduling/expense; SystemArchitecture mempertahankan batas modul; FrontendSpecification belum mendokumentasikan detail Booking; SecuritySpecification §9.1.1 tetap menunggu approval keyed search; RuntimeOperations menetapkan no-store/grant boundaries; TestingAndRelease mengharuskan PostgreSQL/HTTP/security/browser evidence.
+- Temuan aktual yang tetap berlaku: Booking Admin detail dan public summary belum diimplementasikan; payment obligation/transaction admin reads dan allocation adjustment belum tersedia; tiga scheduling departure-cancellation routes belum ada; expense attachment routes belum ada. Payment Exception dan Refund Payout Exception sudah memiliki proof upload completion/read sehingga temuan route historis untuk keduanya tidak berlaku. Finance Adjustment/Reconciliation routes sudah ada; kematangan UI/testing tetap perlu divalidasi sebelum perubahan.
+- PII: kolom ciphertext dan backfill/verification tooling ada. Booking Admin dan Participants search masih memakai substring plaintext; manifest, reminder, participant read, dan WhatsApp memakai ciphertext-first dengan legacy fallback. Tidak ada keyed index, kontraksi plaintext, atau perubahan perilaku pencarian sebelum approval. Ini menjadi gerbang keamanan lintas modul, bukan izin untuk memulai indeks.
+- Urutan kerja: (1) audit PII/cutover hanya pada consumer yang aman dan catat approval gate; (2) Booking read workflow; (3) payment/allocations/reconciliation; (4) scheduling cancellation/capacity/refund; (5) Finance adjustment/reconciliation UI dan exception lifecycle; (6) WhatsApp/Outbox; (7) Expense evidence; (8) domain V1 lain dan final cross-domain/security/documentation release checks. Urutan memprioritaskan PII/uang/capacity, lalu mengikuti dependensi Payment→Refund/Scheduling→Outbox/Finance. Domain belum disetujui tetap tidak dibangun.
+
+### Booking read workflow — increment pertama (2026-12-30)
+
+- Menambahkan `GET /admin/bookings/{bookingId}` untuk Booking terkonfirmasi. Response mencakup header operasional, participant reference/status per Departure aktif, snapshot harga/line items/source, refund policy snapshot, serta agregat PaymentObligation; tidak mengembalikan PII Booker/peserta, identity data, provider secret, atau allocation detail. UUID divalidasi dan Booking hilang/tidak terkonfirmasi memberi `BOOKING_NOT_FOUND`.
+- Menambahkan `GET /public/bookings/{bookingReference}/summary` yang memvalidasi PublicBookingAccessGrant dalam transaksi sebelum membaca summary. Cookie wajib tunggal, format token divalidasi, route rate-limited/no-store, reference saja tidak memberi akses, dan response tidak memuat PII peserta/Booker.
+- Dashboard Bookings kini memiliki panel Detail berizin `booking.read`; halaman `/booking/{reference}` memuat Trip/Departure, Meeting Point snapshot, dan payment summary. APIContracts, FrontendSpecification, TestingAndRelease diselaraskan; tidak ada perubahan D1 DomainModel/DatabaseSchema/SystemArchitecture dan tidak ada migration.
+- Unit serta HTTP test menutup snapshot projection, PII exclusion, UUID, confirmed-only, grant enforcement, cookie duplicate rejection, no-store, rate limit, dan permission allow/deny. PostgreSQL integration test memverifikasi detail + grant-scoped summary; local run dilewati bila `DATABASE_URL` tidak tersedia. Browser E2E menambahkan alur membuka panel Booking detail dan membaca participant reference/snapshot; skenario ini menunggu run lokal/CI.
+- Verifikasi lokal: Booking unit/HTTP 10 passed; PostgreSQL integration 1 skipped karena `DATABASE_URL` tidak tersedia; backend/frontend typecheck dan lint passed; backend dan frontend build passed; Prettier check untuk seluruh file increment passed. CI exact-head untuk perubahan ini belum berjalan. Commit belum dibuat.
 
 ### Pemulihan lokal dan rekonsiliasi — 2026-12-30
 

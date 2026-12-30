@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
 import { BookingCancellationReviewPanel } from './cancellation-review-panel';
+import { BookingDetailPanel } from './booking-detail-panel';
 
 type DepartureCohort = {
   departureId: string;
@@ -166,6 +167,7 @@ export function BookingManagementView() {
   const [appliedQuery, setAppliedQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [detailBookingId, setDetailBookingId] = useState<string | null>(null);
   const [rescheduleBooking, setRescheduleBooking] = useState<Booking | null>(null);
   const [cancellationBooking, setCancellationBooking] = useState<Booking | null>(null);
   const [rescheduleEligibility, setRescheduleEligibility] = useState<RescheduleEligibility | null>(
@@ -405,6 +407,10 @@ export function BookingManagementView() {
         >
           {error}
         </p>
+      ) : null}
+
+      {detailBookingId ? (
+        <BookingDetailPanel bookingId={detailBookingId} onClose={() => setDetailBookingId(null)} />
       ) : null}
 
       {cancellationBooking && canReviewCancellation ? (
@@ -689,6 +695,13 @@ export function BookingManagementView() {
                         <div className="mt-1 text-xs text-slate-500">
                           Konfirmasi {date(item.confirmedAt)}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setDetailBookingId(item.id)}
+                          className="mt-2 rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Detail
+                        </button>
                       </td>
                       <td className="px-4 py-4">
                         <div className="font-medium text-slate-900">{item.tripTitle}</div>

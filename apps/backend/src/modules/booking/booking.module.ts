@@ -21,6 +21,8 @@ import { ParticipantPaymentReminderController } from './participant-payment-remi
 import { ParticipantPaymentReminderService } from './participant-payment-reminder.service.js';
 import { ParticipantReadController } from './participant-read.controller.js';
 import { ParticipantReadService } from './participant-read.service.js';
+import { BookingPublicReadController } from './public-read.controller.js';
+import { BookingPublicReadService } from './public-read.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
 
 @Module({
@@ -39,6 +41,7 @@ import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protec
     BookingCancellationController,
     ParticipantPaymentReminderController,
     ParticipantReadController,
+    BookingPublicReadController,
   ],
   providers: [
     CheckoutContextService,
@@ -52,6 +55,7 @@ import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protec
     WhatsAppRecipientProtectionService,
     ParticipantPaymentReminderService,
     ParticipantReadService,
+    BookingPublicReadService,
   ],
   exports: [
     CheckoutContextService,
