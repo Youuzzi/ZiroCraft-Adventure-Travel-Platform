@@ -50,13 +50,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
   const outbox = new OutboxService();
   const service = new RefundCreationService(db, audit, outbox);
   const decisionService = new RefundDecisionService(db, audit, outbox);
-  const payoutService = new RefundPayoutService(
-    db,
-    audit,
-    outbox,
-    {} as never,
-    {} as never,
-  );
+  const payoutService = new RefundPayoutService(db, audit, outbox, {} as never, {} as never);
 
   beforeAll(async () => {
     await db.$connect();
@@ -472,15 +466,13 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       externalReference: 'BANK-REFUND-INTEGRATION-001',
     };
     const results = await Promise.allSettled(
-      payoutIdempotencyKeys.slice(0, 2).map((key) =>
-        payoutService.createAttempt(
-          refundId,
-          createInput,
-          key,
-          ids.actor,
-          { requestId: 'refund-payout-concurrency-integration' },
+      payoutIdempotencyKeys
+        .slice(0, 2)
+        .map((key) =>
+          payoutService.createAttempt(refundId, createInput, key, ids.actor, {
+            requestId: 'refund-payout-concurrency-integration',
+          }),
         ),
-      ),
     );
     const successful = results.flatMap((result, index) =>
       result.status === 'fulfilled' ? [{ value: result.value, index }] : [],
@@ -498,13 +490,9 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       attemptedAt: string;
     };
     const winningKey = payoutIdempotencyKeys[successful[0]!.index]!;
-    const replay = await payoutService.createAttempt(
-      refundId,
-      createInput,
-      winningKey,
-      ids.actor,
-      { requestId: 'refund-payout-idempotency-replay' },
-    );
+    const replay = await payoutService.createAttempt(refundId, createInput, winningKey, ids.actor, {
+      requestId: 'refund-payout-idempotency-replay',
+    });
     expect(replay).toEqual(created);
     const attemptRows = await db.$queryRawUnsafe<
       Array<{ attempt_number: number; status: string; intended_amount: string }>
