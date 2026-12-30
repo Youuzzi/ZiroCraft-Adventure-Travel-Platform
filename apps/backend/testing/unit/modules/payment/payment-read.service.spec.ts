@@ -82,6 +82,29 @@ describe('PaymentReadService', () => {
     });
   });
 
+  it('uses the normalized provider value for both rows and count queries', async () => {
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ total: 0n }]);
+    const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
+      callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
+    );
+    const service = new PaymentReadService(
+      { $transaction: transaction } as unknown as PrismaService,
+      {} as PaymentAllocationService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
+    );
+    await service.listTransactions(
+      { provider: ' midtrans ' },
+      '44444444-4444-4444-8444-444444444444',
+      { requestId: 'payment-read-provider-normalization-test' },
+    );
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0]?.[4]).toBe('MIDTRANS');
+    expect(query.mock.calls[1]?.[4]).toBe('MIDTRANS');
+  });
+
   it('rejects unsupported provider filters before querying', async () => {
     const transaction = vi.fn();
     const service = new PaymentReadService(
