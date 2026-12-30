@@ -175,9 +175,7 @@ export class ParticipantReadService {
               ? 'Admin membuka nama/kontak peserta melalui Participants workspace'
               : 'Admin membuka nama peserta untuk konteks pembayaran',
             metadata: {
-              purpose: includePhone
-                ? 'PARTICIPANTS_WORKSPACE'
-                : 'PAYMENT_PARTICIPANT_NAME_LOOKUP',
+              purpose: includePhone ? 'PARTICIPANTS_WORKSPACE' : 'PAYMENT_PARTICIPANT_NAME_LOOKUP',
               bookingReference: row.bookingReference,
               departureReference: row.departureReference,
             },
