@@ -466,13 +466,11 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       externalReference: 'BANK-REFUND-INTEGRATION-001',
     };
     const results = await Promise.allSettled(
-      payoutIdempotencyKeys
-        .slice(0, 2)
-        .map((key) =>
-          payoutService.createAttempt(refundId, createInput, key, ids.actor, {
-            requestId: 'refund-payout-concurrency-integration',
-          }),
-        ),
+      payoutIdempotencyKeys.slice(0, 2).map((key) =>
+        payoutService.createAttempt(refundId, createInput, key, ids.actor, {
+          requestId: 'refund-payout-concurrency-integration',
+        }),
+      ),
     );
     const successful = results.flatMap((result, index) =>
       result.status === 'fulfilled' ? [{ value: result.value, index }] : [],
