@@ -115,6 +115,23 @@ describe('MidtransService', () => {
     ).resolves.toBeNull();
   });
 
+  it('does not treat an unrelated or malformed 404 envelope as an absent Snap status', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ status_code: '404', status_message: 'Unexpected provider error' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    await expect(
+      new MidtransService().getTransactionStatus('NUN-BOOKING-0001'),
+    ).rejects.toMatchObject({
+      response: { code: 'MIDTRANS_STATUS_RESPONSE_INVALID' },
+    });
+  });
+
   it('maps provider authentication failures to a safe error without exposing response content', async () => {
     const fetchMock = vi
       .fn()
