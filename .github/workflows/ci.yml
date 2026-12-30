@@ -354,6 +354,7 @@ jobs:
             apps/backend/testing/unit/modules/payment/allocation.service.spec.ts \
             apps/backend/testing/unit/modules/payment/payment-read.service.spec.ts \
             apps/frontend/src/modules/booking/payment-read-view.tsx \
+            docs/implementation/ImplementationProgress.md \
             > "$RUNNER_TEMP/payment-format/format.patch"
           cp --parents \
             .github/scripts/test-operations-browser.mjs \
@@ -365,6 +366,7 @@ jobs:
             apps/backend/testing/unit/modules/payment/allocation.service.spec.ts \
             apps/backend/testing/unit/modules/payment/payment-read.service.spec.ts \
             apps/frontend/src/modules/booking/payment-read-view.tsx \
+            docs/implementation/ImplementationProgress.md \
             "$RUNNER_TEMP/payment-format/"
 
       - name: Upload temporary Prettier output
