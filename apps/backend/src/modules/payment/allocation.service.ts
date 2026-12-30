@@ -221,10 +221,7 @@ export class PaymentAllocationService {
         if (!line.participant_id || !weights.has(line.participant_id)) {
           throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_PARTICIPANT_INVALID');
         }
-        weights.set(
-          line.participant_id,
-          weights.get(line.participant_id)! + lineTotal,
-        );
+        weights.set(line.participant_id, weights.get(line.participant_id)! + lineTotal);
       } else if (line.allocation_scope !== 'BOOKING_SHARED' || line.participant_id !== null) {
         throw new Error('PAYMENT_ALLOCATION_SNAPSHOT_SCOPE_INVALID');
       }
