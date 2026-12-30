@@ -57,7 +57,9 @@ describe('PaymentAllocationService largest-remainder algorithm', () => {
 });
 
 describe('PaymentAllocationService participant-scoped BALANCE', () => {
-  it('allocates a scoped BALANCE transaction only to the named active participant share', async () => {
+  it(
+    'allocates a scoped BALANCE transaction only to the named active participant share',
+    async () => {
     const participantOne = ids[0];
     const participantTwo = ids[1];
     const transactionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -113,9 +115,12 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     expect(inserts[0]?.[1]).toBe(transactionId);
     expect(inserts[0]?.[3]).toBe(participantOne);
     expect(inserts[0]?.[5]).toBe('400');
-  });
+    },
+  );
 
-  it('rejects an incomplete price snapshot whose line subtotal differs from the snapshot subtotal', async () => {
+  it(
+    'rejects an incomplete price snapshot whose line subtotal differs from the snapshot subtotal',
+    async () => {
     const participantId = ids[0];
     const query = vi.fn(async (sql: string) => {
       if (sql.includes('FROM booking_participants WHERE')) {
@@ -147,9 +152,12 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
         'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       ),
     ).rejects.toThrow('PAYMENT_ALLOCATION_PRICE_SNAPSHOT_TOTAL_MISMATCH');
-  });
+    },
+  );
 
-  it('rejects a scoped BALANCE amount that differs from the participant remaining share', async () => {
+  it(
+    'rejects a scoped BALANCE amount that differs from the participant remaining share',
+    async () => {
     const participantOne = ids[0];
     const transactionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const bookingId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -192,5 +200,6 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
         currency: 'IDR',
       }),
     ).rejects.toThrow('PAYMENT_BALANCE_PARTICIPANT_ALLOCATION_MISMATCH');
-  });
+    },
+  );
 });
