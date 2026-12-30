@@ -191,37 +191,46 @@ export class PaymentReadService {
           bookingId,
         );
         if (!booking[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+        const grossShares = await this.allocation.getGrossParticipantShares(tx, bookingId);
         const rows = await tx.$queryRawUnsafe<Array<Record<string, unknown>>>(
-          'WITH lines AS (SELECT participant.id AS participant_id, participant.participant_reference, participant.status, ' +
-            "SUM(CASE WHEN line.allocation_scope = 'PARTICIPANT' AND line.participant_id = participant.id THEN line.line_total ELSE 0 END) AS weight " +
-            'FROM booking_participants participant LEFT JOIN booking_price_snapshot_lines line ON line.booking_id = participant.booking_id ' +
-            'WHERE participant.booking_id = $1::uuid GROUP BY participant.id), ' +
-            'snapshot AS (SELECT grand_total FROM booking_price_snapshots WHERE booking_id = $1::uuid), ' +
-            'weights AS (SELECT lines.*, COALESCE(SUM(weight) OVER (),0) AS weight_total, COUNT(*) OVER () AS participant_count FROM lines), ' +
-            'base AS (SELECT weights.*, CASE WHEN weight_total = 0 THEN floor((SELECT grand_total FROM snapshot) / participant_count) ' +
-            'ELSE floor((SELECT grand_total FROM snapshot) * weight / weight_total) END AS base_due FROM weights), ' +
-            'due AS (SELECT base.*, (SELECT grand_total FROM snapshot) - SUM(base_due) OVER () AS remainder FROM base), ' +
-            'alloc AS (SELECT allocation.id, allocation.booking_participant_id, allocation.payment_transaction_id, transaction.transaction_reference, ' +
-            'transaction.payment_stage, allocation.allocated_amount, allocation.currency, COALESCE(SUM(adjustment.amount_delta),0) AS adjustment_delta ' +
-            'FROM payment_transaction_participant_allocations allocation JOIN payment_transactions transaction ON transaction.id = allocation.payment_transaction_id ' +
-            'LEFT JOIN payment_allocation_adjustments adjustment ON adjustment.allocation_id = allocation.id WHERE allocation.booking_id = $1::uuid ' +
-            'GROUP BY allocation.id, transaction.id), ' +
-            'paid AS (SELECT booking_participant_id, SUM(allocated_amount + adjustment_delta) AS net_paid FROM alloc GROUP BY booking_participant_id), ' +
-            'reserved AS (SELECT source.payment_transaction_id, refund.booking_participant_id, SUM(source.source_amount) AS amount FROM refund_payment_transaction_sources source ' +
-            'JOIN refunds refund ON refund.id = source.refund_id WHERE refund.status IN ' +
-            ACTIVE_REFUNDS +
-            ' GROUP BY source.payment_transaction_id, refund.booking_participant_id), ' +
+          'WITH alloc AS (SELECT allocation.id, allocation.booking_participant_id, allocation.payment_transaction_id, ' +
+            'allocation.allocated_amount, COALESCE(SUM(adjustment.amount_delta),0) AS adjustment_delta ' +
+            'FROM payment_transaction_participant_allocations allocation ' +
+            'LEFT JOIN payment_allocation_adjustments adjustment ON adjustment.allocation_id = allocation.id ' +
+            'WHERE allocation.booking_id = $1::uuid GROUP BY allocation.id), ' +
+            'paid AS (SELECT booking_participant_id, SUM(allocated_amount + adjustment_delta) AS net_paid ' +
+            'FROM alloc GROUP BY booking_participant_id), ' +
+            'reserved AS (SELECT source.payment_transaction_id, refund.booking_participant_id, SUM(source.source_amount) AS amount ' +
+            'FROM refund_payment_transaction_sources source JOIN refunds refund ON refund.id = source.refund_id ' +
+            'WHERE refund.status IN ' + ACTIVE_REFUNDS + ' GROUP BY source.payment_transaction_id, refund.booking_participant_id), ' +
             'refund_free AS (SELECT alloc.booking_participant_id, SUM(GREATEST(alloc.allocated_amount + alloc.adjustment_delta - COALESCE(reserved.amount,0),0)) AS amount ' +
-            'FROM alloc LEFT JOIN reserved ON reserved.payment_transaction_id = alloc.payment_transaction_id AND reserved.booking_participant_id = alloc.booking_participant_id GROUP BY alloc.booking_participant_id) ' +
-            'SELECT due.participant_reference AS "participantReference", due.status, ' +
-            '(due.base_due + CASE WHEN row_number() OVER (ORDER BY due.participant_id) <= due.remainder THEN 1 ELSE 0 END)::numeric(14,2)::text AS "amountDue", ' +
+            'FROM alloc LEFT JOIN reserved ON reserved.payment_transaction_id = alloc.payment_transaction_id ' +
+            'AND reserved.booking_participant_id = alloc.booking_participant_id GROUP BY alloc.booking_participant_id) ' +
+            'SELECT participant.id::text AS id, participant.participant_reference AS "participantReference", participant.status, ' +
             'COALESCE(paid.net_paid,0)::numeric(14,2)::text AS "paidAmount", ' +
-            'GREATEST((due.base_due + CASE WHEN row_number() OVER (ORDER BY due.participant_id) <= due.remainder THEN 1 ELSE 0 END) - COALESCE(paid.net_paid,0),0)::numeric(14,2)::text AS "remainingAmount", ' +
-            'COALESCE(refund_free.amount,0)::numeric(14,2)::text AS "refundableCeiling", ' +
-            'CASE WHEN due.status = \'FORFEITED\' THEN GREATEST((due.base_due + CASE WHEN row_number() OVER (ORDER BY due.participant_id) <= due.remainder THEN 1 ELSE 0 END) - COALESCE(paid.net_paid,0),0) ELSE 0 END::numeric(14,2)::text AS "forfeitedAmount" ' +
-            'FROM due LEFT JOIN paid ON paid.booking_participant_id = due.participant_id LEFT JOIN refund_free ON refund_free.booking_participant_id = due.participant_id ORDER BY due.participant_reference',
+            'COALESCE(refund_free.amount,0)::numeric(14,2)::text AS "refundableCeiling" ' +
+            'FROM booking_participants participant LEFT JOIN paid ON paid.booking_participant_id = participant.id ' +
+            'LEFT JOIN refund_free ON refund_free.booking_participant_id = participant.id ' +
+            'WHERE participant.booking_id = $1::uuid ORDER BY participant.participant_reference',
           bookingId,
         );
+        const grossByParticipant = new Map(grossShares.map((share) => [share.participantId, share.amountMinor]));
+        const data = rows.map((row) => {
+          const participantId = String(row['id']);
+          const amountDue = grossByParticipant.get(participantId);
+          if (amountDue === undefined) throw new Error('PAYMENT_ALLOCATION_PARTICIPANT_SNAPSHOT_MISMATCH');
+          const paidAmount = moneyToMinorUnits(String(row['paidAmount']));
+          const remaining = amountDue > paidAmount ? amountDue - paidAmount : 0n;
+          return {
+            participantReference: row['participantReference'],
+            status: row['status'],
+            amountDue: minorUnitsToMoney(amountDue),
+            paidAmount: minorUnitsToMoney(paidAmount),
+            remainingAmount: minorUnitsToMoney(remaining),
+            refundableCeiling: String(row['refundableCeiling']),
+            forfeitedAmount: row['status'] === 'FORFEITED' ? minorUnitsToMoney(remaining) : '0',
+          };
+        });
         const sources = await tx.$queryRawUnsafe<Array<Record<string, unknown>>>(
           'SELECT participant.participant_reference AS "participantReference", transaction.transaction_reference AS "transactionReference", ' +
             'transaction.payment_stage AS stage, allocation.allocated_amount::text AS "allocatedAmount", ' +
@@ -233,7 +242,7 @@ export class PaymentReadService {
           bookingId,
         );
         return {
-          data: rows.map((row) => ({
+          data: data.map((row) => ({
             ...row,
             allocations: sources.filter(
               (source) => source['participantReference'] === row['participantReference'],
