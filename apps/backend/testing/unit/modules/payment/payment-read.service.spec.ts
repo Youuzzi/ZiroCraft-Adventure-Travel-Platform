@@ -43,38 +43,36 @@ describe('PaymentReadService', () => {
       expect(query).toHaveBeenCalledTimes(2);
       expect(
         query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT')),
-      ).toBe(
-        true,
-      );
+      ).toBe(true);
     },
   );
   it(
     'uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges',
     async () => {
-        const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
-        const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
-          callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
-        );
-        const service = new PaymentReadService(
-          { $transaction: transaction } as unknown as PrismaService,
-          {} as PaymentAllocationService,
-          { record: vi.fn().mockResolvedValue(undefined) } as never,
-        );
-        await service.listTransactions(
-          { from: '2026-12-30', to: '2026-12-30' },
+      const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+      const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
+        callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
+      );
+      const service = new PaymentReadService(
+        { $transaction: transaction } as unknown as PrismaService,
+        {} as PaymentAllocationService,
+        { record: vi.fn().mockResolvedValue(undefined) } as never,
+      );
+      await service.listTransactions(
+        { from: '2026-12-30', to: '2026-12-30' },
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-date-test' },
+      );
+      const rowArgs = query.mock.calls[0] as unknown as unknown[];
+      expect(rowArgs[5]).toEqual(new Date('2026-12-29T17:00:00.000Z'));
+      expect(rowArgs[6]).toEqual(new Date('2026-12-30T17:00:00.000Z'));
+      await expect(
+        service.listTransactions(
+          { from: '2026-12-31', to: '2026-12-30' },
           '44444444-4444-4444-8444-444444444444',
           { requestId: 'payment-read-date-test' },
-        );
-        const rowArgs = query.mock.calls[0] as unknown as unknown[];
-        expect(rowArgs[5]).toEqual(new Date('2026-12-29T17:00:00.000Z'));
-        expect(rowArgs[6]).toEqual(new Date('2026-12-30T17:00:00.000Z'));
-        await expect(
-          service.listTransactions(
-            { from: '2026-12-31', to: '2026-12-30' },
-            '44444444-4444-4444-8444-444444444444',
-            { requestId: 'payment-read-date-test' },
-          ),
-        ).rejects.toBeInstanceOf(BadRequestException);
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     },
   );
 
