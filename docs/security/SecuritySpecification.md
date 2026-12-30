@@ -269,38 +269,78 @@ Data identitas dan informasi sensitif peserta Booking menggunakan kunci khusus y
 - Booker dan peserta menggunakan ciphertext field-level untuk nama/email/nomor Booker, nama/tanggal lahir/gender peserta, serta field kontak darurat dan special notes. Akses dekripsi hanya pada use case yang telah memiliki permission/scope; emergency contact dan special notes tidak otomatis boleh dibaca hanya karena ciphertext tersedia.
 - Backfill dan verification command hanya melaporkan counter/status, tidak pernah nilai PII. Decryption failure, key tidak tersedia, purpose salah, ciphertext mismatch, atau coverage tidak lengkap harus fail closed; tidak ada fallback untuk menyimpan/menampilkan plaintext sebagai pengganti ciphertext pada contract state.
 
-### 9.1.1 Draft keyed substring search Booker/peserta — belum disetujui
+### 9.1.1 Keyed Substring Search Booker dan Peserta
 
-Owner memilih mempertahankan pencarian substring nama Booker dan peserta dengan keyed search index. Bagian ini adalah rancangan untuk ditinjau; belum memberi persetujuan implementasi. Selama rancangan belum disetujui, pertahankan pencarian yang ada, jangan menambah token/index, dan jangan mengontrakkan kolom plaintext yang masih menjadi sumber pencarian.
+**Status: Rancangan final — menunggu persetujuan Owner sebelum implementasi.**
 
-**Threat model dan batas perlindungan**
+Tujuannya mempertahankan pencarian substring nama Booker dan peserta tanpa menjadikan plaintext sebagai sumber pencarian permanen. Nama sumber tetap dienkripsi. Keyed HMAC n-gram hanya menghasilkan kandidat; setiap kandidat wajib didekripsi dan diverifikasi server-side. Search key terpisah dari encryption key dan seluruh key untuk fungsi lain. Search index adalah derived PII, bukan data anonim. Finance, export read-only, dan pengguna tanpa izin operasional tidak boleh mengaksesnya.
 
-- Tujuan: database dump saja tidak cukup untuk menguji tebakan nama tanpa secret search key. Search key harus terpisah dari key enkripsi PII, recipient lookup, backup, dan MFA.
-- HMAC n-gram tetap membocorkan kesamaan token, frekuensi, pola akses, jumlah kandidat, dan hasil pencarian kepada pihak yang dapat mengamati query/index. Nama berentropi rendah memungkinkan tebakan bila attacker juga memperoleh key atau oracle query berizin. Rancangan ini tidak menyembunyikan frekuensi dan bukan pengganti kontrol akses.
-- Token, query mentah, kandidat, jumlah hasil, dan failure detail tidak boleh masuk application log, AuditEvent metadata, analytics, tracing, atau error. Query tetap parameterized; DB statement/bind logging untuk kolom/token ini harus dimatikan atau direduksi. Rate limit pencarian PII harus membatasi abuse tanpa menurunkan penggunaan Admin normal.
+Sampai Owner menyetujui rancangan secara eksplisit, pencarian yang ada tetap berjalan. Jangan membuat migration, tabel, token, index, atau implementasi keyed search; jangan menghapus atau mengontrakkan kolom plaintext yang masih dibutuhkan pencarian. Jangan memperluas penyimpanan plaintext. Tidak ada fallback plaintext apabila kelak indeks atau key bermasalah.
 
-**Skema yang diusulkan**
+#### Threat model dan batas perlindungan
 
-- Dua tabel bertipe, `booker_name_search_tokens` dan `participant_name_search_tokens`; setiap tabel memiliki FK ke parent dengan `ON DELETE CASCADE`, `key_version`, `gram_size`, dan `token_hash BYTEA` tepat 32 byte. Unique key `(subject_id, key_version, gram_size, token_hash)` mencegah duplikasi token per subject; index pencarian `(key_version, gram_size, token_hash, subject_id)` mendukung candidate intersection. Tidak menyimpan n-gram atau nama plaintext.
-- Token dianggap derived PII dengan klasifikasi, permission scope, backup, dan lifecycle yang sama dengan nama sumber. Search token hanya tersedia untuk Booking Admin/Participants use case berizin; Finance/read-only export tidak memperoleh akses.
-- Key `BOOKING_PII_SEARCH_HMAC_KEY_V1/V2` berupa base64 tepat 32 byte, diprovisikan dari secret manager. Input HMAC memakai domain separation yang mencakup aplikasi, key version, field purpose, ukuran gram, dan n-gram ternormalisasi; key tidak boleh dipakai untuk enkripsi atau lookup lain.
+Database dump saja seharusnya tidak cukup untuk menguji tebakan nama terhadap token tanpa search key. HMAC n-gram tetap membocorkan kesamaan token, frekuensi, pola query, jumlah kandidat, serta hubungan token-subject bila database dapat dipetakan. Nama berentropi rendah dan key/oracle pencarian yang diperoleh tetap memungkinkan tebakan.
 
-**Strategi n-gram dan hasil pencarian**
+- Search key tidak disimpan di database dan tidak digunakan untuk enkripsi, recipient lookup, atau fungsi lain.
+- Pencarian mengikuti permission Booking dan Participants. Finance dan pengguna read-only/export tidak memperoleh akses.
+- Query mentah, token, kandidat, jumlah kandidat, nama hasil dekripsi, dan rincian kegagalan tidak masuk application log, AuditEvent metadata, analytics, tracing, atau error reporting.
+- Logging query dan bind parameter database untuk operasi ini dinonaktifkan atau direduksi. SQL harus parameterized.
+- Endpoint memakai rate limit dan kontrol abuse yang tidak mengganggu penggunaan Admin normal.
 
-- Normalisasi proposal: Unicode NFKC, lowercase locale Indonesia, lalu pemotongan berdasarkan Unicode code point. Perilaku ini harus dibandingkan dengan `ILIKE` saat ini melalui test corpus Unicode sebelum disetujui.
-- Untuk mempertahankan pencarian substring satu dan dua karakter, proposal menyimpan distinct 1-, 2-, dan 3-gram HMAC; query memerlukan seluruh token gram yang terbentuk dan kemudian mendekripsi kandidat untuk verifikasi `normalizedName.includes(normalizedQuery)`. Token dengan ukuran 1–2 memiliki leakage/frequency lebih besar dan menjadi bagian review eksplisit, bukan asumsi aman.
-- Candidate filtering bukan hasil akhir. Query Admin/Participants harus menggabungkan kandidat nama dengan reference/Trip non-PII, memverifikasi substring setelah dekripsi, lalu menghitung total dan melakukan pagination stabil pada hasil terverifikasi. Tidak boleh memotong candidate scan diam-diam; budget yang terlampaui harus memberi hasil eksplisit yang tidak salah halaman/total.
-- Update nama membuat ciphertext dan token aktif berubah secara atomik. Search baru harus diuji untuk akurasi, hasil duplikat, case/Unicode, wildcard sebagai literal, pagination, perubahan nama, permission isolation, serta dua key version selama rotasi.
+#### Normalisasi dan batas pencarian
 
-**Rotasi, backfill, restore, dan penghapusan**
+Pembuatan token dan pencarian menggunakan satu implementasi normalisasi bersama:
 
-- Backfill membaca ciphertext melalui `PARTICIPANT_PII_ENCRYPTION_KEY_V1/V2`; plaintext hanya sumber untuk baris yang ciphertext-nya belum tersedia selama expand/backfill. Batch memakai row lock dan upsert token idempotent. Tidak menghapus/mengosongkan plaintext.
-- Rotasi membuat writer menghasilkan token versi aktif baru, sementara reader menerima V1/V2. Backfill ulang token V2, verifikasi coverage serta kesetaraan pencarian terhadap dekripsi, lalu hapus token V1 hanya setelah tidak ada deployment/backup yang memerlukannya dan restore drill lulus. Kehilangan search key tidak boleh diatasi dengan query plaintext fallback atau mengarang token.
-- Perubahan nama mengganti token lama dalam transaksi. Erasure/anonymization/retention membersihkan token bersama ciphertext/nama sumber dalam transaksi walaupun Booking/Participant row historis tetap dipertahankan; parent-row deletion mendapat perlindungan FK cascade. Backup restore wajib mempertahankan key version sesuai retention.
+1. Unicode normalization NFKC.
+2. Unicode default case folding yang konsisten, tanpa aturan locale yang berbeda antarproses.
+3. Rangkaian whitespace dinormalisasi menjadi satu spasi.
+4. Pemrosesan berdasarkan Unicode code point, bukan byte UTF-8 atau indeks UTF-16.
+5. Tanda baca dipertahankan.
 
-**Gerbang persetujuan**
+Query minimum adalah tiga Unicode code point setelah normalisasi. Query satu atau dua karakter tidak didukung oleh indeks nama; Admin dapat mempersempit pencarian dengan booking reference, participant reference, atau kriteria Trip. UI Admin harus menyampaikan batas ini. Sebelum cutover, uji corpus nama tersamarkan yang mencakup Unicode gabungan, variasi kapitalisasi, whitespace, tanda baca, dan karakter non-ASCII.
 
-Sebelum migration atau kode indeks dibuat, Owner harus menyetujui normalisasi dan perilaku 1/2/3-gram, schema/index serta biaya storage, leakage/abuse mitigation, key custody/rotation/restore, backfill/verification, dan penghapusan token. Sampai gerbang itu selesai, pencarian saat ini tetap aktif dan kolom legacy tidak boleh dikontrakkan.
+#### HMAC n-gram dan struktur schema
+
+Indeks memakai distinct character 3-gram dari nama ternormalisasi. Setiap token adalah HMAC-SHA-256 dengan input domain-separated yang mencakup identitas aplikasi, key version, purpose (`BOOKER_NAME` atau `PARTICIPANT_NAME`), gram size, dan n-gram ternormalisasi. Nilai disimpan sebagai `BYTEA` tepat 32 byte. Query memakai algoritma yang sama. Database melakukan candidate intersection untuk seluruh token query; setiap kandidat didekripsi dan diperiksa dengan `normalizedName.includes(normalizedQuery)`.
+
+Dua tabel terpisah:
+
+- `booker_name_search_tokens`
+- `participant_name_search_tokens`
+
+Setiap tabel memiliki foreign key ke parent subject dengan `ON DELETE CASCADE`, `key_version`, `gram_size`, `token_hash BYTEA` dengan validasi panjang 32 byte, serta unique constraint `(subject_id, key_version, gram_size, token_hash)`. Indeks lookup adalah `(key_version, gram_size, token_hash, subject_id)`. Tidak ada kolom n-gram atau nama plaintext. Token mengikuti klasifikasi, permission, backup, restore, retention, dan penghapusan data nama sumber.
+
+#### Key custody
+
+`BOOKING_PII_SEARCH_HMAC_KEY_V1` dan `BOOKING_PII_SEARCH_HMAC_KEY_V2` berupa base64 yang setelah decode tepat 32 byte, diprovisikan lewat secret manager. Key hanya tersedia bagi proses backend yang membutuhkan pencarian PII. Key tidak boleh berada di database, source/repository, CMS, log, atau backup sebagai plaintext, dan tidak boleh digunakan ulang untuk fungsi kriptografi lain.
+
+#### Kandidat, scan, dan pagination
+
+Candidate filtering mencari seluruh token query. Setiap kandidat diperiksa permission-nya, didekripsi di server, dinormalisasi dengan algoritma bersama, lalu diverifikasi sebagai substring. Pagination memakai keyset/cursor stabil dengan urutan non-PII (misalnya subject ID) dan batas waktu snapshot pencarian. Total tidak wajib dihitung per query; UI memakai cursor pagination dan indikator halaman berikutnya.
+
+Candidate scan budget ditetapkan lewat benchmark. Jika budget tercapai, kembalikan status eksplisit bahwa pencarian terlalu luas dan minta Admin mempersempit query. Jangan mengembalikan halaman/total yang tampak lengkap, memotong kandidat diam-diam, atau fallback ke plaintext scan. Perilaku pagination saat ada perubahan nama bersamaan harus terdokumentasi; semua halaman mempertahankan aturan urutan dan cursor, tanpa duplikasi tersembunyi atau klaim total keliru.
+
+#### Sinkronisasi nama dan backfill
+
+Pembuatan/perubahan nama memperbarui ciphertext dan token dalam satu transaksi: validasi input, enkripsi, normalisasi, hitung distinct 3-gram, hasilkan HMAC dengan key version aktif, ganti token lama, lalu commit atomik. Kegagalan pada langkah mana pun membatalkan seluruh transaksi. Penghapusan/anonymization membersihkan token bersama sumber nama.
+
+Backfill baru dilakukan setelah persetujuan, schema, dan migration ditetapkan. Sumber utama adalah ciphertext; plaintext legacy hanya dibaca untuk record yang belum memiliki ciphertext selama fase expand/backfill yang disetujui. Backfill batch harus idempotent, memakai row lock atau mekanisme concurrency setara, aman untuk retry, dan tidak membuat token duplikat atau menghapus/mengosongkan plaintext. Sebelum cutover bandingkan pencarian lama pada corpus tersamarkan.
+
+Verifikasi mencakup coverage seluruh Booker/peserta yang masih dalam retention; akurasi substring tanpa false negative; tidak ada false positive setelah verifikasi dekripsi; perubahan nama; Unicode; pagination dan scan budget; permission isolation; performa database; serta kegagalan key dan pemulihan.
+
+#### Rotasi key, backup, restore, dan penghapusan
+
+Rotasi dua fase. Dalam fase transisi, writer memakai versi aktif baru, reader mendukung versi lama dan baru, backfill membangun token versi baru, lalu coverage dan akurasi diverifikasi. Dalam fase penyelesaian, pastikan seluruh record aktif memiliki token versi baru, tidak ada deployment yang membutuhkan versi lama, serta backup/restore drill dapat menggunakan versi yang diperlukan. Token lama dihapus hanya setelah seluruh syarat itu terpenuhi.
+
+Kehilangan search key tidak boleh memicu plaintext fallback. Bila encryption key masih tersedia, indeks dapat dibangun ulang dari ciphertext melalui pemulihan terkontrol dengan key baru. Jika encryption key sumber juga hilang, ikuti prosedur insiden kehilangan kunci PII.
+
+Database backup menyimpan token dan versi key, bukan search key plaintext. Sebelum fitur pencarian diaktifkan setelah restore, pastikan key version yang diperlukan tersedia dari secret manager. Bila key lama tidak tersedia, lakukan prosedur reindex terkontrol dari ciphertext jika encryption key masih tersedia. Erasure, anonymization, dan retention cleanup membersihkan token bersama ciphertext serta data nama sumber dalam transaksi yang sama, meskipun parent Booking/Participant dipertahankan untuk histori; foreign key cascade melindungi penghapusan parent.
+
+#### Gerbang cutover dan persetujuan Owner
+
+Cutover hanya setelah: coverage terverifikasi; hasil sesuai perilaku yang disetujui; unit, integration, PostgreSQL concurrency, dan security tests lulus; pagination/scan memenuhi batas performa; rotasi key dan restore drill berhasil; seluruh consumer plaintext diidentifikasi dan ditangani; manifest dan output operasional tidak lagi bergantung pada plaintext; serta Owner menyetujui penghentian plaintext setelah menerima laporan verifikasi. Kolom plaintext baru boleh dihapus melalui forward-only migration setelah cutover berhasil. Setelah cutover tidak ada fallback plaintext.
+
+Persetujuan Owner harus mencakup minimum query tiga karakter, normalisasi Unicode, distinct 3-gram, struktur tabel/index, threat model dan leakage, candidate scan/cursor pagination, estimasi storage/performa, key custody/rotasi/backup/restore, backfill/verifikasi, serta cutover/penghapusan plaintext. Sampai persetujuan eksplisit diberikan, rancangan ini tidak mengizinkan implementasi index atau perubahan yang menghentikan pencarian saat ini.
 
 ## 10. Kontrak audit
 
