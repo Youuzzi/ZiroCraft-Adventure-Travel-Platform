@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ParticipantReadService } from '../../../../src/modules/booking/participant-read.service.js';
 
 describe('ParticipantReadService', () => {
-  it('returns operational participant rows without PII when contact permission is absent', async () => {
+  it(
+    'returns operational participant rows without PII when contact permission is absent',
+    async () => {
     const rows = [
       {
         participantId: '11111111-1111-4111-8111-111111111111',
@@ -61,7 +63,8 @@ describe('ParticipantReadService', () => {
     expect(query).toHaveBeenCalledTimes(2);
     expect(allocation.getRemainingActiveParticipantShares).toHaveBeenCalledOnce();
     expect(audit.record).not.toHaveBeenCalled();
-  });
+    },
+  );
 
   it('reads and audits PII only when the caller has the dedicated permission', async () => {
     const row = {
@@ -129,7 +132,9 @@ describe('ParticipantReadService', () => {
     expect(audit.record).toHaveBeenCalledOnce();
     expect(JSON.stringify(audit.record.mock.calls[0]?.[1])).not.toContain('+628123456789');
   });
-  it('returns only participant names for payment context and never reads phone ciphertext', async () => {
+  it(
+    'returns only participant names for payment context and never reads phone ciphertext',
+    async () => {
     const row = {
       participantId: '11111111-1111-4111-8111-111111111111',
       bookingId: '22222222-2222-4222-8222-222222222222',
@@ -195,6 +200,7 @@ describe('ParticipantReadService', () => {
         metadata: expect.objectContaining({ purpose: 'PAYMENT_PARTICIPANT_NAME_LOOKUP' }),
       }),
     );
-  });
+    },
+  );
 
 });
