@@ -241,10 +241,7 @@ const apiServer = createServer(async (request, response) => {
     });
     return;
   }
-  if (
-    request.method === 'GET' &&
-    path === '/admin/payments/obligations/by-booking/NUN-B-PAY-E2E'
-  ) {
+  if (request.method === 'GET' && path === '/admin/payments/obligations/by-booking/NUN-B-PAY-E2E') {
     paymentObligationReadCalls += 1;
     sendJson(response, 200, {
       data: {
