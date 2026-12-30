@@ -616,6 +616,8 @@ try {
   await page.getByText('Paket Detail E2E', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Tutup' }).click();
   if (bookingDetailReadCalls !== 1) throw new Error('BOOKING_DETAIL_READ_FLOW_INVALID');
+  await page.goto(WEB_ORIGIN + '/dashboard/system-backup');
+  await page.getByRole('heading', { name: 'Backup & Pemulihan' }).waitFor();
 
   const createForm = page
     .locator('form')
