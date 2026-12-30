@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const API_PORT = 4180;
@@ -27,6 +27,10 @@ let departureManifestReadCalls = 0;
 let participantPermitReadCalls = 0;
 let participantPermitWriteCalls = 0;
 let bookingDetailReadCalls = 0;
+let paymentTransactionListCalls = 0;
+let paymentTransactionDetailCalls = 0;
+let paymentObligationReadCalls = 0;
+let paymentAllocationReadCalls = 0;
 let authPermissions = [
   'system.backup.read',
   'system.backup.create',
@@ -42,6 +46,9 @@ let authPermissions = [
   'crew.read',
   'crew.manage',
   'booking.read',
+  'payment.transaction.read',
+  'payment.obligation.read',
+  'payment.allocation.read',
 ];
 let restoreJob = null;
 const crewProfiles = [];
@@ -175,6 +182,83 @@ const apiServer = createServer(async (request, response) => {
         },
       ],
       meta: { limit: 50, offset: 0, total: 1 },
+    });
+    return;
+  }
+  if (request.method === 'GET' && path === '/admin/payments/transactions') {
+    paymentTransactionListCalls += 1;
+    sendJson(response, 200, {
+      data: [
+        {
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          transactionReference: 'PAY-E2E-1',
+          bookingReference: 'NUN-B-PAY-E2E',
+          stage: 'FULL',
+          amount: '1000000.00',
+          currency: 'IDR',
+          receivedAt: now,
+        },
+      ],
+      meta: { page: 1, pageSize: 20, total: 1, hasNextPage: false },
+    });
+    return;
+  }
+  if (
+    request.method === 'GET' &&
+    path === '/admin/payments/transactions/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  ) {
+    paymentTransactionDetailCalls += 1;
+    sendJson(response, 200, {
+      data: {
+        transactionReference: 'PAY-E2E-1',
+        bookingReference: 'NUN-B-PAY-E2E',
+        provider: 'MIDTRANS',
+        providerOrderReference: 'NUN-ORDER-E2E',
+        providerReference: 'MIDTRANS-TX-E2E',
+        stage: 'FULL',
+        amount: '1000000.00',
+        currency: 'IDR',
+        receivedAt: now,
+        allocations: [{ participantReference: 'NUN-P-PAY-E2E', allocatedAmount: '1000000.00' }],
+      },
+    });
+    return;
+  }
+  if (
+    request.method === 'GET' &&
+    path === '/admin/payments/obligations/22222222-2222-4222-8222-222222222222'
+  ) {
+    paymentObligationReadCalls += 1;
+    sendJson(response, 200, {
+      data: {
+        bookingReference: 'NUN-B-PAY-E2E',
+        amountDue: '1000000.00',
+        currency: 'IDR',
+        status: 'PAID',
+        recognizedPaid: '1000000.00',
+        collectibleOutstanding: '0',
+        recognizedTransactionCount: 1,
+      },
+    });
+    return;
+  }
+  if (
+    request.method === 'GET' &&
+    path === '/admin/bookings/33333333-3333-4333-8333-333333333333/payment-allocations'
+  ) {
+    paymentAllocationReadCalls += 1;
+    sendJson(response, 200, {
+      data: [
+        {
+          participantReference: 'NUN-P-PAY-E2E',
+          amountDue: '1000000.00',
+          paidAmount: '1000000.00',
+          remainingAmount: '0',
+          refundableCeiling: '1000000.00',
+          forfeitedAmount: '0',
+          allocations: [],
+        },
+      ],
     });
     return;
   }
@@ -544,15 +628,22 @@ function playwrightCliPath() {
   if (process.env.PLAYWRIGHT_CLI_PATH && existsSync(process.env.PLAYWRIGHT_CLI_PATH)) {
     return realpathSync(process.env.PLAYWRIGHT_CLI_PATH);
   }
-  for (const directory of (process.env.PATH ?? '').split(':')) {
-    const candidate = join(directory, 'playwright');
+  for (const directory of (process.env.PATH ?? '').split(delimiter)) {
+    const candidate = join(
+      directory,
+      process.platform === 'win32' ? 'playwright.cmd' : 'playwright',
+    );
     if (existsSync(candidate)) return realpathSync(candidate);
   }
   throw new Error('PLAYWRIGHT_CLI_NOT_FOUND');
 }
 
 const cliPath = playwrightCliPath();
-const { chromium } = await import(pathToFileURL(join(dirname(cliPath), 'index.mjs')).href);
+const playwrightPackageRoot =
+  process.platform === 'win32' && cliPath.toLowerCase().endsWith('.cmd')
+    ? resolve(dirname(cliPath), '..', 'playwright')
+    : dirname(cliPath);
+const { chromium } = await import(pathToFileURL(join(playwrightPackageRoot, 'index.mjs')).href);
 
 let webProcess;
 let browser;
@@ -616,6 +707,47 @@ try {
   await page.getByText('Paket Detail E2E', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Tutup' }).click();
   if (bookingDetailReadCalls !== 1) throw new Error('BOOKING_DETAIL_READ_FLOW_INVALID');
+  await page.goto(WEB_ORIGIN + '/dashboard/payments');
+  await page.getByRole('heading', { name: 'Fakta pembayaran' }).waitFor();
+  await page.getByText('PAY-E2E-1', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Detail' }).last().click();
+  await page.getByRole('region', { name: 'Detail PaymentTransaction' }).waitFor();
+  if (paymentTransactionListCalls !== 1 || paymentTransactionDetailCalls !== 1)
+    throw new Error('PAYMENT_TRANSACTION_BROWSER_READ_INVALID');
+  await page.getByLabel('ID PaymentObligation').fill('22222222-2222-4222-8222-222222222222');
+  await page.getByRole('button', { name: 'Baca kewajiban' }).click();
+  await page.getByText(/Dibayar dan diakui:/).waitFor();
+  await page.getByLabel('ID Booking').fill('33333333-3333-4333-8333-333333333333');
+  await page.getByRole('button', { name: 'Baca alokasi' }).click();
+  await page.getByText('NUN-P-PAY-E2E', { exact: true }).waitFor();
+  if (paymentObligationReadCalls !== 1 || paymentAllocationReadCalls !== 1)
+    throw new Error('PAYMENT_OBLIGATION_ALLOCATION_BROWSER_READ_INVALID');
+  authPermissions = ['payment.obligation.read'];
+  await page.goto(WEB_ORIGIN + '/dashboard/payments');
+  await page.getByRole('heading', { name: 'PaymentObligation' }).waitFor();
+  if (await page.getByRole('heading', { name: 'PaymentTransaction' }).count())
+    throw new Error('PAYMENT_TRANSACTION_UI_SHOWN_WITHOUT_GRANT');
+  if (paymentTransactionListCalls !== 1)
+    throw new Error('PAYMENT_TRANSACTION_REQUEST_SENT_WITHOUT_GRANT');
+  authPermissions = [
+    'system.backup.read',
+    'system.backup.create',
+    'system.backup.download',
+    'system.backup.restore',
+    'scheduling.departure.read',
+    'operations.crew.roster.read',
+    'operations.crew.roster.manage',
+    'operations.manifest.read',
+    'participant.pii.read',
+    'participant.permit.read',
+    'participant.permit.manage',
+    'crew.read',
+    'crew.manage',
+    'booking.read',
+    'payment.transaction.read',
+    'payment.obligation.read',
+    'payment.allocation.read',
+  ];
   await page.goto(WEB_ORIGIN + '/dashboard/system-backup');
   await page.getByRole('heading', { name: 'Backup & Pemulihan' }).waitFor();
 
@@ -894,7 +1026,8 @@ try {
 
   console.log(
     JSON.stringify({
-      result: 'OWNER_BACKUP_RESTORE_CREW_ROSTER_AND_DEPARTURE_MANIFEST_BROWSER_E2E_PASSED',
+      result:
+        'PAYMENT_READ_OWNER_BACKUP_RESTORE_CREW_ROSTER_AND_DEPARTURE_MANIFEST_BROWSER_E2E_PASSED',
       backupCreateCalls,
       downloadCalls,
       uploadCount,
@@ -908,6 +1041,10 @@ try {
       departureManifestReadCalls,
       participantPermitReadCalls,
       participantPermitWriteCalls,
+      paymentTransactionListCalls,
+      paymentTransactionDetailCalls,
+      paymentObligationReadCalls,
+      paymentAllocationReadCalls,
       deniedRosterReadSkipped: true,
       deniedManifestReadSkipped: true,
       recoveryCookieHttpOnly: recoveryCookie.httpOnly,

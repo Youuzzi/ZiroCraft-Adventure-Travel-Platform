@@ -96,6 +96,40 @@ describe('MidtransService', () => {
     );
   });
 
+  it('maps the Midtrans HTTP 200 status_code 404 envelope to no selected payment status', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status_code: '404',
+            status_message: 'The requested resource is not found',
+            id: 'synthetic-provider-request-id',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    await expect(
+      new MidtransService().getTransactionStatus('NUN-BOOKING-0001'),
+    ).resolves.toBeNull();
+  });
+
+  it('maps provider authentication failures to a safe error without exposing response content', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response('credential rejected', { status: 401 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      new MidtransService().createSnapTransaction({
+        orderId: 'NUN-BOOKING-0001',
+        amount: '10000',
+      }),
+    ).rejects.toMatchObject({
+      response: { code: 'MIDTRANS_CREATE_OUTCOME_UNKNOWN', providerStatus: 401 },
+    });
+  });
+
   it('verifies Signature Secret Key and configured merchant ID', () => {
     const orderId = 'NUN-BOOKING-0001';
     const statusCode = '200';

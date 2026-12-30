@@ -19,6 +19,8 @@ import { RefundCreationController } from './refund-creation.controller.js';
 import { RefundCreationService } from './refund-creation.service.js';
 import { RefundDecisionController } from './refund-decision.controller.js';
 import { RefundDecisionService } from './refund-decision.service.js';
+import { PaymentReadController } from './payment-read.controller.js';
+import { PaymentReadService } from './payment-read.service.js';
 
 @Module({
   imports: [
@@ -36,6 +38,7 @@ import { RefundDecisionService } from './refund-decision.service.js';
     RefundCreationController,
     RefundDecisionController,
     RefundPayoutController,
+    PaymentReadController,
   ],
   providers: [
     PaymentObligationService,
@@ -46,6 +49,7 @@ import { RefundDecisionService } from './refund-decision.service.js';
     RefundCreationService,
     RefundDecisionService,
     RefundPayoutService,
+    PaymentReadService,
   ],
   exports: [
     PaymentObligationService,

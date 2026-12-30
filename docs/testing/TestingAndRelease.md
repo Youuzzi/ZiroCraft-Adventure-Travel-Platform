@@ -719,6 +719,13 @@ Seluruh skenario menguji permission exact dari API contract dan Authorization Ma
 
 ## 9. Rangkaian pengujian Booking, Payment, dan Scheduling
 
+### Payment Read dan Midtrans
+
+- Empat endpoint Payment Read mengambil fakta finansial di transaksi `REPEATABLE READ READ ONLY`; detail/obligation/alokasi mencatat AuditEvent metadata minimal di luar transaksi baca. Unit test memverifikasi query finansial read-only/audit metadata terbatas, dan HTTP integration test memverifikasi grant `payment.transaction.read`, `payment.obligation.read`, serta `payment.allocation.read` secara terpisah.
+- PostgreSQL integration test memakai synthetic Booking/Participant dan snapshot harga; verifikasi obligation outstanding dan participant allocation tidak mengubah jumlah PaymentTransaction. Jalankan melalui `rushx test:postgres`/`DATABASE_URL` test-only.
+- Browser E2E pada `.github/scripts/test-operations-browser.mjs` membuka daftar dan detail PaymentTransaction, membaca PaymentObligation/alokasi, lalu memastikan transaction request/UI tidak tersedia ketika grant transaction tidak ada.
+- Midtrans adapter test harus memverifikasi host sandbox eksplisit, nominal IDR integer, autentikasi aman, invalid signature, dan kegagalan provider tanpa merekam token/credential/response mentah. Sandbox live test terpisah dan tidak memakai Production.
+
 ### Booking Financial Snapshot dan Midtrans PaymentAttempt
 
 - Saat Booking dibuat, BookingPriceSnapshot harus menyimpan semua komponen harga yang dipilih, quantity/unit, unit amount, currency, subtotal, dan grand total; snapshot tidak dapat diubah setelah commit.

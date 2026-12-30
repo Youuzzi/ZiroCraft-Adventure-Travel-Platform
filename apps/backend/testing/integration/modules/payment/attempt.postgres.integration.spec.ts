@@ -2,16 +2,26 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import { PaymentObligationService } from '../../../../src/modules/payment/obligation.service.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
+import { PaymentReadService } from '../../../../src/modules/payment/payment-read.service.js';
+import { AuditService } from '../../../../src/modules/identity-access/audit/audit.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const productId = randomUUID();
 const departureId = randomUUID();
 const bookingId = randomUUID();
 const bookerId = randomUUID();
+const participantId = randomUUID();
 
 describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
   const obligations = new PaymentObligationService();
+  const allocations = new PaymentAllocationService();
+  const paymentRead = enabled
+    ? new PaymentReadService(db, allocations, {
+        record: async () => undefined,
+      } as unknown as AuditService)
+    : (undefined as unknown as PaymentReadService);
   let paymentObligationId = '';
 
   beforeAll(async () => {
@@ -42,6 +52,25 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         randomUUID(),
         randomUUID(),
       );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO booking_participants (id, participant_reference, booking_id, full_name, status) VALUES ($1::uuid, $2, $3::uuid, 'Synthetic Integration Participant', 'ACTIVE')",
+        participantId,
+        'NUN-P-PAY-' + participantId.slice(0, 8),
+        bookingId,
+      );
+      const snapshotId = randomUUID();
+      await tx.$executeRawUnsafe(
+        "INSERT INTO booking_price_snapshots (id, booking_id, currency, subtotal, grand_total, snapshot_data) VALUES ($1::uuid, $2::uuid, 'IDR', 1000000, 1000000, '{}'::jsonb)",
+        snapshotId,
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO booking_price_snapshot_lines (id, price_snapshot_id, booking_id, participant_id, allocation_scope, line_type, description, quantity, unit_amount, line_total) VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'PARTICIPANT', 'PACKAGE', 'Synthetic integration line', 1, 1000000, 1000000)",
+        randomUUID(),
+        snapshotId,
+        bookingId,
+        participantId,
+      );
     });
     const obligation = await db.$transaction((tx) =>
       obligations.create(tx, {
@@ -61,11 +90,31 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
     await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
+        'DELETE FROM payment_transaction_participant_allocations WHERE booking_id = $1::uuid',
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
+        'DELETE FROM payment_transactions WHERE booking_id = $1::uuid',
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
         'DELETE FROM payment_attempts WHERE payment_obligation_id = $1::uuid',
         paymentObligationId,
       );
       await tx.$executeRawUnsafe(
         'DELETE FROM payment_obligations WHERE booking_id = $1::uuid',
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
+        'DELETE FROM booking_price_snapshot_lines WHERE booking_id = $1::uuid',
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
+        'DELETE FROM booking_price_snapshots WHERE booking_id = $1::uuid',
+        bookingId,
+      );
+      await tx.$executeRawUnsafe(
+        'DELETE FROM booking_participants WHERE booking_id = $1::uuid',
         bookingId,
       );
       await tx.$executeRawUnsafe('DELETE FROM bookings WHERE id = $1::uuid', bookingId);
@@ -105,6 +154,80 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
       currency: 'IDR',
       status: 'PENDING',
     });
+  });
+
+  it('reads obligation and participant allocation from the same PostgreSQL snapshot without writes', async () => {
+    const before = await db.$queryRawUnsafe<Array<{ total: bigint }>>(
+      'SELECT COUNT(*)::bigint AS total FROM payment_transactions WHERE booking_id = $1::uuid',
+      bookingId,
+    );
+    const obligation = await paymentRead.obligationDetail(paymentObligationId, bookerId, {
+      requestId: 'payment-read-pg-test',
+    });
+    const allocation = await paymentRead.bookingAllocations(bookingId, bookerId, {
+      requestId: 'payment-read-pg-test',
+    });
+    const after = await db.$queryRawUnsafe<Array<{ total: bigint }>>(
+      'SELECT COUNT(*)::bigint AS total FROM payment_transactions WHERE booking_id = $1::uuid',
+      bookingId,
+    );
+    expect(obligation.data).toMatchObject({
+      amountDue: '1000000.00',
+      recognizedPaid: '0.00',
+      collectibleOutstanding: '1000000',
+    });
+    expect(allocation.data[0]).toMatchObject({
+      participantReference: expect.stringMatching(/^NUN-P-PAY-/),
+      amountDue: '1000000.00',
+      paidAmount: '0.00',
+      remainingAmount: '1000000.00',
+    });
+    expect(after[0]?.total).toBe(before[0]?.total);
+  });
+
+  it('reads a recognized transaction and its participant ledger without exposing PII or writing', async () => {
+    const transactionId = randomUUID();
+    const reference = 'PAY-READ-' + transactionId.slice(0, 8);
+    await db.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe(
+        "INSERT INTO payment_transactions (id, transaction_reference, payment_obligation_id, booking_id, payment_stage, amount, currency, provider_reference, received_at) VALUES ($1::uuid, $2, $3::uuid, $4::uuid, 'FULL', 1000000, 'IDR', $5, clock_timestamp())",
+        transactionId,
+        reference,
+        paymentObligationId,
+        bookingId,
+        'MIDTRANS-READ-' + transactionId.slice(0, 8),
+      );
+      await tx.$executeRawUnsafe(
+        "INSERT INTO payment_transaction_participant_allocations (payment_transaction_id, booking_id, booking_participant_id, payment_stage, allocated_amount, currency, allocation_algorithm, allocation_version) VALUES ($1::uuid, $2::uuid, $3::uuid, 'FULL', 1000000, 'IDR', 'LARGEST_REMAINDER', 1)",
+        transactionId,
+        bookingId,
+        participantId,
+      );
+    });
+    const list = await paymentRead.listTransactions({ bookingId, page: '1', pageSize: '20' });
+    const detail = await paymentRead.transactionDetail(transactionId, bookerId, {
+      requestId: 'payment-read-pg-test',
+    });
+    expect(list.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          transactionReference: reference,
+          recognitionStatus: 'RECOGNIZED',
+        }),
+      ]),
+    );
+    expect(detail.data).toMatchObject({
+      transactionReference: reference,
+      recognitionStatus: 'RECOGNIZED',
+      allocations: [
+        expect.objectContaining({
+          participantReference: expect.stringMatching(/^NUN-P-PAY-/),
+          allocatedAmount: '1000000.00',
+          netAllocated: '1000000.00',
+        }),
+      ],
+    });
+    expect(JSON.stringify(detail.data)).not.toContain('Synthetic Integration Participant');
   });
 
   it('rejects a duplicate provider order reference across attempts', async () => {

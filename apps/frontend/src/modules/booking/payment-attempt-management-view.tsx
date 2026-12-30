@@ -165,15 +165,7 @@ export function PaymentAttemptManagementView() {
     items: items.filter((item) => (group.statuses as readonly string[]).includes(item.status)),
   }));
 
-  if (!canReconcile)
-    return (
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h1 className="text-lg font-semibold text-slate-950">Pembayaran</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Akun ini belum memiliki izin payment.attempt.reconcile.
-        </p>
-      </section>
-    );
+  if (!canReconcile) return null;
 
   return (
     <section className="space-y-5">

@@ -101,6 +101,15 @@ export class MidtransService {
     }
 
     const payload: unknown = await response.json().catch(() => null);
+    // Midtrans Sandbox may wrap the documented not-found status in an HTTP 200
+    // error envelope for a Snap order with no selected payment method.
+    if (
+      payload &&
+      typeof payload === 'object' &&
+      (payload as Record<string, unknown>).status_code === '404'
+    ) {
+      return null;
+    }
     if (!this.isTransactionStatus(payload) || payload.order_id !== orderId) {
       throw new BadGatewayException({ code: 'MIDTRANS_STATUS_RESPONSE_INVALID' });
     }
