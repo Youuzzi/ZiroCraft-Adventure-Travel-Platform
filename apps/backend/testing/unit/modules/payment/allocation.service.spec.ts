@@ -71,7 +71,7 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
         ];
       }
       if (sql.includes('FROM booking_price_snapshots')) {
-        return [{ grand_total: '1000.00', amount_due: '1000.00' }];
+        return [{ subtotal: '1000.00', discount_total: '0.00', fee_total: '0.00', tax_total: '0.00', grand_total: '1000.00', amount_due: '1000.00' }];
       }
       if (sql.includes('FROM booking_price_snapshot_lines')) {
         return [
@@ -106,6 +106,40 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     expect(inserts[0]?.[5]).toBe('400');
   });
 
+  it('rejects an incomplete price snapshot whose line subtotal differs from the snapshot subtotal', async () => {
+    const participantId = ids[0];
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('FROM booking_participants WHERE')) {
+        return [{ id: participantId, status: 'ACTIVE' }];
+      }
+      if (sql.includes('FROM booking_price_snapshots')) {
+        return [{
+          subtotal: '1000.00',
+          discount_total: '0.00',
+          fee_total: '0.00',
+          tax_total: '0.00',
+          grand_total: '1000.00',
+          amount_due: '1000.00',
+        }];
+      }
+      if (sql.includes('FROM booking_price_snapshot_lines')) {
+        return [{
+          participant_id: participantId,
+          allocation_scope: 'PARTICIPANT',
+          line_total: '900.00',
+        }];
+      }
+      return [];
+    });
+    const service = new PaymentAllocationService();
+    await expect(
+      service.getGrossParticipantShares(
+        { $queryRawUnsafe: query } as never,
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      ),
+    ).rejects.toThrow('PAYMENT_ALLOCATION_PRICE_SNAPSHOT_TOTAL_MISMATCH');
+  });
+
   it('rejects a scoped BALANCE amount that differs from the participant remaining share', async () => {
     const participantOne = ids[0];
     const transactionId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -114,7 +148,7 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
       if (sql.includes('FROM booking_participants WHERE'))
         return [{ id: participantOne, status: 'ACTIVE' }];
       if (sql.includes('FROM booking_price_snapshots'))
-        return [{ grand_total: '1000.00', amount_due: '1000.00' }];
+        return [{ subtotal: '1000.00', discount_total: '0.00', fee_total: '0.00', tax_total: '0.00', grand_total: '1000.00', amount_due: '1000.00' }];
       if (sql.includes('FROM booking_price_snapshot_lines'))
         return [
           {
