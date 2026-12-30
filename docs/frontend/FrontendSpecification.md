@@ -190,9 +190,9 @@ Jangan menyimpan nilai formulir sensitif melewati restart peramban. Jika refresh
 - Jika `cta` null, sembunyikan CTA tanpa pengganti otomatis ke nomor profil/staf. Jika profil unpublish/archive atau tidak ditemukan, render 404; jangan menampilkan salinan cache lama.
 - Setelah publish/membatalkan publikasi/mengarsipkan/mengurutkan ulang atau perubahan kontak resmi SiteConfiguration, frontend mengikuti invalidasi/version dari server dan tidak menyimpan respons privat/kedaluwarsa lintas sesi.
 
-### 6.2 Admin `/cms/team-members`
+### 6.2 Admin `/dashboard/team`
 
-Alur dan endpoint pada subbagian ini adalah kontrak integrasi Team Directory. Repositori frontend mengimplementasikan UI Admin `/cms/team-members` dan integrasi publik sesuai kriteria penerimaan [Pengujian dan Rilis](../testing/TestingAndRelease.md).
+Alur dan endpoint pada subbagian ini adalah kontrak integrasi Team Directory. Repositori frontend mengimplementasikan UI Admin pada section `/dashboard/team` dan integrasi publik sesuai kriteria penerimaan [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
 - Daftar, membuat, mengubah, mengurutkan ulang, menerbitkan, membatalkan publikasi, dan mengarsipkan memakai endpoint serta permission eksplisit pada kontrak API. Tindakan sembunyikan/nonaktifkan di UI hanya petunjuk tindakan pada antarmuka; backend tetap wajib menegakkan otorisasi.
 - Draft disimpan sebagai revisi baru yang tidak dapat diubah dengan `expectedRevisionId`; konflik ditampilkan sebagai konflik perubahan bersamaan dan tidak boleh menimpa data tanpa pemberitahuan.
@@ -465,7 +465,7 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 
 ### 12.1 Halaman CrewProfile
 
-- Area internal `/crew` menampilkan daftar CrewProfile dengan nama tampilan, status ACTIVE/INACTIVE/ARCHIVED, pencarian, dan pagination dari server.
+- Tidak ada halaman mandiri `/crew`; CrewProfile/CrewRoster operasional ditampilkan sebagai panel pada workspace Departure `/dashboard/schedules`.
 - Admin yang memiliki `crew.manage` dapat membuat, mengubah, dan menonaktifkan CrewProfile. Perubahan memakai `Idempotency-Key`; update memakai `expectedVersion`.
 - Form hanya mengumpulkan data yang diperlukan untuk identitas operasional kru. `phone_private` tidak ditampilkan dalam list/detail umum; akses kontak privat memakai aksi terpisah dengan `crew.pii.read`, exact Departure scope, alasan akses, dan audit.
 - CrewProfile bukan User/Admin account dan tidak memiliki login, invitation, atau permission Identity.
@@ -578,6 +578,8 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/audit`             | Settings            | Audit Log read-only                                                                                                                                                                            |
 | `/dashboard/system-backup`     | Settings            | Backup dan pemulihan; Owner-only                                                                                                                                                               |
 | `/dashboard/settings`          | Settings            | Pengaturan operasional, termasuk WhatsApp NUN yang opsional dan OFF secara default                                                                                                             |
+| `/dashboard/payment-reminders`  | Bookings             | Daftar peserta DP dengan sisa pembayaran pada jendela H-7 sampai H-3; data hanya tampil bagi permission `participant.pii.read`                                                                  |
+| `/dashboard/help`               | Help                 | Pusat bantuan; saat ini konten operasional belum dikonfigurasi                                                                                                                                |
 
 Target navigasi tingkat atas V1 yang telah disepakati adalah: **Dashboard, Trips, Departures, Bookings, Participants, Permits, Manifest, Media Library, Pages & Content, Settings**. Route yang sudah tersedia di atas merupakan implementasi bertahap dan belum seluruhnya dikonsolidasikan ke target navigasi tersebut. Jangan menambah top-level menu baru untuk setiap subfitur ketika konsolidasi dilakukan.
 
@@ -605,7 +607,7 @@ Rute portal bukan kontrak otorisasi. Menu disaring berdasarkan effective permiss
 - Gunakan slug mudah dibaca, konsisten, dan unik dalam ruang lingkup entitas.
 - URL dapat dibagikan, dimuat ulang, dan dibuka langsung.
 - Perubahan slug harus mempertahankan tautan lama melalui pengalihan atau pemetaan slug.
-- Filter dapat direproduksi melalui query string, misalnya /trips?type=open-trip&destination=bromo.
+- Filter dapat direproduksi melalui query string, misalnya `/dashboard/trips` untuk pengelolaan Trip; filter katalog publik memakai `/packages`.
 - Jangan menaruh data pribadi, nomor telepon, token rahasia, atau kredensial pada URL.
 - Normalisasi huruf, garis miring, karakter khusus, dan URL kanonis harus konsisten.
 - URL tidak dikenal menghasilkan status yang sesuai; jangan mengalihkan semuanya ke beranda.
@@ -664,7 +666,7 @@ Penerimaan frontend dan skenario pengujian, peramban E2E scenarios, dan release 
 
 ## 14. Backup & Pemulihan CMS — Owner workspace
 
-Workspace `/system/backup` hanya tampil untuk Owner dengan effective permissions yang sesuai. Admin tidak melihat menu, route, data, atau tindakan backup/restore; backend tetap menolak akses meskipun route dipanggil langsung.
+Workspace `/dashboard/system-backup` hanya tampil untuk Owner dengan effective permissions yang sesuai. Admin tidak melihat menu, route, data, atau tindakan backup/restore; backend tetap menolak akses meskipun route dipanggil langsung.
 
 - **Backup:** Owner dapat meminta backup manual, melihat progres/verifikasi, dan mengunduh satu file recovery set terenkripsi. UI menampilkan cakupan database + media, waktu, ukuran, installation label, dan hasil verifikasi. Download memerlukan fresh MFA; file ditandai sensitif dan tidak disimpan di Media Library.
 - **Restore upload:** Owner memilih satu file recovery set dari perangkat. Upload menampilkan progres; file disimpan privat oleh backend, bukan melalui CMS Media upload. UI menampilkan pemeriksaan format, instalasi, versi/schema compatibility, integrity/authentication, database/media completeness, restore-role privilege preflight, topology gate, dan alasan penolakan yang aman.
