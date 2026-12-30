@@ -14,6 +14,14 @@ Tracker ini adalah satu-satunya ringkasan status implementasi. Bagian snapshot m
 | Audit penutup              | Sedang berjalan     | Fase 0: inventaris consumer PII, free-text audit/reason, refund/payment exception, reconciliation, WhatsApp delivery, dan retensi                              |
 | Implementasi audit terpadu | Belum dimulai       | Tidak ada perubahan kode atau migrasi dalam audit awal ini                                                                                                     |
 
+### Pemulihan lokal dan rekonsiliasi — 2026-12-30
+
+- Checkout utama awal berada di `f9b2df946ae2186c995b91b8aaf35eb13577d50b`, leluhur langsung dari remote `2675ea7e4a3ccd683db1fdb2e3f79adcb984923a`. Branch target di-fast-forward tanpa mengubah `main`; sesudahnya remote dan lokal disinkronkan lagi pada commit format `bbb5c5fbf55781f22e7582c2ff8f900b2b2068db`.
+- Tidak ada staged change sebelum recovery. Sebanyak 13 log Rush dan `whatsapp-stage2.patch` tetap dipertahankan. Blob target dalam patch WhatsApp ditemukan pada riwayat branch dan telah berkembang di commit berikutnya; file `delivery-recovery` yang dihapus patch memang tidak ada pada HEAD.
+- `rush format:check` awal menemukan 18 file. `rush.cmd format:write` berhenti pada error host Node `uv_os_get_passwd returned ENOMEM`; command Prettier yang sama dari `command-line.json` dijalankan langsung dan hanya mengubah delapan file yang ditampilkan pada diff format commit. `rush format:check` sesudahnya lulus.
+- Pemeriksaan lokal: lint semua proyek lulus; typecheck backend, frontend, dan database lulus lewat TypeScript lokal; build backend dan database lulus; build frontend lulus dengan `NEXT_PUBLIC_API_BASE_URL` dan `NEXT_PUBLIC_DATA_MODE=api`; tiga file unit test Booking/PII/WhatsApp lulus (21 test). `rush.cmd typecheck` tetap terhalang error host Node yang sama.
+- Commit format `bbb5c5fbf55781f22e7582c2ff8f900b2b2068db` telah diverifikasi pada remote branch. CI run `52713221675` mulai untuk SHA tersebut dan masih berjalan pada pemeriksaan terakhir; polling berikutnya dibatasi API GitHub unauthenticated. Metadata PR #177 tidak dapat dibaca dari sesi CLI yang tidak terautentikasi; PR tidak diubah oleh recovery.
+
 ### Temuan audit terkonfirmasi pada HEAD 1c07b16a
 
 - `ParticipantPiiEncryptionService` memakai AES-256-GCM dan key version `v1/v2`, tetapi purpose yang tersedia baru `NIK`, `REGISTERED_ADDRESS`, `HEALTH_NOTES`, `WHATSAPP_RECIPIENT`, dan `PERMIT_CODE`.
