@@ -194,6 +194,10 @@ describe('ParticipantReadService', () => {
       );
 
       expect(result.data[0]).toMatchObject({ participantName: 'Peserta Satu' });
+      expect(result.meta).toMatchObject({
+        includesParticipantNames: true,
+        includesContactDetails: false,
+      });
       expect(result.data[0]).not.toHaveProperty('phone');
       expect(reveal).not.toHaveBeenCalled();
       expect(String(query.mock.calls[2]?.[0])).not.toContain('phone_ciphertext');
