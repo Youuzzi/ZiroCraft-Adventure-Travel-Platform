@@ -222,7 +222,11 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
         secondParticipantId,
       );
     });
-    const list = await paymentRead.listTransactions({ bookingId, page: '1', pageSize: '20' });
+    const list = await paymentRead.listTransactions(
+      { bookingId, page: '1', pageSize: '20' },
+      bookerId,
+      { requestId: 'payment-read-pg-test' },
+    );
     const detail = await paymentRead.transactionDetail(transactionId, bookerId, {
       requestId: 'payment-read-pg-test',
     });
