@@ -71,6 +71,14 @@ export function splitByLargestRemainder(
 
 @Injectable()
 export class PaymentAllocationService {
+  async getGrossParticipantShares(
+    tx: PaymentAllocationTransaction,
+    bookingId: string,
+  ): Promise<ParticipantMinorShare[]> {
+    const participants = await this.participants(tx, bookingId);
+    return this.grossParticipantShares(tx, bookingId, participants);
+  }
+
   async getRemainingActiveParticipantShares(
     tx: PaymentAllocationTransaction,
     bookingId: string,
