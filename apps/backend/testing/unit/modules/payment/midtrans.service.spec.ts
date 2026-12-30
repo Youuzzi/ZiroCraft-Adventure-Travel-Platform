@@ -120,7 +120,10 @@ describe('MidtransService', () => {
       'fetch',
       vi.fn().mockResolvedValue(
         new Response(
-          JSON.stringify({ status_code: '404', status_message: 'Unexpected provider error' }),
+          JSON.stringify({
+            status_code: '404',
+            status_message: 'Unexpected provider error',
+          }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         ),
       ),
