@@ -117,6 +117,110 @@ describe('PaymentReadService', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
+  it('fails closed when a refund reservation exceeds its participant allocation', async () => {
+    const participantId = '44444444-4444-4444-8444-444444444444';
+    const tx = {
+      $executeRawUnsafe: vi.fn().mockResolvedValue(undefined),
+      $queryRawUnsafe: vi
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            bookingReference: 'NUN-BOOKING-1',
+            bookingTotal: '1000.00',
+            currency: 'IDR',
+            tripTitle: 'Trip snapshot',
+            packageName: 'Paket snapshot',
+            departureReference: 'DEP-1',
+            departureStartsAt: new Date('2027-01-10T00:00:00.000Z'),
+            priceSnapshotId: '55555555-5555-4555-8555-555555555555',
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: participantId,
+            participantReference: 'PAX-1',
+            status: 'ACTIVE',
+            paidAmount: '1000.00',
+            refundableCeiling: '0.00',
+            invalidRefundReservation: true,
+          },
+        ]),
+    };
+    const service = new PaymentReadService(
+      {
+        $transaction: vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+        ),
+      } as unknown as PrismaService,
+      {
+        getGrossParticipantShares: vi
+          .fn()
+          .mockResolvedValue([{ participantId, amountMinor: 1000n }]),
+      } as unknown as PaymentAllocationService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
+    );
+
+    await expect(
+      service.bookingAllocations(
+        '33333333-3333-4333-8333-333333333333',
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-refund-reservation-test' },
+      ),
+    ).rejects.toThrow('PAYMENT_REFUND_RESERVATION_EXCEEDS_ALLOCATION');
+  });
+
+  it('rejects participant ledger overpayment instead of clamping the remaining amount', async () => {
+    const participantId = '44444444-4444-4444-8444-444444444444';
+    const tx = {
+      $executeRawUnsafe: vi.fn().mockResolvedValue(undefined),
+      $queryRawUnsafe: vi
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            bookingReference: 'NUN-BOOKING-1',
+            bookingTotal: '1000.00',
+            currency: 'IDR',
+            tripTitle: 'Trip snapshot',
+            packageName: 'Paket snapshot',
+            departureReference: 'DEP-1',
+            departureStartsAt: new Date('2027-01-10T00:00:00.000Z'),
+            priceSnapshotId: '55555555-5555-4555-8555-555555555555',
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: participantId,
+            participantReference: 'PAX-1',
+            status: 'ACTIVE',
+            paidAmount: '1200.00',
+            refundableCeiling: '0.00',
+            invalidRefundReservation: false,
+          },
+        ]),
+    };
+    const service = new PaymentReadService(
+      {
+        $transaction: vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+        ),
+      } as unknown as PrismaService,
+      {
+        getGrossParticipantShares: vi
+          .fn()
+          .mockResolvedValue([{ participantId, amountMinor: 1000n }]),
+      } as unknown as PaymentAllocationService,
+      { record: vi.fn().mockResolvedValue(undefined) } as never,
+    );
+
+    await expect(
+      service.bookingAllocations(
+        '33333333-3333-4333-8333-333333333333',
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-overpayment-test' },
+      ),
+    ).rejects.toThrow('PAYMENT_ALLOCATION_NEGATIVE_REMAINING');
+  });
+
   it('separates gross remaining from collectible ACTIVE participant balance', async () => {
     const tx = {
       $executeRawUnsafe: vi.fn().mockResolvedValue(undefined),
