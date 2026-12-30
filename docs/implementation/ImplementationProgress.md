@@ -4973,4 +4973,4 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 
 - CI #5660 mengonfirmasi seluruh pemeriksaan selain `rush format:check` lulus; Prettier hanya meminta satu perubahan pada pemetaan `Promise.allSettled` di integration test refund dan penghapusan satu baris kosong berlebih sebelum heading tracker.
 - Kedua perubahan diterapkan sesuai output Prettier CI. Tidak ada perubahan perilaku aplikasi, skema, aturan refund, maupun payout.
-- Pengumpulan artifact diagnostik sementara akan dikembalikan ke kondisi normal; penerimaan akhir tetap menunggu CI exact-HEAD setelah koreksi format dan pembersihan workflow.
+- Pengumpulan artifact diagnostik sementara sudah dikembalikan ke allowlist normal dalam commit `b3a27f58`; penerimaan akhir menunggu CI exact-HEAD setelah koreksi format dan pembersihan workflow.
