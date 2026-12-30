@@ -23,7 +23,9 @@ describe('PaymentReadController HTTP permissions', () => {
   const listTransactions = vi.fn().mockResolvedValue({ data: [], meta: { total: 0 } });
   const transactionDetail = vi.fn().mockResolvedValue({ data: { transactionReference: 'PAY-1' } });
   const obligationDetail = vi.fn().mockResolvedValue({ data: { status: 'OPEN' } });
+  const obligationDetailByBookingReference = vi.fn().mockResolvedValue({ data: { status: 'OPEN' } });
   const bookingAllocations = vi.fn().mockResolvedValue({ data: [] });
+  const bookingAllocationsByReference = vi.fn().mockResolvedValue({ data: [] });
 
   beforeEach(async () => {
     currentUser = {
@@ -37,13 +39,22 @@ describe('PaymentReadController HTTP permissions', () => {
     listTransactions.mockClear();
     transactionDetail.mockClear();
     obligationDetail.mockClear();
+    obligationDetailByBookingReference.mockClear();
     bookingAllocations.mockClear();
+    bookingAllocationsByReference.mockClear();
     const moduleRef = await Test.createTestingModule({
       controllers: [PaymentReadController],
       providers: [
         {
           provide: PaymentReadService,
-          useValue: { listTransactions, transactionDetail, obligationDetail, bookingAllocations },
+          useValue: {
+            listTransactions,
+            transactionDetail,
+            obligationDetail,
+            obligationDetailByBookingReference,
+            bookingAllocations,
+            bookingAllocationsByReference,
+          },
         },
         { provide: AuthService, useValue: { authenticateSession: vi.fn(async () => currentUser) } },
         SessionAuthGuard,
@@ -92,6 +103,32 @@ describe('PaymentReadController HTTP permissions', () => {
       (await fetch(`${baseUrl}/admin/payments/transactions`, { headers: { cookie } })).status,
     ).toBe(403);
   });
+  it('supports Booking-reference lookup without exposing raw UUID inputs to the UI', async () => {
+    currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
+    const obligation = await fetch(
+      `${baseUrl}/admin/payments/obligations/by-booking/BKG-NUN-0001`,
+      { headers: { cookie } },
+    );
+    expect(obligation.status).toBe(200);
+    expect(obligationDetailByBookingReference).toHaveBeenCalledWith(
+      'BKG-NUN-0001',
+      currentUser['userId'],
+      expect.objectContaining({ requestId: 'payment-read-http-test' }),
+    );
+
+    currentUser = { ...currentUser, permissions: ['payment.allocation.read'] };
+    const allocation = await fetch(
+      `${baseUrl}/admin/bookings/payment-allocations/by-reference/BKG-NUN-0001`,
+      { headers: { cookie } },
+    );
+    expect(allocation.status).toBe(200);
+    expect(bookingAllocationsByReference).toHaveBeenCalledWith(
+      'BKG-NUN-0001',
+      currentUser['userId'],
+      expect.objectContaining({ requestId: 'payment-read-http-test' }),
+    );
+  });
+
   it('keeps obligation and allocation reads separately permissioned and non-cacheable', async () => {
     currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
     const obligation = await fetch(`${baseUrl}/admin/payments/obligations/${ids.obligation}`, {
