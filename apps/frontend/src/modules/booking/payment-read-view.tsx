@@ -73,6 +73,19 @@ const stageLabel = (value: string) => {
 };
 const paymentMethodLabel = (value: string | null | undefined) =>
   value ? value.replaceAll('_', ' ').toUpperCase() : 'Belum tercatat';
+const providerStatusLabel = (value: string | null | undefined) => {
+  if (!value) return 'Belum tersedia';
+  const labels: Record<string, string> = {
+    settlement: 'Berhasil',
+    capture: 'Berhasil',
+    pending: 'Menunggu',
+    deny: 'Ditolak',
+    expire: 'Kedaluwarsa',
+    cancel: 'Dibatalkan',
+    failure: 'Gagal',
+  };
+  return labels[value.toLowerCase()] ?? value;
+};
 const participantStatusLabel = (value: string) => {
   if (value === 'ACTIVE') return 'Aktif';
   if (value === 'CANCELLED') return 'Dibatalkan';
@@ -105,6 +118,9 @@ const detailFields: Array<[string, string]> = [
 function formatDetailValue(key: string, value: unknown): string {
   if (key === 'amount' || key === 'bookingTotal') return money(String(value ?? '0'));
   if (key === 'paymentType') return paymentMethodLabel(String(value ?? ''));
+  if (key === 'providerStatus' || key === 'providerTransactionStatus') {
+    return providerStatusLabel(value == null ? null : String(value));
+  }
   if (key === 'stage') return stageLabel(String(value ?? ''));
   if (
     [
@@ -142,6 +158,7 @@ export function PaymentReadView() {
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [reconciliations, setReconciliations] = useState<Reconciliation[]>([]);
   const [reconciliationLoading, setReconciliationLoading] = useState(false);
+  const [reconciliationError, setReconciliationError] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -201,10 +218,12 @@ export function PaymentReadView() {
     if (!canReconciliation || !detail?.['id']) {
       setReconciliations([]);
       setReconciliationLoading(false);
+      setReconciliationError(false);
       return;
     }
     let active = true;
     setReconciliationLoading(true);
+    setReconciliationError(false);
     void apiRequest<Reconciliation[]>(
       '/admin/finance/reconciliations?sourceType=PAYMENT_TRANSACTION&sourceId=' +
         encodeURIComponent(String(detail['id'])) +
@@ -214,7 +233,10 @@ export function PaymentReadView() {
         if (active) setReconciliations(result);
       })
       .catch(() => {
-        if (active) setReconciliations([]);
+        if (active) {
+          setReconciliations([]);
+          setReconciliationError(true);
+        }
       })
       .finally(() => {
         if (active) setReconciliationLoading(false);
@@ -314,6 +336,7 @@ export function PaymentReadView() {
                   <th className="p-2">Booking</th>
                   <th className="p-2">Perjalanan / Keberangkatan</th>
                   <th className="p-2">Metode</th>
+                  <th className="p-2">Status</th>
                   <th className="p-2">Tahap</th>
                   <th className="p-2 text-right">Nominal</th>
                   <th className="p-2">Diterima</th>
@@ -333,6 +356,9 @@ export function PaymentReadView() {
                       </div>
                     </td>
                     <td className="p-2">{paymentMethodLabel(item.paymentType)}</td>
+                    <td className="p-2">
+                      {providerStatusLabel(item.providerTransactionStatus ?? item.providerStatus)}
+                    </td>
                     <td className="p-2">{stageLabel(item.stage)}</td>
                     <td className="p-2 text-right">{money(item.amount)}</td>
                     <td className="p-2">{dateTime(item.receivedAt)}</td>
@@ -421,6 +447,10 @@ export function PaymentReadView() {
               </p>
             ) : reconciliationLoading ? (
               <p className="mt-1 text-slate-600">Memuat pencocokan rekening…</p>
+            ) : reconciliationError ? (
+              <p className="mt-1 text-red-700">
+                Data rekonsiliasi tidak dapat dimuat. Coba buka kembali detail transaksi.
+              </p>
             ) : reconciliations.length ? (
               <div className="mt-2 space-y-2">
                 {reconciliations.map((item, index) => (
