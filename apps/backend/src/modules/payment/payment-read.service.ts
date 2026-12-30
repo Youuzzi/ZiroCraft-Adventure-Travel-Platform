@@ -82,7 +82,7 @@ export class PaymentReadService {
             'transaction.booking_id::text AS "bookingId", booking.booking_reference AS "bookingReference", ' +
             'transaction.payment_obligation_id::text AS "obligationId", transaction.payment_stage AS stage, ' +
             'transaction.amount::text AS amount, transaction.currency, transaction.provider_reference AS "providerReference", ' +
-            'transaction.received_at AS "receivedAt", attempt.provider, ' +
+            'transaction.received_at AS "receivedAt", snapshot.id::text AS "priceSnapshotId", attempt.provider, ' +
             'attempt.provider_order_reference AS "providerOrderReference", ' +
             'attempt.provider_status AS "providerStatus", ' +
             'attempt.provider_transaction_reference AS "providerTransactionReference", ' +
@@ -96,7 +96,7 @@ export class PaymentReadService {
             '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
-            'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
+            'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'LEFT JOIN payment_attempts attempt ON attempt.id = transaction.payment_attempt_id ' +
             'WHERE ($1::uuid IS NULL OR transaction.booking_id = $1::uuid) ' +
@@ -139,6 +139,9 @@ export class PaymentReadService {
       },
       { isolationLevel: 'RepeatableRead' },
     );
+    if (result.data.some((row) => !row['priceSnapshotId'])) {
+      throw new Error('PAYMENT_PRICE_SNAPSHOT_MISSING');
+    }
     await this.recordRead(
       'PAYMENT_TRANSACTION_LIST_READ',
       'PAYMENT_TRANSACTION_LIST',
@@ -182,6 +185,7 @@ export class PaymentReadService {
             'transaction.payment_obligation_id::text AS "obligationId", transaction.payment_stage AS stage, ' +
             'transaction.amount::text AS amount, transaction.currency, transaction.provider_reference AS "providerReference", ' +
             'transaction.received_at AS "receivedAt", transaction.payment_attempt_id::text AS "paymentAttemptId", ' +
+            'snapshot.id::text AS "priceSnapshotId", ' +
             'attempt.provider, attempt.provider_order_reference AS "providerOrderReference", ' +
             'attempt.provider_status AS "providerStatus", ' +
             'attempt.provider_transaction_reference AS "providerTransactionReference", ' +
@@ -195,12 +199,13 @@ export class PaymentReadService {
             '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
-            'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
+            'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'LEFT JOIN payment_attempts attempt ON attempt.id = transaction.payment_attempt_id WHERE transaction.id = $1::uuid',
           id,
         );
         if (!rows[0]) throw new NotFoundException({ code: 'PAYMENT_TRANSACTION_NOT_FOUND' });
+        if (!rows[0]['priceSnapshotId']) throw new Error('PAYMENT_PRICE_SNAPSHOT_MISSING');
         const allocations = await tx.$queryRawUnsafe<Array<Record<string, unknown>>>(
           'SELECT participant.participant_reference AS "participantReference", allocation.allocated_amount::text AS "allocatedAmount", ' +
             'COALESCE(SUM(adjustment.amount_delta),0)::numeric(14,2)::text AS "adjustmentDelta", ' +
@@ -242,13 +247,14 @@ export class PaymentReadService {
             'obligation.obligation_code AS "obligationCode", obligation.currency, obligation.amount_due::text AS "amountDue", ' +
             'obligation.payment_plan AS "paymentPlan", obligation.deposit_amount::text AS "depositAmount", obligation.deposit_due_at AS "depositDueAt", ' +
             'obligation.balance_due_at AS "balanceDueAt", obligation.status, obligation.created_at AS "createdAt", ' +
+            'snapshot.id::text AS "priceSnapshotId", ' +
             'COALESCE(SUM(transaction.amount), 0)::numeric(14,2)::text AS "recognizedPaid", COUNT(transaction.id)::int AS "recognizedTransactionCount", ' +
             'COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
             'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal" ' +
             'FROM payment_obligations obligation JOIN bookings booking ON booking.id = obligation.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
-            'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
+            'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'LEFT JOIN payment_transactions transaction ON transaction.payment_obligation_id = obligation.id ' +
             'WHERE obligation.id = $1::uuid GROUP BY obligation.id, booking.id, product.id, snapshot.id, departure.id',
@@ -318,19 +324,21 @@ export class PaymentReadService {
             packageName: string | null;
             departureReference: string;
             departureStartsAt: Date;
+            priceSnapshotId: string | null;
           }>
         >(
-          'SELECT booking.booking_reference AS "bookingReference", snapshot.grand_total::text AS "bookingTotal", ' +
+          'SELECT booking.booking_reference AS "bookingReference", snapshot.id::text AS "priceSnapshotId", snapshot.grand_total::text AS "bookingTotal", ' +
             'booking.currency, COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
             'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt" ' +
             'FROM bookings booking JOIN travel_products product ON product.id = booking.travel_product_id ' +
-            'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
+            'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'WHERE booking.id = $1::uuid',
           bookingId,
         );
         if (!booking[0]) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND' });
+        if (!booking[0].priceSnapshotId) throw new Error('PAYMENT_PRICE_SNAPSHOT_MISSING');
         const grossShares = await this.allocation.getGrossParticipantShares(tx, bookingId);
         const rows = await tx.$queryRawUnsafe<Array<Record<string, unknown>>>(
           'WITH alloc AS (SELECT allocation.id, allocation.booking_participant_id, allocation.payment_transaction_id, ' +
