@@ -4917,3 +4917,10 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Browser E2E:** mock dan selector diperbarui untuk lookup berdasarkan Booking reference, metadata trip snapshot, serta label UI yang ramah pengguna. Perlu verifikasi CI pada exact HEAD setelah seluruh perubahan selesai.
 - **Verifikasi:** CI run #5542 membuktikan lint, build, typecheck, dan test suite lulus pada code head saat itu, tetapi `rush format:check` gagal pada enam file. Formatting source/test/docs sedang diperbaiki; beberapa run setelahnya dibatalkan karena update bertahap pada branch. Exact-HEAD CI untuk rangkaian terbaru belum dinyatakan lulus.
 - **Batas:** tidak menambah biaya/settlement estimate, tidak mengubah kebijakan `BOOKING_SHARED`, tidak memperluas permission PII, tidak menambah phone exposure, tidak menyentuh `main`; PR #177 tetap Draft.
+
+
+### Payment Read — konsistensi filter provider dan verifikasi lanjutan (2026-12-30)
+
+- **Temuan tambahan:** filter provider pada query daftar transaksi sudah dinormalisasi ke uppercase, tetapi query COUNT sebelumnya masih menggunakan nilai input mentah. Untuk input seperti `midtrans`, baris transaksi dapat muncul tetapi total pagination menjadi nol. Query COUNT kini memakai nilai provider yang sama dengan query data.
+- **Verifikasi:** perubahan formatting dari CI sedang ditinjau dari artefak Prettier; failed job dijalankan ulang. Commit koreksi filter provider memicu CI baru. Status keseluruhan belum dinyatakan stabil sampai CI exact-HEAD selesai tanpa kegagalan.
+- **Batas:** tidak mengubah data transaksi, skema, kebijakan pembayaran, atau permission. PR #177 tetap Draft dan `main` tidak disentuh.
