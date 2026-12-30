@@ -84,7 +84,12 @@ function formatDetailValue(key: string, value: unknown): string {
   if (key === 'paymentType') return paymentMethodLabel(String(value ?? ''));
   if (key === 'stage') return stageLabel(String(value ?? ''));
   if (
-    ['receivedAt', 'providerTransactionAt', 'providerExpiresAt', 'departureStartsAt'].includes(key) &&
+    [
+      'receivedAt',
+      'providerTransactionAt',
+      'providerExpiresAt',
+      'departureStartsAt',
+    ].includes(key) &&
     value
   ) {
     return dateTime(String(value));
@@ -137,7 +142,12 @@ export function PaymentReadView() {
       return;
     }
     let active = true;
-    void apiRequest<{ data: Array<{ participantReference: string; participantName: string | null }> }>(
+    void apiRequest<{
+      data: Array<{
+        participantReference: string;
+        participantName: string | null;
+      }>;
+    }>(
       '/admin/participants?q=' +
         encodeURIComponent(allocationMeta.bookingReference) +
         '&limit=100&nameOnly=true',
@@ -397,30 +407,42 @@ export function PaymentReadView() {
           <section className="mt-4 rounded-lg border border-slate-200 bg-white p-3 text-sm">
             <h4 className="font-semibold">Pencocokan rekening</h4>
             {!canReconciliation ? (
-              <p className="mt-1 text-slate-600">Perlu izin Rekonsiliasi Keuangan untuk melihat data rekening yang cocok.</p>
+              <p className="mt-1 text-slate-600">
+                Perlu izin Rekonsiliasi Keuangan untuk melihat data rekening yang cocok.
+              </p>
             ) : reconciliationLoading ? (
               <p className="mt-1 text-slate-600">Memuat pencocokan rekening…</p>
             ) : reconciliations.length ? (
               <div className="mt-2 space-y-2">
                 {reconciliations.map((item, index) => (
-                  <div key={item.statement_line_reference + index} className="border-t border-slate-100 pt-2">
+                  <div
+                    key={item.statement_line_reference + index}
+                    className="border-t border-slate-100 pt-2"
+                  >
                     <div className="flex flex-wrap justify-between gap-2">
                       <strong>{item.statement_provider}</strong>
-                      <span>{item.discrepancy_status === 'REVERSED' ? 'Pencocokan dibalik' : 'Cocok'}</span>
+                      <span>
+                        {item.discrepancy_status === 'REVERSED' ? 'Pencocokan dibalik' : 'Cocok'}
+                      </span>
                     </div>
                     <div>Nominal baris rekening: {money(item.reconciled_amount)}</div>
                     <div className="text-xs text-slate-500">
-                      Rekening {item.settlement_account_reference} · Baris {item.statement_line_reference} ·{' '}
+                      Rekening {item.settlement_account_reference} · Baris{' '}
+                      {item.statement_line_reference} ·{' '}
                       {dateTime(item.reconciled_at)}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="mt-1 text-slate-600">Belum ada baris rekening yang dicocokkan dengan transaksi ini.</p>
+              <p className="mt-1 text-slate-600">
+                Belum ada baris rekening yang dicocokkan dengan transaksi ini.
+              </p>
             )}
           </section>
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+          <div
+            className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
+          >
             <p>
               Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang
               tersimpan.
@@ -519,7 +541,9 @@ export function PaymentReadView() {
                   {allocations.map((item) => (
                     <tr key={item.participantReference} className="border-b border-slate-100">
                       <td className="p-2">
-                        <div>{participantNames[item.participantReference] ?? item.participantReference}</div>
+                        <div>
+                          {participantNames[item.participantReference] ?? item.participantReference}
+                        </div>
                         {participantNames[item.participantReference] ? (
                           <div className="text-xs text-slate-500">{item.participantReference}</div>
                         ) : null}
