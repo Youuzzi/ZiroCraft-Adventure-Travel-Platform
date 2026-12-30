@@ -368,7 +368,9 @@ export class PaymentReadService {
           }
           const participantId = String(row['id']);
           const amountDue = grossByParticipant.get(participantId);
-          if (amountDue === undefined) throw new Error('PAYMENT_ALLOCATION_PARTICIPANT_SNAPSHOT_MISMATCH');
+          if (amountDue === undefined) {
+            throw new Error('PAYMENT_ALLOCATION_PARTICIPANT_SNAPSHOT_MISMATCH');
+          }
           const paidAmount = moneyToMinorUnits(String(row['paidAmount']));
           if (paidAmount > amountDue) {
             throw new Error('PAYMENT_ALLOCATION_NEGATIVE_REMAINING');
