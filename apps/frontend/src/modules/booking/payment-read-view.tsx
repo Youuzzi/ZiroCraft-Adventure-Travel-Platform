@@ -138,7 +138,9 @@ export function PaymentReadView() {
     }
     let active = true;
     void apiRequest<{ data: Array<{ participantReference: string; participantName: string | null }> }>(
-      '/admin/participants?q=' + encodeURIComponent(allocationMeta.bookingReference) + '&limit=100',
+      '/admin/participants?q=' +
+        encodeURIComponent(allocationMeta.bookingReference) +
+        '&limit=100&nameOnly=true',
     )
       .then((result) => {
         if (!active) return;
