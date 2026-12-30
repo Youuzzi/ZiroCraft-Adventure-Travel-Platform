@@ -4930,3 +4930,8 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - Test tetap menjalankan dua permintaan refund bersamaan untuk peserta pertama guna membuktikan hanya satu reservasi aktif yang berhasil. Setelah itu test membuat refund peserta kedua dan memverifikasi entitlement 50% sebesar Rp500.000 serta sumber FIFO DP peserta kedua tidak mengambil alokasi milik peserta pertama.
 - Snapshot refund diverifikasi per participant, termasuk paid share, eligible amount, dan Departure yang efektif pada waktu pembatalan. Tidak mengubah rumus refund, FIFO, policy window, maupun lifecycle produksi.
 - **Verifikasi:** perubahan test baru menunggu CI exact-head PostgreSQL 18.7, typecheck, test suite, dan format. Tidak ada klaim lulus sebelum run pada head terbaru selesai. PR #177 tetap Draft; `main` tidak disentuh.
+
+### Payment Refund — koreksi ekspektasi entitlement multi-peserta (2026-12-31)
+- CI pada head `44005c1` menjalankan migrasi PostgreSQL, lint, build, dan typecheck dengan sukses; satu PostgreSQL integration test refund gagal karena assertion masih mengharapkan nilai refund bruto paid share Rp1.000.000.
+- Koreksi fixture assertion menjadi Rp500.000: paid share peserta Rp1.000.000 dikalikan kebijakan H-13..H-7 sebesar 50%. Alokasi FIFO DP Rp500.000 per peserta tetap dipertahankan; assertion bisnis tidak dilonggarkan.
+- Menunggu CI ulang pada head koreksi; status belum dianggap terverifikasi.
