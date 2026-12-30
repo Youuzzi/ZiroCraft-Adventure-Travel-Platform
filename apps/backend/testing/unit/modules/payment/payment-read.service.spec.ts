@@ -8,71 +8,71 @@ describe('PaymentReadService', () => {
   it(
     'runs transaction and obligation reads in read-only repeatable-read transactions',
     async () => {
-    const execute = vi.fn().mockResolvedValue(undefined);
-    const query = vi
-      .fn()
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([{ total: 0n }]);
-    const tx = { $executeRawUnsafe: execute, $queryRawUnsafe: query };
-    const transaction = vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) =>
-      callback(tx),
-    );
-    const audit = { record: vi.fn().mockResolvedValue(undefined) };
-    const service = new PaymentReadService(
-      {
-        $transaction: transaction,
-      } as unknown as PrismaService,
-      {} as PaymentAllocationService,
-      audit as never,
-    );
-    await service.listTransactions({}, '44444444-4444-4444-8444-444444444444', {
-      requestId: 'payment-read-list-test',
-    });
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        action: 'PAYMENT_TRANSACTION_LIST_READ',
-        entityType: 'PAYMENT_TRANSACTION_LIST',
-        metadata: { readOnly: true },
-      }),
-    );
-    expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: 'RepeatableRead',
-    });
-    expect(execute).toHaveBeenCalledWith('SET TRANSACTION READ ONLY');
-    expect(query).toHaveBeenCalledTimes(2);
-    expect(query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT'))).toBe(
-      true,
-    );
+      const execute = vi.fn().mockResolvedValue(undefined);
+      const query = vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ total: 0n }]);
+      const tx = { $executeRawUnsafe: execute, $queryRawUnsafe: query };
+      const transaction = vi.fn(async (callback: (value: typeof tx) => Promise<unknown>) =>
+        callback(tx),
+      );
+      const audit = { record: vi.fn().mockResolvedValue(undefined) };
+      const service = new PaymentReadService(
+        {
+          $transaction: transaction,
+        } as unknown as PrismaService,
+        {} as PaymentAllocationService,
+        audit as never,
+      );
+      await service.listTransactions({}, '44444444-4444-4444-8444-444444444444', {
+        requestId: 'payment-read-list-test',
+      });
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          action: 'PAYMENT_TRANSACTION_LIST_READ',
+          entityType: 'PAYMENT_TRANSACTION_LIST',
+          metadata: { readOnly: true },
+        }),
+      );
+      expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'RepeatableRead',
+      });
+      expect(execute).toHaveBeenCalledWith('SET TRANSACTION READ ONLY');
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT'))).toBe(
+        true,
+      );
     },
   );
   it(
     'uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges',
     async () => {
-      const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
-      const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
-        callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
-      );
-      const service = new PaymentReadService(
-        { $transaction: transaction } as unknown as PrismaService,
-        {} as PaymentAllocationService,
-        { record: vi.fn().mockResolvedValue(undefined) } as never,
-      );
-      await service.listTransactions(
-        { from: '2026-12-30', to: '2026-12-30' },
-        '44444444-4444-4444-8444-444444444444',
-        { requestId: 'payment-read-date-test' },
-      );
-      const rowArgs = query.mock.calls[0] as unknown as unknown[];
-      expect(rowArgs[5]).toEqual(new Date('2026-12-29T17:00:00.000Z'));
-      expect(rowArgs[6]).toEqual(new Date('2026-12-30T17:00:00.000Z'));
-      await expect(
-        service.listTransactions(
-          { from: '2026-12-31', to: '2026-12-30' },
+        const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+        const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
+          callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
+        );
+        const service = new PaymentReadService(
+          { $transaction: transaction } as unknown as PrismaService,
+          {} as PaymentAllocationService,
+          { record: vi.fn().mockResolvedValue(undefined) } as never,
+        );
+        await service.listTransactions(
+          { from: '2026-12-30', to: '2026-12-30' },
           '44444444-4444-4444-8444-444444444444',
           { requestId: 'payment-read-date-test' },
-        ),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        );
+        const rowArgs = query.mock.calls[0] as unknown as unknown[];
+        expect(rowArgs[5]).toEqual(new Date('2026-12-29T17:00:00.000Z'));
+        expect(rowArgs[6]).toEqual(new Date('2026-12-30T17:00:00.000Z'));
+        await expect(
+          service.listTransactions(
+            { from: '2026-12-31', to: '2026-12-30' },
+            '44444444-4444-4444-8444-444444444444',
+            { requestId: 'payment-read-date-test' },
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
     },
   );
 
