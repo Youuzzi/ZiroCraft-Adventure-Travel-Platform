@@ -4973,3 +4973,11 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - CI #5660 mengonfirmasi seluruh pemeriksaan selain `rush format:check` lulus; Prettier hanya meminta satu perubahan pada pemetaan `Promise.allSettled` di integration test refund dan penghapusan satu baris kosong berlebih sebelum heading tracker.
 - Kedua perubahan diterapkan sesuai output Prettier CI. Tidak ada perubahan perilaku aplikasi, skema, aturan refund, maupun payout.
 - Pengumpulan artifact diagnostik sementara sudah dikembalikan ke allowlist normal dalam commit `b3a27f58`; penerimaan akhir menunggu CI exact-HEAD setelah koreksi format dan pembersihan workflow.
+
+### Booking PII — persetujuan keyed substring search dan fondasi indeks (2026-12-31)
+
+- Owner menyetujui rancangan final SecuritySpecification.md §9.1.1 sebagai dasar implementasi keyed substring search Booker dan peserta.
+- Tahap fondasi menambahkan normalisasi nama NFKC/case-insensitive, whitespace normalization, distinct Unicode code-point 3-gram, dan HMAC-SHA-256 dengan domain separation untuk application, key version, dan purpose. Search key tetap di luar database dan wajib tepat 32 byte; konfigurasi tidak valid fail closed.
+- Migration forward-only menambahkan tabel token terpisah untuk Booker dan peserta, FK ON DELETE CASCADE, validasi key version/gram size/hash length, unique constraint per subject, serta lookup index. Tabel tidak menyimpan nama atau n-gram plaintext.
+- **Batas tahap ini:** consumer pencarian Admin belum dipindahkan, backfill token belum dijalankan, dan plaintext belum dihapus/diubah. Pencarian yang ada tetap berfungsi selama expand phase. Tahap berikutnya harus membangun backfill idempotent dari ciphertext, verifikasi coverage/akurasi, candidate intersection + decrypt verification, cursor pagination dan scan budget, sinkronisasi transaksi saat perubahan nama, rotasi/restore tests, lalu consumer cutover. Tidak ada plaintext fallback setelah cutover.
+- **Verifikasi:** unit test normalisasi, distinct grams, domain separation, konfigurasi key, dan query minimum ditambahkan. Migration dan unit tests menunggu CI exact-HEAD PostgreSQL 18.7 serta format/typecheck/full test suite; belum dinyatakan lulus.
