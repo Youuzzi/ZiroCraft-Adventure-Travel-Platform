@@ -71,7 +71,10 @@ export class BookingPiiNameSearchService {
 
   activeKeyVersion(): BookingPiiSearchKeyVersion {
     const configured = process.env.BOOKING_PII_SEARCH_ACTIVE_KEY_VERSION;
-    if (!configured || !KEY_VERSIONS.includes(configured as BookingPiiSearchKeyVersion)) {
+    if (
+      !configured ||
+      !KEY_VERSIONS.includes(configured as BookingPiiSearchKeyVersion)
+    ) {
       throw new Error('BOOKING_PII_SEARCH_ACTIVE_KEY_VERSION must be v1 or v2');
     }
     return configured as BookingPiiSearchKeyVersion;
