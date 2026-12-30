@@ -27,9 +27,9 @@ describe('ParticipantReadService', () => {
       ),
     };
     const allocation = {
-      getRemainingActiveParticipantShares: vi.fn().mockResolvedValue([
-        { participantId: rows[0]!.participantId, amountMinor: 2500n },
-      ]),
+      getRemainingActiveParticipantShares: vi
+        .fn()
+        .mockResolvedValue([{ participantId: rows[0]!.participantId, amountMinor: 2500n }]),
     };
     const audit = { record: vi.fn() };
     const service = new ParticipantReadService(
