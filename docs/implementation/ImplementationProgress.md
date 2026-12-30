@@ -4924,7 +4924,6 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Verifikasi:** perubahan formatting dari CI sedang ditinjau dari artefak Prettier; failed job dijalankan ulang. Commit koreksi filter provider memicu CI baru. Status keseluruhan belum dinyatakan stabil sampai CI exact-HEAD selesai tanpa kegagalan.
 - **Batas:** tidak mengubah data transaksi, skema, kebijakan pembayaran, atau permission. PR #177 tetap Draft dan `main` tidak disentuh.
 
-
 ### Payment Refund — PostgreSQL multi-peserta dan isolasi FIFO (2026-12-30)
 
 - Fixture refund PostgreSQL diperluas menjadi dua peserta pada satu Booking, masing-masing memiliki alokasi DP dan BALANCE tersendiri sebesar Rp500.000 per transaksi. Total recognized payment tetap Rp2.000.000 dan paid share setiap peserta Rp1.000.000.
