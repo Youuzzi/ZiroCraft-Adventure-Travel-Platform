@@ -577,7 +577,9 @@ Halaman pembayaran berada di website NUN dan terikat pada Booking. Pelanggan tet
 
 Ketentuan:
 
-- Obligation detail juga mengembalikan `grossOutstanding` (gross obligation dikurangi recognized transactions) terpisah dari `collectibleOutstanding` (saldo peserta ACTIVE); obligation, transaction, and allocation detail reads write AuditEvent dengan entity/action/request context saja, tanpa amount, provider reference, participant reference, atau PII pada metadata.
+- Obligation detail juga mengembalikan `grossOutstanding` (gross obligation dikurangi recognized transactions) terpisah dari `collectibleOutstanding` (saldo peserta ACTIVE); transaction list, obligation detail, transaction detail, dan allocation detail reads mencatat AuditEvent dengan actor/action/entity/request context saja, tanpa amount, provider reference, participant reference, filter sensitif, atau PII pada metadata.
+
+- Filter tanggal Payment Read memakai kalender `Asia/Jakarta`: nilai `from=YYYY-MM-DD` mencakup awal tanggal lokal, dan `to=YYYY-MM-DD` mencakup seluruh tanggal lokal tersebut (batas SQL internal eksklusif pada awal hari berikutnya). Nilai date-time ISO pada `to` tetap merupakan batas eksklusif. Rentang terbalik ditolak; provider filter hanya menerima provider yang dikonfigurasi untuk NUN V1 (`MIDTRANS`).
 
 - Provider display instructions adalah projection yang dibuat backend dari response Midtrans yang tervalidasi/terikat pada order. Field spesifik dapat berbeda menurut QRIS, Virtual Account, atau e-Wallet; adapter hanya memetakan field yang diperlukan UI dan tidak meneruskan raw response provider.
 - `PaymentAttempt.provider_expires_at` mengikuti masa berlaku transaksi yang dikonfigurasi/dikembalikan Midtrans dan diverifikasi. Kolom legacy `payment_instructions.valid_until` tidak digunakan sebagai masa berlaku provider NUN V1; endpoint `payment-instructions` hanya menyajikan projection instruksi dari PaymentAttempt aktif; detail runtime dimiliki [Operasional Runtime](../runtime/RuntimeOperations.md).
