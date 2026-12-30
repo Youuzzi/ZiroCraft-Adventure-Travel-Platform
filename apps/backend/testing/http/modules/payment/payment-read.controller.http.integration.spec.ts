@@ -136,36 +136,37 @@ describe('PaymentReadController HTTP permissions', () => {
   it(
     'keeps obligation and allocation reads separately permissioned and non-cacheable',
     async () => {
-    currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
-    const obligation = await fetch(`${baseUrl}/admin/payments/obligations/${ids.obligation}`, {
-      headers: { cookie },
-    });
-    expect(obligation.status).toBe(200);
-    expect(obligation.headers.get('cache-control')).toBe('private, no-store');
-    expect(
-      (
-        await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
-          headers: { cookie },
-        })
-      ).status,
-    ).toBe(403);
-    currentUser = { ...currentUser, permissions: ['payment.allocation.read'] };
-    expect(
-      (
-        await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
-          headers: { cookie },
-        })
-      ).status,
-    ).toBe(200);
-    expect(bookingAllocations).toHaveBeenCalledWith(
-      ids.booking,
-      currentUser['userId'],
-      expect.objectContaining({ requestId: 'payment-read-http-test' }),
-    );
-    expect(obligationDetail).toHaveBeenCalledWith(
-      ids.obligation,
-      currentUser['userId'],
-      expect.objectContaining({ requestId: 'payment-read-http-test' }),
-    );
-  });
+      currentUser = { ...currentUser, permissions: ['payment.obligation.read'] };
+      const obligation = await fetch(`${baseUrl}/admin/payments/obligations/${ids.obligation}`, {
+        headers: { cookie },
+      });
+      expect(obligation.status).toBe(200);
+      expect(obligation.headers.get('cache-control')).toBe('private, no-store');
+      expect(
+        (
+          await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
+            headers: { cookie },
+          })
+        ).status,
+      ).toBe(403);
+      currentUser = { ...currentUser, permissions: ['payment.allocation.read'] };
+      expect(
+        (
+          await fetch(`${baseUrl}/admin/bookings/${ids.booking}/payment-allocations`, {
+            headers: { cookie },
+          })
+        ).status,
+      ).toBe(200);
+      expect(bookingAllocations).toHaveBeenCalledWith(
+        ids.booking,
+        currentUser['userId'],
+        expect.objectContaining({ requestId: 'payment-read-http-test' }),
+      );
+      expect(obligationDetail).toHaveBeenCalledWith(
+        ids.obligation,
+        currentUser['userId'],
+        expect.objectContaining({ requestId: 'payment-read-http-test' }),
+      );
+    },
+  );
 });
