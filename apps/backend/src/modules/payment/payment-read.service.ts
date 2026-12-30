@@ -316,6 +316,7 @@ export class PaymentReadService {
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
             'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt" ' +
             'FROM bookings booking JOIN travel_products product ON product.id = booking.travel_product_id ' +
+            'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'WHERE booking.id = $1::uuid',
           bookingId,
