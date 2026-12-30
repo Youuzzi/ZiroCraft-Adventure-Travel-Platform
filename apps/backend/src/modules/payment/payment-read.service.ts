@@ -25,7 +25,9 @@ function dateBound(value: string | undefined, end: boolean): Date | null {
     return midnight;
   }
   const parsed = new Date(value);
-  if (!Number.isFinite(parsed.getTime())) throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
+  if (!Number.isFinite(parsed.getTime())) {
+    throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
+  }
   return parsed;
 }
 
@@ -37,16 +39,20 @@ export class PaymentReadService {
     private readonly audit: AuditService,
   ) {}
 
-  async listTransactions(input: {
-    bookingId?: string;
-    obligationId?: string;
-    stage?: string;
-    provider?: string;
-    from?: string;
-    to?: string;
-    page?: string;
-    pageSize?: string;
-  }, actorUserId: string, context: AuditRequestContext) {
+  async listTransactions(
+    input: {
+      bookingId?: string;
+      obligationId?: string;
+      stage?: string;
+      provider?: string;
+      from?: string;
+      to?: string;
+      page?: string;
+      pageSize?: string;
+    },
+    actorUserId: string,
+    context: AuditRequestContext,
+  ) {
     const page = this.integer(input.page, 1, 1, 1_000_000);
     const pageSize = this.integer(input.pageSize, 20, 1, 100);
     for (const [value, code] of [
@@ -57,11 +63,17 @@ export class PaymentReadService {
     }
     if (input.stage && !['FULL', 'DEPOSIT', 'BALANCE'].includes(input.stage))
       throw new BadRequestException({ code: 'PAYMENT_STAGE_INVALID' });
-    if (input.provider && !PROVIDERS.includes(input.provider as (typeof PROVIDERS)[number]))
+    if (
+      input.provider &&
+      !PROVIDERS.includes(input.provider as (typeof PROVIDERS)[number])
+    ) {
       throw new BadRequestException({ code: 'PAYMENT_PROVIDER_INVALID' });
+    }
     const from = dateBound(input.from, false);
     const to = dateBound(input.to, true);
-    if (from && to && from >= to) throw new BadRequestException({ code: 'PAYMENT_DATE_RANGE_INVALID' });
+    if (from && to && from >= to) {
+      throw new BadRequestException({ code: 'PAYMENT_DATE_RANGE_INVALID' });
+    }
     const result = await this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
@@ -241,7 +253,9 @@ export class PaymentReadService {
             'WHERE participant.booking_id = $1::uuid ORDER BY participant.participant_reference',
           bookingId,
         );
-        const grossByParticipant = new Map(grossShares.map((share) => [share.participantId, share.amountMinor]));
+        const grossByParticipant = new Map(
+          grossShares.map((share) => [share.participantId, share.amountMinor]),
+        );
         const data = rows.map((row) => {
           const participantId = String(row['id']);
           const amountDue = grossByParticipant.get(participantId);
@@ -310,7 +324,9 @@ export class PaymentReadService {
     if (raw === undefined) return fallback;
     if (!/^\d+$/.test(raw)) throw new BadRequestException({ code: 'PAGINATION_INVALID' });
     const value = Number(raw);
-    if (value < min || value > max) throw new BadRequestException({ code: 'PAGINATION_INVALID' });
+    if (value < min || value > max) {
+      throw new BadRequestException({ code: 'PAGINATION_INVALID' });
+    }
     return value;
   }
   private assertUuid(value: string, code: string) {
