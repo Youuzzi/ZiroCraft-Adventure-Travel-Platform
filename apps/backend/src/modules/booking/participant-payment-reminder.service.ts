@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '@zirocraft/database';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { PaymentAllocationService, minorUnitsToMoney } from '../payment/allocation.service.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
+import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
 
 type ReminderCandidate = {
   participantId: string;
@@ -24,6 +25,7 @@ export class ParticipantPaymentReminderService {
     private readonly allocation: PaymentAllocationService,
     private readonly audit: AuditService,
     private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
+    private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
   async list(actorUserId: string, context: AuditRequestContext) {
@@ -77,18 +79,26 @@ export class ParticipantPaymentReminderService {
           ? await tx.$queryRawUnsafe<
               Array<{
                 participantId: string;
-                participantName: string;
+                participantName: string | null;
+                participantNameCiphertext: string | null;
                 phoneCiphertext: string | null;
               }>
             >(
-              'SELECT id::text AS "participantId", full_name AS "participantName", phone_ciphertext AS "phoneCiphertext" ' +
+              'SELECT id::text AS "participantId", ' +
+                'CASE WHEN full_name_ciphertext IS NULL THEN full_name ELSE NULL END AS "participantName", ' +
+                'full_name_ciphertext AS "participantNameCiphertext", phone_ciphertext AS "phoneCiphertext" ' +
                 "FROM booking_participants WHERE id = ANY($1::uuid[]) AND status = 'ACTIVE'",
               payableCandidates.map((candidate) => candidate.participantId),
             )
           : [];
       const piiByParticipant = new Map<
         string,
-        { participantId: string; participantName: string; phoneCiphertext: string | null }
+        {
+          participantId: string;
+          participantName: string | null;
+          participantNameCiphertext: string | null;
+          phoneCiphertext: string | null;
+        }
       >(piiRows.map((row) => [row.participantId, row] as const));
 
       const data = payableCandidates.flatMap((candidate) => {
@@ -96,11 +106,20 @@ export class ParticipantPaymentReminderService {
           remainingByBooking.get(candidate.bookingId)?.get(candidate.participantId) ?? 0n;
         const pii = piiByParticipant.get(candidate.participantId);
         if (remaining <= 0n || !pii) return [];
+        let participantName: string | null;
+        try {
+          participantName =
+            pii.participantNameCiphertext != null
+              ? this.pii.decrypt(pii.participantNameCiphertext, 'PARTICIPANT_NAME')
+              : pii.participantName;
+        } catch {
+          throw new ServiceUnavailableException({ code: 'PARTICIPANT_PII_UNAVAILABLE' });
+        }
         return [
           {
             participantId: candidate.participantId,
             participantReference: candidate.participantReference,
-            participantName: pii.participantName,
+            participantName,
             phone: pii.phoneCiphertext ? this.whatsappRecipients.reveal(pii.phoneCiphertext) : null,
             bookingReference: candidate.bookingReference,
             departureReference: candidate.departureReference,

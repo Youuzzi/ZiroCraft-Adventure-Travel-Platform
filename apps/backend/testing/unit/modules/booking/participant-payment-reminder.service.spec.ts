@@ -33,7 +33,8 @@ describe('ParticipantPaymentReminderService', () => {
       .mockResolvedValueOnce([
         {
           participantId: candidates[0]!.participantId,
-          participantName: 'Peserta Satu',
+          participantName: null,
+          participantNameCiphertext: 'encrypted-participant-name',
           phoneCiphertext: 'ciphertext',
         },
       ]);
@@ -51,11 +52,13 @@ describe('ParticipantPaymentReminderService', () => {
       ]),
     };
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const pii = { decrypt: vi.fn().mockReturnValue('Peserta Satu') };
     const service = new ParticipantPaymentReminderService(
       prisma as never,
       allocation as never,
       audit as never,
       { reveal: vi.fn().mockReturnValue('+628123456789') } as never,
+      pii as never,
     );
 
     const result = await service.list('55555555-5555-4555-8555-555555555555', {
@@ -78,6 +81,10 @@ describe('ParticipantPaymentReminderService', () => {
     expect(query.mock.calls[0]?.[0]).toContain(' - 1');
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[1]?.[0]).toContain('booking_participants');
+    expect(query.mock.calls[1]?.[0]).toContain(
+      'CASE WHEN full_name_ciphertext IS NULL THEN full_name ELSE NULL END',
+    );
+    expect(pii.decrypt).toHaveBeenCalledWith('encrypted-participant-name', 'PARTICIPANT_NAME');
     expect(allocation.getRemainingActiveParticipantShares).toHaveBeenCalledTimes(1);
     expect(audit.record).toHaveBeenCalledTimes(1);
     expect(audit.record.mock.calls[0]?.[1]).toMatchObject({
