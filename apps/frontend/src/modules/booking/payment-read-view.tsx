@@ -12,6 +12,14 @@ type Tx = {
   stage: string;
   amount: string;
   receivedAt: string;
+  paymentType: string | null;
+  providerStatus: string | null;
+  providerTransactionStatus: string | null;
+  tripTitle: string;
+  packageName: string | null;
+  departureReference: string;
+  departureStartsAt: string;
+  bookingTotal: string;
 };
 type Page = { data: Tx[]; meta: { total: number; hasNextPage: boolean } };
 type Obligation = {
@@ -21,9 +29,24 @@ type Obligation = {
   recognizedPaid: string;
   collectibleOutstanding: string;
   recognizedTransactionCount: number;
+  tripTitle: string;
+  packageName: string | null;
+  departureReference: string;
+  departureStartsAt: string;
+  bookingTotal: string;
+};
+type AllocationMeta = {
+  bookingReference: string;
+  bookingTotal: string;
+  currency: string;
+  tripTitle: string;
+  packageName: string | null;
+  departureReference: string;
+  departureStartsAt: string;
 };
 type Allocation = {
   participantReference: string;
+  status: string;
   amountDue: string;
   paidAmount: string;
   remainingAmount: string;
@@ -31,6 +54,12 @@ type Allocation = {
   forfeitedAmount: string;
 };
 const money = (value: string) => formatIdr(value) ?? 'Nominal tidak valid';
+const dateTime = (value: string) =>
+  new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+const stageLabel = (value: string) =>
+  value === 'DEPOSIT' ? 'DP' : value === 'BALANCE' ? 'Pelunasan' : value === 'FULL' ? 'Lunas penuh' : value;
+const paymentMethodLabel = (value: string | null | undefined) =>
+  value ? value.replaceAll('_', ' ').toUpperCase() : 'Belum tercatat';
 const cls = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
 
 export function PaymentReadView() {
@@ -39,13 +68,16 @@ export function PaymentReadView() {
   const canTransactions = owner || session.permissions.includes('payment.transaction.read');
   const canObligations = owner || session.permissions.includes('payment.obligation.read');
   const canAllocations = owner || session.permissions.includes('payment.allocation.read');
+  const canParticipants = owner || session.permissions.includes('participant.read');
   const [page, setPage] = useState(1);
   const [transactions, setTransactions] = useState<Tx[]>([]);
   const [meta, setMeta] = useState<Page['meta'] | null>(null);
-  const [obligationId, setObligationId] = useState('');
+  const [obligationBookingReference, setObligationBookingReference] = useState('');
   const [obligation, setObligation] = useState<Obligation | null>(null);
-  const [bookingId, setBookingId] = useState('');
+  const [allocationBookingReference, setAllocationBookingReference] = useState('');
+  const [allocationMeta, setAllocationMeta] = useState<AllocationMeta | null>(null);
   const [allocations, setAllocations] = useState<Allocation[]>([]);
+  const [participantNames, setParticipantNames] = useState<Record<string, string>>({});
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState('');
 
@@ -64,6 +96,33 @@ export function PaymentReadView() {
         ),
       );
   }, [canTransactions, page]);
+  useEffect(() => {
+    if (!canParticipants || !allocationMeta?.bookingReference) {
+      setParticipantNames({});
+      return;
+    }
+    let active = true;
+    void apiRequest<{ data: Array<{ participantReference: string; participantName: string | null }> }>(
+      '/admin/participants?q=' + encodeURIComponent(allocationMeta.bookingReference) + '&limit=100',
+    )
+      .then((result) => {
+        if (!active) return;
+        setParticipantNames(
+          Object.fromEntries(
+            result.data
+              .filter((item) => item.participantName)
+              .map((item) => [item.participantReference, item.participantName as string]),
+          ),
+        );
+      })
+      .catch(() => {
+        if (active) setParticipantNames({});
+      });
+    return () => {
+      active = false;
+    };
+  }, [canParticipants, allocationMeta?.bookingReference]);
+
   async function loadObligation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -71,7 +130,8 @@ export function PaymentReadView() {
       setObligation(
         (
           await apiRequest<{ data: Obligation }>(
-            '/admin/payments/obligations/' + encodeURIComponent(obligationId.trim()),
+            '/admin/payments/obligations/by-booking/' +
+              encodeURIComponent(obligationBookingReference.trim()),
           )
         ).data,
       );
@@ -88,13 +148,12 @@ export function PaymentReadView() {
     event.preventDefault();
     setError('');
     try {
-      setAllocations(
-        (
-          await apiRequest<{ data: Allocation[] }>(
-            '/admin/bookings/' + encodeURIComponent(bookingId.trim()) + '/payment-allocations',
-          )
-        ).data,
+      const result = await apiRequest<{ data: Allocation[]; meta: AllocationMeta }>(
+        '/admin/bookings/payment-allocations/by-reference/' +
+          encodeURIComponent(allocationBookingReference.trim()),
       );
+      setAllocations(result.data);
+      setAllocationMeta(result.meta);
     } catch (cause) {
       setError(
         cause instanceof ApiError
@@ -102,6 +161,7 @@ export function PaymentReadView() {
           : 'Alokasi gagal dimuat.',
       );
       setAllocations([]);
+      setAllocationMeta(null);
     }
   }
   async function loadDetail(id: string) {
@@ -144,13 +204,15 @@ export function PaymentReadView() {
       ) : null}
       {canTransactions ? (
         <section className="space-y-3">
-          <h3 className="font-semibold">PaymentTransaction</h3>
+          <h3 className="font-semibold">Transaksi pembayaran yang sudah diakui</h3>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
                 <tr className="border-b text-xs uppercase text-slate-500">
                   <th className="p-2">Referensi</th>
                   <th className="p-2">Booking</th>
+                  <th className="p-2">Perjalanan / Keberangkatan</th>
+                  <th className="p-2">Metode</th>
                   <th className="p-2">Tahap</th>
                   <th className="p-2 text-right">Nominal</th>
                   <th className="p-2">Diterima</th>
@@ -162,9 +224,17 @@ export function PaymentReadView() {
                   <tr key={item.id} className="border-b border-slate-100">
                     <td className="p-2">{item.transactionReference}</td>
                     <td className="p-2">{item.bookingReference}</td>
-                    <td className="p-2">{item.stage}</td>
+                    <td className="p-2">
+                      <div>{item.tripTitle}</div>
+                      <div className="text-xs text-slate-500">
+                        {item.packageName ? item.packageName + ' · ' : ''}
+                        {item.departureReference}
+                      </div>
+                    </td>
+                    <td className="p-2">{paymentMethodLabel(item.paymentType)}</td>
+                    <td className="p-2">{stageLabel(item.stage)}</td>
                     <td className="p-2 text-right">{money(item.amount)}</td>
-                    <td className="p-2">{new Date(item.receivedAt).toLocaleString('id-ID')}</td>
+                    <td className="p-2">{dateTime(item.receivedAt)}</td>
                     <td className="p-2">
                       <button
                         type="button"
@@ -209,15 +279,33 @@ export function PaymentReadView() {
               'bookingReference',
               'provider',
               'providerOrderReference',
+              'providerTransactionReference',
               'providerReference',
+              'paymentType',
+              'providerStatus',
+              'providerTransactionStatus',
               'stage',
               'amount',
               'currency',
+              'tripTitle',
+              'packageName',
+              'departureReference',
+              'bookingTotal',
               'receivedAt',
             ].map((key) => (
               <div key={key}>
                 <dt className="text-slate-500">{key}</dt>
-                <dd className="break-all">{String(detail[key] ?? '—')}</dd>
+                <dd className="break-all">
+                  {key === 'amount' || key === 'bookingTotal'
+                    ? money(String(detail[key] ?? '0'))
+                    : key === 'paymentType'
+                      ? paymentMethodLabel(String(detail[key] ?? ''))
+                      : key === 'stage'
+                        ? stageLabel(String(detail[key] ?? ''))
+                        : key.toLowerCase().includes('at') && detail[key]
+                          ? dateTime(String(detail[key]))
+                          : String(detail[key] ?? '—')}
+                </dd>
               </div>
             ))}
           </dl>
@@ -227,7 +315,7 @@ export function PaymentReadView() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b text-xs uppercase text-slate-500">
-                    <th className="p-2">Referensi peserta</th>
+                    <th className="p-2">Peserta</th>
                     <th className="p-2 text-right">Nominal</th>
                     <th className="p-2">Tahap</th>
                   </tr>
@@ -249,6 +337,13 @@ export function PaymentReadView() {
               </table>
             </div>
           ) : null}
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            <p>Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang tersimpan.</p>
+            <p className="mt-1">
+              Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan rekening
+              pada Rekonsiliasi Keuangan; nominal transaksi bukan otomatis nominal bersih yang diterima.
+            </p>
+          </div>
           <button type="button" className="mt-3 text-sm underline" onClick={() => setDetail(null)}>
             Tutup
           </button>
@@ -256,17 +351,17 @@ export function PaymentReadView() {
       ) : null}
       {canObligations ? (
         <section className="space-y-3 border-t border-slate-200 pt-4">
-          <h3 className="font-semibold">PaymentObligation</h3>
+          <h3 className="font-semibold">Ringkasan kewajiban pembayaran</h3>
           <form onSubmit={(event) => void loadObligation(event)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor="payment-obligation-id">
-              ID PaymentObligation
+              Referensi Booking
             </label>
             <input
-              id="payment-obligation-id"
+              id="payment-obligation-booking-reference"
               className={cls + ' min-w-72'}
-              value={obligationId}
-              onChange={(event) => setObligationId(event.target.value)}
-              placeholder="ID PaymentObligation"
+              value={obligationBookingReference}
+              onChange={(event) => setObligationBookingReference(event.target.value)}
+              placeholder="Contoh: NUN-BOOKING-0001"
               required
             />
             <button className={cls}>Baca kewajiban</button>
@@ -274,6 +369,10 @@ export function PaymentReadView() {
           {obligation ? (
             <dl className="grid gap-2 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
               <div>Booking: {obligation.bookingReference}</div>
+              <div>Perjalanan: {obligation.tripTitle}</div>
+              <div>Paket: {obligation.packageName ?? 'Tidak ada paket khusus'}</div>
+              <div>Keberangkatan: {obligation.departureReference} · {dateTime(obligation.departureStartsAt)}</div>
+              <div>Total Booking: {money(obligation.bookingTotal)}</div>
               <div>Status: {obligation.status}</div>
               <div>Jumlah kewajiban: {money(obligation.amountDue)}</div>
               <div>Dibayar dan diakui: {money(obligation.recognizedPaid)}</div>
@@ -285,21 +384,33 @@ export function PaymentReadView() {
       ) : null}
       {canAllocations ? (
         <section className="space-y-3 border-t border-slate-200 pt-4">
-          <h3 className="font-semibold">Alokasi per peserta</h3>
+          <h3 className="font-semibold">Rincian pembayaran per peserta</h3>
           <form onSubmit={(event) => void loadAllocations(event)} className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor="payment-allocation-booking-id">
-              ID Booking
+              Referensi Booking
             </label>
             <input
-              id="payment-allocation-booking-id"
+              id="payment-allocation-booking-reference"
               className={cls + ' min-w-72'}
-              value={bookingId}
-              onChange={(event) => setBookingId(event.target.value)}
-              placeholder="ID Booking"
+              value={allocationBookingReference}
+              onChange={(event) => setAllocationBookingReference(event.target.value)}
+              placeholder="Contoh: NUN-BOOKING-0001"
               required
             />
             <button className={cls}>Baca alokasi</button>
           </form>
+          {allocationMeta ? (
+            <div className="rounded-lg bg-slate-50 p-4 text-sm">
+              <div className="font-semibold">{allocationMeta.tripTitle}</div>
+              <div className="mt-1 text-slate-600">
+                {allocationMeta.packageName ? allocationMeta.packageName + ' · ' : ''}
+                {allocationMeta.departureReference} · {dateTime(allocationMeta.departureStartsAt)}
+              </div>
+              <div className="mt-2">
+                Total Booking: <strong>{money(allocationMeta.bookingTotal)}</strong>
+              </div>
+            </div>
+          ) : null}
           {allocations.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[800px] text-left text-sm">
@@ -316,7 +427,12 @@ export function PaymentReadView() {
                 <tbody>
                   {allocations.map((item) => (
                     <tr key={item.participantReference} className="border-b border-slate-100">
-                      <td className="p-2">{item.participantReference}</td>
+                      <td className="p-2">
+                        <div>{participantNames[item.participantReference] ?? item.participantReference}</div>
+                        {participantNames[item.participantReference] ? (
+                          <div className="text-xs text-slate-500">{item.participantReference}</div>
+                        ) : null}
+                      </td>
                       <td className="p-2 text-right">{money(item.amountDue)}</td>
                       <td className="p-2 text-right">{money(item.paidAmount)}</td>
                       <td className="p-2 text-right">{money(item.remainingAmount)}</td>
