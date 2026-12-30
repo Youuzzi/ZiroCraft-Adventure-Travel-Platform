@@ -86,4 +86,17 @@ describe('BookingPiiNameSearchService', () => {
 
     expect(service.createNameTokens('李', 'PARTICIPANT_NAME').tokens).toEqual([]);
   });
+
+  it('keeps checkout independent of the search key until search is configured', () => {
+    const service = new BookingPiiNameSearchService();
+    delete process.env.BOOKING_PII_SEARCH_ACTIVE_KEY_VERSION;
+    expect(service.isConfigured()).toBe(false);
+
+    process.env.BOOKING_PII_SEARCH_ACTIVE_KEY_VERSION = 'v1';
+    delete process.env.BOOKING_PII_SEARCH_HMAC_KEY_V1;
+    expect(() => service.isConfigured()).toThrow('BOOKING_PII_SEARCH_HMAC_KEY_V1 is required');
+
+    process.env.BOOKING_PII_SEARCH_HMAC_KEY_V1 = randomBytes(32).toString('base64');
+    expect(service.isConfigured()).toBe(true);
+  });
 });
