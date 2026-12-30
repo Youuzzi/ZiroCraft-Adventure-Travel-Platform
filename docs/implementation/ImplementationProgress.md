@@ -4932,11 +4932,14 @@ Pemeriksaan lanjutan atas kontrak repository, model CMS, adapter API/mock, provi
 - **Verifikasi:** perubahan test baru menunggu CI exact-head PostgreSQL 18.7, typecheck, test suite, dan format. Tidak ada klaim lulus sebelum run pada head terbaru selesai. PR #177 tetap Draft; `main` tidak disentuh.
 
 ### Payment Refund — koreksi ekspektasi entitlement multi-peserta (2026-12-31)
+
 - CI pada head `44005c1` menjalankan migrasi PostgreSQL, lint, build, dan typecheck dengan sukses; satu PostgreSQL integration test refund gagal karena assertion masih mengharapkan nilai refund bruto paid share Rp1.000.000.
 - Koreksi fixture assertion menjadi Rp500.000: paid share peserta Rp1.000.000 dikalikan kebijakan H-13..H-7 sebesar 50%. Alokasi FIFO DP Rp500.000 per peserta tetap dipertahankan; assertion bisnis tidak dilonggarkan.
 - Menunggu CI ulang pada head koreksi; status belum dianggap terverifikasi.
 
 ### Payment Refund — normalisasi nominal pada response service (2026-12-31)
+
 - CI #5641 pada head `63d1ed47ab56553126585639e952c4b019eb8daf` kembali lulus migration PostgreSQL, seluruh SQL/schema assertions, lint, build API/web, browser flows yang tersedia, backup/restore runtime, dan typecheck; test suite gagal hanya pada assertion `secondRefund.requestedAmount`.
 - Nilai aktual response service adalah string integer Rupiah `500000`, sedangkan assertion mengharapkan `500000.00`. Perbaikan hanya menyesuaikan representasi response assertion; pemeriksaan database `numeric` tetap mengharapkan `500000.00`, dan nominal hak refund tetap Rp500.000.
-- Menunggu CI ulang pada head koreksi; belum dianggap terverifikasi.
+- CI #5643 pada exact head `463ca17c1dbbaf023f19cf4a6fe542b321a090bb` menyelesaikan seluruh migration PostgreSQL, SQL/schema assertions, lint, build, typecheck, dan test suite; test refund multi-peserta serta konkurensi lulus. Satu-satunya kegagalan workflow adalah `rush format:check` pada tracker ini karena jarak kosong setelah dua heading Payment Refund.
+- Formatting tracker diperbaiki mengikuti konvensi Markdown Prettier dengan menambahkan baris kosong setelah kedua heading. CI exact-head berikutnya tetap diperlukan untuk memverifikasi seluruh workflow; belum dinyatakan lulus.
