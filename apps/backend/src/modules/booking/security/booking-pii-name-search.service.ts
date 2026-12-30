@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 
 export type BookingPiiNamePurpose = 'BOOKER_NAME' | 'PARTICIPANT_NAME';
@@ -15,6 +16,7 @@ export type BookingPiiNameTokens = {
   tokens: Buffer[];
 };
 
+@Injectable()
 export class BookingPiiNameSearchService {
   normalizeName(value: string): string {
     if (typeof value !== 'string') {
@@ -67,6 +69,13 @@ export class BookingPiiNameSearchService {
     }
     const result = this.createNameTokens(normalizedQuery, purpose, keyVersion);
     return { ...result, normalizedQuery };
+  }
+
+  isConfigured(): boolean {
+    if (!process.env.BOOKING_PII_SEARCH_ACTIVE_KEY_VERSION) return false;
+    const version = this.activeKeyVersion();
+    this.key(version);
+    return true;
   }
 
   activeKeyVersion(): BookingPiiSearchKeyVersion {

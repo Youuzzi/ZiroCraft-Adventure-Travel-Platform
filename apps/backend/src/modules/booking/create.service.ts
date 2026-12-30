@@ -23,6 +23,7 @@ import {
   assertParticipantAddressRequirement,
 } from './create.dto.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
+import { BookingPiiNameSearchService } from './security/booking-pii-name-search.service.js';
 import { h3PaymentDeadlineJakarta, jakartaCalendarDaysBeforeDeparture } from './calendar-policy.js';
 import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protection.service.js';
 
@@ -110,6 +111,7 @@ export class CreateBookingService {
     private readonly paymentObligations: PaymentObligationService,
     private readonly capacity: CapacityAllocationService,
     private readonly pii: ParticipantPiiEncryptionService,
+    private readonly nameSearch: BookingPiiNameSearchService,
     private readonly whatsappRecipients: WhatsAppRecipientProtectionService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
@@ -229,6 +231,21 @@ export class CreateBookingService {
         this.pii.encrypt(bookerPhone, 'BOOKER_PHONE'),
       );
       if (!bookerRows[0]) throw new ConflictException({ code: 'BOOKER_CREATE_FAILED' });
+      if (this.nameSearch.isConfigured()) {
+        const tokens = this.nameSearch.createNameTokens(bookerName, 'BOOKER_NAME');
+        if (tokens.tokens.length > 0) {
+          const values = tokens.tokens
+            .map((_, index) => `($1::uuid, $2, $3::smallint, ${index + 4}::bytea)`)
+            .join(', ');
+          await tx.$executeRawUnsafe(
+            `INSERT INTO booker_name_search_tokens (subject_id, key_version, gram_size, token_hash) VALUES ${values} ON CONFLICT DO NOTHING`,
+            bookerRows[0].id,
+            tokens.keyVersion,
+            tokens.gramSize,
+            ...tokens.tokens,
+          );
+        }
+      }
 
       const bookingRows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         'INSERT INTO bookings (' +
@@ -321,6 +338,21 @@ export class CreateBookingService {
           this.pii.encrypt(emergencyContactRelationship, 'EMERGENCY_CONTACT_RELATIONSHIP'),
           healthCiphertext,
         );
+        if (this.nameSearch.isConfigured()) {
+          const tokens = this.nameSearch.createNameTokens(participantName, 'PARTICIPANT_NAME');
+          if (tokens.tokens.length > 0) {
+            const values = tokens.tokens
+              .map((_, index) => `($1::uuid, $2, $3::smallint, ${index + 4}::bytea)`)
+              .join(', ');
+            await tx.$executeRawUnsafe(
+              `INSERT INTO participant_name_search_tokens (subject_id, key_version, gram_size, token_hash) VALUES ${values} ON CONFLICT DO NOTHING`,
+              item.id,
+              tokens.keyVersion,
+              tokens.gramSize,
+              ...tokens.tokens,
+            );
+          }
+        }
       }
 
       const productSnapshot = departure.content_snapshot;

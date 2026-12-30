@@ -13,6 +13,7 @@ import { CheckoutContextService } from './checkout-context.service.js';
 import { BookingPriceCalculator } from './price-calculator.js';
 import { BookingPriceSnapshotService } from './price-snapshot.service.js';
 import { ParticipantPiiEncryptionService } from './security/participant-pii-encryption.service.js';
+import { BookingPiiNameSearchService } from './security/booking-pii-name-search.service.js';
 import { BookingRescheduleController } from './reschedule.controller.js';
 import { BookingRescheduleService } from './reschedule.service.js';
 import { BookingCancellationController } from './cancellation.controller.js';
@@ -52,6 +53,7 @@ import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protec
     BookingPriceCalculator,
     BookingPriceSnapshotService,
     ParticipantPiiEncryptionService,
+    BookingPiiNameSearchService,
     WhatsAppRecipientProtectionService,
     ParticipantPaymentReminderService,
     ParticipantReadService,
@@ -63,6 +65,7 @@ import { WhatsAppRecipientProtectionService } from '../whatsapp/recipient-protec
     BookingPriceCalculator,
     BookingPriceSnapshotService,
     ParticipantPiiEncryptionService,
+    BookingPiiNameSearchService,
   ],
 })
 export class BookingModule {}
