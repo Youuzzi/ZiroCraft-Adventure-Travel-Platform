@@ -92,7 +92,7 @@ export class PaymentReadService {
             'attempt.provider_display_data->>\'transactionStatus\' AS "providerTransactionStatus", ' +
             'COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
-            'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal", ' +
+            'snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\' AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal", ' +
             '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
@@ -195,7 +195,7 @@ export class PaymentReadService {
             'attempt.provider_display_data->>\'transactionStatus\' AS "providerTransactionStatus", ' +
             'COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
-            'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal", ' +
+            'snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\' AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal", ' +
             '\'RECOGNIZED\'::text AS "recognitionStatus" ' +
             'FROM payment_transactions transaction JOIN bookings booking ON booking.id = transaction.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
@@ -251,7 +251,7 @@ export class PaymentReadService {
             'COALESCE(SUM(transaction.amount), 0)::numeric(14,2)::text AS "recognizedPaid", COUNT(transaction.id)::int AS "recognizedTransactionCount", ' +
             'COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
-            'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal" ' +
+            'snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\' AS "departureStartsAt", snapshot.grand_total::text AS "bookingTotal" ' +
             'FROM payment_obligations obligation JOIN bookings booking ON booking.id = obligation.booking_id ' +
             'JOIN travel_products product ON product.id = booking.travel_product_id ' +
             'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
@@ -323,14 +323,14 @@ export class PaymentReadService {
             tripTitle: string;
             packageName: string | null;
             departureReference: string;
-            departureStartsAt: Date;
+            departureStartsAt: string | null;
             priceSnapshotId: string | null;
           }>
         >(
           'SELECT booking.booking_reference AS "bookingReference", snapshot.id::text AS "priceSnapshotId", snapshot.grand_total::text AS "bookingTotal", ' +
             'booking.currency, COALESCE(snapshot.snapshot_data->\'sourceSnapshot\'->\'travelProduct\'->\'content\'->>\'title\', product.slug) AS "tripTitle", ' +
             'snapshot.snapshot_data->\'sourceSnapshot\'->\'package\'->>\'name\' AS "packageName", departure.departure_reference AS "departureReference", ' +
-            'COALESCE((snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\')::timestamptz, departure.starts_at) AS "departureStartsAt" ' +
+            'snapshot.snapshot_data->\'sourceSnapshot\'->\'departure\'->>\'startsAt\' AS "departureStartsAt" ' +
             'FROM bookings booking JOIN travel_products product ON product.id = booking.travel_product_id ' +
             'LEFT JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
