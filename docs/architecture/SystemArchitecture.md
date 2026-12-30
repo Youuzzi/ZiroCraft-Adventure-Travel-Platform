@@ -217,7 +217,7 @@ repository/
 - `docs/` menjadi pintu masuk dokumentasi. Peta dokumen berada di [Peta Dokumentasi](../README.md); satu-satunya tracker progres adalah `docs/implementation/ImplementationProgress.md`.
 - `apps/backend/` adalah aplikasi NestJS; `apps/frontend/` adalah aplikasi Next.js untuk website publik dan Admin Dashboard. Keduanya berada dalam satu workspace dan berkomunikasi melalui kontrak API.
 - `packages/database/` tetap menjadi package database tersendiri untuk Prisma schema, migrations, client, dan adapter database. Package ini tidak dipindahkan ke dalam aplikasi.
-- `packages/shared/` hanya dibuat bila ditemukan kode netral yang benar-benar dipakai backend dan frontend. Package `contracts/` terpisah hanya dibuat bila kontrak lintas aplikasi memang membutuhkan lifecycle/versioning mandiri; jangan membuat package kosong atau menduplikasi DTO backend.
+- Jangan membuat package shared/contracts kosong atau menduplikasi DTO backend; kode lintas aplikasi hanya dipisahkan bila ada kebutuhan konkret yang dibuktikan implementasi.
 - `common/` dipertahankan untuk konfigurasi dan launcher workspace yang dikelola Rush. Pada repository ini, `common/config/rush/` dan `common/scripts/` adalah bagian tooling Rush; bukan tempat menampung kode bisnis atau semua file yang dianggap umum.
 - `scripts/` di root berisi otomasi khusus proyek seperti setup lokal, pemeriksaan environment test, maintenance, dan provisioning. Subfolder dibuat berdasarkan kelompok script yang benar-benar tumbuh, bukan disediakan kosong.
 - `.github/` berisi workflow CI dan script yang memang hanya digunakan oleh workflow GitHub. Konfigurasi root tetap di root bila tool mengharuskan lokasinya di sana.
