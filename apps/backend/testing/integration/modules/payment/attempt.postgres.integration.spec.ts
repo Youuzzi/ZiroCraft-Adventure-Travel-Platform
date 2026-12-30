@@ -363,7 +363,9 @@ describe.skipIf(!enabled)('PaymentAttempt persistence PostgreSQL integration', (
             scope,
             eventKey,
           );
-          if (existing[0]) return existing[0].request_hash === payloadHash ? 'DUPLICATE' : 'CONFLICT';
+          if (existing[0]) {
+            return existing[0].request_hash === payloadHash ? 'DUPLICATE' : 'CONFLICT';
+          }
           await tx.$executeRawUnsafe(
             'INSERT INTO idempotency_records (scope, idempotency_key, request_hash, response_reference, response_snapshot, expires_at) ' +
               'VALUES ($1, $2, $3, $4::uuid, NULL, NULL)',
