@@ -73,6 +73,15 @@ describe('PaymentReadService', () => {
           { requestId: 'payment-read-date-test' },
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.listTransactions(
+          { from: '2026-12-30T12:00:00' },
+          '44444444-4444-4444-8444-444444444444',
+          { requestId: 'payment-read-date-test' },
+        ),
+      ).rejects.toMatchObject({
+        response: { code: 'PAYMENT_DATE_TIMEZONE_REQUIRED' },
+      });
     },
   );
 
