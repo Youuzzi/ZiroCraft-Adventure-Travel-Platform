@@ -10,6 +10,24 @@ import {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIVE_REFUNDS = "('REQUESTED','APPROVED','PROCESSING','PAID')";
+const PROVIDERS = ['MIDTRANS'] as const;
+
+function dateBound(value: string | undefined, end: boolean): Date | null {
+  if (!value) return null;
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    const midnight = new Date(value + 'T00:00:00.000Z');
+    if (!Number.isFinite(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== value) {
+      throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
+    }
+    // Date-only filters are Jakarta calendar dates; SQL upper bounds are exclusive.
+    if (end) midnight.setUTCDate(midnight.getUTCDate() + 1);
+    midnight.setUTCHours(midnight.getUTCHours() - 7);
+    return midnight;
+  }
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
+  return parsed;
+}
 
 @Injectable()
 export class PaymentReadService {
@@ -39,11 +57,12 @@ export class PaymentReadService {
     }
     if (input.stage && !['FULL', 'DEPOSIT', 'BALANCE'].includes(input.stage))
       throw new BadRequestException({ code: 'PAYMENT_STAGE_INVALID' });
-    if (input.from && !Number.isFinite(Date.parse(input.from)))
-      throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
-    if (input.to && !Number.isFinite(Date.parse(input.to)))
-      throw new BadRequestException({ code: 'PAYMENT_DATE_INVALID' });
-    return this.prisma.$transaction(
+    if (input.provider && !PROVIDERS.includes(input.provider as (typeof PROVIDERS)[number]))
+      throw new BadRequestException({ code: 'PAYMENT_PROVIDER_INVALID' });
+    const from = dateBound(input.from, false);
+    const to = dateBound(input.to, true);
+    if (from && to && from >= to) throw new BadRequestException({ code: 'PAYMENT_DATE_RANGE_INVALID' });
+    const result = await this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
         const rows = await tx.$queryRawUnsafe<Array<Record<string, unknown>>>(
@@ -66,8 +85,8 @@ export class PaymentReadService {
           input.obligationId ?? null,
           input.stage ?? null,
           input.provider ?? null,
-          input.from ? new Date(input.from) : null,
-          input.to ? new Date(input.to) : null,
+          from,
+          to,
           pageSize,
           (page - 1) * pageSize,
         );
@@ -95,6 +114,14 @@ export class PaymentReadService {
       },
       { isolationLevel: 'RepeatableRead' },
     );
+    await this.recordRead(
+      'PAYMENT_TRANSACTION_LIST_READ',
+      'PAYMENT_TRANSACTION_LIST',
+      'FILTERED',
+      actorUserId,
+      context,
+    );
+    return result;
   }
 
   async transactionDetail(id: string, actorUserId: string, context: AuditRequestContext) {
