@@ -197,6 +197,14 @@ const apiServer = createServer(async (request, response) => {
           amount: '1000000.00',
           currency: 'IDR',
           receivedAt: now,
+          paymentType: 'bank_transfer',
+          providerStatus: 'settlement',
+          providerTransactionStatus: 'settlement',
+          tripTitle: 'Trip Payment E2E',
+          packageName: 'Paket Reguler',
+          departureReference: 'DEP-PAY-E2E',
+          departureStartsAt: now,
+          bookingTotal: '1000000.00',
         },
       ],
       meta: { page: 1, pageSize: 20, total: 1, hasNextPage: false },
@@ -210,8 +218,17 @@ const apiServer = createServer(async (request, response) => {
     paymentTransactionDetailCalls += 1;
     sendJson(response, 200, {
       data: {
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         transactionReference: 'PAY-E2E-1',
         bookingReference: 'NUN-B-PAY-E2E',
+        tripTitle: 'Trip Payment E2E',
+        packageName: 'Paket Reguler',
+        departureReference: 'DEP-PAY-E2E',
+        departureStartsAt: now,
+        bookingTotal: '1000000.00',
+        paymentType: 'bank_transfer',
+        providerStatus: 'settlement',
+        providerTransactionStatus: 'settlement',
         provider: 'MIDTRANS',
         providerOrderReference: 'NUN-ORDER-E2E',
         providerReference: 'MIDTRANS-TX-E2E',
@@ -226,7 +243,7 @@ const apiServer = createServer(async (request, response) => {
   }
   if (
     request.method === 'GET' &&
-    path === '/admin/payments/obligations/22222222-2222-4222-8222-222222222222'
+    path === '/admin/payments/obligations/by-booking/NUN-B-PAY-E2E'
   ) {
     paymentObligationReadCalls += 1;
     sendJson(response, 200, {
@@ -238,19 +255,25 @@ const apiServer = createServer(async (request, response) => {
         recognizedPaid: '1000000.00',
         collectibleOutstanding: '0',
         recognizedTransactionCount: 1,
+        tripTitle: 'Trip Payment E2E',
+        packageName: 'Paket Reguler',
+        departureReference: 'DEP-PAY-E2E',
+        departureStartsAt: now,
+        bookingTotal: '1000000.00',
       },
     });
     return;
   }
   if (
     request.method === 'GET' &&
-    path === '/admin/bookings/33333333-3333-4333-8333-333333333333/payment-allocations'
+    path === '/admin/bookings/payment-allocations/by-reference/NUN-B-PAY-E2E'
   ) {
     paymentAllocationReadCalls += 1;
     sendJson(response, 200, {
       data: [
         {
           participantReference: 'NUN-P-PAY-E2E',
+          status: 'ACTIVE',
           amountDue: '1000000.00',
           paidAmount: '1000000.00',
           remainingAmount: '0',
@@ -259,6 +282,15 @@ const apiServer = createServer(async (request, response) => {
           allocations: [],
         },
       ],
+      meta: {
+        bookingReference: 'NUN-B-PAY-E2E',
+        bookingTotal: '1000000.00',
+        currency: 'IDR',
+        tripTitle: 'Trip Payment E2E',
+        packageName: 'Paket Reguler',
+        departureReference: 'DEP-PAY-E2E',
+        departureStartsAt: now,
+      },
     });
     return;
   }
@@ -711,21 +743,21 @@ try {
   await page.getByRole('heading', { name: 'Fakta pembayaran' }).waitFor();
   await page.getByText('PAY-E2E-1', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Detail' }).last().click();
-  await page.getByRole('region', { name: 'Detail PaymentTransaction' }).waitFor();
+  await page.getByRole('region', { name: 'Detail transaksi pembayaran' }).waitFor();
   if (paymentTransactionListCalls !== 1 || paymentTransactionDetailCalls !== 1)
     throw new Error('PAYMENT_TRANSACTION_BROWSER_READ_INVALID');
-  await page.getByLabel('ID PaymentObligation').fill('22222222-2222-4222-8222-222222222222');
+  await page.locator('#payment-obligation-booking-reference').fill('NUN-B-PAY-E2E');
   await page.getByRole('button', { name: 'Baca kewajiban' }).click();
   await page.getByText(/Dibayar dan diakui:/).waitFor();
-  await page.getByLabel('ID Booking').fill('33333333-3333-4333-8333-333333333333');
+  await page.locator('#payment-allocation-booking-reference').fill('NUN-B-PAY-E2E');
   await page.getByRole('button', { name: 'Baca alokasi' }).click();
   await page.getByText('NUN-P-PAY-E2E', { exact: true }).waitFor();
   if (paymentObligationReadCalls !== 1 || paymentAllocationReadCalls !== 1)
     throw new Error('PAYMENT_OBLIGATION_ALLOCATION_BROWSER_READ_INVALID');
   authPermissions = ['payment.obligation.read'];
   await page.goto(WEB_ORIGIN + '/dashboard/payments');
-  await page.getByRole('heading', { name: 'PaymentObligation' }).waitFor();
-  if (await page.getByRole('heading', { name: 'PaymentTransaction' }).count())
+  await page.getByRole('heading', { name: 'Ringkasan kewajiban pembayaran' }).waitFor();
+  if (await page.getByRole('heading', { name: 'Transaksi pembayaran yang sudah diakui' }).count())
     throw new Error('PAYMENT_TRANSACTION_UI_SHOWN_WITHOUT_GRANT');
   if (paymentTransactionListCalls !== 1)
     throw new Error('PAYMENT_TRANSACTION_REQUEST_SENT_WITHOUT_GRANT');
