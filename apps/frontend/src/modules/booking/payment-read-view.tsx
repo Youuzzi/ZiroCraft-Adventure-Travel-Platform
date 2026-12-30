@@ -79,6 +79,29 @@ const participantStatusLabel = (value: string) => {
   if (value === 'FORFEITED') return 'Hangus';
   return value;
 };
+const detailFields: Array<[string, string]> = [
+  ['transactionReference', 'Referensi transaksi'],
+  ['bookingReference', 'Kode Booking'],
+  ['provider', 'Penyedia pembayaran'],
+  ['providerOrderReference', 'Referensi pesanan'],
+  ['providerTransactionReference', 'Referensi transaksi provider'],
+  ['providerReference', 'Referensi provider'],
+  ['paymentType', 'Metode pembayaran'],
+  ['providerStatus', 'Status provider'],
+  ['providerTransactionStatus', 'Status transaksi provider'],
+  ['stage', 'Tahap pembayaran'],
+  ['amount', 'Nominal transaksi'],
+  ['currency', 'Mata uang'],
+  ['tripTitle', 'Perjalanan'],
+  ['packageName', 'Paket'],
+  ['departureReference', 'Kode keberangkatan'],
+  ['departureStartsAt', 'Tanggal keberangkatan'],
+  ['providerTransactionAt', 'Waktu transaksi provider'],
+  ['providerExpiresAt', 'Batas waktu pembayaran'],
+  ['bookingTotal', 'Total Booking'],
+  ['receivedAt', 'Waktu diterima sistem'],
+];
+
 function formatDetailValue(key: string, value: unknown): string {
   if (key === 'amount' || key === 'bookingTotal') return money(String(value ?? '0'));
   if (key === 'paymentType') return paymentMethodLabel(String(value ?? ''));
@@ -136,8 +159,12 @@ export function PaymentReadView() {
         ),
       );
   }, [canTransactions, page]);
+  const participantBookingReference = detail?.['bookingReference']
+    ? String(detail['bookingReference'])
+    : allocationMeta?.bookingReference ?? null;
+
   useEffect(() => {
-    if (!canParticipants || !allocationMeta?.bookingReference) {
+    if (!canParticipants || !participantBookingReference) {
       setParticipantNames({});
       return;
     }
@@ -149,7 +176,7 @@ export function PaymentReadView() {
       }>;
     }>(
       '/admin/participants?q=' +
-        encodeURIComponent(allocationMeta.bookingReference) +
+        encodeURIComponent(participantBookingReference) +
         '&limit=100&nameOnly=true',
     )
       .then((result) => {
@@ -168,7 +195,7 @@ export function PaymentReadView() {
     return () => {
       active = false;
     };
-  }, [canParticipants, allocationMeta?.bookingReference]);
+  }, [canParticipants, participantBookingReference]);
 
   useEffect(() => {
     if (!canReconciliation || !detail?.['id']) {
@@ -348,30 +375,9 @@ export function PaymentReadView() {
         <section className="rounded-lg bg-slate-50 p-4" aria-label="Detail transaksi pembayaran">
           <h3 className="font-semibold">Detail transaksi</h3>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-            {[
-              'transactionReference',
-              'bookingReference',
-              'provider',
-              'providerOrderReference',
-              'providerTransactionReference',
-              'providerReference',
-              'paymentType',
-              'providerStatus',
-              'providerTransactionStatus',
-              'stage',
-              'amount',
-              'currency',
-              'tripTitle',
-              'packageName',
-              'departureReference',
-              'departureStartsAt',
-              'providerTransactionAt',
-              'providerExpiresAt',
-              'bookingTotal',
-              'receivedAt',
-            ].map((key) => (
+            {detailFields.map(([key, label]) => (
               <div key={key}>
-                <dt className="text-slate-500">{key}</dt>
+                <dt className="text-slate-500">{label}</dt>
                 <dd className="break-all">{formatDetailValue(key, detail[key])}</dd>
               </div>
             ))}
@@ -393,11 +399,14 @@ export function PaymentReadView() {
                       key={String(item['participantReference']) + index}
                       className="border-b border-slate-100"
                     >
-                      <td className="p-2">{String(item['participantReference'] ?? '—')}</td>
+                      <td className="p-2">
+                        {participantNames[String(item['participantReference'])] ??
+                          String(item['participantReference'] ?? '—')}
+                      </td>
                       <td className="p-2 text-right">
                         {money(String(item['allocatedAmount'] ?? '0'))}
                       </td>
-                      <td className="p-2">{String(item['stage'] ?? '—')}</td>
+                      <td className="p-2">{stageLabel(String(item['stage'] ?? '—'))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -444,8 +453,8 @@ export function PaymentReadView() {
             className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
           >
             <p>
-              Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang
-              tersimpan.
+              Biaya gateway, pajak atas biaya gateway, dan total potongan: belum tersedia pada data
+              transaksi yang tersimpan.
             </p>
             <p className="mt-1">
               Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan
