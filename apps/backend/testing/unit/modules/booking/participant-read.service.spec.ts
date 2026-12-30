@@ -188,6 +188,7 @@ describe('ParticipantReadService', () => {
     expect(result.data[0]).toMatchObject({ participantName: 'Peserta Satu' });
     expect(result.data[0]).not.toHaveProperty('phone');
     expect(reveal).not.toHaveBeenCalled();
+    expect(String(query.mock.calls[2]?.[0])).not.toContain('phone_ciphertext');
     expect(audit.record).toHaveBeenCalledWith(
       tx,
       expect.objectContaining({
