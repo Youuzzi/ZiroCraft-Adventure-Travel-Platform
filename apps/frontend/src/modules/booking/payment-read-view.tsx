@@ -56,10 +56,20 @@ type Allocation = {
 const money = (value: string) => formatIdr(value) ?? 'Nominal tidak valid';
 const dateTime = (value: string) =>
   new Date(value).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-const stageLabel = (value: string) =>
-  value === 'DEPOSIT' ? 'DP' : value === 'BALANCE' ? 'Pelunasan' : value === 'FULL' ? 'Lunas penuh' : value;
+const stageLabel = (value: string) => {
+  if (value === 'DEPOSIT') return 'DP';
+  if (value === 'BALANCE') return 'Pelunasan';
+  if (value === 'FULL') return 'Lunas penuh';
+  return value;
+};
 const paymentMethodLabel = (value: string | null | undefined) =>
   value ? value.replaceAll('_', ' ').toUpperCase() : 'Belum tercatat';
+const participantStatusLabel = (value: string) => {
+  if (value === 'ACTIVE') return 'Aktif';
+  if (value === 'CANCELLED') return 'Dibatalkan';
+  if (value === 'FORFEITED') return 'Hangus';
+  return value;
+};
 const cls = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
 
 export function PaymentReadView() {
@@ -206,7 +216,7 @@ export function PaymentReadView() {
         <section className="space-y-3">
           <h3 className="font-semibold">Transaksi pembayaran yang sudah diakui</h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
+            <table className="w-full min-w-[1100px] text-left text-sm">
               <thead>
                 <tr className="border-b text-xs uppercase text-slate-500">
                   <th className="p-2">Referensi</th>
@@ -290,6 +300,9 @@ export function PaymentReadView() {
               'tripTitle',
               'packageName',
               'departureReference',
+              'departureStartsAt',
+              'providerTransactionAt',
+              'providerExpiresAt',
               'bookingTotal',
               'receivedAt',
             ].map((key) => (
@@ -302,8 +315,9 @@ export function PaymentReadView() {
                       ? paymentMethodLabel(String(detail[key] ?? ''))
                       : key === 'stage'
                         ? stageLabel(String(detail[key] ?? ''))
-                        : key.toLowerCase().includes('at') && detail[key]
-                          ? dateTime(String(detail[key]))
+                        : ['receivedAt', 'providerTransactionAt', 'providerExpiresAt', 'departureStartsAt'].includes(key) &&
+                          detail[key]
+                        ? dateTime(String(detail[key]))
                           : String(detail[key] ?? '—')}
                 </dd>
               </div>
@@ -338,10 +352,14 @@ export function PaymentReadView() {
             </div>
           ) : null}
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
-            <p>Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang tersimpan.</p>
+            <p>
+              Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang
+              tersimpan.
+            </p>
             <p className="mt-1">
-              Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan rekening
-              pada Rekonsiliasi Keuangan; nominal transaksi bukan otomatis nominal bersih yang diterima.
+              Net settlement: belum dapat dipastikan dari transaksi ini. Periksa pencocokan
+              rekening pada Rekonsiliasi Keuangan; nominal transaksi bukan otomatis nominal bersih
+              yang diterima.
             </p>
           </div>
           <button type="button" className="mt-3 text-sm underline" onClick={() => setDetail(null)}>
@@ -353,7 +371,7 @@ export function PaymentReadView() {
         <section className="space-y-3 border-t border-slate-200 pt-4">
           <h3 className="font-semibold">Ringkasan kewajiban pembayaran</h3>
           <form onSubmit={(event) => void loadObligation(event)} className="flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor="payment-obligation-id">
+            <label className="sr-only" htmlFor="payment-obligation-booking-reference">
               Referensi Booking
             </label>
             <input
@@ -371,7 +389,10 @@ export function PaymentReadView() {
               <div>Booking: {obligation.bookingReference}</div>
               <div>Perjalanan: {obligation.tripTitle}</div>
               <div>Paket: {obligation.packageName ?? 'Tidak ada paket khusus'}</div>
-              <div>Keberangkatan: {obligation.departureReference} · {dateTime(obligation.departureStartsAt)}</div>
+              <div>
+                Keberangkatan: {obligation.departureReference} ·{' '}
+                {dateTime(obligation.departureStartsAt)}
+              </div>
               <div>Total Booking: {money(obligation.bookingTotal)}</div>
               <div>Status: {obligation.status}</div>
               <div>Jumlah kewajiban: {money(obligation.amountDue)}</div>
@@ -386,7 +407,7 @@ export function PaymentReadView() {
         <section className="space-y-3 border-t border-slate-200 pt-4">
           <h3 className="font-semibold">Rincian pembayaran per peserta</h3>
           <form onSubmit={(event) => void loadAllocations(event)} className="flex flex-wrap gap-2">
-            <label className="sr-only" htmlFor="payment-allocation-booking-id">
+            <label className="sr-only" htmlFor="payment-allocation-booking-reference">
               Referensi Booking
             </label>
             <input
@@ -420,8 +441,9 @@ export function PaymentReadView() {
                     <th className="p-2 text-right">Jatuh pada peserta</th>
                     <th className="p-2 text-right">Dibayar</th>
                     <th className="p-2 text-right">Sisa</th>
-                    <th className="p-2 text-right">Sumber net belum dicadangkan</th>
-                    <th className="p-2 text-right">Forfeited</th>
+                    <th className="p-2">Status</th>
+                    <th className="p-2 text-right">Batas refund tersisa</th>
+                    <th className="p-2 text-right">Nilai hangus</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -436,6 +458,7 @@ export function PaymentReadView() {
                       <td className="p-2 text-right">{money(item.amountDue)}</td>
                       <td className="p-2 text-right">{money(item.paidAmount)}</td>
                       <td className="p-2 text-right">{money(item.remainingAmount)}</td>
+                      <td className="p-2">{participantStatusLabel(item.status)}</td>
                       <td className="p-2 text-right">{money(item.refundableCeiling)}</td>
                       <td className="p-2 text-right">{money(item.forfeitedAmount)}</td>
                     </tr>
