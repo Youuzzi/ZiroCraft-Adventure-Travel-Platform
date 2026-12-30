@@ -43,7 +43,9 @@ describe('PaymentReadService', () => {
       true,
     );
   });
-  it('uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges', async () => {
+  it(
+    'uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges',
+    async () => {
     const query = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
     const transaction = vi.fn(async (callback: (value: unknown) => Promise<unknown>) =>
       callback({ $executeRawUnsafe: vi.fn(), $queryRawUnsafe: query }),
@@ -68,7 +70,8 @@ describe('PaymentReadService', () => {
         { requestId: 'payment-read-date-test' },
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
-  });
+    },
+  );
 
   it('rejects malformed identifiers and pagination before querying', async () => {
     const transaction = vi.fn();
@@ -90,9 +93,7 @@ describe('PaymentReadService', () => {
         '44444444-4444-4444-8444-444444444444',
         { requestId: 'payment-read-unit-test' },
       ),
-    ).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(transaction).not.toHaveBeenCalled();
   });
 
@@ -129,7 +130,10 @@ describe('PaymentReadService', () => {
       '44444444-4444-4444-8444-444444444444',
       { requestId: 'payment-read-unit-test' },
     );
-    expect(result.data).toMatchObject({ collectibleOutstanding: '400', grossOutstanding: '700' });
+    expect(result.data).toMatchObject({
+      collectibleOutstanding: '400',
+      grossOutstanding: '700',
+    });
     expect(audit.record).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ action: 'PAYMENT_OBLIGATION_READ', metadata: { readOnly: true } }),
