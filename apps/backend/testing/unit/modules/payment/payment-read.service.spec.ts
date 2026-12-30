@@ -84,7 +84,13 @@ describe('PaymentReadService', () => {
         requestId: 'payment-read-unit-test',
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(service.listTransactions({ page: '0' })).rejects.toBeInstanceOf(
+    await expect(
+      service.listTransactions(
+        { page: '0' },
+        '44444444-4444-4444-8444-444444444444',
+        { requestId: 'payment-read-unit-test' },
+      ),
+    ).rejects.toBeInstanceOf(
       BadRequestException,
     );
     expect(transaction).not.toHaveBeenCalled();
