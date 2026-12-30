@@ -564,7 +564,7 @@ Autentikasi staf tersedia melalui `/admin` (entry utama), `/login`, dan `/invite
 | `/dashboard/trip-availability` | Trips               | Status operasional Trip ON/OFF                                                                                                                                                                 |
 | `/dashboard/schedules`         | Departures          | Departure dan kapasitas                                                                                                                                                                        |
 | `/dashboard/manifest`          | Manifest            | Daftar Manifest per Departure; nama dan kontak tersamarkan sesuai permission                                                                                                                   |
-| `/dashboard/payments`          | Bookings / Payments | PaymentAttempt/reconcile serta grant-scoped PaymentTransaction, PaymentObligation, dan allocation read                                                                                         |
+| `/dashboard/payments`          | Bookings / Payments | Daftar transaksi, detail kewajiban/alokasi melalui referensi Booking, trip/paket/Departure, metode/status provider allowlisted, nama peserta hanya dengan grant PII, dan fakta rekonsiliasi rekening sesuai permission                                                                                         |
 | `/dashboard/refunds`           | Bookings / Refunds  | Keputusan Refund, payout, dan bukti restricted                                                                                                                                                 |
 | `/dashboard/team`              | Pages & Content     | Direktori editorial TeamMemberProfile; bukan CrewProfile/Roster                                                                                                                                |
 | `/dashboard/content`           | Pages & Content     | Editor landing page HOME, ABOUT, CONTACT                                                                                                                                                       |
@@ -762,6 +762,14 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 - Reschedule rombongan menampilkan daftar peserta yang akan dipindahkan dan peserta yang tertahan beserta alasan; jangan menampilkan hasil seolah seluruh Booking berpindah jika hanya subset eligible yang berhasil.
 - Booker payment page tetap berada di balik PublicBookingAccessGrant dan menampilkan Departure aktif setiap cohort peserta. Untuk BALANCE, Booker dapat memilih aggregate collectible balance hanya selama seluruh peserta berada pada satu active Departure cohort; setelah split ke beberapa Departure, pembayaran wajib participantReference tertentu. Nominal selalu berasal dari backend. Tidak ada participant portal/login/public access grant baru.
 - Setelah execute, UI refresh cohort Departure, assignment history, saldo/deadline, kapasitas, dan audit status dari API. UI tidak melakukan optimistic mutation atas data finansial/kapasitas.
+
+## Workspace pembacaan pembayaran
+
+- Daftar transaksi hanya menampilkan PaymentTransaction yang sudah diakui; tahap ditampilkan sebagai DP, Pelunasan, atau Lunas penuh. Setiap baris memuat referensi Booking, perjalanan, paket, Departure, metode pembayaran yang telah diverifikasi, nominal, dan waktu Asia/Jakarta.
+- Detail transaksi membedakan status provider dari pencocokan rekening. Provider display data harus berupa allowlist; Snap token, raw webhook, dan payload provider tidak pernah ditampilkan.
+- Kewajiban dan alokasi dicari dengan referensi Booking yang mudah dibaca, bukan UUID internal. Rincian menampilkan total Booking dan pembagian gross/paid/remaining per peserta. Nama peserta hanya dimuat jika permission Participants/PII sesuai tersedia; permintaan name-only tidak boleh membaca atau mengembalikan nomor telepon.
+- Biaya gateway, pajak atas biaya gateway, dan net settlement tidak boleh diisi dari tarif perkiraan. Jika tidak ada data biaya, tampilkan belum tercatat. Jika grant `finance.reconciliation.read` tersedia, tampilkan baris pencocokan rekening aktual dengan status cocok/dibalik; jangan menyamakan nominal transaksi dengan uang bersih diterima.
+- Seluruh waktu transaksi, Departure, dan rekonsiliasi diformat dalam zona `Asia/Jakarta`. Setiap panel tetap tersembunyi bila grant payment terkait tidak tersedia; Owner mengikuti bypass MFA sesuai kontrak backend.
 
 ## Pengaturan otomatisasi WhatsApp Owner
 
