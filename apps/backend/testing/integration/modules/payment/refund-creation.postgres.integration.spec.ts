@@ -5,6 +5,7 @@ import { AuditService } from '../../../../src/modules/identity-access/audit/audi
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { RefundCreationService } from '../../../../src/modules/payment/refund-creation.service.js';
 import { RefundDecisionService } from '../../../../src/modules/payment/refund-decision.service.js';
+import { RefundPayoutService } from '../../../../src/modules/payment/refund-payout.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const ids = {
@@ -34,6 +35,14 @@ const idempotencyKeys = [
   'refund-fifo-concurrency-002',
   'refund-fifo-concurrency-003',
 ];
+const payoutIdempotencyKeys = [
+  'refund-payout-create-integration-001',
+  'refund-payout-create-integration-002',
+  'refund-payout-unknown-integration-01',
+  'refund-payout-retry-integration-001',
+  'refund-payout-retry-integration-002',
+  'refund-payout-failed-integration-001',
+];
 
 describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
@@ -41,6 +50,13 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
   const outbox = new OutboxService();
   const service = new RefundCreationService(db, audit, outbox);
   const decisionService = new RefundDecisionService(db, audit, outbox);
+  const payoutService = new RefundPayoutService(
+    db,
+    audit,
+    outbox,
+    {} as never,
+    {} as never,
+  );
 
   beforeAll(async () => {
     await db.$connect();
@@ -228,6 +244,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
     await db.$transaction(async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL session_replication_role = 'replica'");
       await tx.$executeRawUnsafe(
+        'DELETE FROM refund_payout_attempts WHERE refund_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)',
+        ids.booking,
+      );
+      await tx.$executeRawUnsafe(
         'DELETE FROM refund_payment_transaction_sources WHERE refund_id IN (SELECT id FROM refunds WHERE booking_id = $1::uuid)',
         ids.booking,
       );
@@ -249,6 +269,10 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       );
       await tx.$executeRawUnsafe(
         "DELETE FROM idempotency_records WHERE scope = 'payment.refund.decision' AND idempotency_key = 'refund-decision-integration-001'",
+      );
+      await tx.$executeRawUnsafe(
+        "DELETE FROM idempotency_records WHERE scope IN ('payment.refund.payout.create', 'payment.refund.payout.unknown', 'payment.refund.payout.complete') AND idempotency_key = ANY($1::varchar[])",
+        payoutIdempotencyKeys,
       );
       await tx.$executeRawUnsafe('DELETE FROM refunds WHERE booking_id = $1::uuid', ids.booking);
       await tx.$executeRawUnsafe(
@@ -429,6 +453,120 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       eligible_amount: '500000.00',
       departure_id: ids.departure,
     });
+  });
+
+  it('serializes concurrent payout creation, replays idempotently, and gates UNKNOWN retry until verified failure', async () => {
+    const refunds = await db.$queryRawUnsafe<Array<{ id: string }>>(
+      'SELECT id::text AS id FROM refunds WHERE booking_id = $1::uuid AND booking_participant_id = $2::uuid',
+      ids.booking,
+      ids.participant,
+    );
+    expect(refunds).toHaveLength(1);
+    const refundId = refunds[0]!.id;
+    const createInput = {
+      intendedAmount: '500000',
+      externalReference: 'BANK-REFUND-INTEGRATION-001',
+    };
+    const results = await Promise.allSettled(
+      payoutIdempotencyKeys.slice(0, 2).map((key) =>
+        payoutService.createAttempt(
+          refundId,
+          createInput,
+          key,
+          ids.actor,
+          { requestId: 'refund-payout-concurrency-integration' },
+        ),
+      ),
+    );
+    const successful = results
+      .map((result, index) => ({ result, index }))
+      .filter(
+        (item): item is { result: PromiseFulfilledResult<Awaited<ReturnType<typeof payoutService.createAttempt>>>; index: number } =>
+          item.result.status === 'fulfilled',
+      );
+    expect(successful).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const created = successful[0]!.result.value;
+    const winningKey = payoutIdempotencyKeys[successful[0]!.index]!;
+    const replay = await payoutService.createAttempt(
+      refundId,
+      createInput,
+      winningKey,
+      ids.actor,
+      { requestId: 'refund-payout-idempotency-replay' },
+    );
+    expect(replay).toEqual(created);
+    const attemptRows = await db.$queryRawUnsafe<
+      Array<{ attempt_number: number; status: string; intended_amount: string }>
+    >(
+      'SELECT attempt_number, status, intended_amount::text AS intended_amount FROM refund_payout_attempts WHERE refund_id = $1::uuid',
+      refundId,
+    );
+    expect(attemptRows).toEqual([
+      { attempt_number: 1, status: 'PENDING', intended_amount: '500000.00' },
+    ]);
+
+    const unknown = await payoutService.markUnknown(
+      refundId,
+      created.attemptId,
+      { reason: 'Bank transfer status cannot yet be confirmed.' },
+      payoutIdempotencyKeys[2],
+      ids.actor,
+      { requestId: 'refund-payout-mark-unknown-integration' },
+    );
+    expect(unknown).toMatchObject({ status: 'UNKNOWN', attemptId: created.attemptId });
+    await expect(
+      payoutService.createAttempt(
+        refundId,
+        { ...createInput, externalReference: 'BANK-REFUND-RETRY-BLOCKED' },
+        payoutIdempotencyKeys[3],
+        ids.actor,
+        { requestId: 'refund-payout-unknown-retry-blocked' },
+      ),
+    ).rejects.toMatchObject({ response: { code: 'REFUND_NOT_READY_FOR_PAYOUT' } });
+    await expect(
+      payoutService.completeAttempt(
+        refundId,
+        created.attemptId,
+        {
+          decision: 'FAILED',
+          failureCode: 'BANK_NOT_SENT',
+          failureReason: 'Bank confirmed that the transfer was not sent.',
+        },
+        payoutIdempotencyKeys[5],
+        ids.actor,
+        { requestId: 'refund-payout-unknown-failure-unverified' },
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'REFUND_PAYOUT_UNKNOWN_REQUIRES_EXTERNAL_VERIFICATION' },
+    });
+    const failed = await payoutService.completeAttempt(
+      refundId,
+      created.attemptId,
+      {
+        decision: 'FAILED',
+        failureCode: 'BANK_NOT_SENT',
+        failureReason: 'Bank confirmed that the transfer was not sent.',
+        verificationReference: 'BANK-VERIFY-REFUND-001',
+      },
+      payoutIdempotencyKeys[5],
+      ids.actor,
+      { requestId: 'refund-payout-unknown-failure-verified' },
+    );
+    expect(failed).toMatchObject({ status: 'FAILED', retryAllowed: true });
+    const refundStatus = await db.$queryRawUnsafe<Array<{ status: string }>>(
+      'SELECT status FROM refunds WHERE id = $1::uuid',
+      refundId,
+    );
+    expect(refundStatus[0]?.status).toBe('APPROVED');
+    const retry = await payoutService.createAttempt(
+      refundId,
+      { ...createInput, externalReference: 'BANK-REFUND-RETRY-002' },
+      payoutIdempotencyKeys[4],
+      ids.actor,
+      { requestId: 'refund-payout-retry-after-failed' },
+    );
+    expect(retry).toMatchObject({ attemptNumber: 2, status: 'PENDING', intendedAmount: '500000' });
   });
 
   it('rejects direct Refund insertion for a cancellation request that is still pending', async () => {
