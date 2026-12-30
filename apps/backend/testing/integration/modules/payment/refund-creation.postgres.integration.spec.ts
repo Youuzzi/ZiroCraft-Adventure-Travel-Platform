@@ -411,7 +411,7 @@ describe.skipIf(!enabled)('Refund creation PostgreSQL integration/concurrency', 
       'SELECT pt.transaction_reference, source.source_amount::text AS source_amount ' +
         'FROM refund_payment_transaction_sources source JOIN payment_transactions pt ON pt.id = source.payment_transaction_id ' +
         'WHERE source.refund_id = $1::uuid ORDER BY pt.received_at, pt.id',
-      secondRefund.id,
+      secondRefund.refundId,
     );
     expect(secondSources).toEqual([
       { transaction_reference: reference('PT-DP'), source_amount: '500000.00' },
