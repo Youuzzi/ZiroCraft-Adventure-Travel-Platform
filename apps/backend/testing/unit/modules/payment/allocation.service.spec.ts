@@ -86,15 +86,24 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
         }
         if (sql.includes('FROM booking_price_snapshot_lines')) {
           return [
-            { participant_id: participantOne, allocation_scope: 'PARTICIPANT', line_total: '600.00' },
-            { participant_id: participantTwo, allocation_scope: 'PARTICIPANT', line_total: '400.00' },
+            {
+              participant_id: participantOne,
+              allocation_scope: 'PARTICIPANT',
+              line_total: '600.00',
+            },
+            {
+              participant_id: participantTwo,
+              allocation_scope: 'PARTICIPANT',
+              line_total: '400.00',
+            },
           ];
         }
         if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
           return [{ participant_id: participantOne, paid_amount: '200.00' }];
         }
-        if (sql.includes('INSERT INTO payment_transaction_participant_allocations'))
+        if (sql.includes('INSERT INTO payment_transaction_participant_allocations')) {
           return [{ id: transactionId }];
+        }
         return [];
       });
       const service = new PaymentAllocationService();
@@ -127,14 +136,16 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
           return [{ id: participantId, status: 'ACTIVE' }];
         }
         if (sql.includes('FROM booking_price_snapshots')) {
-          return [{
-            subtotal: '1000.00',
-            discount_total: '0.00',
-            fee_total: '0.00',
-            tax_total: '0.00',
-            grand_total: '1000.00',
-            amount_due: '1000.00',
-          }];
+          return [
+            {
+              subtotal: '1000.00',
+              discount_total: '0.00',
+              fee_total: '0.00',
+              tax_total: '0.00',
+              grand_total: '1000.00',
+              amount_due: '1000.00',
+            },
+          ];
         }
         if (sql.includes('FROM booking_price_snapshot_lines')) {
           return [{
@@ -186,7 +197,9 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
             },
           ];
         }
-        if (sql.includes('FROM payment_transaction_participant_allocations allocation')) return [];
+        if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
+          return [];
+        }
         return [];
       });
       const service = new PaymentAllocationService();
