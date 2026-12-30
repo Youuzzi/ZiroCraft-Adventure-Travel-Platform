@@ -44,6 +44,15 @@ type AllocationMeta = {
   departureReference: string;
   departureStartsAt: string;
 };
+type Reconciliation = {
+  statement_provider: string;
+  settlement_account_reference: string;
+  statement_line_reference: string;
+  reconciled_amount: string;
+  currency: string;
+  reconciled_at: string;
+  discrepancy_status: 'MATCHED' | 'REVERSED';
+};
 type Allocation = {
   participantReference: string;
   status: string;
@@ -92,6 +101,7 @@ export function PaymentReadView() {
   const canObligations = owner || session.permissions.includes('payment.obligation.read');
   const canAllocations = owner || session.permissions.includes('payment.allocation.read');
   const canParticipants = owner || session.permissions.includes('participant.read');
+  const canReconciliation = owner || session.permissions.includes('finance.reconciliation.read');
   const [page, setPage] = useState(1);
   const [transactions, setTransactions] = useState<Tx[]>([]);
   const [meta, setMeta] = useState<Page['meta'] | null>(null);
@@ -102,6 +112,8 @@ export function PaymentReadView() {
   const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [participantNames, setParticipantNames] = useState<Record<string, string>>({});
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
+  const [reconciliations, setReconciliations] = useState<Reconciliation[]>([]);
+  const [reconciliationLoading, setReconciliationLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -145,6 +157,33 @@ export function PaymentReadView() {
       active = false;
     };
   }, [canParticipants, allocationMeta?.bookingReference]);
+
+  useEffect(() => {
+    if (!canReconciliation || !detail?.['id']) {
+      setReconciliations([]);
+      setReconciliationLoading(false);
+      return;
+    }
+    let active = true;
+    setReconciliationLoading(true);
+    void apiRequest<Reconciliation[]>(
+      '/admin/finance/reconciliations?sourceType=PAYMENT_TRANSACTION&sourceId=' +
+        encodeURIComponent(String(detail['id'])) +
+        '&limit=20&offset=0',
+    )
+      .then((result) => {
+        if (active) setReconciliations(result);
+      })
+      .catch(() => {
+        if (active) setReconciliations([]);
+      })
+      .finally(() => {
+        if (active) setReconciliationLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canReconciliation, detail?.['id']]);
 
   async function loadObligation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -353,6 +392,32 @@ export function PaymentReadView() {
               </table>
             </div>
           ) : null}
+          <section className="mt-4 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+            <h4 className="font-semibold">Pencocokan rekening</h4>
+            {!canReconciliation ? (
+              <p className="mt-1 text-slate-600">Perlu izin Rekonsiliasi Keuangan untuk melihat data rekening yang cocok.</p>
+            ) : reconciliationLoading ? (
+              <p className="mt-1 text-slate-600">Memuat pencocokan rekening…</p>
+            ) : reconciliations.length ? (
+              <div className="mt-2 space-y-2">
+                {reconciliations.map((item, index) => (
+                  <div key={item.statement_line_reference + index} className="border-t border-slate-100 pt-2">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <strong>{item.statement_provider}</strong>
+                      <span>{item.discrepancy_status === 'REVERSED' ? 'Pencocokan dibalik' : 'Cocok'}</span>
+                    </div>
+                    <div>Nominal baris rekening: {money(item.reconciled_amount)}</div>
+                    <div className="text-xs text-slate-500">
+                      Rekening {item.settlement_account_reference} · Baris {item.statement_line_reference} ·{' '}
+                      {dateTime(item.reconciled_at)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1 text-slate-600">Belum ada baris rekening yang dicocokkan dengan transaksi ini.</p>
+            )}
+          </section>
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
             <p>
               Biaya gateway dan pajak atas biaya gateway: belum tersedia pada data transaksi yang
