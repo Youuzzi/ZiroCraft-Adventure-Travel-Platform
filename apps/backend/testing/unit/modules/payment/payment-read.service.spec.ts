@@ -5,7 +5,9 @@ import { PaymentReadService } from '../../../../src/modules/payment/payment-read
 import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 
 describe('PaymentReadService', () => {
-  it('runs transaction and obligation reads in read-only repeatable-read transactions', async () => {
+  it(
+    'runs transaction and obligation reads in read-only repeatable-read transactions',
+    async () => {
     const execute = vi.fn().mockResolvedValue(undefined);
     const query = vi
       .fn()
@@ -42,7 +44,8 @@ describe('PaymentReadService', () => {
     expect(query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT'))).toBe(
       true,
     );
-  });
+    },
+  );
   it(
     'uses Jakarta calendar dates as inclusive date-only filters and rejects reversed ranges',
     async () => {
