@@ -41,7 +41,9 @@ describe('PaymentReadService', () => {
       });
       expect(execute).toHaveBeenCalledWith('SET TRANSACTION READ ONLY');
       expect(query).toHaveBeenCalledTimes(2);
-      expect(query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT'))).toBe(
+      expect(
+        query.mock.calls.every((call) => String(call[0]).trimStart().startsWith('SELECT')),
+      ).toBe(
         true,
       );
     },
