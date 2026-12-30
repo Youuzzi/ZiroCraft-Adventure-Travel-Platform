@@ -243,7 +243,7 @@ export class PaymentReadService {
             'JOIN booking_price_snapshots snapshot ON snapshot.booking_id = booking.id ' +
             'JOIN departures departure ON departure.id = booking.departure_id ' +
             'LEFT JOIN payment_transactions transaction ON transaction.payment_obligation_id = obligation.id ' +
-            'WHERE obligation.id = $1::uuid GROUP BY obligation.id, booking.id, product.id, revision.id, departure.id, package.id',
+            'WHERE obligation.id = $1::uuid GROUP BY obligation.id, booking.id, product.id, snapshot.id, departure.id',
           id,
         );
         const row = rows[0];
@@ -255,11 +255,12 @@ export class PaymentReadService {
         const outstanding = collectible.reduce((sum, item) => sum + item.amountMinor, 0n);
         const due = moneyToMinorUnits(String(row['amountDue']));
         const paid = moneyToMinorUnits(String(row['recognizedPaid']));
+        if (paid > due) throw new Error('PAYMENT_OBLIGATION_RECOGNIZED_OVERPAYMENT');
         return {
           data: {
             ...row,
             collectibleOutstanding: minorUnitsToMoney(outstanding),
-            grossOutstanding: minorUnitsToMoney(due > paid ? due - paid : 0n),
+            grossOutstanding: minorUnitsToMoney(due - paid),
           },
         };
       },
@@ -334,26 +335,37 @@ export class PaymentReadService {
             'reserved AS (SELECT source.payment_transaction_id, refund.booking_participant_id, SUM(source.source_amount) AS amount ' +
             'FROM refund_payment_transaction_sources source JOIN refunds refund ON refund.id = source.refund_id ' +
             'WHERE refund.status IN ' + ACTIVE_REFUNDS + ' GROUP BY source.payment_transaction_id, refund.booking_participant_id), ' +
-            'refund_free AS (SELECT alloc.booking_participant_id, SUM(GREATEST(alloc.allocated_amount + alloc.adjustment_delta - COALESCE(reserved.amount,0),0)) AS amount ' +
+            'refund_free AS (SELECT alloc.booking_participant_id, SUM(GREATEST(alloc.allocated_amount + alloc.adjustment_delta - COALESCE(reserved.amount,0),0)) AS amount, ' +
+            'BOOL_OR(COALESCE(reserved.amount,0) > alloc.allocated_amount + alloc.adjustment_delta) AS invalid_reservation ' +
             'FROM alloc LEFT JOIN reserved ON reserved.payment_transaction_id = alloc.payment_transaction_id ' +
             'AND reserved.booking_participant_id = alloc.booking_participant_id GROUP BY alloc.booking_participant_id) ' +
             'SELECT participant.id::text AS id, participant.participant_reference AS "participantReference", participant.status, ' +
             'COALESCE(paid.net_paid,0)::numeric(14,2)::text AS "paidAmount", ' +
-            'COALESCE(refund_free.amount,0)::numeric(14,2)::text AS "refundableCeiling" ' +
+            'COALESCE(refund_free.amount,0)::numeric(14,2)::text AS "refundableCeiling", ' +
+            'COALESCE(refund_free.invalid_reservation, false) AS "invalidRefundReservation" ' +
             'FROM booking_participants participant LEFT JOIN paid ON paid.booking_participant_id = participant.id ' +
             'LEFT JOIN refund_free ON refund_free.booking_participant_id = participant.id ' +
             'WHERE participant.booking_id = $1::uuid ORDER BY participant.participant_reference',
           bookingId,
         );
+        if (rows.length !== grossShares.length) {
+          throw new Error('PAYMENT_ALLOCATION_PARTICIPANT_SNAPSHOT_MISMATCH');
+        }
         const grossByParticipant = new Map(
           grossShares.map((share) => [share.participantId, share.amountMinor]),
         );
         const data = rows.map((row) => {
+          if (row['invalidRefundReservation'] === true) {
+            throw new Error('PAYMENT_REFUND_RESERVATION_EXCEEDS_ALLOCATION');
+          }
           const participantId = String(row['id']);
           const amountDue = grossByParticipant.get(participantId);
           if (amountDue === undefined) throw new Error('PAYMENT_ALLOCATION_PARTICIPANT_SNAPSHOT_MISMATCH');
           const paidAmount = moneyToMinorUnits(String(row['paidAmount']));
-          const remaining = amountDue > paidAmount ? amountDue - paidAmount : 0n;
+          if (paidAmount > amountDue) {
+            throw new Error('PAYMENT_ALLOCATION_NEGATIVE_REMAINING');
+          }
+          const remaining = amountDue - paidAmount;
           return {
             participantReference: row['participantReference'],
             status: row['status'],
