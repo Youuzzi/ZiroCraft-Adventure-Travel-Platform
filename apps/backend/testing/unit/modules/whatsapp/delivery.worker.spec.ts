@@ -4,6 +4,7 @@ import { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cloud-a
 import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
 import type { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 
 const messageId = '11111111-1111-4111-8111-111111111111';
 const deliveryId = '22222222-2222-4222-8222-222222222222';
@@ -125,6 +126,7 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     client as unknown as WhatsAppCloudApiClient,
     deliveries as unknown as WhatsAppDeliveryPersistence,
     outbox as unknown as OutboxService,
+    new PaymentAllocationService(),
     pii as never,
   );
   return {

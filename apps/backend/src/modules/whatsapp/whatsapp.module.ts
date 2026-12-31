@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PaymentModule } from '../payment/payment.module.js';
 import { OutboxModule } from '../outbox/outbox.module.js';
 import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 import { WhatsAppWebhookSecurity } from './webhook.security.js';
@@ -14,7 +15,7 @@ import { WhatsAppWebhookController } from './webhook.controller.js';
 import { WhatsAppWebhookService } from './webhook.service.js';
 
 @Module({
-  imports: [IdentityAccessModule, OutboxModule],
+  imports: [IdentityAccessModule, OutboxModule, PaymentModule],
   controllers: [WhatsAppSettingsController, WhatsAppWebhookController],
   providers: [
     OwnerOnlyGuard,

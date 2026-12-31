@@ -14,6 +14,7 @@ import {
   ParticipantPiiEncryptionService,
 } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
 const bookingId = randomUUID();
@@ -218,6 +219,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       provider as unknown as WhatsAppCloudApiClient,
       deliveries,
       new OutboxService(),
+      new PaymentAllocationService(),
       new ParticipantPiiEncryptionService(),
     );
 

@@ -6,6 +6,7 @@ import { WhatsAppCloudApiClient } from './cloud-api.client.js';
 import { WhatsAppDeliveryPersistence } from './delivery.persistence.js';
 import { OutboxService } from '../outbox/outbox.service.js';
 import { ParticipantPiiEncryptionService } from '../booking/security/participant-pii-encryption.service.js';
+import { PaymentAllocationService, minorUnitsToMoney } from '../payment/allocation.service.js';
 
 type ClaimedMessage = {
   id: string;
@@ -24,7 +25,8 @@ type Envelope = {
   templateName?: string;
   languageCode?: string;
   bodyParameters?: string[];
-  notificationKind?: 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY';
+  notificationKind?: 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY' | 'BALANCE_REMINDER';
+  reminderDay?: 3 | 7;
 };
 type BookingConfirmationRecipient = {
   participant_id: string;
@@ -50,6 +52,21 @@ type BookingConfirmationParameters = {
   departure_reference: string;
   trip_title: string;
 };
+type BalanceReminderCandidate = {
+  participant_id: string;
+  booking_id: string;
+  departure_id: string;
+  phone_ciphertext: string;
+  reminder_day: 3 | 7;
+};
+type BalanceReminderSource = {
+  participant_id: string;
+  booking_id: string;
+  full_name: string | null;
+  full_name_ciphertext: string | null;
+  booking_reference: string;
+  departure_reference: string;
+};
 
 const AUTOMATIC_EVENT = 'WHATSAPP_AUTOMATIC_TEMPLATE_V1';
 const MANUAL_EVENT = 'WHATSAPP_MANUAL_TEMPLATE_V1';
@@ -71,7 +88,12 @@ function parseEnvelope(value: unknown): Envelope {
         typeof row.languageCode !== 'string' ||
         !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(row.languageCode))) ||
     (row.notificationKind !== undefined &&
-      !['BOOKING_CONFIRMED', 'BOOKING_SUMMARY'].includes(String(row.notificationKind))) ||
+      !['BOOKING_CONFIRMED', 'BOOKING_SUMMARY', 'BALANCE_REMINDER'].includes(
+        String(row.notificationKind),
+      )) ||
+    (row.notificationKind === 'BALANCE_REMINDER' &&
+      row.reminderDay !== 3 &&
+      row.reminderDay !== 7) ||
     (row.bodyParameters !== undefined &&
       (!Array.isArray(row.bodyParameters) ||
         row.bodyParameters.length > 20 ||
@@ -85,7 +107,12 @@ function parseEnvelope(value: unknown): Envelope {
     ...(row.bodyParameters === undefined ? {} : { bodyParameters: row.bodyParameters as string[] }),
     ...(row.notificationKind === undefined
       ? {}
-      : { notificationKind: row.notificationKind as 'BOOKING_CONFIRMED' | 'BOOKING_SUMMARY' }),
+      : {
+          notificationKind: row.notificationKind as Envelope['notificationKind'],
+        }),
+    ...(row.reminderDay === 3 || row.reminderDay === 7
+      ? { reminderDay: row.reminderDay }
+      : {}),
   };
 }
 
@@ -95,6 +122,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
   private running = false;
   private paused = false;
+  private lastBalanceReminderScanAt = 0;
   private readonly workerId = 'whatsapp:' + randomUUID();
 
   constructor(
@@ -102,6 +130,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     private readonly client: WhatsAppCloudApiClient,
     private readonly deliveries: WhatsAppDeliveryPersistence,
     private readonly outbox: OutboxService,
+    private readonly allocation: PaymentAllocationService,
     private readonly pii: ParticipantPiiEncryptionService,
   ) {}
 
@@ -141,6 +170,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     if (this.paused || this.running || (await isRuntimeMaintenanceActive())) return;
     this.running = true;
     try {
+      await this.enqueueDueBalanceReminders();
       await this.cancelDisabledAutomaticMessages();
       await this.recoverExpiredLeases();
       for (let count = 0; count < 10 && !this.paused; count += 1) {
@@ -457,6 +487,165 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     return rows[0] ?? null;
   }
 
+  private async enqueueDueBalanceReminders(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastBalanceReminderScanAt < 60_000) return;
+    const templateName = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME?.trim() ?? '';
+    const languageCode =
+      process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
+    if (
+      !/^[a-z][a-z0-9_]{0,511}$/.test(templateName) ||
+      !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)
+    ) {
+      return;
+    }
+    this.lastBalanceReminderScanAt = now;
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const candidates = await tx.$queryRawUnsafe<BalanceReminderCandidate[]>(
+          'WITH jakarta_clock AS (' +
+            "SELECT (clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date AS today) " +
+            'SELECT participant.id::text AS participant_id, booking.id::text AS booking_id, ' +
+            'departure.id::text AS departure_id, participant.phone_ciphertext, ' +
+            '((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today)::integer AS reminder_day ' +
+            'FROM booking_participant_departure_assignments assignment ' +
+            'INNER JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
+            'AND participant.booking_id = assignment.booking_id AND participant.status = \'ACTIVE\' ' +
+            'INNER JOIN bookings booking ON booking.id = assignment.booking_id AND booking.status = \'CONFIRMED\' ' +
+            'INNER JOIN payment_obligations obligation ON obligation.booking_id = booking.id ' +
+            'AND obligation.payment_plan = \'DEPOSIT_AND_BALANCE\' AND obligation.balance_due_at IS NOT NULL ' +
+            'INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = \'PUBLISHED\' ' +
+            'INNER JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
+            'AND membership.status = \'ACTIVE\' ' +
+            'INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
+            'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
+            'INNER JOIN app_settings setting ON setting.setting_key = $1 AND setting.setting_value = \'true\'::jsonb ' +
+            'CROSS JOIN jakarta_clock ' +
+            'WHERE assignment.status = \'ACTIVE\' AND assignment.balance_due_at IS NOT NULL ' +
+            'AND participant.phone_ciphertext IS NOT NULL ' +
+            'AND ((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today) IN (7, 3) ' +
+            'AND setting.updated_at <= (jakarta_clock.today::timestamp AT TIME ZONE \'Asia/Jakarta\') ' +
+            'AND NOT EXISTS (SELECT 1 FROM outbox_messages existing WHERE existing.deduplication_key = ' +
+            "'whatsapp:balance-reminder:' || departure.id::text || ':' || participant.id::text || ':H-' || " +
+            '((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today)::text) ' +
+            'ORDER BY departure.starts_at ASC, participant.id ASC LIMIT 5000',
+          SETTING_KEY,
+        );
+
+        const remainingByBooking = new Map<string, Map<string, bigint>>();
+        for (const candidate of candidates) {
+          if (!remainingByBooking.has(candidate.booking_id)) {
+            const shares = await this.allocation.getRemainingActiveParticipantShares(
+              tx,
+              candidate.booking_id,
+            );
+            remainingByBooking.set(
+              candidate.booking_id,
+              new Map(shares.map((share) => [share.participantId, share.amountMinor] as const)),
+            );
+          }
+          const remaining =
+            remainingByBooking.get(candidate.booking_id)?.get(candidate.participant_id) ?? 0n;
+          if (remaining <= 0n) continue;
+
+          const deduplicationKey =
+            'whatsapp:balance-reminder:' +
+            candidate.departure_id +
+            ':' +
+            candidate.participant_id +
+            ':H-' +
+            candidate.reminder_day;
+          const payload = JSON.stringify({
+            templateName,
+            languageCode,
+            notificationKind: 'BALANCE_REMINDER',
+            reminderDay: candidate.reminder_day,
+          });
+          const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+            'INSERT INTO outbox_messages (' +
+              'deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status' +
+              ") VALUES ($1, $2, 1, 'BOOKING_PARTICIPANT', $3::uuid, $4::jsonb, 'PENDING') " +
+              'ON CONFLICT (deduplication_key) DO NOTHING RETURNING id::text AS id',
+            deduplicationKey,
+            AUTOMATIC_EVENT,
+            candidate.participant_id,
+            payload,
+          );
+          if (!inserted[0]) continue;
+
+          try {
+            const recipient = this.deliveries.revealRecipient(candidate.phone_ciphertext);
+            await this.deliveries.createPending(tx, inserted[0].id, recipient);
+          } catch {
+            await tx.$executeRawUnsafe(
+              "UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = NOW(), " +
+                "last_error = 'WHATSAPP_RECIPIENT_UNAVAILABLE' WHERE id = $1::uuid AND status = 'PENDING'",
+              inserted[0].id,
+            );
+          }
+        }
+      });
+    } catch {
+      this.logger.warn('WhatsApp balance reminder scheduling failed');
+    }
+  }
+
+  private async balanceReminderParameters(
+    participantId: string,
+    reminderDay: 3 | 7,
+  ): Promise<string[] | null> {
+    const rows = await this.prisma.$queryRawUnsafe<BalanceReminderSource[]>(
+      'SELECT participant.id::text AS participant_id, booking.id::text AS booking_id, ' +
+        'participant.full_name, participant.full_name_ciphertext, booking.booking_reference, ' +
+        'departure.departure_reference ' +
+        'FROM booking_participants participant ' +
+        "INNER JOIN bookings booking ON booking.id = participant.booking_id AND booking.status = 'CONFIRMED' " +
+        'INNER JOIN booking_participant_departure_assignments assignment ' +
+        'ON assignment.booking_participant_id = participant.id AND assignment.booking_id = booking.id ' +
+        "AND assignment.status = 'ACTIVE' " +
+        "INNER JOIN payment_obligations obligation ON obligation.booking_id = booking.id AND obligation.payment_plan = 'DEPOSIT_AND_BALANCE' " +
+        'AND obligation.balance_due_at IS NOT NULL ' +
+        "INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = 'PUBLISHED' " +
+        'INNER JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
+        "AND membership.status = 'ACTIVE' " +
+        "INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id AND allocation.status = 'ACTIVE' " +
+        "WHERE participant.id = $1::uuid AND participant.status = 'ACTIVE' AND participant.phone_ciphertext IS NOT NULL " +
+        "AND assignment.balance_due_at IS NOT NULL " +
+        "AND ((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - " +
+        "(clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date) = $2::integer LIMIT 1",
+      participantId,
+      reminderDay,
+    );
+    const row = rows[0];
+    if (!row) return null;
+    const shares = await this.prisma.$transaction((tx) =>
+      this.allocation.getRemainingActiveParticipantShares(tx, row.booking_id),
+    );
+    const remaining = shares.find((share) => share.participantId === participantId)?.amountMinor ?? 0n;
+    if (remaining <= 0n) return null;
+
+    let participantName: string;
+    try {
+      participantName = row.full_name_ciphertext
+        ? this.pii.decrypt(row.full_name_ciphertext, 'PARTICIPANT_NAME')
+        : row.full_name ?? '';
+    } catch {
+      throw new Error('WHATSAPP_PARTICIPANT_NAME_UNAVAILABLE');
+    }
+    if (!participantName) return null;
+    const amount = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(
+      Number(minorUnitsToMoney(remaining)),
+    );
+    return [
+      participantName,
+      row.booking_reference,
+      row.departure_reference,
+      'H-' + reminderDay,
+      amount,
+    ];
+  }
+
   private async cancelDisabledAutomaticMessages(): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRawUnsafe<Array<{ id: string }>>(
@@ -579,6 +768,16 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
           parameters.departure_reference,
           parameters.participant_reference,
         ];
+      } else if (envelope.notificationKind === 'BALANCE_REMINDER') {
+        const parameters =
+          envelope.reminderDay === 3 || envelope.reminderDay === 7
+            ? await this.balanceReminderParameters(row.aggregate_id, envelope.reminderDay)
+            : null;
+        if (!parameters) {
+          await this.cancelClaimed(message.id, deliveryId, 'BALANCE_REMINDER_NOT_ELIGIBLE');
+          return;
+        }
+        bodyParameters = parameters;
       } else if (envelope.notificationKind === 'BOOKING_SUMMARY') {
         const parameters = await this.bookingSummaryParameters(row.aggregate_id);
         if (!parameters) {
