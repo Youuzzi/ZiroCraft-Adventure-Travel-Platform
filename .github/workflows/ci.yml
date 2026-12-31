@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - main
-      - remediation/audit-findings-2026-12-20
   workflow_dispatch:
 
 permissions:
