@@ -338,4 +338,3 @@ jobs:
 
       - name: Check repository formatting
         run: rush format:check
-
