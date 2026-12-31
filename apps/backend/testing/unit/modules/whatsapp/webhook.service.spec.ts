@@ -23,7 +23,10 @@ describe('WhatsAppWebhookService', () => {
             : 1,
         ),
       );
-    const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn().mockResolvedValue([]) };
+    const prisma = {
+      $executeRawUnsafe: execute,
+      $queryRawUnsafe: vi.fn().mockResolvedValue([]),
+    };
     const service = new WhatsAppWebhookService(prisma as unknown as PrismaService);
     const result = await service.applyDeliveryStatuses({
       entry: [
@@ -57,7 +60,9 @@ describe('WhatsAppWebhookService', () => {
     expect(execute.mock.calls[1]?.[2]).toBe('READ');
     expect(execute.mock.calls[2]?.[1]).toBe('wamid.sent-00001');
     expect(execute.mock.calls[2]?.[2]).toBe('SENT');
-    expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'");
+    expect(execute.mock.calls[0]?.[0]).toContain(
+      "WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'",
+    );
     expect(execute.mock.calls[0]?.[0]).toContain(
       "WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED'",
     );
@@ -128,7 +133,7 @@ describe('WhatsAppWebhookService', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it('ignores malformed callback structures and fails closed without a configured sender', async () => {
+  it('fails closed for malformed callbacks or a missing sender configuration', async () => {
     const execute = vi.fn();
     const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn() };
     const service = new WhatsAppWebhookService(prisma as unknown as PrismaService);
