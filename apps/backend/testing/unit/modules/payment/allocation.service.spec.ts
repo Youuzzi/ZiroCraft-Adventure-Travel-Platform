@@ -209,3 +209,115 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
     ).rejects.toThrow('PAYMENT_BALANCE_PARTICIPANT_ALLOCATION_MISMATCH');
   });
 });
+
+
+describe('PaymentAllocationService payment edge conditions', () => {
+  it.each([
+    { total: 1n, weights: [1n, 1n, 1n] },
+    { total: 2n, weights: [1n, 1n, 1n] },
+    { total: 5n, weights: [2n, 3n, 5n] },
+    { total: 1_000_001n, weights: [1n, 1n, 1n] },
+  ])('conserves every Rupiah for total $total', ({ total, weights }) => {
+    const participants = ids.map((participantId, index) => ({
+      participantId,
+      amountMinor: weights[index]!,
+    }));
+    const result = splitByLargestRemainder(total, participants);
+    expect(result.reduce((sum, item) => sum + item.amountMinor, 0n)).toBe(total);
+    expect(result.every((item) => item.amountMinor >= 0n)).toBe(true);
+    expect(splitByLargestRemainder(total, [...participants].reverse())).toEqual(result);
+  });
+
+  it('rejects empty, negative, out-of-range, and malformed allocation inputs', () => {
+    expect(() => splitByLargestRemainder(1n, [])).toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
+    expect(() => splitByLargestRemainder(-1n, [{ participantId: ids[0], amountMinor: 1n }]))
+      .toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
+    expect(() =>
+      splitByLargestRemainder(1_000_000_000_000n, [
+        { participantId: ids[0], amountMinor: 1n },
+      ]),
+    ).toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
+    expect(() =>
+      splitByLargestRemainder(1n, [{ participantId: 'not-a-uuid', amountMinor: 1n }]),
+    ).toThrow('PAYMENT_ALLOCATION_WEIGHT_INVALID');
+    expect(() =>
+      splitByLargestRemainder(1n, [{ participantId: ids[0], amountMinor: -1n }]),
+    ).toThrow('PAYMENT_ALLOCATION_WEIGHT_INVALID');
+  });
+
+  it('excludes cancelled and forfeited participants from collectible balance shares', async () => {
+    const activeId = ids[0];
+    const cancelledId = ids[1];
+    const forfeitedId = ids[2];
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('FROM booking_participants WHERE')) {
+        return [
+          { id: activeId, status: 'ACTIVE' },
+          { id: cancelledId, status: 'CANCELLED' },
+          { id: forfeitedId, status: 'FORFEITED' },
+        ];
+      }
+      if (sql.includes('FROM booking_price_snapshots')) {
+        return [{
+          subtotal: '1000.00',
+          discount_total: '0.00',
+          fee_total: '0.00',
+          tax_total: '0.00',
+          grand_total: '1000.00',
+          amount_due: '1000.00',
+        }];
+      }
+      if (sql.includes('FROM booking_price_snapshot_lines')) {
+        return [
+          { participant_id: activeId, allocation_scope: 'PARTICIPANT', line_total: '400.00' },
+          { participant_id: cancelledId, allocation_scope: 'PARTICIPANT', line_total: '300.00' },
+          { participant_id: forfeitedId, allocation_scope: 'PARTICIPANT', line_total: '300.00' },
+        ];
+      }
+      if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
+        return [{ participant_id: activeId, paid_amount: '100.00' }];
+      }
+      return [];
+    });
+    const service = new PaymentAllocationService();
+    await expect(
+      service.getRemainingActiveParticipantShares(
+        { $queryRawUnsafe: query } as never,
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      ),
+    ).resolves.toEqual([{ participantId: activeId, amountMinor: 300n }]);
+  });
+
+  it('fails closed when recorded participant allocations exceed the immutable share', async () => {
+    const participantId = ids[0];
+    const query = vi.fn(async (sql: string) => {
+      if (sql.includes('FROM booking_participants WHERE')) {
+        return [{ id: participantId, status: 'ACTIVE' }];
+      }
+      if (sql.includes('FROM booking_price_snapshots')) {
+        return [{
+          subtotal: '1000.00',
+          discount_total: '0.00',
+          fee_total: '0.00',
+          tax_total: '0.00',
+          grand_total: '1000.00',
+          amount_due: '1000.00',
+        }];
+      }
+      if (sql.includes('FROM booking_price_snapshot_lines')) {
+        return [{ participant_id: participantId, allocation_scope: 'PARTICIPANT', line_total: '1000.00' }];
+      }
+      if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
+        return [{ participant_id: participantId, paid_amount: '1000.01' }];
+      }
+      return [];
+    });
+    const service = new PaymentAllocationService();
+    await expect(
+      service.getRemainingActiveParticipantShares(
+        { $queryRawUnsafe: query } as never,
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      ),
+    ).rejects.toThrow('PAYMENT_ALLOCATION_NEGATIVE_REMAINING');
+  });
+});
