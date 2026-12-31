@@ -53,9 +53,6 @@ function fixture(
       if (sql.includes('WITH jakarta_clock AS')) {
         return options.balanceReminderCandidates ?? [];
       }
-      if (sql.includes('INSERT INTO outbox_messages')) {
-        return [{ id: '55555555-5555-4555-8555-555555555555' }];
-      }
       if (sql.includes('UPDATE outbox_messages message SET status =')) {
         return options.enabled === false &&
           Array.isArray(args[0]) &&
@@ -144,6 +141,9 @@ function fixture(
   };
   const outbox = {
     enqueue: vi.fn().mockResolvedValue({ outboxMessageId: '44444444-4444-4444-8444-444444444444' }),
+    enqueueIdempotent: vi
+      .fn()
+      .mockResolvedValue({ outboxMessageId: '55555555-5555-4555-8555-555555555555' }),
   };
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
   const pii = { decrypt: vi.fn((ciphertext: string) => ciphertext) };
@@ -201,21 +201,32 @@ describe('WhatsAppDeliveryWorker', () => {
         f.worker as unknown as { enqueueDueBalanceReminders: () => Promise<void> }
       ).enqueueDueBalanceReminders();
 
-      expect(f.txQuery).toHaveBeenCalledTimes(2);
+      expect(f.txQuery).toHaveBeenCalledTimes(1);
       expect(f.txQuery.mock.calls[0]?.[0]).toContain('Asia/Jakarta');
       expect(f.txQuery.mock.calls[0]?.[0]).toContain('IN (7, 3)');
       expect(f.txQuery.mock.calls[0]?.[0]).toContain(
         "setting.updated_at <= (jakarta_clock.today::timestamp AT TIME ZONE 'Asia/Jakarta')",
       );
-      expect(f.txQuery.mock.calls[1]?.[0]).toContain('ON CONFLICT (deduplication_key) DO NOTHING');
-      const payload = JSON.parse(String(f.txQuery.mock.calls[1]?.[4])) as Record<string, unknown>;
-      expect(payload).toEqual({
-        templateName: 'balance_reminder',
-        languageCode: 'id',
-        notificationKind: 'BALANCE_REMINDER',
-        reminderDay: 7,
-      });
-      expect(JSON.stringify(payload)).not.toContain('encrypted-phone');
+      expect(f.outbox.enqueueIdempotent).toHaveBeenCalledWith(
+        f.tx,
+        expect.objectContaining({
+          deduplicationKey:
+            'whatsapp:balance-reminder:88888888-8888-4888-8888-888888888888:' +
+            participantId +
+            ':H-7',
+          eventType: 'WHATSAPP_AUTOMATIC_TEMPLATE_V1',
+          aggregateId: participantId,
+          payload: {
+            templateName: 'balance_reminder',
+            languageCode: 'id',
+            notificationKind: 'BALANCE_REMINDER',
+            reminderDay: 7,
+          },
+        }),
+      );
+      expect(JSON.stringify(f.outbox.enqueueIdempotent.mock.calls)).not.toContain(
+        'encrypted-phone',
+      );
       expect(f.deliveries.createPending).toHaveBeenCalledWith(
         f.tx,
         '55555555-5555-4555-8555-555555555555',
@@ -254,6 +265,7 @@ describe('WhatsAppDeliveryWorker', () => {
         f.worker as unknown as { enqueueDueBalanceReminders: () => Promise<void> }
       ).enqueueDueBalanceReminders();
       expect(f.txQuery).toHaveBeenCalledTimes(1);
+      expect(f.outbox.enqueueIdempotent).not.toHaveBeenCalled();
       expect(f.deliveries.createPending).not.toHaveBeenCalled();
     } finally {
       if (previousName === undefined) delete process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;

@@ -25,6 +25,24 @@ describe('OutboxService', () => {
     expect(query.mock.calls[0]?.[1]).toBe('booking.created:' + AGGREGATE_ID);
   });
 
+  it('returns null for an already-enqueued deduplication key without creating a duplicate', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+    const service = new OutboxService();
+
+    await expect(
+      service.enqueueIdempotent({ $queryRawUnsafe: query } as never, {
+        deduplicationKey: 'booking.created:' + AGGREGATE_ID,
+        eventType: 'BOOKING_CREATED',
+        eventVersion: 1,
+        aggregateType: 'BOOKING',
+        aggregateId: AGGREGATE_ID,
+        payload: { bookingId: AGGREGATE_ID },
+      }),
+    ).resolves.toBeNull();
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0]?.[0]).toContain('ON CONFLICT (deduplication_key) DO NOTHING');
+  });
+
   it('rejects invalid envelopes before persistence', async () => {
     const query = vi.fn();
     const service = new OutboxService();

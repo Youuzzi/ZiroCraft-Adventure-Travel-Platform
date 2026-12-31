@@ -556,32 +556,29 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
             candidate.participant_id +
             ':H-' +
             candidate.reminder_day;
-          const payload = JSON.stringify({
-            templateName,
-            languageCode,
-            notificationKind: 'BALANCE_REMINDER',
-            reminderDay: candidate.reminder_day,
-          });
-          const inserted = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-            'INSERT INTO outbox_messages (' +
-              'deduplication_key, event_type, event_version, aggregate_type, aggregate_id, payload, status' +
-              ") VALUES ($1, $2, 1, 'BOOKING_PARTICIPANT', $3::uuid, $4::jsonb, 'PENDING') " +
-              'ON CONFLICT (deduplication_key) DO NOTHING RETURNING id::text AS id',
+          const created = await this.outbox.enqueueIdempotent(tx, {
             deduplicationKey,
-            AUTOMATIC_EVENT,
-            candidate.participant_id,
-            payload,
-          );
-          if (!inserted[0]) continue;
+            eventType: AUTOMATIC_EVENT,
+            eventVersion: 1,
+            aggregateType: 'BOOKING_PARTICIPANT',
+            aggregateId: candidate.participant_id,
+            payload: {
+              templateName,
+              languageCode,
+              notificationKind: 'BALANCE_REMINDER',
+              reminderDay: candidate.reminder_day,
+            },
+          });
+          if (!created) continue;
 
           try {
             const recipient = this.deliveries.revealRecipient(candidate.phone_ciphertext);
-            await this.deliveries.createPending(tx, inserted[0].id, recipient);
+            await this.deliveries.createPending(tx, created.outboxMessageId, recipient);
           } catch {
             await tx.$executeRawUnsafe(
               "UPDATE outbox_messages SET status = 'DEAD_LETTER', dead_lettered_at = NOW(), " +
                 "last_error = 'WHATSAPP_RECIPIENT_UNAVAILABLE' WHERE id = $1::uuid AND status = 'PENDING'",
-              inserted[0].id,
+              created.outboxMessageId,
             );
           }
         }
