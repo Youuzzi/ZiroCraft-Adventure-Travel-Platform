@@ -5,6 +5,7 @@ import type { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cl
 import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
 import type { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
+import { WhatsAppWebhookService } from '../../../../src/modules/whatsapp/webhook.service.js';
 import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 
@@ -21,6 +22,7 @@ const previousTemplateName = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_
 const previousTemplateLanguage = process.env.WHATSAPP_BOOKING_CONFIRMATION_TEMPLATE_LANGUAGE_CODE;
 const previousSummaryTemplateName = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_NAME;
 const previousSummaryTemplateLanguage = process.env.WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE;
+const previousPhoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
 
 describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration', () => {
   const db = enabled ? new PrismaService() : (undefined as unknown as PrismaService);
@@ -184,6 +186,9 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
         'WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE',
         previousSummaryTemplateLanguage,
       );
+    if (previousPhoneNumberId === undefined)
+      vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', '');
+    else vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', previousPhoneNumberId);
     await db.$disconnect();
   });
 
@@ -198,7 +203,9 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     } as unknown as WhatsAppRecipientProtectionService;
     const deliveries = new WhatsAppDeliveryPersistence(protection);
     const provider = {
-      sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.mock' }),
+      sendTemplate: vi
+        .fn()
+        .mockImplementation(async () => ({ providerMessageId: 'wamid.' + randomUUID() })),
     };
     const worker = new WhatsAppDeliveryWorker(
       db,
@@ -237,15 +244,19 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     );
     const deliveriesRows = await db.$queryRawUnsafe<
       Array<{
+        id: string;
         status: string;
+        provider_reference: string | null;
         recipient: string | null;
         recipient_normalized: string | null;
         recipient_ciphertext: string | null;
       }>
     >(
-      'SELECT delivery.status, delivery.recipient, delivery.recipient_normalized, delivery.recipient_ciphertext ' +
+      'SELECT delivery.id::text AS id, delivery.status, delivery.provider_reference, delivery.recipient, ' +
+        'delivery.recipient_normalized, delivery.recipient_ciphertext ' +
         'FROM notification_deliveries delivery WHERE delivery.outbox_message_id IN ' +
-        '(SELECT id FROM outbox_messages WHERE deduplication_key LIKE $1)',
+        '(SELECT id FROM outbox_messages WHERE deduplication_key LIKE $1) ' +
+        'ORDER BY delivery.created_at ASC, delivery.id ASC',
       'whatsapp:booking-confirmed:' + outboxId + ':%',
     );
     expect(provider.sendTemplate).toHaveBeenCalledTimes(6);
@@ -263,12 +274,13 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     const summaryDelivery = await db.$queryRawUnsafe<
       Array<{
         status: string;
+        provider_reference: string | null;
         recipient: string | null;
         recipient_normalized: string | null;
         recipient_ciphertext: string | null;
       }>
     >(
-      'SELECT status, recipient, recipient_normalized, recipient_ciphertext FROM notification_deliveries WHERE outbox_message_id IN (SELECT id FROM outbox_messages WHERE deduplication_key LIKE $1)',
+      'SELECT status, provider_reference, recipient, recipient_normalized, recipient_ciphertext FROM notification_deliveries WHERE outbox_message_id IN (SELECT id FROM outbox_messages WHERE deduplication_key LIKE $1)',
       'whatsapp:booking-summary:' + outboxId + ':%',
     );
     expect(summaryDelivery).toHaveLength(1);
@@ -316,6 +328,52 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     expect(deliveriesRows.every((delivery) => delivery.recipient === null)).toBe(true);
     expect(deliveriesRows.every((delivery) => delivery.recipient_normalized === null)).toBe(true);
     expect(deliveriesRows.every((delivery) => delivery.recipient_ciphertext !== null)).toBe(true);
+    expect(deliveriesRows.every((delivery) => delivery.provider_reference !== null)).toBe(true);
+    expect(summaryDelivery[0]?.provider_reference).toBeTruthy();
+
+    vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', '123456789012345');
+    const webhook = new WhatsAppWebhookService(db);
+    const statusResult = await webhook.applyDeliveryStatuses({
+      entry: [
+        {
+          changes: [
+            {
+              value: {
+                metadata: { phone_number_id: '123456789012345' },
+                statuses: [
+                  { id: deliveriesRows[0]!.provider_reference!, status: 'sent' },
+                  { id: deliveriesRows[1]!.provider_reference!, status: 'delivered' },
+                  { id: deliveriesRows[2]!.provider_reference!, status: 'read' },
+                  { id: deliveriesRows[2]!.provider_reference!, status: 'delivered' },
+                  {
+                    id: deliveriesRows[1]!.provider_reference!,
+                    status: 'failed',
+                    errors: [{ code: 131026 }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    expect(statusResult).toEqual({ received: 5, updated: 4, ignored: 1 });
+
+    const finalDeliveryStatuses = await db.$queryRawUnsafe<
+      Array<{ id: string; status: string; delivered_at: Date | null }>
+    >(
+      'SELECT id::text AS id, status, delivered_at FROM notification_deliveries ' +
+        'WHERE id = ANY($1::uuid[])',
+      deliveriesRows.map((delivery) => delivery.id),
+    );
+    const finalStatusById = new Map(finalDeliveryStatuses.map((delivery) => [delivery.id, delivery]));
+    expect(finalStatusById.get(deliveriesRows[0]!.id)?.status).toBe('SENT');
+    expect(finalStatusById.get(deliveriesRows[1]!.id)?.status).toBe('DELIVERED');
+    expect(finalStatusById.get(deliveriesRows[1]!.id)?.delivered_at).not.toBeNull();
+    expect(finalStatusById.get(deliveriesRows[2]!.id)?.status).toBe('READ');
+    expect(finalStatusById.get(deliveriesRows[2]!.id)?.delivered_at).not.toBeNull();
+    expect(finalStatusById.get(deliveriesRows[3]!.id)?.status).toBe('ACCEPTED');
+    expect(finalStatusById.get(deliveriesRows[4]!.id)?.status).toBe('ACCEPTED');
   });
 
   it('dead-letters an expired provider outcome and fences the stale lease owner', async () => {
