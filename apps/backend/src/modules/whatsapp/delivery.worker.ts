@@ -108,7 +108,7 @@ function parseEnvelope(value: unknown): Envelope {
     ...(row.notificationKind === undefined
       ? {}
       : {
-          notificationKind: row.notificationKind as Envelope['notificationKind'],
+          notificationKind: row.notificationKind as NonNullable<Envelope['notificationKind']>,
         }),
     ...(row.reminderDay === 3 || row.reminderDay === 7
       ? { reminderDay: row.reminderDay }
