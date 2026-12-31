@@ -606,7 +606,8 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         "INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = 'PUBLISHED' " +
         'INNER JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
         "AND membership.status = 'ACTIVE' " +
-        "INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id AND allocation.status = 'ACTIVE' " +
+        "INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id " +
+        "AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id " +
         "WHERE participant.id = $1::uuid AND participant.status = 'ACTIVE' AND participant.phone_ciphertext IS NOT NULL " +
         "AND assignment.balance_due_at IS NOT NULL " +
         "AND ((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - " +
