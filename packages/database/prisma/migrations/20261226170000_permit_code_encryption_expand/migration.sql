@@ -1,1 +1,0 @@
-ALTER TABLE booking_participants ADD COLUMN hiking_booking_code_ciphertext TEXT;
