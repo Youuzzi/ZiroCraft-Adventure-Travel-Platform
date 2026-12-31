@@ -12,7 +12,7 @@ describe('WhatsAppWebhookService', () => {
     else process.env.WHATSAPP_PHONE_NUMBER_ID = previousPhoneNumberId;
   });
 
-  it('applies sent/delivered/read states only for the configured sender and ignores foreign callbacks', async () => {
+  it('applies provider status callbacks without regressing delivery state', async () => {
     const execute = vi
       .fn()
       .mockImplementation((_query: string, messageId: string, status: string) =>
@@ -58,7 +58,9 @@ describe('WhatsAppWebhookService', () => {
     expect(execute.mock.calls[2]?.[1]).toBe('wamid.sent-00001');
     expect(execute.mock.calls[2]?.[2]).toBe('SENT');
     expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'");
-    expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED'");
+    expect(execute.mock.calls[0]?.[0]).toContain(
+      "WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED'",
+    );
     expect(execute.mock.calls[0]?.[0]).toContain("'ACCEPTED', 'SENT', 'DELIVERED', 'READ'");
   });
 

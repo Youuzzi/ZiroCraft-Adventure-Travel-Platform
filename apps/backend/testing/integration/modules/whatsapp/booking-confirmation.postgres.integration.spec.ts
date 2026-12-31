@@ -203,9 +203,9 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     } as unknown as WhatsAppRecipientProtectionService;
     const deliveries = new WhatsAppDeliveryPersistence(protection);
     const provider = {
-      sendTemplate: vi
-        .fn()
-        .mockImplementation(async () => ({ providerMessageId: 'wamid.' + randomUUID() })),
+      sendTemplate: vi.fn().mockImplementation(async () => ({
+        providerMessageId: 'wamid.' + randomUUID(),
+      })),
     };
     const worker = new WhatsAppDeliveryWorker(
       db,
@@ -366,7 +366,9 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
         'WHERE id = ANY($1::uuid[])',
       deliveriesRows.map((delivery) => delivery.id),
     );
-    const finalStatusById = new Map(finalDeliveryStatuses.map((delivery) => [delivery.id, delivery]));
+    const finalStatusById = new Map(
+      finalDeliveryStatuses.map((delivery) => [delivery.id, delivery]),
+    );
     expect(finalStatusById.get(deliveriesRows[0]!.id)?.status).toBe('SENT');
     expect(finalStatusById.get(deliveriesRows[1]!.id)?.status).toBe('DELIVERED');
     expect(finalStatusById.get(deliveriesRows[1]!.id)?.delivered_at).not.toBeNull();
