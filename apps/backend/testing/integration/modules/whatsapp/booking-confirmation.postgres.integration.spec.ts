@@ -415,6 +415,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
         provider as unknown as WhatsAppCloudApiClient,
         {} as WhatsAppDeliveryPersistence,
         {} as OutboxService,
+        new PaymentAllocationService(),
         new ParticipantPiiEncryptionService(),
       );
       await worker.processBatch();
