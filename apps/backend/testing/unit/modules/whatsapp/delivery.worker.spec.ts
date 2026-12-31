@@ -20,6 +20,14 @@ function fixture(
       reminder_day: 3 | 7;
     }>;
     remainingShares?: Array<{ participantId: string; amountMinor: bigint }>;
+    balanceReminderSource?: {
+      participant_id: string;
+      booking_id: string;
+      full_name: string | null;
+      full_name_ciphertext: string | null;
+      booking_reference: string;
+      departure_reference: string;
+    };
   } = {},
 ) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
@@ -96,6 +104,8 @@ function fixture(
         },
       ];
     }
+    if (sql.includes('SELECT participant.id::text AS participant_id, booking.id::text AS booking_id'))
+      return options.balanceReminderSource ? [options.balanceReminderSource] : [];
     if (sql.includes('COUNT(DISTINCT participant.id)'))
       return [
         {
@@ -176,6 +186,40 @@ function fixture(
 }
 
 describe('WhatsAppDeliveryWorker', () => {
+  it('rechecks the current participant balance and formats the reminder amount at delivery time', async () => {
+    const participantId = '66666666-6666-4666-8666-666666666666';
+    const f = fixture({
+      balanceReminderSource: {
+        participant_id: participantId,
+        booking_id: '77777777-7777-4777-8777-777777777777',
+        full_name: 'Participant One',
+        full_name_ciphertext: null,
+        booking_reference: 'NUN-REMINDER-01',
+        departure_reference: 'DEP-REMINDER-01',
+      },
+      remainingShares: [{ participantId, amountMinor: 250000n }],
+    });
+
+    const parameters = await (
+      f.worker as unknown as {
+        balanceReminderParameters: (id: string, day: 3 | 7) => Promise<string[] | null>;
+      }
+    ).balanceReminderParameters(participantId, 7);
+
+    expect(parameters).toEqual([
+      'Participant One',
+      'NUN-REMINDER-01',
+      'DEP-REMINDER-01',
+      'H-7',
+      '250.000',
+    ]);
+    expect(f.query.mock.calls[0]?.[0]).toContain('Asia/Jakarta');
+    expect(f.allocation.getRemainingActiveParticipantShares).toHaveBeenCalledWith(
+      f.tx,
+      '77777777-7777-4777-8777-777777777777',
+    );
+  });
+
   it('enqueues one H-7/H-3 reminder with a non-PII payload and a stable deduplication key', async () => {
     const previousName = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;
     const previousLanguage = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE;
