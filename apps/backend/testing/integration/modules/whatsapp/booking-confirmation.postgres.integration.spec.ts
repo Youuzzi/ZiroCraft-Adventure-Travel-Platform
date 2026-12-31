@@ -2,11 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import type { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cloud-api.client.js';
-import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
-import type { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
+import {
+  WhatsAppDeliveryPersistence,
+} from '../../../../src/modules/whatsapp/delivery.persistence.js';
+import type {
+  WhatsAppRecipientProtectionService,
+} from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
 import { WhatsAppWebhookService } from '../../../../src/modules/whatsapp/webhook.service.js';
-import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
+import {
+  ParticipantPiiEncryptionService,
+} from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 
 const enabled = Boolean(process.env.DATABASE_URL);
@@ -192,7 +198,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     await db.$disconnect();
   });
 
-  it('sends one personal mock-provider message per participant without merging a shared recipient', async () => {
+  it('sends personal mock-provider messages without merging recipients', async () => {
     const protection = {
       protect: () => ({
         ciphertext: 'protected-recipient',
