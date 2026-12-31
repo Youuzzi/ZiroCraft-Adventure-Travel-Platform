@@ -1,0 +1,22 @@
+node_modules/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+!.env.test.example
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
+generated/
+src/generated/
+common/temp/
+
+# Next.js
+.next/
+out/
+
+# Local-only baseline for source rename checks
+/.rename-snapshot.json

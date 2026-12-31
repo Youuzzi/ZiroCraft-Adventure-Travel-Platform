@@ -1,0 +1,46 @@
+-- M1B: enforce the confirmed V1 payment plan and nonblank Booker name.
+-- Existing financial facts are never rewritten; any mismatch stops migration.
+
+DO $m1b_preflight$
+DECLARE
+  invalid_obligation_count BIGINT;
+  blank_booker_name_count BIGINT;
+BEGIN
+  SELECT count(*) INTO invalid_obligation_count
+  FROM payment_obligations
+  WHERE NOT (
+    (payment_plan = 'FULL' AND deposit_amount IS NULL)
+    OR
+    (payment_plan = 'DEPOSIT_AND_BALANCE'
+      AND deposit_amount IS NOT NULL
+      AND deposit_amount = round(amount_due * 0.50, 2))
+  );
+
+  IF invalid_obligation_count <> 0 THEN
+    RAISE EXCEPTION 'M1B preflight: % historical PaymentObligation rows violate FULL/50%% rules; reconcile explicitly before migration', invalid_obligation_count;
+  END IF;
+
+  SELECT count(*) INTO blank_booker_name_count
+  FROM bookers
+  WHERE full_name IS NULL OR length(trim(full_name)) = 0;
+
+  IF blank_booker_name_count <> 0 THEN
+    RAISE EXCEPTION 'M1B preflight: % Booker rows have blank full_name; reconcile explicitly before migration', blank_booker_name_count;
+  END IF;
+END;
+$m1b_preflight$;
+
+ALTER TABLE payment_obligations
+  DROP CONSTRAINT payment_obligations_deposit_amount_ck,
+  ADD CONSTRAINT payment_obligations_deposit_amount_ck CHECK (
+    (payment_plan = 'FULL' AND deposit_amount IS NULL)
+    OR
+    (payment_plan = 'DEPOSIT_AND_BALANCE'
+      AND deposit_amount IS NOT NULL
+      AND deposit_amount = round(amount_due * 0.50, 2))
+  );
+
+ALTER TABLE bookers
+  ADD CONSTRAINT bookers_full_name_nonblank_ck CHECK (
+    full_name IS NOT NULL AND length(trim(full_name)) > 0
+  );
