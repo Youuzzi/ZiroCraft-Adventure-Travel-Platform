@@ -249,7 +249,7 @@ describe('WhatsAppDeliveryWorker', () => {
       languageCode: 'id',
     });
     expect(f.txExecute).toHaveBeenCalledWith(
-      expect.stringContaining("SET status = 'SENT'"),
+      expect.stringContaining("SET status = 'ACCEPTED'"),
       deliveryId,
       'wamid.test',
     );

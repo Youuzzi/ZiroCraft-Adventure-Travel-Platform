@@ -12,7 +12,7 @@ describe('WhatsAppWebhookService', () => {
     else process.env.WHATSAPP_PHONE_NUMBER_ID = previousPhoneNumberId;
   });
 
-  it('applies delivered/read states only for the configured sender and ignores sent/foreign callbacks', async () => {
+  it('applies sent/delivered/read states only for the configured sender and ignores foreign callbacks', async () => {
     const execute = vi
       .fn()
       .mockImplementation((_query: string, messageId: string, _status: string) =>
@@ -44,14 +44,17 @@ describe('WhatsAppWebhookService', () => {
         },
       ],
     });
-    expect(result).toEqual({ received: 4, updated: 2, ignored: 2 });
-    expect(execute).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ received: 4, updated: 3, ignored: 1 });
+    expect(execute).toHaveBeenCalledTimes(3);
     expect(execute.mock.calls[0]?.[1]).toBe('wamid.delivered-001');
     expect(execute.mock.calls[0]?.[2]).toBe('DELIVERED');
     expect(execute.mock.calls[1]?.[1]).toBe('wamid.read-0001');
     expect(execute.mock.calls[1]?.[2]).toBe('READ');
+    expect(execute.mock.calls[2]?.[1]).toBe('wamid.sent-00001');
+    expect(execute.mock.calls[2]?.[2]).toBe('SENT');
     expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'");
-    expect(execute.mock.calls[0]?.[0]).toContain("'PROCESSING', 'SENT', 'DELIVERED', 'READ'");
+    expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED'");
+    expect(execute.mock.calls[0]?.[0]).toContain("'ACCEPTED', 'SENT', 'DELIVERED', 'READ'");
   });
 
   it('marks provider delivery failures without storing raw provider details', async () => {
@@ -86,7 +89,7 @@ describe('WhatsAppWebhookService', () => {
       expect.stringContaining("SET status = 'FAILED'"),
       'wamid.failed-0001',
     );
-    expect(query.mock.calls[0]?.[0]).toContain("status IN ('PROCESSING', 'SENT')");
+    expect(query.mock.calls[0]?.[0]).toContain("status IN ('ACCEPTED', 'SENT')");
     expect(execute).toHaveBeenCalledWith(
       expect.stringContaining('UPDATE outbox_messages'),
       '11111111-1111-4111-8111-111111111111',

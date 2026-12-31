@@ -637,7 +637,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         );
         if (completed !== 1) return;
         const updated = await tx.$executeRawUnsafe(
-          "UPDATE notification_deliveries SET status = 'SENT', provider_reference = $2, " +
+          "UPDATE notification_deliveries SET status = 'ACCEPTED', provider_reference = $2, " +
             "updated_at = NOW() WHERE id = $1::uuid AND status = 'PROCESSING'",
           deliveryId,
           result.providerMessageId,

@@ -76,17 +76,25 @@ export class WhatsAppWebhookService {
         ignored += 1;
         continue;
       }
-      if (item.status.status === 'sent') {
-        ignored += 1;
-        continue;
-      }
-
-      if (item.status.status === 'delivered' || item.status.status === 'read') {
-        const deliveryStatus = item.status.status === 'read' ? 'READ' : 'DELIVERED';
+      if (
+        item.status.status === 'sent' ||
+        item.status.status === 'delivered' ||
+        item.status.status === 'read'
+      ) {
+        const deliveryStatus =
+          item.status.status === 'read'
+            ? 'READ'
+            : item.status.status === 'delivered'
+              ? 'DELIVERED'
+              : 'SENT';
         const count = await this.prisma.$executeRawUnsafe(
-          "UPDATE notification_deliveries SET status = CASE WHEN status = 'READ' OR $2 = 'READ' THEN 'READ' ELSE 'DELIVERED' END, " +
-            'delivered_at = COALESCE(delivered_at, NOW()), updated_at = NOW() ' +
-            "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('PROCESSING', 'SENT', 'DELIVERED', 'READ')",
+          'UPDATE notification_deliveries SET status = CASE ' +
+            "WHEN status = 'READ' OR $2 = 'READ' THEN 'READ' " +
+            "WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED' " +
+            "ELSE 'SENT' END, " +
+            "delivered_at = CASE WHEN $2 IN ('DELIVERED', 'READ') " +
+            'THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END, updated_at = NOW() ' +
+            "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('ACCEPTED', 'SENT', 'DELIVERED', 'READ')",
           item.status.id,
           deliveryStatus,
         );
@@ -102,7 +110,7 @@ export class WhatsAppWebhookService {
           : 'WHATSAPP_PROVIDER_DELIVERY_FAILED_' + String(errorCode);
       const rows = await this.prisma.$queryRawUnsafe<Array<{ outbox_message_id: string }>>(
         "UPDATE notification_deliveries SET status = 'FAILED', updated_at = NOW() " +
-          "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('PROCESSING', 'SENT') " +
+          "WHERE channel = 'WHATSAPP' AND provider_reference = $1 AND status IN ('ACCEPTED', 'SENT') " +
           'RETURNING outbox_message_id::text AS outbox_message_id',
         item.status.id,
       );
