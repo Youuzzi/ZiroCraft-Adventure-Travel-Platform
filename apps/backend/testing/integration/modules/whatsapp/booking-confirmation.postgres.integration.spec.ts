@@ -273,7 +273,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     );
     expect(summaryDelivery).toHaveLength(1);
     expect(summaryDelivery[0]).toMatchObject({
-      status: 'DELIVERED',
+      status: 'ACCEPTED',
       recipient: null,
       recipient_normalized: null,
     });
@@ -312,7 +312,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
       messages.every((message) => !JSON.stringify(message.payload).includes('Participant ')),
     ).toBe(true);
     expect(deliveriesRows).toHaveLength(5);
-    expect(deliveriesRows.every((delivery) => delivery.status === 'DELIVERED')).toBe(true);
+    expect(deliveriesRows.every((delivery) => delivery.status === 'ACCEPTED')).toBe(true);
     expect(deliveriesRows.every((delivery) => delivery.recipient === null)).toBe(true);
     expect(deliveriesRows.every((delivery) => delivery.recipient_normalized === null)).toBe(true);
     expect(deliveriesRows.every((delivery) => delivery.recipient_ciphertext !== null)).toBe(true);
