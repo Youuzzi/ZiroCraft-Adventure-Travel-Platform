@@ -308,7 +308,7 @@ describe('PaymentAllocationService payment edge conditions', () => {
         return [{ participant_id: participantId, allocation_scope: 'PARTICIPANT', line_total: '1000.00' }];
       }
       if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
-        return [{ participant_id: participantId, paid_amount: '1000.01' }];
+        return [{ participant_id: participantId, paid_amount: '1001.00' }];
       }
       return [];
     });
