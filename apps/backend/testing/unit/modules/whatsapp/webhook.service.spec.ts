@@ -15,7 +15,7 @@ describe('WhatsAppWebhookService', () => {
   it('applies delivered/read states only for the configured sender and ignores sent/foreign callbacks', async () => {
     const execute = vi
       .fn()
-      .mockImplementation((_query: string, messageId: string) =>
+      .mockImplementation((_query: string, messageId: string, _status: string) =>
         Promise.resolve(messageId === 'wamid.foreign-01' ? 0 : 1),
       );
     const prisma = { $executeRawUnsafe: execute, $queryRawUnsafe: vi.fn().mockResolvedValue([]) };
@@ -47,7 +47,11 @@ describe('WhatsAppWebhookService', () => {
     expect(result).toEqual({ received: 4, updated: 2, ignored: 2 });
     expect(execute).toHaveBeenCalledTimes(2);
     expect(execute.mock.calls[0]?.[1]).toBe('wamid.delivered-001');
+    expect(execute.mock.calls[0]?.[2]).toBe('DELIVERED');
     expect(execute.mock.calls[1]?.[1]).toBe('wamid.read-0001');
+    expect(execute.mock.calls[1]?.[2]).toBe('READ');
+    expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'");
+    expect(execute.mock.calls[0]?.[0]).toContain("'PROCESSING', 'SENT', 'DELIVERED', 'READ'");
   });
 
   it('marks provider delivery failures without storing raw provider details', async () => {
@@ -82,6 +86,7 @@ describe('WhatsAppWebhookService', () => {
       expect.stringContaining("SET status = 'FAILED'"),
       'wamid.failed-0001',
     );
+    expect(query.mock.calls[0]?.[0]).toContain("status IN ('PROCESSING', 'SENT')");
     expect(execute).toHaveBeenCalledWith(
       expect.stringContaining('UPDATE outbox_messages'),
       '11111111-1111-4111-8111-111111111111',
