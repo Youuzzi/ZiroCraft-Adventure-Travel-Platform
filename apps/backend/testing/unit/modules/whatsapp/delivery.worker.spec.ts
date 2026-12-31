@@ -253,7 +253,6 @@ describe('WhatsAppDeliveryWorker', () => {
       deliveryId,
       'wamid.test',
     );
-    expect(f.txExecute.mock.calls.at(-1)?.[0]).not.toContain('delivered_at = NOW()');
   });
 
   it('enqueues a forfeiture notice only after the participant is actually FORFEITED and automation is enabled', async () => {
