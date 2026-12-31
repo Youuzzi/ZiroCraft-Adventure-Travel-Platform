@@ -9,7 +9,20 @@ import { PaymentAllocationService } from '../../../../src/modules/payment/alloca
 const messageId = '11111111-1111-4111-8111-111111111111';
 const deliveryId = '22222222-2222-4222-8222-222222222222';
 
-function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
+function fixture(
+  options: {
+    eventType?: string;
+    enabled?: boolean;
+    balanceReminderCandidates?: Array<{
+      participant_id: string;
+      booking_id: string;
+      departure_id: string;
+      phone_ciphertext: string;
+      reminder_day: 3 | 7;
+    }>;
+    remainingShares?: Array<{ participantId: string; amountMinor: bigint }>;
+  } = {},
+) {
   const eventType = options.eventType ?? 'WHATSAPP_MANUAL_TEMPLATE_V1';
   const txQuery = vi.fn(
     async (
@@ -21,6 +34,13 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
         | { participant_id: string; phone_ciphertext: string }
         | { booker_id: string; phone: string | null; phone_ciphertext?: string | null }
         | {
+            participant_id: string;
+            booking_id: string;
+            departure_id: string;
+            phone_ciphertext: string;
+            reminder_day: 3 | 7;
+          }
+        | {
             full_name: string;
             full_name_ciphertext?: string | null;
             booking_reference: string;
@@ -30,6 +50,12 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
           }
       >
     > => {
+      if (sql.includes('WITH jakarta_clock AS')) {
+        return options.balanceReminderCandidates ?? [];
+      }
+      if (sql.includes('INSERT INTO outbox_messages')) {
+        return [{ id: '55555555-5555-4555-8555-555555555555' }];
+      }
       if (sql.includes('UPDATE outbox_messages message SET status =')) {
         return options.enabled === false &&
           Array.isArray(args[0]) &&
@@ -121,12 +147,17 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
   };
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
   const pii = { decrypt: vi.fn((ciphertext: string) => ciphertext) };
+  const allocation = {
+    getRemainingActiveParticipantShares: vi
+      .fn()
+      .mockResolvedValue(options.remainingShares ?? []),
+  };
   const worker = new WhatsAppDeliveryWorker(
     prisma as unknown as PrismaService,
     client as unknown as WhatsAppCloudApiClient,
     deliveries as unknown as WhatsAppDeliveryPersistence,
     outbox as unknown as OutboxService,
-    new PaymentAllocationService(),
+    allocation as never,
     pii as never,
   );
   return {
@@ -140,11 +171,98 @@ function fixture(options: { eventType?: string; enabled?: boolean } = {}) {
     deliveries,
     client,
     outbox,
+    allocation,
     pii,
   };
 }
 
 describe('WhatsAppDeliveryWorker', () => {
+  it('enqueues one H-7/H-3 reminder with a non-PII payload and a stable deduplication key', async () => {
+    const previousName = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE;
+    vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME', 'balance_reminder');
+    vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE', 'id');
+    const participantId = '66666666-6666-4666-8666-666666666666';
+    const f = fixture({
+      balanceReminderCandidates: [
+        {
+          participant_id: participantId,
+          booking_id: '77777777-7777-4777-8777-777777777777',
+          departure_id: '88888888-8888-4888-8888-888888888888',
+          phone_ciphertext: 'encrypted-phone',
+          reminder_day: 7,
+        },
+      ],
+      remainingShares: [{ participantId, amountMinor: 250000n }],
+    });
+
+    try {
+      await (
+        f.worker as unknown as { enqueueDueBalanceReminders: () => Promise<void> }
+      ).enqueueDueBalanceReminders();
+
+      expect(f.txQuery).toHaveBeenCalledTimes(2);
+      expect(f.txQuery.mock.calls[0]?.[0]).toContain('Asia/Jakarta');
+      expect(f.txQuery.mock.calls[0]?.[0]).toContain('IN (7, 3)');
+      expect(f.txQuery.mock.calls[0]?.[0]).toContain(
+        "setting.updated_at <= (jakarta_clock.today::timestamp AT TIME ZONE 'Asia/Jakarta')",
+      );
+      expect(f.txQuery.mock.calls[1]?.[0]).toContain('ON CONFLICT (deduplication_key) DO NOTHING');
+      const payload = JSON.parse(String(f.txQuery.mock.calls[1]?.[4])) as Record<string, unknown>;
+      expect(payload).toEqual({
+        templateName: 'balance_reminder',
+        languageCode: 'id',
+        notificationKind: 'BALANCE_REMINDER',
+        reminderDay: 7,
+      });
+      expect(JSON.stringify(payload)).not.toContain('encrypted-phone');
+      expect(f.deliveries.createPending).toHaveBeenCalledWith(
+        f.tx,
+        '55555555-5555-4555-8555-555555555555',
+        'encrypted-phone',
+      );
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;
+      else vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME', previousName);
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE;
+      else vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE', previousLanguage);
+    }
+  });
+
+  it('does not enqueue a balance reminder when the participant has no remaining balance', async () => {
+    const previousName = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;
+    const previousLanguage = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE;
+    vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME', 'balance_reminder');
+    vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE', 'id');
+    const participantId = '66666666-6666-4666-8666-666666666666';
+    const f = fixture({
+      balanceReminderCandidates: [
+        {
+          participant_id: participantId,
+          booking_id: '77777777-7777-4777-8777-777777777777',
+          departure_id: '88888888-8888-4888-8888-888888888888',
+          phone_ciphertext: 'encrypted-phone',
+          reminder_day: 3,
+        },
+      ],
+      remainingShares: [{ participantId, amountMinor: 0n }],
+    });
+
+    try {
+      await (
+        f.worker as unknown as { enqueueDueBalanceReminders: () => Promise<void> }
+      ).enqueueDueBalanceReminders();
+      expect(f.txQuery).toHaveBeenCalledTimes(1);
+      expect(f.deliveries.createPending).not.toHaveBeenCalled();
+    } finally {
+      if (previousName === undefined) delete process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME;
+      else vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME', previousName);
+      if (previousLanguage === undefined)
+        delete process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE;
+      else vi.stubEnv('WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE', previousLanguage);
+    }
+  });
   it('decrypts participant name with the participant-name purpose for confirmation templates', async () => {
     const f = fixture();
     f.query.mockResolvedValue([
