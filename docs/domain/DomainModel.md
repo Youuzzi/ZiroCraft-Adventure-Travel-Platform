@@ -453,11 +453,11 @@ Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 
 #### 2.10 Departure
 
-Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
+Allowlist fisik saat ini: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED. `ABORTED` dan `COMPLETED` dipertahankan sementara sebagai nilai legacy nonaktif dari workflow TripExecution; keduanya tidak memiliki transisi runtime NUN V1 dan menunggu forward-only migration setelah preflight.
 
 - DRAFT → PUBLISHED atau CANCELLED.
-- PUBLISHED → CANCELLED sebelum trip dimulai; Status ABORTED/COMPLETED tidak menjadi bagian dari workflow pelaksanaan NUN V1; pembatalan operator menggunakan status CANCELLED.
-- CANCELLED, ABORTED, COMPLETED terminal.
+- PUBLISHED → CANCELLED melalui workflow operator cancellation.
+- CANCELLED terminal pada workflow V1; ABORTED/COMPLETED hanya nilai legacy fisik dan tidak dapat dicapai melalui runtime V1.
 - FULL/kapasitas habis dan jendela pemesanan terbuka/tertutup diturunkan dari capacity dan timestamp, bukan status.
 - BookingParticipantDepartureAssignment ACTIVE menjadi sumber Departure peserta; CapacityAllocation ACTIVE menunjuk cohort Booking+Departure melalui membership peserta. bookings.departure_id tetap Departure asal checkout dan bukan current Departure setelah split.
 - Tidak ada status IN_PROGRESS/TripExecution dalam lifecycle Departure NUN V1.
