@@ -124,7 +124,7 @@ Detail urutan lock, batas transaksi, dan invariant konkurensi dimiliki [Model Do
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Booking, Private Trip, Payment, Cancellation, dan Refund](./APIContracts.md) | Checkout context, Booker/participant payload, Booking, permintaan/penawaran Private Trip, PaymentObligation, kontrak Midtrans, payment exception, cancellation, reschedule, refund, payout, dan akses data sensitif terkait transaksi. |
 | [CMS, Catalog, Pricing, dan Scheduling](./APIContracts.md)                    | CMS Page/SiteConfiguration, Navigation/FAQ/Gallery, Team Directory, Media API, Destination/TravelProduct, package, Meeting Point, add-on, itinerary, Departure, dan availability.                                                      |
-| [Operations, Crew, Finance, Outbox, dan Audit](./APIContracts.md)             | Manifest, TripExecution/checklist, CrewProfile/CrewRoster, Departure History, Finance, reconciliation, Outbox/Notification, AuditEvent, Restricted Evidence, Legal Hold, dan retention API.                                            |
+| [Operations, Crew, Finance, Outbox, dan Audit](./APIContracts.md)             | Manifest, CrewProfile/CrewRoster, Finance, reconciliation, Outbox/Notification, AuditEvent, Restricted Evidence, Legal Hold, dan retensi API.                                            |
 | [Authentication dan Authorization](./APIContracts.md)                         | Kontrak endpoint login/session, MFA, invitation/password reset, dan IAM; kebijakan keamanan, authorization matrix, serta kontrol produksi dimiliki [Spesifikasi Keamanan](../security/SecuritySpecification.md).                       |
 
 Setiap operasi hanya boleh memiliki satu definisi kanonis pada bagian dokumen pemiliknya. Dokumen induk ini tidak menyalin kembali daftar route atau DTO dari bagian dokumen.
@@ -152,9 +152,9 @@ Dokumen dan bagian kontrak API mendefinisikan kontrak transport yang harus dipat
 
 ## 10. Referensi keputusan dan batas domain
 
-Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, tenggat H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP Departure ABORTED—bersumber pada [Aturan Bisnis](../business/BusinessRules.md). Kontrak API menerjemahkan keputusan tersebut ke permintaan, respons, dan otorisasi, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
+Kebijakan bisnis NUN yang telah dikonfirmasi—termasuk pilihan payment plan, Midtrans otomatis V1, refund/reschedule, tenggat H-3, alokasi pembayaran peserta, WNI-only, larangan foto KTP, dan SOP penanganan pelaksanaan di luar Core—bersumber pada [Aturan Bisnis](../business/BusinessRules.md). Kontrak API menerjemahkan keputusan tersebut ke permintaan, respons, dan otorisasi, dan invariant transport; dokumen ini tidak menetapkan ulang angka atau membuka kembali keputusan yang telah CLOSED.
 
-Core tidak menambahkan alur komersial otomatis untuk remedy setelah TripExecution ABORTED. Core mencatat lifecycle ABORTED dan Departure History; penanganan peserta tetap SOP/internal NUN tanpa efek samping otomatis terhadap Booking, Payment, Refund, atau CapacityAllocation.
+Core tidak menambahkan alur komersial otomatis untuk remedy setelah TripExecution ABORTED. Core tidak mencatat lifecycle pelaksanaan perjalanan; penanganan kejadian dan peserta mengikuti SOP/internal NUN. Lifecycle Booking, Payment, Refund, dan CapacityAllocation tetap mengikuti kontrak domain masing-masing.
 
 Pembatalan peserta `CANCELLED` tidak otomatis melepas kapasitas dan memerlukan penyesuaian Admin terotorisasi. Sebaliknya, forfeiture H-3 melepas tepat satu slot per peserta secara otomatis melalui Scheduling; kapasitas kembali ke Departure semula tetapi booking window tidak dibuka kembali setelah H-3. Keputusan keberangkatan tetap milik Owner/NUN. Detail saldo yang masih dapat ditagih dan kebijakan refund mengikuti keputusan [Aturan Bisnis](../business/BusinessRules.md) serta snapshot transaksi; jangan menghitung ulang policy pada frontend.
 
@@ -1507,7 +1507,7 @@ Skenario penerimaan, cakupan pengujian penolakan otorisasi, kelengkapan OpenAPI,
 
 ## Operasional, Finance, Outbox, dan Audit
 
-> **Cakupan Operations V1:** manifest peserta, TripExecution, checklist ON_TRIP/POST_TRIP, roster kru Departure sederhana, Departure History, Finance, Outbox, dan Audit. Konfirmasi kehadiran peserta serta koordinasi PRE_TRIP tetap menjadi tanggung jawab operasional NUN di luar Core.
+ > **Cakupan Operations V1:** manifest peserta terdaftar, roster kru Departure sederhana, Finance, Outbox, dan Audit. Pelaksanaan perjalanan, absensi, checklist operasional, dan pencatatan riwayat pelaksanaan dilakukan melalui SOP/offline NUN, bukan workflow Core.
 
 > Dokumen ini menetapkan kontrak API Operations, Crew, Finance, Outbox, dan Audit untuk setiap instalasi klien. Mutasi roster menggunakan permission yang terikat pada instalasi serta exact Departure/entry binding. Importer Finance menggunakan allowlist source context dan source existence guard.
 
@@ -1517,9 +1517,8 @@ Semua cookie-authenticated mutation wajib mengikuti kontrak token CSRF synchroni
 
 - Semua operasi mengikuti standar idempotensi dan kendali perubahan bersamaan pada §6; kebutuhan header dan perilaku spesifik tetap dinyatakan pada kontrak setiap endpoint.
 - `expectedVersion`/`expectedUpdatedAt` tetap wajib pada update yang mensyaratkannya; idempotency tidak menggantikan kendali perubahan bersamaan.
-- Operations mengelola pelaksanaan Departure; Booking dan Payment tetap menjadi sumber kebenaran untuk pemesanan dan uang.
+- Operations menyediakan manifest peserta terdaftar dan roster kru Departure; pelaksanaan perjalanan dan koordinasi kehadiran ditangani melalui SOP/offline NUN.
 - Manifest mengagregasi BookingParticipant per Departure. Manifest hanya menyatakan peserta yang terdaftar melalui Booking CONFIRMED.
-- Departure History adalah snapshot historis; bukan AuditEvent dan bukan Restricted Evidence Archive.
 - CrewProfile adalah data kru operasional, bukan akun User/Admin.
 - Finance read-only terhadap source Booking/Payment/PaymentException/Refund. Finance hanya menulis Expense, FinanceAdjustment, dan ReconciliationRecord; `PaymentExceptionResolution RETURN_FUNDS` finalized adalah fakta cash-out milik Payment yang dibaca Finance, bukan row yang ditulis Finance. Finance read models hanya mengembalikan agregat/field operasional yang diizinkan; akses `finance.*` tidak memberi `participant.pii.read`, `participant.identity.read_full`, atau `evidence.*`. Query/join Booking atau peserta tidak boleh menyertakan nama, kontak, NIK, identitas penuh, metadata evidence sensitif, storage key, atau binary; kebutuhan identitas harus melalui use case dan permission peserta terpisah, bukan melalui Finance.
 - Outbox dan Notification berjalan sebagai workload worker; external provider dipanggil setelah source transaction commit.
@@ -1543,40 +1542,6 @@ Aturan manifest:
 - Konfirmasi kehadiran, pengingat, keterlambatan, dan koordinasi peserta dilakukan NUN secara personal melalui kanal operasional seperti WhatsApp.
 - Manifest response field allowlist V1 hanya `participantReference`, `bookingReference`, `fullName`, `phoneMasked` (last 4 digits), dan non-PII intake completeness; nomor telepon mentah hanya tersedia melalui scoped participant PII use case terpisah. DOB, gender, NIK/ciphertext, registered address, hiking booking code, emergency-contact name/relationship/phone, health/allergy notes, dan free-text special notes tidak boleh muncul pada manifest, list projection, export operasi, atau cache manifest.
 - Full NIK/identity untuk verifikasi offline tidak menjadi field manifest; gunakan use case identitas terpisah dengan `participant.identity.read_full`, fresh MFA step-up, reason, scope Booking/Participant, dan AuditEvent. Manifest tidak menampilkan Restricted Evidence.
-
-### 3. TripExecution dan checklist eksekusi
-
-#### 3.1 TripExecution
-
-| Metode & path                                                        | Permission                                               | Permintaan                                                   | Respons                                                                                                                               |
-| -------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| POST `/admin/operations/departures/{departureId}/execution/start`    | `operations.execution.manage` + step-up sesuai kebijakan | `Idempotency-Key`, ringkasan awal opsional; timestamp server | TripExecution IN_PROGRESS; tidak ada gerbang kesiapan PRE_TRIP atau handoff kru terencana                                             |
-| GET `/admin/operations/departures/{departureId}/execution`           | `operations.execution.read`                              | —                                                            | Execution state, ON_TRIP/POST_TRIP checklist, operational notes; tidak menyajikan CrewAssignment aktual pada V1                       |
-| POST `/admin/operations/departures/{departureId}/execution/complete` | `operations.execution.manage`                            | `Idempotency-Key`, `summary?`; server timestamp              | COMPLETED; Operations command orchestration updates Scheduling.Departure and Booking via command ports; BookingStatusHistory appended |
-| POST `/admin/operations/departures/{departureId}/execution/abort`    | `operations.execution.manage` + fresh MFA step-up        | `Idempotency-Key`, `reason`; server timestamp                | ABORTED; Operations calls Scheduling.AbortDeparture in same transaction; no Booking/payment efek samping                              |
-
-Lifecycle TripExecution: IN_PROGRESS → COMPLETED atau ABORTED. Satu TripExecution untuk setiap Departure. Start hanya diterima untuk Departure PUBLISHED dan mengunci Departure; jika operator cancellation menang lebih dahulu, start ditolak. Jika start menang lebih dahulu, pre-trip cancellation ditolak dan penghentian setelah mulai memakai abort. Operasi start/complete/abort bersifat idempoten; status terminal tidak dapat kembali menjadi aktif. Timestamp dari client tidak diterima. Memulai eksekusi tidak terhalang oleh ketiadaan checklist/readiness PRE_TRIP atau roster kru yang kosong/belum dikonfirmasi. Complete mengorkestrasi Scheduling.CompleteDeparture dan Booking.CompleteForDeparture dalam transaction context yang sama; Booking menulis BookingStatusHistory. Seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure menjadi COMPLETED. Departure History difinalisasi melalui endpoint terpisah setelah Departure terminal. Abort memanggil Scheduling.AbortDeparture tetapi tidak otomatis membuat History atau mengubah Booking, PaymentObligation, PaymentTransaction, Refund, atau CapacityAllocation; penanganan peserta dan remedy komersial setelah perjalanan sudah dimulai merupakan SOP/internal NUN di luar workflow Core; tidak ada efek otomatis pada Booking, Payment, Refund, atau CapacityAllocation.
-
-#### 3.2 Template dan record checklist eksekusi
-
-ChecklistRecord hanya digunakan untuk ON_TRIP/POST_TRIP. Panduan perlengkapan peserta PRE_TRIP merupakan konten editorial CMS; V1 tidak memiliki pemilihan template checklist PRE_TRIP atau aggregate DeparturePreparation.
-
-| Metode & path                                                                    | Permission                    | Permintaan                                                    | Respons                                                                            |
-| -------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| GET `/admin/operations/checklist-templates`                                      | `operations.checklist.read`   | Query scope/isActive                                          | OperationalChecklist + ChecklistItem (hanya ON_TRIP/POST_TRIP untuk penggunaan V1) |
-| POST `/admin/operations/checklist-templates`                                     | `operations.checklist.manage` | `Idempotency-Key`, `name`, scope ON_TRIP/POST_TRIP, `items[]` | Checklist template                                                                 |
-| PUT `/admin/operations/checklist-templates/{id}`                                 | `operations.checklist.manage` | Field template yang dapat diubah                              | Template yang telah diperbarui                                                     |
-| GET `/admin/operations/departures/{departureId}/execution/checklists`            | `operations.checklist.read`   | —                                                             | ChecklistRecord snapshots                                                          |
-| PUT `/admin/operations/departures/{departureId}/execution/checklists/{recordId}` | `operations.checklist.manage` | `Idempotency-Key`, `status` COMPLETED/SKIPPED, `notes?`       | ChecklistRecord yang telah diperbarui                                              |
-
-#### 3.3 Catatan operasional
-
-| Metode & path                                           | Permission                    | Permintaan            | Respons                   |
-| ------------------------------------------------------- | ----------------------------- | --------------------- | ------------------------- |
-| GET `/admin/operations/departures/{departureId}/notes`  | `operations.execution.read`   | Filter category       | Operational notes         |
-| POST `/admin/operations/departures/{departureId}/notes` | `operations.execution.manage` | `category`, `content` | Catatan yang telah dibuat |
-
-OperationalNote harus terikat pada TripExecution dan kategori allowlist. Catatan ini tidak boleh digunakan untuk menyimpan data kesehatan/PII berlebihan atau dokumen bukti.
 
 ### 4. Kru
 
@@ -1603,23 +1568,7 @@ Admin Dashboard mencatat roster kru saat ini untuk setiap Departure. Konfirmasi,
 
 Label peran merupakan teks bebas yang dapat diedit; NUN dapat mengubah istilahnya sendiri melalui Admin tanpa perlu menetapkan katalog baku. Tidak diperlukan katalog CrewRole tetap, status konfirmasi kru, validasi multi-peran, mesin overlap/buffer lintas Departure, atau handoff ke TripExecution. Domain/invariant berada pada [Model Domain](../domain/DomainModel.md); use case pada [Arsitektur Sistem](../architecture/SystemArchitecture.md); UI Admin pada [Spesifikasi Frontend](../frontend/FrontendSpecification.md) §13A; CSRF/security pada [Spesifikasi Keamanan](../security/SecuritySpecification.md); kriteria penerimaan roster kru/ pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
 
-#### 4.3 Kru aktual selama eksekusi — di luar NUN V1
-
-NUN V1 tidak menyediakan endpoint, permission, atau persistence workflow untuk mencatat partisipasi kru aktual selama TripExecution. Model `CrewAssignment` tetap deferred: tidak digunakan, dibuat, dibaca, diubah, atau diekspos oleh runtime/API NUN V1. Tidak ada actual/planned assignment lifecycle, konfirmasi, source link, handoff dari roster, atau transisi `ACTUALIZED`.
-
-### 5. Riwayat Departure
-
-| Metode & path                                                      | Permission                                        | Permintaan                                                                                 | Respons                                                                                                                                 |
-| ------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET `/admin/operations/departures/{departureId}/history`           | `operations.departure_history.read`               | —                                                                                          | Immutable history revisions                                                                                                             |
-| GET `/admin/operations/departure-history/{historyId}`              | `operations.departure_history.read`               | —                                                                                          | Snapshot peserta terdaftar dan roster kru (nama tampilan + label peran; tanpa nomor telepon pribadi)                                    |
-| POST `/admin/operations/departures/{departureId}/history/finalize` | `operations.departure_history.finalize` + step-up | `expectedUpdatedAt` current revision (or null for first finalize), reason, Idempotency-Key | Creates revision 1 on first finalization; creates revision N+1 for an authorized correction; never updates/deletes an existing revision |
-
-Finalisasi adalah use case Admin terpisah dan hanya dapat dilakukan setelah Departure terminal; untuk Departure CANCELLED oleh operator, event harus CLOSED dan seluruh resolution terminal. Complete/abort tidak membuat history otomatis. Snapshot riwayat mencakup produk/gunung terkait, jadwal, Departure, Meeting Point, itinerary, kru, referensi Booking, dan opaque reference peserta yang pernah terdaftar melalui allocation pada Departure tersebut, termasuk allocation RELEASED karena reschedule/operator cancellation. Snapshot ini tidak merepresentasikan kehadiran fisik atau verifikasi keberangkatan aktual. Jangan menyalin NIK lengkap, bukti pembayaran, Restricted Evidence, atau PII yang tidak diperlukan.
-
-Riwayat tidak dapat diubah setelah finalisasi. Endpoint `POST /admin/operations/departures/{departureId}/history/finalize` yang sama membuat revision 1 saat pertama kali dipanggil dan revision N+1 untuk koreksi berikutnya; koreksi wajib memakai `expectedUpdatedAt` revision terkini, reason, Idempotency-Key, permission, step-up, dan AuditEvent. Revision sebelumnya serta seluruh participant snapshot tetap immutable. Tautan identitas peserta dapat di-null/anonymize di kemudian hari, sementara snapshot referensi peserta tetap dipertahankan untuk traceability historis.
-
-### 6. Finance
+### 5. Finance
 
 Finance merupakan pencatatan keuangan operasional sederhana, bukan General Ledger/ERP penuh. Seluruh nominal V1 menggunakan Rupiah bulat (IDR) tanpa pecahan; request nominal memakai string digit integer dan currency ditetapkan server, bukan dikirim klien. Modul ini tidak menetapkan pengakuan pendapatan formal, akuntansi akrual/kas, pelaporan pajak, chart of accounts, atau periode tutup buku. Workspace Expense, ExpenseCategory, FinanceAdjustment, dan ReconciliationRecord adalah akses Owner; Admin hanya dapat membuka Finance Overview serta laporan/ekspor jika diberi permission terkait, tanpa akses ke source record atau mutasinya.
 
@@ -1779,8 +1728,8 @@ Katalog permission, cakupan resource, step-up, dan pemetaan role dimiliki [Spesi
 | Kode kesalahan                           | HTTP | Kondisi                                                                                                                                                                                            |
 | ---------------------------------------- | ---: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PARTICIPANT_NOT_ON_DEPARTURE`           |  404 | Participant bukan anggota Departure                                                                                                                                                                |
-| `EXECUTION_ALREADY_TERMINAL`             |  409 | TripExecution sudah COMPLETED/ABORTED                                                                                                                                                              |
-| `CHECKLIST_REQUIRED_INCOMPLETE`          |  409 | Required checklist belum selesai                                                                                                                                                                   |
+                                                                                                                                                              |
+                                                                                                                                                                   |
 | `CREW_NOT_ASSIGNABLE`                    |  422 | CrewProfile tidak ACTIVE saat ditambahkan atau diganti pada roster Departure                                                                                                                       |
 | `CREW_PROFILE_HAS_ACTIVE_ROSTER_ENTRIES` |  409 | CrewProfile tidak dapat dinonaktifkan selama masih direferensikan roster aktif; Admin harus menghapus entri roster terkait terlebih dahulu                                                         |
 | `CREW_ROSTER_ENTRY_ALREADY_EXISTS`       |  409 | Entri roster Departure/CrewProfile/role label yang sama sudah ada                                                                                                                                  |
