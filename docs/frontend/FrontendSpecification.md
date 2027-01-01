@@ -459,6 +459,8 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 
 UI Identity harus mengonsumsi endpoint invitation/password reset, role assignment, password change, staff directory, suspend/reactivate/disable, dan session revoke-all sesuai kontrak [Kontrak API](../api/APIContracts.md)/[Spesifikasi Keamanan](../security/SecuritySpecification.md). First Owner bootstrap adalah deployment command, bukan UI Admin route. Seluruh alur protected-session wajib memiliki route guard, permission-aware petunjuk tindakan pada antarmuka, CSRF, MFA step-up, dan peramban kriteria penerimaan.
 
+> **Batas Operations V1:** frontend hanya menyediakan manifest peserta terdaftar dan CrewProfile/CrewRoster sederhana. Tidak ada halaman, route, permission, atau alur UI untuk TripExecution, checklist operasional, attendance, OperationalNote, Departure History, maupun CrewAssignment. Pelaksanaan perjalanan dan riwayatnya mengikuti SOP/offline NUN.
+
 ## 12. Integrasi Admin — CrewProfile dan Departure Crew Roster
 
 Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster administratif per Departure. Kontrak domain/route ada pada [Model Domain](../domain/DomainModel.md)/[Kontrak API](../api/APIContracts.md)/[Arsitektur Sistem](../architecture/SystemArchitecture.md); security controls pada [Spesifikasi Keamanan](../security/SecuritySpecification.md); kriteria penerimaan pada [Pengujian dan Rilis](../testing/TestingAndRelease.md).
