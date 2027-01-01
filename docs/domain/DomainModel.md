@@ -333,7 +333,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 | Expiry transaksi awal                           | Booking/Payment melalui callback atau rekonsiliasi terotorisasi                       | Booking EXPIRED, allocation/counter release, PaymentAttempt terminal sesuai status penyedia pembayaran, history, audit, dan Outbox; tidak ada auto-reactivation setelah pembayaran terlambat                                                                                         |
 | Pembatalan peserta dan refund                   | Booking mengelola participant/cancellation; Payment mengelola Refund/payout           | Participant state dan collectible balance berubah sesuai keputusan; paid-share dihitung dari ledger; Refund hanya dari sumber dana peserta; gross PaymentObligation dan transaksi historis tidak ditulis ulang                                                                       |
 | Pembatalan Departure oleh NUN                   | Scheduling orchestrator; Booking dan Payment melalui command port                     | Departure event/resolution/allocation, Booking cancellation atau reschedule, BookingStatusHistory, dan Refund yang relevan; payout setelah commit                                                                                                                                    |
-| TripExecution complete/abort                    | Operations orchestrator; Scheduling dan Booking melalui command port bila diperlukan  | TripExecution dan Departure terminal konsisten; ABORTED tidak membuat remedy/refund/reschedule otomatis atau mengubah allocation; History difinalisasi Admin terpisah                                                                                                                |
+| Operator cancellation Departure                  | Scheduling; Admin melalui cancellation workflow | Event dan resolution cancellation diproses terpisah; pilihan peserta FULL_REFUND/RESCHEDULE mengikuti kontrak cancellation                                                                                                                |
 | Rekonsiliasi Finance                            | Finance                                                                               | ReconciliationRecord hanya dapat ditambahkan (hanya dapat ditambahkan (append-only)) menghubungkan statement line ke satu canonical source; tidak menciptakan atau mengubah fakta cash/Booking/Payment                                                                               |
 
 ## Katalog Status dan Siklus Hidup Domain V1
@@ -342,7 +342,7 @@ Setiap domain menulis aggregate miliknya sendiri. Use case lintas domain diorkes
 
 ### 1. Prinsip
 
-1. Setiap status hanya menyatakan lifecycle aggregate-nya sendiri. Booking, PaymentObligation, PaymentSubmission (ekstensi generic pembayaran manual saja), PaymentTransaction, Refund, Departure, dan TripExecution tidak digabung.
+1. Setiap status hanya menyatakan lifecycle aggregate-nya sendiri. Booking, PaymentObligation, PaymentSubmission (ekstensi generic pembayaran manual saja), PaymentTransaction, Refund, dan Departure tidak digabung.
 2. Kondisi yang dapat dihitung dari data (OVERDUE, FULL/kapasitas habis, jendela pemesanan terbuka/tertutup, tenggat terlewati) diturunkan dari fakta sumber, bukan disimpan sebagai status tambahan.
 3. PaymentTransaction adalah fakta uang yang diakui; tidak memiliki status VOID/IGNORED. Koreksi memakai reversal/adjustment yang diaudit.
 4. Status terminal tidak kembali ke state aktif. Koreksi dilakukan sebagai event/revisi baru.
@@ -379,7 +379,7 @@ Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
 - PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
 - PENDING_PAYMENT → EXPIRED ketika hold/deadline yang ditetapkan habis dan expiry transaction berhasil.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
-- CONFIRMED → COMPLETED setelah TripExecution ditutup secara normal; penutupan mengubah seluruh Booking CONFIRMED dengan allocation ACTIVE pada Departure tersebut secara atomik bersama TripExecution dan Departure. Departure History difinalisasi melalui use case Admin terpisah, bukan dibuat otomatis saat execution close.
+- Booking CONFIRMED tidak memiliki transisi otomatis ke COMPLETED melalui eksekusi Departure pada NUN V1.
 - CANCELLED, EXPIRED, COMPLETED terminal.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai rencana pembayaran dan kebijakan Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation. Sebelum transisi tersebut, `PENDING_PAYMENT` tidak boleh muncul pada daftar Booking operasional Admin atau dihitung pada ringkasan peserta Departure. Setelah transisi pertama yang sah, Booking tetap dapat dibaca sebagai riwayat walaupun status berikutnya terminal.
 
@@ -456,11 +456,11 @@ Allowlist: DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED, SUPERSEDED, WITHDRAWN.
 Allowlist: DRAFT, PUBLISHED, CANCELLED, ABORTED, COMPLETED.
 
 - DRAFT → PUBLISHED atau CANCELLED.
-- PUBLISHED → CANCELLED sebelum trip dimulai; PUBLISHED → ABORTED jika operasi yang sudah dimulai dihentikan sebelum selesai; PUBLISHED → COMPLETED setelah TripExecution selesai.
+- PUBLISHED → CANCELLED sebelum trip dimulai; Status ABORTED/COMPLETED tidak menjadi bagian dari workflow pelaksanaan NUN V1; pembatalan operator menggunakan status CANCELLED.
 - CANCELLED, ABORTED, COMPLETED terminal.
 - FULL/kapasitas habis dan jendela pemesanan terbuka/tertutup diturunkan dari capacity dan timestamp, bukan status.
 - BookingParticipantDepartureAssignment ACTIVE menjadi sumber Departure peserta; CapacityAllocation ACTIVE menunjuk cohort Booking+Departure melalui membership peserta. bookings.departure_id tetap Departure asal checkout dan bukan current Departure setelah split.
-- IN_PROGRESS dimiliki TripExecution, bukan Departure.
+- Tidak ada status IN_PROGRESS/TripExecution dalam lifecycle Departure NUN V1.
 - Legacy/deferred only: PrivateTripOffer acceptance historically membuat Departure dari snapshot Offer. Private Trip katalog V1 memakai Departure dan PricePackage standar; tidak ada Offer conversion.
 
 #### 2.10.1 CapacityAllocation
@@ -564,7 +564,7 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan mesin status. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
 
-Tabel Departure History yang masih ada adalah artefak legacy dan tidak digunakan oleh workflow V1. Ini terpisah dari snapshot peserta: DepartureHistoryParticipant hanya menyimpan referensi peserta terdaftar dan tidak menyalin nama, NIK, dokumen identitas, atau status kehadiran.
+Tabel Departure History yang masih ada adalah artefak legacy dan tidak digunakan oleh workflow V1.
 
 #### 2.21 Pemilik CMS dan revision
 
@@ -1142,18 +1142,13 @@ Dalam satu transaksi perintah reschedule:
 
 PaymentObligation tetap satu per Booking. BALANCE PaymentAttempt/PaymentTransaction dapat scoped ke satu booking_participant_id atau aggregate. Untuk participant-scoped BALANCE, amount = remainingAmount peserta itu; transaction allocation seluruhnya ke peserta tersebut. Untuk aggregate BALANCE, amount = SUM remainingAmount peserta ACTIVE dan hanya boleh digunakan saat Booking memiliki satu active Departure cohort; setelah split, request wajib participant-scoped. Satu attempt BALANCE non-terminal pada satu obligation mengunci pembayaran BALANCE lain (aggregate maupun participant-scoped) hingga status terminal/reconciled; ini menjaga nominal scoped/aggregate tidak overlap. FULL/DEPOSIT tetap aggregate. Unique transaction scope membatasi satu transaksi sukses aggregate BALANCE atau satu transaksi sukses BALANCE per peserta; callback/provider references tetap unik.
 
-### 10. Manifest peserta dan batas operasional offline
+### 10. Manifest peserta dan batas pelaksanaan offline
 
-1. Departure memiliki jadwal, opsi Meeting Point yang dikonfigurasi, kompatibilitas paket/itinerary, dan kapasitas.
-2. Manifest peserta aktif diturunkan dari Booking CONFIRMED, BookingParticipant ACTIVE, BookingParticipantDepartureAssignment ACTIVE, dan CapacityAllocationParticipant ACTIVE yang allocation serta assignment-nya menunjuk Departure yang sama. Jangan menggunakan bookings.departure_id untuk menentukan Departure peserta saat ini. PENDING_PAYMENT, CANCELLED, FORFEITED, dan membership/allocation RELEASED tidak disertakan.
-3. Konfirmasi Booking tidak membuat peserta Operations atau record kehadiran terpisah. Verifikasi pembayaran mengubah Booking melalui use case Booking; Payment tidak pernah menulis data milik Operations.
-4. Core V1 tidak menyimpan kehadiran fisik, check-in, status hadir/tidak hadir, atau status keberangkatan aktual. NUN mengonfirmasi kehadiran, mengirim pengingat, menangani keterlambatan, dan mengoordinasikan peserta secara langsung melalui kanal operasionalnya.
-5. Departure History menyimpan snapshot akhir Departure, Meeting Point/itinerary terpilih, referensi Booking, dan referensi peserta yang pernah terdaftar melalui ACTIVE/RELEASED CapacityAllocationParticipant membership yang terhubung ke assignment pada Departure tersebut (termasuk membership RELEASED untuk jejak reschedule/operator cancellation), snapshot nama/tugas kru, dan fakta eksekusi yang relevan. Dokumen ini bukan daftar kehadiran.
-6. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; untuk operator cancellation, seluruh resolution harus terminal dan event CLOSED. Finalisasi mengunci Departure → Booking rows → CapacityAllocation → BookingParticipant rows → TripExecution → CrewProfile rows → DepartureCrewRosterEntry rows → current history revision, lalu membuat snapshot yang tidak dapat diubah. Koreksi membuat revision baru dengan actor/reason; V1 tidak menambahkan alur koreksi kehadiran atau revisi attendance.
-7. Panduan perlengkapan peserta tetap menjadi konten editorial CMS. Operations tidak menyimpan kesiapan PRE_TRIP. Roster kru Departure adalah catatan administrasi sederhana; konfirmasi dan ketersediaan kru tetap offline. Awal TripExecution tidak melakukan handoff kru.
-8. Start TripExecution mengunci Departure dan hanya menerima Departure PUBLISHED; bila operator cancellation mengunci dan membatalkan Departure lebih dahulu, start ditolak. Sebaliknya, bila start berhasil lebih dahulu, operator cancellation sebelum-trip ditolak dan penghentian berikutnya menggunakan TripExecution abort.
-9. `Operations.CompleteExecution` mengunci Departure → Booking rows (UUID menaik) → CapacityAllocation rows → BookingParticipant rows (UUID menaik) → TripExecution. Operations menulis TripExecution; ia memanggil `Scheduling.CompleteDeparture` untuk status Departure dan `Booking.CompleteForDeparture` untuk Booking CONFIRMED dengan allocation ACTIVE. Booking menulis BookingStatusHistory. Seluruh command ports memakai transaction context yang sama; tidak ada Operations direct write ke tabel Booking/Scheduling. Abort mengubah TripExecution melalui Operations dan memanggil `Scheduling.AbortDeparture` untuk status Departure; tidak ada Booking/Payment side effect otomatis. Departure History bukan efek otomatis dari execution close.
-10. Abort mengubah TripExecution ABORTED melalui Operations dan Departure ABORTED melalui Scheduling.AbortDeparture dalam satu transaksi. History difinalisasi kemudian melalui use case Admin terpisah. Abort tidak otomatis mengubah Booking, PaymentObligation, PaymentTransaction, Refund, atau CapacityAllocation. Penanganan peserta dan remedy komersial setelah trip dimulai lalu dihentikan merupakan SOP/internal NUN di luar workflow Core; Core tidak mengotomatisasi refund, kompensasi, reschedule, atau perubahan kapasitas.
+1. Manifest merupakan read model dari BookingParticipant dan CapacityAllocation yang eligible pada Departure aktif; manifest hanya menyatakan peserta terdaftar.
+2. Manifest tidak menyimpan atau menyimpulkan kehadiran, check-in, ketidakhadiran, atau keberangkatan aktual.
+3. Persiapan, pelaksanaan, koordinasi kru/peserta, catatan kejadian, dan riwayat perjalanan ditangani melalui SOP/offline NUN.
+4. NUN V1 tidak memiliki aggregate TripExecution, checklist operasional, OperationalNote, DepartureHistoryRecord, DepartureHistoryParticipant, atau CrewAssignment workflow. Artefak schema yang masih ada dicatat sebagai legacy pada D4 dan hanya dihapus melalui forward-only migration setelah preflight data/dependency.
+5. Pembatalan Departure oleh operator tetap merupakan lifecycle Scheduling V1 dan tidak bergantung pada TripExecution.
 
 ### 11. Booking expiry dan pekerja latar
 
