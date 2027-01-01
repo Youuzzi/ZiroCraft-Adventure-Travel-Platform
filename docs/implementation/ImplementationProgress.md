@@ -2,14 +2,37 @@
 
 Tracker ini adalah satu-satunya ringkasan status implementasi. Status di bawah merupakan snapshot branch, bukan klaim go-live. Riwayat terperinci sebelum peringkasan tetap tersedia pada Git commit `ec691ee1b839888e44bb3268e930e3964cd2f017`; perubahan ini mengganti log kronologis, bukan menghapus bukti dari Git.
 
+## Snapshot audit dan keputusan Owner — 2027-01-02
+
+| Area | Status terverifikasi |
+| --- | --- |
+| Branch | `remediation/audit-findings-2026-12-20`; baseline sebelum pembaruan dokumen: `1474ea6595e38e27843d16adad5d549636fa5912`. |
+| PR #177 | OPEN / DRAFT / UNMERGED; base `main`. Tidak diubah. |
+| Main | Tidak disentuh; baseline SHA `ff4ee2efd802a05a21f4b024871d58338d86c7a2`. |
+| Divergence | Baseline compare: ahead 2643, behind 0. |
+| CI exact baseline HEAD | Run `52963501460` pada SHA `1474ea6595e38e27843d16adad5d549636fa5912`; seluruh job selain `rush format:check` lulus. Format check menandai enam file, termasuk tracker ini. Hasil CI baru wajib diverifikasi pada exact HEAD setelah pembaruan docs. |
+
+## Keputusan Owner yang dikunci untuk V1 — 2027-01-02
+
+- **Operasional keberangkatan:** tidak membangun attendance/absensi, `TripExecution`, checklist operasional (`OperationalChecklist`, `ChecklistItem`, `ChecklistRecord`), Departure History subsystem, atau workflow approval/penutupan pelaksanaan. Konfirmasi peserta/kru, pelaksanaan, catatan kejadian, dan riwayat keberangkatan mengikuti SOP/offline NUN. Manifest peserta terdaftar dan CrewRoster sederhana tetap menjadi kemampuan sistem yang disepakati.
+- **Attendance fields:** `was_present`, `actually_departed`, dan `attendance_recorded_at` tidak digunakan dan bukan bagian kontrak V1. Penghapusan fisik model/kolom hanya setelah audit seluruh referensi, migration history, data existing, dan dependency; gunakan forward-only migration. Tidak ada fitur pengganti attendance.
+- **Retensi data peserta transaksi valid:** PII peserta dipertahankan 12 bulan kalender setelah perjalanan selesai, lalu dibersihkan/anonimkan otomatis bila tidak ada Legal Hold, kewajiban keuangan/audit, atau dasar retensi lain. Fakta keuangan/audit tidak ikut dihapus. Booking valid tanpa perjalanan ditahan sampai event retention-start yang sah ditetapkan.
+- **Checkout gagal:** Booking checkout yang tidak pernah menghasilkan transaksi valid dan PII Booker/peserta dibersihkan setelah 3 hari dari expiry/terminal provider terverifikasi terakhir. PaymentAttempt gagal/kedaluwarsa yang tidak terkait transaksi valid ikut dibersihkan. Status UNKNOWN, rekonsiliasi/exception terbuka, dan transaksi valid mengecualikan atau menunda cleanup. Pertahankan tombstone non-PII minimum untuk idempotensi/audit.
+- **Media retention:** lifecycle Media Library yang telah ada tetap dipertahankan. Tidak membangun generic retention engine untuk seluruh modul atau archive worker Finance tanpa keputusan baru.
+- **Validasi kebijakan:** durasi 12 bulan dan 3 hari adalah keputusan Owner produk untuk cleanup PII; dasar hukum dan kewajiban penyimpanan finansial tetap harus dipenuhi. Data transaksi valid tidak pernah dihapus hanya karena TTL checkout gagal.
+
+## Audit finalisasi dokumen
+
+D1 Product Requirements dan D2 Business Rules telah diselaraskan dengan keputusan di atas. D3–D10 masih memerlukan audit konsistensi teknis (model/schema/API/frontend/security/runtime/testing) sebelum dapat dinyatakan final. Model atau route lama yang tidak sesuai scope tidak boleh dipertahankan sebagai fitur target; keberadaan fisiknya akan diverifikasi melalui audit referensi dan dependency sebelum forward migration/pembersihan implementasi.
+
 ## Baseline branch sebelum Fase B — 2026-12-31 (CI #52930930385)
 
 | Area                             | Status                                  | Bukti terverifikasi                                                                                                                                                                                                                                      |
 | -------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch                           | `remediation/audit-findings-2026-12-20` | HEAD terverifikasi saat snapshot: `e4b9641f10e98d488ca45b0ab91ca0dc622aac0f`.                                                                                                                                                                            |
+| Branch                           | `remediation/audit-findings-2026-12-20` | HEAD pada snapshot historis: `e4b9641f10e98d488ca45b0ab91ca0dc622aac0f`.                                                                                                                                                                            |
 | PR #177                          | OPEN / DRAFT / UNMERGED                 | Base `main`; tidak diubah menjadi ready dan tidak di-merge.                                                                                                                                                                                              |
 | Main                             | Tidak disentuh langsung                 | `main` tetap pada `ff4ee2efd802a05a21f4b024871d58338d86c7a2`; branch remediation menggabungkan commit tersebut melalui merge commit `964fb4b1f178d45401583457846b3d78d021270b`.                                                                          |
-| Divergence                       | Branch tidak tertinggal dari main       | Compare branch terhadap `main`: ahead 2620, behind 0 pada HEAD `e4b9641f10e98d488ca45b0ab91ca0dc622aac0f`.                                                                                                                                               |
+| Divergence                       | Branch tidak tertinggal dari main       | Compare historis branch terhadap `main`: ahead 2620, behind 0 pada HEAD `e4b9641f10e98d488ca45b0ab91ca0dc622aac0f`.                                                                                                                                               |
 | CI terakhir sebelum rangkaian WP | GAGAL pada format saja                  | Run `52841455124`, exact SHA `76f47fe94fbfee67080663a489629d657af0d20a`: typecheck dan full Rush tests sukses; `rush format:check` gagal pada dua file PII name search. Workflow masih memiliki dua langkah diagnostik sementara pada saat run tersebut. |
 | CI exact HEAD baseline           | SUCCESS                                 | Run `52930930385`, event `pull_request`, exact SHA `e4b9641f10e98d488ca45b0ab91ca0dc622aac0f`; job `Build, lint, typecheck and test` sukses. Job memuat 77 langkah, tanpa langkah gagal atau skipped.                                                    |
 | Rush lokal                       | Belum dijalankan pada sesi ini          | Tidak ada checkout runtime repository yang dapat digunakan untuk menjalankan command Rush lokal; acceptance dijalankan melalui CI PostgreSQL 18.7 pada exact HEAD final.                                                                                 |
