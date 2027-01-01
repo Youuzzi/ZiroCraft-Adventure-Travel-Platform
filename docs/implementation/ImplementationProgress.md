@@ -70,7 +70,7 @@ D1 Product Requirements dan D2 Business Rules telah diselaraskan dengan keputusa
 
 - **Keyed PII search:** Owner telah menyetujui implementasi bertahap §9.1.1. Persetujuan itu bukan izin menghapus plaintext. Cutover final/drop kolom memerlukan bukti coverage/decryptability, seluruh consumer, akurasi pencarian, permission/rate limit, pagination/scan budget, rotasi, backup/restore, dan keputusan Owner terpisah.
 - **Pembatalan Departure:** lifecycle cancellation penuh dan efek terhadap kapasitas, PaymentObligation, Refund, serta reschedule belum boleh dibangun tanpa kontrak/keputusan Owner.
-- **Retensi:** cleanup 7 hari belum memiliki worker; destructive disposition, anonymization/tombstone, dan retention start untuk sebagian cohort belum diputuskan.
+- **Retensi:** keputusan Owner untuk 3 hari checkout gagal dan 12 bulan kalender PII transaksi valid sudah dikunci; kedua worker cleanup belum tersedia dan tetap menjadi gap implementasi.
 - **Finance reconciliation:** klasifikasi source tanpa ReconciliationRecord dan date basis perlu keputusan/definisi sebelum cakupan laporan diperluas.
 - **Deployment:** tidak ada bukti UAT pada database klien terisi, staging/VPS restore drill, atau Meta production onboarding.
 
