@@ -32,7 +32,7 @@ Setiap instalasi klien berdiri sendiri. Karena itu, tabel bisnis tidak memerluka
 | Scheduling               | Keberangkatan, kapasitas, ketersediaan, alokasi kapasitas                                                                                            | Satu-satunya pemilik kapasitas keberangkatan                                                                                                                          |
 | Booking                  | Pemesan, peserta, permintaan dan penawaran Private Trip, snapshot harga/kebijakan, pemesanan, transisi status                                        | Siklus hidup pemesanan dan kesepakatan komersial khusus                                                                                                               |
 | Payment                  | Tagihan/kewajiban, instruksi Midtrans, callback/Get Status, exception receipt, transaksi yang diakui, refund, dan rekonsiliasi Admin atas dana nyata | Fakta dan status pembayaran; PaymentSubmission/PaymentVerification hanya ekstensi generik pembayaran manual, bukan alur NUN V1                                        |
-| Operations               | Manifest, checklist, pelaksanaan perjalanan, penugasan                                                                                               | Pelaksanaan perjalanan, bukan status pembayaran                                                                                                                       |
+| Operations               | Manifest peserta terdaftar dan roster kru Departure                                                                                               | Pelaksanaan perjalanan, bukan status pembayaran                                                                                                                       |
 | Crew                     | CrewProfile dan data kualifikasi operasional                                                                                                         | Identitas kru untuk roster/operasi; bukan sumber profil publik CMS dan tidak memberi hak login                                                                        |
 | Team Profile (CMS-owned) | Profil publik anggota tim/pemandu, kategori, biografi, statistik editorial, spesialisasi, kredensial, media, dan revision                            | Direktori publik dan halaman detail; tidak mengelola HR, booking guide, ketersediaan, atau penugasan                                                                  |
 | Finance                  | Kategori biaya, biaya, penyesuaian, rekonsiliasi dan laporan yang disepakati                                                                         | Pencatatan biaya dan pelaporan; tidak mengubah fakta Booking/Payment                                                                                                  |
@@ -205,7 +205,7 @@ Canonical Refund payout adalah pencatatan transfer yang dilakukan Admin di luar 
 | CrewAssignment           | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa tautan sumber. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
 | OperationalNote          | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan                                                                                                                                                                              |
 
-Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Saat Departure ditutup, sistem membuat DepartureHistoryRecord dan DepartureHistoryParticipant tidak dapat diubah yang menyimpan referensi peserta terdaftar saja. Snapshot tidak membedakan hadir/tidak hadir atau benar-benar berangkat, dan tidak menyalin nama/NIK/dokumen; CrewAssignment tidak otomatis membuat akun aplikasi.
+Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Pelaksanaan perjalanan, absensi, catatan kejadian, dan riwayat pelaksanaan dilakukan melalui SOP/offline NUN; tidak ada snapshot Departure History atau fakta attendance pada Core V1.
 
 ### Finance
 
@@ -282,7 +282,7 @@ erDiagram
 
 Diagram menunjukkan relasi konseptual V1. CapacityAllocation menyimpan riwayat cohort Booking+Departure; satu cohort maksimal memiliki satu allocation ACTIVE, sementara satu Booking dapat memiliki beberapa allocation ACTIVE bila pesertanya berada pada Departure berbeda. Satu Booking memiliki satu PaymentObligation total; FULL/DEPOSIT_AND_BALANCE direpresentasikan pada kewajiban tersebut. PaymentTransaction FULL/DEPOSIT selalu aggregate, sedangkan BALANCE dapat berupa satu transaksi aggregate atau beberapa transaksi participant-scoped sesuai kebutuhan pelunasan peserta. Satu Booking memiliki satu produk utama dan dapat memiliki beberapa add-on.
 
-PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasional adalah view/query, sedangkan departure history merupakan snapshot persisten. Entitas persisten yang ditampilkan dalam model harus dapat dipetakan ke tabel pada rancangan skema; BookingPriceSnapshot dan BookingRefundPolicySnapshot dipetakan ke tabel header/snapshot tersendiri.
+PriceCalculation adalah objek kalkulasi sementara, bukan tabel. Manifest operasional adalah view/query. Tabel Departure History yang masih tercantum pada inventaris fisik merupakan legacy schema nonaktif dan menunggu forward-only migration. Entitas persisten yang ditampilkan dalam model harus dapat dipetakan ke tabel pada rancangan skema; BookingPriceSnapshot dan BookingRefundPolicySnapshot dipetakan ke tabel header/snapshot tersendiri.
 
 ## Aturan data PostgreSQL awal
 
@@ -531,16 +531,16 @@ Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
 - VERIFIED adalah exceptional refund sumber pencairan dana terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan fakta arus kas.
 - Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
-#### 2.16 TripExecution — legacy schema, bukan domain V1
+#### 2.16 TripExecution — legacy schema, bukan domain V1 (inventaris fisik sementara)
 
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 
 - Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure. Start hanya untuk Departure PUBLISHED dan mengunci Departure sebelum membuat execution; Departure terminal tidak dapat dimulai.
-- IN_PROGRESS → COMPLETED atau ABORTED. ABORTED setelah trip dimulai tidak otomatis membatalkan Booking, membuat Refund/reschedule, atau mengubah CapacityAllocation. Penanganan peserta dan remedy komersial merupakan SOP/internal NUN di luar workflow Core; Core mencatat lifecycle ABORTED dan Departure History saja.
+- IN_PROGRESS → COMPLETED atau ABORTED. ABORTED setelah trip dimulai tidak otomatis membatalkan Booking, membuat Refund/reschedule, atau mengubah CapacityAllocation. Penanganan peserta dan remedy komersial merupakan SOP/internal NUN di luar workflow Core; Core tidak mencatat lifecycle pelaksanaan perjalanan atau Departure History.
 - COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
-#### 2.17 ChecklistRecord — legacy schema, bukan domain V1
+#### 2.17 ChecklistRecord — legacy schema, bukan domain V1 (inventaris fisik sementara)
 
 Allowlist: PENDING, COMPLETED, SKIPPED.
 
@@ -564,7 +564,7 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan mesin status. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
 
-Saat Departure History difinalisasi, snapshot roster kru menyimpan nama tampilan dan label peran sebagai catatan historis, bukan nomor telepon pribadi. Ini terpisah dari snapshot peserta: DepartureHistoryParticipant hanya menyimpan referensi peserta terdaftar dan tidak menyalin nama, NIK, dokumen identitas, atau status kehadiran.
+Tabel Departure History yang masih ada adalah artefak legacy dan tidak digunakan oleh workflow V1. Ini terpisah dari snapshot peserta: DepartureHistoryParticipant hanya menyimpan referensi peserta terdaftar dan tidak menyalin nama, NIK, dokumen identitas, atau status kehadiran.
 
 #### 2.21 Pemilik CMS dan revision
 
