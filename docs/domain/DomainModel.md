@@ -531,7 +531,7 @@ Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
 - VERIFIED adalah exceptional refund sumber pencairan dana terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan fakta arus kas.
 - Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
-#### 2.16 TripExecution
+#### 2.16 TripExecution — legacy schema, bukan domain V1
 
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 
@@ -540,7 +540,7 @@ Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 - COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
-#### 2.17 ChecklistRecord
+#### 2.17 ChecklistRecord — legacy schema, bukan domain V1
 
 Allowlist: PENDING, COMPLETED, SKIPPED.
 
@@ -1142,7 +1142,7 @@ Dalam satu transaksi perintah reschedule:
 
 PaymentObligation tetap satu per Booking. BALANCE PaymentAttempt/PaymentTransaction dapat scoped ke satu booking_participant_id atau aggregate. Untuk participant-scoped BALANCE, amount = remainingAmount peserta itu; transaction allocation seluruhnya ke peserta tersebut. Untuk aggregate BALANCE, amount = SUM remainingAmount peserta ACTIVE dan hanya boleh digunakan saat Booking memiliki satu active Departure cohort; setelah split, request wajib participant-scoped. Satu attempt BALANCE non-terminal pada satu obligation mengunci pembayaran BALANCE lain (aggregate maupun participant-scoped) hingga status terminal/reconciled; ini menjaga nominal scoped/aggregate tidak overlap. FULL/DEPOSIT tetap aggregate. Unique transaction scope membatasi satu transaksi sukses aggregate BALANCE atau satu transaksi sukses BALANCE per peserta; callback/provider references tetap unik.
 
-### 10. Eksekusi Departure, manifest peserta, dan riwayat perjalanan
+### 10. Manifest peserta dan batas operasional offline
 
 1. Departure memiliki jadwal, opsi Meeting Point yang dikonfigurasi, kompatibilitas paket/itinerary, dan kapasitas.
 2. Manifest peserta aktif diturunkan dari Booking CONFIRMED, BookingParticipant ACTIVE, BookingParticipantDepartureAssignment ACTIVE, dan CapacityAllocationParticipant ACTIVE yang allocation serta assignment-nya menunjuk Departure yang sama. Jangan menggunakan bookings.departure_id untuk menentukan Departure peserta saat ini. PENDING_PAYMENT, CANCELLED, FORFEITED, dan membership/allocation RELEASED tidak disertakan.
