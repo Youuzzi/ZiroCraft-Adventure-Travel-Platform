@@ -374,13 +374,13 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 
 #### 2.2 Booking
 
-Allowlist: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED.
+Allowlist fisik saat ini: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED. `COMPLETED` merupakan status legacy dari workflow TripExecution yang tidak memiliki transisi runtime pada NUN V1; penghapusan enum/constraint menunggu migration preflight.
 
 - PENDING_PAYMENT → CONFIRMED ketika payment confirmation rule yang berlaku terpenuhi.
 - PENDING_PAYMENT → EXPIRED ketika hold/deadline yang ditetapkan habis dan expiry transaction berhasil.
 - PENDING_PAYMENT atau CONFIRMED → CANCELLED hanya melalui cancellation/operator-cancellation workflow yang sah.
 - Booking CONFIRMED tidak memiliki transisi otomatis ke COMPLETED melalui eksekusi Departure pada NUN V1.
-- CANCELLED, EXPIRED, COMPLETED terminal.
+- CANCELLED dan EXPIRED terminal pada workflow V1; COMPLETED dipertahankan sementara sebagai nilai legacy yang tidak dapat dicapai.
 - Booking menjadi CONFIRMED setelah pembayaran awal agregat pada tingkat Booking diverifikasi sesuai rencana pembayaran dan kebijakan Aturan Bisnis §12.2.5. Payment memanggil Booking confirmation use case; perubahan Booking dan fakta pembayaran disimpan atomik. Peserta confirmed menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation. Sebelum transisi tersebut, `PENDING_PAYMENT` tidak boleh muncul pada daftar Booking operasional Admin atau dihitung pada ringkasan peserta Departure. Setelah transisi pertama yang sah, Booking tetap dapat dibaca sebagai riwayat walaupun status berikutnya terminal.
 
 #### 2.3 PaymentObligation
@@ -531,7 +531,7 @@ Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
 - VERIFIED adalah exceptional refund sumber pencairan dana terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan fakta arus kas.
 - Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
-#### 2.16 TripExecution — legacy schema, bukan domain V1 (inventaris fisik sementara)
+#### 2.16 TripExecution — legacy schema, bukan domain V1 (inventaris fisik sementara; bukan lifecycle runtime)
 
 Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 
@@ -540,7 +540,7 @@ Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
 - COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
 - Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
 
-#### 2.17 ChecklistRecord — legacy schema, bukan domain V1 (inventaris fisik sementara)
+#### 2.17 ChecklistRecord — legacy schema, bukan domain V1 (inventaris fisik sementara; bukan workflow runtime)
 
 Allowlist: PENDING, COMPLETED, SKIPPED.
 
@@ -800,10 +800,10 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 21. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu.
 22. RefundPayoutException rows terkait, urut UUID menaik; verifikasi duplicate external transfer mengunci Refund → attempt → exception → upload intent/MediaAsset.
 23. ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
-24. TripExecution (existing row, atau insert di dalam transaksi start).
+24. TripExecution legacy table (nonaktif; tidak ada insert/read/write dari workflow V1).
 25. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
 26. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-27. DepartureHistoryRecord dan DepartureHistoryParticipant rows.
+27. DepartureHistoryRecord dan DepartureHistoryParticipant legacy tables (nonaktif; tidak ada insert/read/write dari workflow V1).
 28. Expense rows untuk void atau pemasangan lampiran, urut UUID menaik; MediaAssetUploadIntent lalu MediaAsset dikunci setelah Expense.
 29. FinanceAdjustment original rows untuk reversal, urut UUID menaik. Create adjustment tanpa reversal target tidak mengambil lock sumber operasional.
 
@@ -837,7 +837,7 @@ Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordin
 - Pengakuan pembayaran Midtrans yang dapat mengubah Booking menjadi CONFIRMED mengklaim provider-event IdempotencyRecord terlebih dahulu, membaca Departure tanpa lock, lalu mengunci Departure → Booking → PaymentObligation → PaymentAttempt/provider-order claim → PaymentTransaction → PaymentTransactionParticipantAllocation rows dalam urutan peserta yang stabil. PaymentSubmission tidak menjadi source/lock pada NUN V1. Setelah konfirmasi, peserta menjadi eligible untuk manifest berdasarkan Booking dan CapacityAllocation; tidak ada attendance write.
 - Konfirmasi Booking, penulisan roster kru Departure, pembaruan jadwal Departure, dan finalisasi history mengunci Departure sebelum row turunan yang berada dalam scope-nya. Konfirmasi Booking tidak mengunci Booking sebelum Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for roster kru sederhana V1.
-- Awal TripExecution mengunci Departure dan membuat TripExecution; proses ini tidak mengunci atau memvalidasi Preparation PRE_TRIP dan tidak menyalin row roster kru.
+- Workflow V1 tidak membuat TripExecution, checklist, atau snapshot Departure History; manifest/roster tetap menjadi read/admin workspace terpisah.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan percobaan ulang terbatas pada keseluruhan use case yang idempoten.
