@@ -76,7 +76,6 @@ export class DepartureCancellationRemedyService {
     const reason = input.reason.trim();
     const targetDepartureId = input.targetDepartureId ?? null;
     if (
-      !input.verified ||
       participantRef.length < 8 ||
       participantRef.length > 40 ||
       reason.length < 8 ||
