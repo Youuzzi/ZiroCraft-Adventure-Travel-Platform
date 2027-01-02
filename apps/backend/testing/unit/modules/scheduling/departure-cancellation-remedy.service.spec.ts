@@ -145,4 +145,63 @@ describe('DepartureCancellationRemedyService', () => {
     expect(audit.record).toHaveBeenCalledOnce();
     expect(outbox.enqueue).toHaveBeenCalledOnce();
   });
+  it('records a step-up Admin identity attestation scoped to one participant and FULL_REFUND action', async () => {
+    const insertCalls: Array<{ sql: string; args: unknown[] }> = [];
+    const tx = {
+      $queryRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        if (sql.includes('FROM departure_cancellation_participant_remedies remedy'))
+          return [remedyRow()];
+        if (sql.includes('INSERT INTO departure_cancellation_participant_verifications')) {
+          insertCalls.push({ sql, args });
+          return [{ expires_at: new Date('2027-01-02T03:05:00.000Z') }];
+        }
+        return [];
+      }),
+      $executeRawUnsafe: vi.fn(),
+      $executeRaw: vi.fn(),
+    };
+    const prisma = {
+      $transaction: vi.fn(async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+        callback(tx),
+      ),
+    };
+    const audit = { record: vi.fn().mockResolvedValue(undefined) };
+    const service = new DepartureCancellationRemedyService(
+      prisma as unknown as PrismaService,
+      { joinCohort: vi.fn() } as never,
+      {} as never,
+      audit as never,
+      { enqueue: vi.fn() } as never,
+    );
+
+    const result = await service.recordVerification(
+      eventId,
+      'NUN-P-401',
+      {
+        action: 'FULL_REFUND',
+        reason: 'Identity confirmed with participant through registered WhatsApp.',
+      },
+      actorId,
+      { requestId: 'departure-verification-request-401' },
+    );
+
+    expect(result).toMatchObject({
+      action: 'FULL_REFUND',
+      targetDepartureId: null,
+      expiresAt: '2027-01-02T03:05:00.000Z',
+    });
+    expect(insertCalls).toHaveLength(1);
+    expect(insertCalls[0]?.args).toEqual(
+      expect.arrayContaining([remedyId, 'FULL_REFUND', null, actorId]),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        action: 'DEPARTURE_CANCELLATION_PARTICIPANT_VERIFIED',
+        entityId: remedyId,
+        actorUserId: actorId,
+      }),
+    );
+  });
+
 });
