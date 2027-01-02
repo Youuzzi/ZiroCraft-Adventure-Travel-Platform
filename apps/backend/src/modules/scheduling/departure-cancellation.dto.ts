@@ -1,4 +1,4 @@
-import { Equals, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class CancelDepartureDto {
   @IsString()
@@ -26,9 +26,6 @@ export class RecordDepartureCancellationVerificationDto {
   @IsString()
   @Length(8, 240)
   reason!: string;
-
-  @Equals(true)
-  verified!: boolean;
 }
 
 export class OfferReplacementDepartureDto {
