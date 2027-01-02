@@ -18,6 +18,7 @@ import { CapacityAllocationService } from './capacity-allocation.service.js';
 import type {
   OfferReplacementDepartureDto,
   RecordDepartureCancellationChoiceDto,
+  RecordDepartureCancellationVerificationDto,
 } from './departure-cancellation.dto.js';
 
 type Tx = Pick<PrismaService, '$queryRawUnsafe' | '$executeRawUnsafe' | '$executeRaw'>;
@@ -62,6 +63,113 @@ export class DepartureCancellationRemedyService {
     private readonly outbox: OutboxService,
   ) {}
 
+  async recordVerification(
+    eventId: string,
+    participantReference: string,
+    input: RecordDepartureCancellationVerificationDto,
+    actorUserId: string,
+    context: AuditRequestContext,
+  ) {
+    if (!UUID.test(eventId))
+      throw new BadRequestException({ code: 'DEPARTURE_CANCELLATION_ID_INVALID' });
+    const participantRef = participantReference.trim();
+    const reason = input.reason.trim();
+    const targetDepartureId = input.targetDepartureId ?? null;
+    if (
+      !input.verified ||
+      participantRef.length < 8 ||
+      participantRef.length > 40 ||
+      reason.length < 8 ||
+      reason.length > 240 ||
+      (input.action === 'FULL_REFUND' && targetDepartureId !== null) ||
+      (input.action !== 'FULL_REFUND' &&
+        (!targetDepartureId || !UUID.test(targetDepartureId)))
+    ) {
+      throw new BadRequestException({ code: 'DEPARTURE_CANCELLATION_VERIFICATION_INVALID' });
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const preview = await this.findRemedy(tx, eventId, participantRef, false);
+      await this.lockDepartures(tx, [
+        preview.departure_id,
+        ...(targetDepartureId ? [targetDepartureId] : []),
+      ]);
+      const remedy = await this.findRemedy(tx, eventId, participantRef, true);
+      if (
+        remedy.eligibility_status !== 'ELIGIBLE' ||
+        remedy.participant_status !== 'ACTIVE' ||
+        remedy.booking_status !== 'CONFIRMED'
+      ) {
+        throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_PARTICIPANT_NOT_ACTIVE' });
+      }
+
+      if (input.action === 'OFFER_REPLACEMENT' || input.action === 'FULL_REFUND') {
+        if (remedy.remedy_status !== 'PENDING')
+          throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_REMEDY_NOT_PENDING' });
+      } else if (
+        remedy.remedy_status !== 'OFFERED' ||
+        !remedy.target_departure_id ||
+        remedy.target_departure_id !== targetDepartureId
+      ) {
+        throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_OFFER_NOT_PENDING' });
+      }
+
+      if (input.action === 'OFFER_REPLACEMENT' && targetDepartureId) {
+        const target = await this.loadTarget(tx, targetDepartureId);
+        this.assertTarget(remedy, target);
+        if (!(await this.hasMeetingPoint(tx, remedy, target.id))) {
+          throw new ConflictException({
+            code: 'OPERATOR_RESCHEDULE_TARGET_MEETING_POINT_MISMATCH',
+          });
+        }
+      }
+
+      const verificationId = randomUUID();
+      const reasonHash = createHash('sha256').update(reason).digest('hex');
+      const rows = await tx.$queryRawUnsafe<Array<{ expires_at: Date }>>(
+        'INSERT INTO departure_cancellation_participant_verifications ' +
+          '(id, departure_cancellation_participant_remedy_id, action, target_departure_id, verified_by_user_id, reason_hash, verified_at, expires_at) ' +
+          "VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::uuid, $6, clock_timestamp(), clock_timestamp() + INTERVAL '5 minutes') " +
+          'RETURNING expires_at',
+        verificationId,
+        remedy.id,
+        input.action,
+        targetDepartureId,
+        actorUserId,
+        reasonHash,
+      );
+      if (!rows[0]) throw new Error('DEPARTURE_CANCELLATION_VERIFICATION_CREATE_FAILED');
+
+      await this.audit.record(tx, {
+        actorType: 'HUMAN',
+        actorUserId,
+        action: 'DEPARTURE_CANCELLATION_PARTICIPANT_VERIFIED',
+        entityType: 'DEPARTURE_CANCELLATION_PARTICIPANT_REMEDY',
+        entityId: remedy.id,
+        outcome: 'SUCCESS',
+        requestId: context.requestId,
+        ...(context.sourceIp !== undefined ? { sourceIp: context.sourceIp } : {}),
+        ...(context.userAgent !== undefined ? { userAgent: context.userAgent } : {}),
+        reason,
+        metadata: {
+          eventReference: remedy.event_reference,
+          participantReference: participantRef,
+          action: input.action,
+          targetDepartureId,
+          verificationId,
+          expiresAt: rows[0].expires_at.toISOString(),
+        },
+      });
+
+      return {
+        verificationId,
+        action: input.action,
+        targetDepartureId,
+        expiresAt: rows[0].expires_at.toISOString(),
+      };
+    });
+  }
+
   async offer(
     eventId: string,
     participantReference: string,
@@ -76,7 +184,7 @@ export class DepartureCancellationRemedyService {
     const reason = input.reason.trim();
     const key = this.key(keyValue);
     if (
-      !input.participantVerified ||
+      !UUID.test(input.verificationId) ||
       participantRef.length < 8 ||
       participantRef.length > 40 ||
       reason.length < 8 ||
@@ -87,6 +195,7 @@ export class DepartureCancellationRemedyService {
       eventId,
       participantRef,
       targetDepartureId: input.targetDepartureId,
+      verificationId: input.verificationId,
       reason,
     });
     const scope = `admin.departure-cancellation.offer:${actorUserId}:${eventId}:${participantRef}`;
@@ -142,6 +251,15 @@ export class DepartureCancellationRemedyService {
         !(target.capacity_unit === 'GROUP' && existingTargetAllocation.length > 0)
       )
         throw new ConflictException({ code: 'OPERATOR_RESCHEDULE_TARGET_UNAVAILABLE' });
+      await this.consumeVerification(
+        tx,
+        input.verificationId,
+        remedy.id,
+        'OFFER_REPLACEMENT',
+        target.id,
+        actorUserId,
+        reason,
+      );
       const snapshot = {
         departureReference: target.departure_reference,
         travelProductId: target.travel_product_id,
@@ -222,7 +340,7 @@ export class DepartureCancellationRemedyService {
     const expectedUpdatedAt = new Date(input.expectedUpdatedAt);
     const key = this.key(keyValue);
     if (
-      !input.participantVerified ||
+      !UUID.test(input.verificationId) ||
       participantRef.length < 8 ||
       participantRef.length > 40 ||
       reason.length < 8 ||
@@ -234,6 +352,7 @@ export class DepartureCancellationRemedyService {
       eventId,
       participantRef,
       choice: input.choice,
+      verificationId: input.verificationId,
       reason,
       expectedUpdatedAt: expectedUpdatedAt.toISOString(),
     });
@@ -289,6 +408,15 @@ export class DepartureCancellationRemedyService {
             ? h3PaymentDeadlineJakarta(target.starts_at)
             : null;
         const responseTime = new Date();
+        await this.consumeVerification(
+          tx,
+          input.verificationId,
+          remedy.id,
+          'ACCEPT',
+          target.id,
+          actorUserId,
+          reason,
+        );
         const transitioned = await tx.$queryRawUnsafe<Array<{ id: string }>>(
           "UPDATE departure_cancellation_participant_remedies SET status = 'RESCHEDULED', participant_response = 'ACCEPTED', " +
             'response_recorded_by_user_id = $2::uuid, response_recorded_at = clock_timestamp() ' +
@@ -366,6 +494,15 @@ export class DepartureCancellationRemedyService {
       const directRefund = remedy.remedy_status === 'PENDING' && input.choice === 'FULL_REFUND';
       if (!fromOffer && !directRefund)
         throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_REMEDY_NOT_DECIDABLE' });
+      await this.consumeVerification(
+        tx,
+        input.verificationId,
+        remedy.id,
+        input.choice,
+        remedy.target_departure_id,
+        actorUserId,
+        reason,
+      );
       return this.createFullPaidShareRefund(
         tx,
         remedy,
@@ -378,6 +515,34 @@ export class DepartureCancellationRemedyService {
         context,
       );
     });
+  }
+
+  private async consumeVerification(
+    tx: Tx,
+    verificationId: string,
+    remedyId: string,
+    action: 'OFFER_REPLACEMENT' | 'FULL_REFUND' | 'ACCEPT' | 'DECLINE',
+    targetDepartureId: string | null,
+    actorUserId: string,
+    reason: string,
+  ) {
+    const reasonHash = createHash('sha256').update(reason).digest('hex');
+    const consumed = await tx.$queryRawUnsafe<Array<{ id: string }>>(
+      'UPDATE departure_cancellation_participant_verifications SET consumed_at = clock_timestamp() ' +
+        'WHERE id = $1::uuid AND departure_cancellation_participant_remedy_id = $2::uuid ' +
+        'AND action = $3 AND target_departure_id IS NOT DISTINCT FROM $4::uuid ' +
+        'AND verified_by_user_id = $5::uuid AND reason_hash = $6 ' +
+        'AND consumed_at IS NULL AND expires_at > clock_timestamp() RETURNING id::text AS id',
+      verificationId,
+      remedyId,
+      action,
+      targetDepartureId,
+      actorUserId,
+      reasonHash,
+    );
+    if (!consumed[0]) {
+      throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_VERIFICATION_REQUIRED' });
+    }
   }
 
   private async createFullPaidShareRefund(
