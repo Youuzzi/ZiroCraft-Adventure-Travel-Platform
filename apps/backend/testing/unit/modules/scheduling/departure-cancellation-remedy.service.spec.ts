@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '@zirocraft/database';
+import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
+import { OperatorCancellationRefundCommandService } from '../../../../src/modules/payment/operator-cancellation-refund-command.service.js';
 import { DepartureCancellationRemedyService } from '../../../../src/modules/scheduling/departure-cancellation-remedy.service.js';
 
 const eventId = '00000000-0000-4000-8000-000000000401';
@@ -42,8 +44,12 @@ function remedyRow(status = 'PENDING') {
 describe('DepartureCancellationRemedyService', () => {
   it('creates FULL_REFUND for the participant actual allocated paid share using FIFO sources', async () => {
     const writes: Array<{ sql: string; args: unknown[] }> = [];
+    const sequence: string[] = [];
     const tx = {
       $queryRawUnsafe: vi.fn(async (sql: string) => {
+        if (sql.includes('SET status = $2')) sequence.push('remedy');
+        if (sql.includes("UPDATE booking_participants SET status = 'CANCELLED'"))
+          sequence.push('participant');
         if (sql.includes('FROM idempotency_records')) return [];
         if (sql.includes('FROM departure_cancellation_participant_remedies remedy'))
           return [remedyRow()];
@@ -73,6 +79,7 @@ describe('DepartureCancellationRemedyService', () => {
         return [];
       }),
       $executeRawUnsafe: vi.fn(async (sql: string, ...args: unknown[]) => {
+        if (sql.includes('INSERT INTO refunds')) sequence.push('refund');
         writes.push({ sql, args });
         return 1;
       }),
@@ -84,13 +91,16 @@ describe('DepartureCancellationRemedyService', () => {
       ),
     };
     const capacity = { joinCohort: vi.fn() };
-    const payments = { getRemainingActiveParticipantShares: vi.fn() };
     const audit = { record: vi.fn().mockResolvedValue(undefined) };
     const outbox = { enqueue: vi.fn().mockResolvedValue({ outboxMessageId: 'outbox-refund-401' }) };
+    const operatorRefunds = new OperatorCancellationRefundCommandService(
+      new PaymentAllocationService(),
+      outbox as never,
+    );
     const service = new DepartureCancellationRemedyService(
       prisma as unknown as PrismaService,
       capacity as never,
-      payments as never,
+      operatorRefunds,
       audit as never,
       outbox as never,
     );
@@ -122,6 +132,7 @@ describe('DepartureCancellationRemedyService', () => {
     expect(writes.find((item) => item.sql.includes('INSERT INTO refunds'))?.args).toContain(
       '1000.00',
     );
+    expect(sequence).toEqual(['remedy', 'participant', 'refund']);
     expect(capacity.joinCohort).not.toHaveBeenCalled();
     expect(audit.record).toHaveBeenCalledOnce();
     expect(outbox.enqueue).toHaveBeenCalledOnce();

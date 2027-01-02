@@ -5,6 +5,7 @@ import { OutboxModule } from '../outbox/outbox.module.js';
 import { PublicAccessModule } from '../public-access/public-access.module.js';
 import { SchedulingModule } from '../scheduling/scheduling.module.js';
 import { MediaModule } from '../media/media.module.js';
+import { RefundCommandsModule } from './refund-commands.module.js';
 import { RefundPayoutController } from './refund-payout.controller.js';
 import { RefundPayoutService } from './refund-payout.service.js';
 import { MidtransWebhookController } from './midtrans-webhook.controller.js';
@@ -30,6 +31,7 @@ import { PaymentReadService } from './payment-read.service.js';
     PublicAccessModule,
     SchedulingModule,
     MediaModule,
+    RefundCommandsModule,
   ],
   controllers: [
     PaymentAttemptController,

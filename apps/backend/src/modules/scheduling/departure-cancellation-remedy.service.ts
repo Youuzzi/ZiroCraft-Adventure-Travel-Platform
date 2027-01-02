@@ -9,13 +9,11 @@ import type { PrismaService } from '@zirocraft/database';
 import type { AuditRequestContext } from '../../common/request-context.js';
 import { AuditService } from '../identity-access/audit/audit.service.js';
 import { OutboxService } from '../outbox/outbox.service.js';
-import { allocateRefundSourcesFifo } from '../refund/source-allocation.js';
-import { moneyToMinorUnits } from '../refund/calculation.js';
 import {
   h3PaymentDeadlineJakarta,
   isRescheduleTargetAtOrWithinH3,
 } from '../booking/calendar-policy.js';
-import { PaymentAllocationService } from '../payment/allocation.service.js';
+import { OperatorCancellationRefundCommandService } from '../payment/operator-cancellation-refund-command.service.js';
 import { CapacityAllocationService } from './capacity-allocation.service.js';
 import type {
   OfferReplacementDepartureDto,
@@ -52,22 +50,14 @@ type RemedyRow = {
   booking_status: string;
   payment_plan: string;
 };
-type SourceRow = {
-  transaction_id: string;
-  received_at: Date;
-  net_allocated: string;
-  reserved: string;
-};
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REFUND_RESERVING_STATUSES = ['REQUESTED', 'APPROVED', 'PROCESSING', 'PAID'];
 
 @Injectable()
 export class DepartureCancellationRemedyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly capacity: CapacityAllocationService,
-    private readonly payments: PaymentAllocationService,
+    private readonly operatorRefunds: OperatorCancellationRefundCommandService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
   ) {}
@@ -276,29 +266,18 @@ export class DepartureCancellationRemedyService {
           throw new ConflictException({
             code: 'OPERATOR_RESCHEDULE_TARGET_MEETING_POINT_MISMATCH',
           });
-        const obligation = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'SELECT id::text AS id FROM payment_obligations WHERE booking_id = $1::uuid FOR UPDATE',
-          remedy.booking_id,
-        );
-        if (!obligation[0]) throw new ConflictException({ code: 'PAYMENT_OBLIGATION_NOT_FOUND' });
-        const shares = await this.payments.getRemainingActiveParticipantShares(
+        const paymentState = await this.operatorRefunds.getReschedulePaymentState(
           tx as never,
-          remedy.booking_id,
-        );
-        const remaining =
-          shares.find((item) => item.participantId === remedy.participant_id)?.amountMinor ?? 0n;
-        if (isRescheduleTargetAtOrWithinH3(target.starts_at, new Date()) && remaining > 0n)
-          throw new ConflictException({ code: 'BALANCE_PAYMENT_REQUIRED' });
-        const unresolved = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-          'SELECT attempt.id::text AS id FROM payment_attempts attempt LEFT JOIN payment_exceptions exception ' +
-            'ON exception.payment_attempt_id = attempt.id WHERE attempt.payment_obligation_id = (' +
-            "SELECT id FROM payment_obligations WHERE booking_id = $1::uuid) AND attempt.payment_stage = 'BALANCE' " +
-            'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = $2::uuid) ' +
-            "AND (attempt.status IN ('CREATING', 'PENDING', 'UNKNOWN') OR (attempt.status IN ('EXCEPTION', 'LATE_SUCCESS') AND (exception.status IS NULL OR exception.status NOT IN ('RESOLVED', 'REJECTED')))) LIMIT 1",
           remedy.booking_id,
           remedy.participant_id,
         );
-        if (unresolved[0]) throw new ConflictException({ code: 'PAYMENT_ATTEMPT_UNRESOLVED' });
+        if (
+          isRescheduleTargetAtOrWithinH3(target.starts_at, new Date()) &&
+          paymentState.remainingMinor > 0n
+        )
+          throw new ConflictException({ code: 'BALANCE_PAYMENT_REQUIRED' });
+        if (paymentState.unresolvedAttempt)
+          throw new ConflictException({ code: 'PAYMENT_ATTEMPT_UNRESOLVED' });
         const sequence = await tx.$queryRawUnsafe<Array<{ next_sequence: number }>>(
           'SELECT COALESCE(MAX(assignment_sequence), 0)::integer + 1 AS next_sequence ' +
             'FROM booking_participant_departure_assignments WHERE booking_participant_id = $1::uuid',
@@ -412,59 +391,19 @@ export class DepartureCancellationRemedyService {
     actorUserId: string,
     context: AuditRequestContext,
   ) {
-    const obligations = await tx.$queryRawUnsafe<Array<{ id: string; currency: string }>>(
-      'SELECT id::text AS id, currency FROM payment_obligations WHERE booking_id = $1::uuid FOR UPDATE',
-      remedy.booking_id,
-    );
-    const obligation = obligations[0];
-    if (!obligation) throw new ConflictException({ code: 'PAYMENT_OBLIGATION_NOT_FOUND' });
-    const unresolvedPayment = await tx.$queryRawUnsafe<Array<{ id: string }>>(
-      'SELECT attempt.id::text AS id FROM payment_attempts attempt LEFT JOIN payment_exceptions exception ' +
-        'ON exception.payment_attempt_id = attempt.id WHERE attempt.payment_obligation_id = $1::uuid ' +
-        'AND (attempt.booking_participant_id IS NULL OR attempt.booking_participant_id = $2::uuid) ' +
-        "AND (attempt.status IN ('CREATING', 'PENDING', 'UNKNOWN') OR (attempt.status IN ('EXCEPTION', 'LATE_SUCCESS') " +
-        "AND (exception.status IS NULL OR exception.status NOT IN ('RESOLVED', 'REJECTED')))) LIMIT 1",
-      obligation.id,
-      remedy.participant_id,
-    );
-    if (unresolvedPayment[0]) throw new ConflictException({ code: 'PAYMENT_ATTEMPT_UNRESOLVED' });
-    await tx.$queryRawUnsafe(
-      'SELECT pt.id FROM payment_transactions pt JOIN payment_transaction_participant_allocations allocation ' +
-        'ON allocation.payment_transaction_id = pt.id WHERE pt.booking_id = $1::uuid ' +
-        'AND allocation.booking_participant_id = $2::uuid ORDER BY pt.id FOR UPDATE OF pt',
-      remedy.booking_id,
-      remedy.participant_id,
-    );
-    await tx.$queryRawUnsafe(
-      'SELECT allocation.id FROM payment_transaction_participant_allocations allocation ' +
-        'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ORDER BY allocation.id FOR UPDATE',
-      remedy.booking_id,
-      remedy.participant_id,
-    );
-    const previousRefunds = await tx.$queryRawUnsafe<Array<{ id: string; status: string }>>(
-      'SELECT id::text AS id, status FROM refunds WHERE booking_participant_id = $1::uuid ORDER BY id FOR UPDATE',
-      remedy.participant_id,
-    );
-    if (previousRefunds.some((item) => REFUND_RESERVING_STATUSES.includes(item.status)))
-      throw new ConflictException({ code: 'REFUND_ALREADY_RESERVED_FOR_PARTICIPANT' });
-    await tx.$queryRawUnsafe(
-      'SELECT adjustment.id FROM payment_allocation_adjustments adjustment ' +
-        'JOIN payment_transaction_participant_allocations allocation ON allocation.id = adjustment.allocation_id ' +
-        'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ORDER BY adjustment.id FOR UPDATE OF adjustment',
-      remedy.booking_id,
-      remedy.participant_id,
-    );
-    const paidRows = await tx.$queryRawUnsafe<Array<{ paid_share: string }>>(
-      'SELECT COALESCE(SUM(allocation.allocated_amount + COALESCE(adjustments.net_delta, 0)), 0)::numeric(14,2)::text AS paid_share ' +
-        'FROM payment_transaction_participant_allocations allocation LEFT JOIN LATERAL (' +
-        'SELECT SUM(amount_delta) AS net_delta FROM payment_allocation_adjustments WHERE allocation_id = allocation.id) adjustments ON TRUE ' +
-        'WHERE allocation.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid',
-      remedy.booking_id,
-      remedy.participant_id,
-    );
-    const paidShare = paidRows[0]?.paid_share ?? '0.00';
-    const paidMinor = moneyToMinorUnits(paidShare);
-    if (paidMinor < 0n) throw new ConflictException({ code: 'PARTICIPANT_PAID_SHARE_INVALID' });
+    const refundInput = {
+      bookingId: remedy.booking_id,
+      participantId: remedy.participant_id,
+      participantReference: remedy.participant_reference,
+      remedyId: remedy.id,
+      actorUserId,
+      reason,
+    };
+    const preparedRefund = await this.operatorRefunds.prepareFullPaidShareRefund(tx as never, {
+      bookingId: remedy.booking_id,
+      participantId: remedy.participant_id,
+    });
+    const { paidShare, currency, hasCash } = preparedRefund;
 
     const transition = await tx.$queryRawUnsafe<Array<{ id: string }>>(
       'UPDATE departure_cancellation_participant_remedies SET status = $2, remedy_choice = $3, ' +
@@ -473,7 +412,7 @@ export class DepartureCancellationRemedyService {
         "response_recorded_at = CASE WHEN $4 = 'DECLINE' THEN clock_timestamp() ELSE NULL END " +
         'WHERE id = $1::uuid AND status = $6 RETURNING id::text AS id',
       remedy.id,
-      paidMinor === 0n ? 'NO_CASH' : 'REFUND_REQUESTED',
+      hasCash ? 'REFUND_REQUESTED' : 'NO_CASH',
       choice === 'DECLINE' ? 'OPERATOR_RESCHEDULE' : 'FULL_REFUND',
       choice,
       actorUserId,
@@ -490,84 +429,30 @@ export class DepartureCancellationRemedyService {
     if (!participantUpdate[0])
       throw new ConflictException({ code: 'DEPARTURE_CANCELLATION_PARTICIPANT_CHANGED' });
 
-    let refundId: string | null = null;
-    let sourceAllocations: Array<{ paymentTransactionId: string; sourceAmount: string }> = [];
-    if (paidMinor > 0n) {
-      const sourceRows = await tx.$queryRawUnsafe<SourceRow[]>(
-        'SELECT pt.id::text AS transaction_id, pt.received_at, ' +
-          '(allocation.allocated_amount + COALESCE(adjustments.net_delta, 0))::numeric(14,2)::text AS net_allocated, ' +
-          'COALESCE(reservations.reserved, 0)::numeric(14,2)::text AS reserved ' +
-          'FROM payment_transactions pt JOIN payment_transaction_participant_allocations allocation ON allocation.payment_transaction_id = pt.id ' +
-          'LEFT JOIN LATERAL (SELECT SUM(amount_delta) AS net_delta FROM payment_allocation_adjustments WHERE allocation_id = allocation.id) adjustments ON TRUE ' +
-          'LEFT JOIN LATERAL (SELECT SUM(source.source_amount) AS reserved FROM refund_payment_transaction_sources source ' +
-          'JOIN refunds refund ON refund.id = source.refund_id WHERE source.payment_transaction_id = pt.id ' +
-          'AND refund.booking_participant_id = $2::uuid AND refund.status = ANY($3::varchar[])) reservations ON TRUE ' +
-          'WHERE pt.booking_id = $1::uuid AND allocation.booking_participant_id = $2::uuid ' +
-          'AND allocation.currency = $4::char(3) ORDER BY pt.received_at, pt.id',
-        remedy.booking_id,
-        remedy.participant_id,
-        REFUND_RESERVING_STATUSES,
-        obligation.currency,
-      );
-      try {
-        sourceAllocations = allocateRefundSourcesFifo(
-          paidShare,
-          sourceRows.map((row) => ({
-            paymentTransactionId: row.transaction_id,
-            receivedAt: row.received_at,
-            netAllocatedAmount: row.net_allocated,
-            reservedAmount: row.reserved,
-          })),
-        );
-      } catch {
-        throw new ConflictException({ code: 'REFUND_SOURCE_BALANCE_INSUFFICIENT' });
-      }
-      refundId = randomUUID();
-      await tx.$executeRawUnsafe(
-        'INSERT INTO refunds (id, booking_id, booking_participant_id, payment_obligation_id, departure_cancellation_remedy_id, ' +
-          'requested_by_type, requested_by_user_id, requested_amount, currency, reason, status, requested_at) ' +
-          "VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 'ADMIN', $6::uuid, $7::numeric, $8, $9, 'REQUESTED', clock_timestamp())",
-        refundId,
-        remedy.booking_id,
-        remedy.participant_id,
-        obligation.id,
-        remedy.id,
-        actorUserId,
-        paidShare,
-        obligation.currency,
-        reason,
-      );
-      for (const allocation of sourceAllocations) {
-        await tx.$executeRawUnsafe(
-          'INSERT INTO refund_payment_transaction_sources (refund_id, payment_transaction_id, source_amount, currency) ' +
-            'VALUES ($1::uuid, $2::uuid, $3::numeric, $4)',
-          refundId,
-          allocation.paymentTransactionId,
-          allocation.sourceAmount,
-          obligation.currency,
-        );
-      }
-    }
+    const { refundId, sourceCount } = await this.operatorRefunds.createFullPaidShareRefund(
+      tx as never,
+      refundInput,
+      preparedRefund,
+    );
+
     const result = {
       eventId: remedy.event_id,
       participantReference: remedy.participant_reference,
-      status: paidMinor === 0n ? 'NO_CASH' : 'REFUND_REQUESTED',
+      status: hasCash ? 'REFUND_REQUESTED' : 'NO_CASH',
       remedyChoice: choice === 'DECLINE' ? 'OPERATOR_RESCHEDULE' : 'FULL_REFUND',
       participantResponse: choice === 'DECLINE' ? 'DECLINED' : null,
       refundId,
       requestedAmount: paidShare,
-      currency: obligation.currency.trim(),
-      sourceCount: sourceAllocations.length,
+      currency,
+      sourceCount,
     };
-    const eventResolved =
-      paidMinor === 0n ? await this.resolveEventIfComplete(tx, remedy.event_id) : false;
+    const eventResolved = !hasCash ? await this.resolveEventIfComplete(tx, remedy.event_id) : false;
     await this.audit.record(tx, {
       actorType: 'HUMAN',
       actorUserId,
-      action:
-        paidMinor === 0n
-          ? 'DEPARTURE_CANCELLATION_NO_CASH_RECORDED'
-          : 'DEPARTURE_CANCELLATION_FULL_REFUND_REQUESTED',
+      action: !hasCash
+        ? 'DEPARTURE_CANCELLATION_NO_CASH_RECORDED'
+        : 'DEPARTURE_CANCELLATION_FULL_REFUND_REQUESTED',
       entityType: 'DEPARTURE_CANCELLATION_PARTICIPANT_REMEDY',
       entityId: remedy.id,
       outcome: 'SUCCESS',
@@ -580,28 +465,12 @@ export class DepartureCancellationRemedyService {
         participantReference: remedy.participant_reference,
         refundId,
         paidShare,
-        currency: obligation.currency.trim(),
-        sourceCount: sourceAllocations.length,
+        currency,
+        sourceCount,
         choice,
         eventResolved,
       },
     });
-    if (refundId) {
-      await this.outbox.enqueue(tx, {
-        deduplicationKey: `payment.refund.requested:${refundId}`,
-        eventType: 'payment.refund.requested.v1',
-        eventVersion: 1,
-        aggregateType: 'REFUND',
-        aggregateId: refundId,
-        payload: {
-          refundId,
-          bookingId: remedy.booking_id,
-          participantId: remedy.participant_id,
-          participantReference: remedy.participant_reference,
-          departureCancellationRemedyId: remedy.id,
-        },
-      });
-    }
     await this.save(tx, scope, key, requestHash, remedy.id, result);
     return result;
   }

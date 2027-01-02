@@ -9,10 +9,10 @@ import { OutboxModule } from '../outbox/outbox.module.js';
 import { DepartureCancellationController } from './departure-cancellation.controller.js';
 import { DepartureCancellationService } from './departure-cancellation.service.js';
 import { DepartureCancellationRemedyService } from './departure-cancellation-remedy.service.js';
-import { PaymentAllocationService } from '../payment/allocation.service.js';
+import { RefundCommandsModule } from '../payment/refund-commands.module.js';
 
 @Module({
-  imports: [IdentityAccessModule, OutboxModule],
+  imports: [IdentityAccessModule, OutboxModule, RefundCommandsModule],
   controllers: [
     DepartureManagementController,
     DepartureCancellationController,
@@ -24,7 +24,6 @@ import { PaymentAllocationService } from '../payment/allocation.service.js';
     DepartureCancellationRemedyService,
     DeparturePublicService,
     CapacityAllocationService,
-    PaymentAllocationService,
   ],
   exports: [DeparturePublicService, CapacityAllocationService],
 })
