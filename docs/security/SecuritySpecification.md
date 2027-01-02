@@ -518,7 +518,6 @@ Recovery rotation dibatasi ke current-user self scope dan step-up TOTP terbaru.
 - Perubahan permission memerlukan fresh step-up, reason, Idempotency-Key, pemeriksaan delegation ceiling, dan AuditEvent atomik. Revoke efektif pada request berikutnya; histori grant/revoke tetap tersimpan.
 - Penghapusan akun tidak menghapus AuditEvent atau data transaksi yang harus dipertahankan. Untuk staf yang keluar, suspend/disable dan revoke seluruh session adalah tindakan utama; histori aktor tetap dapat ditelusuri.
 
-
 ## 12. Pengujian PostgreSQL dan keamanan yang diwajibkan
 
 - TOTP valid/invalid/window boundaries.
