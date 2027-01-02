@@ -16,8 +16,87 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    name: Auto-format repository
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'Youuzzi'
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install pinned Rush
+        run: npm install --global @microsoft/rush@5.182.1
+
+      - name: Cache Rush PNPM store
+        uses: actions/cache@v4
+        with:
+          path: common/temp/pnpm-store
+          key: ${{ runner.os }}-rush-pnpm-${{ hashFiles('common/config/rush/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-rush-pnpm-
+
+      - name: Install dependencies through Rush
+        run: rush install
+
+      - name: Apply repository formatting
+        run: rush format:write
+
+      - name: Verify formatting and whitespace
+        run: |
+          rush format:check
+          git diff --check
+
+      - name: Commit formatting changes
+        id: commit
+        shell: bash
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Repository is already formatted."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "style: auto-format repository"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push formatting commit and restart this CI on the updated head
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        shell: bash
+        run: |
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$HEAD_REF"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$HEAD_REF"
+
   quality:
     name: Build, lint, typecheck and test
+    needs: format
+    if: always() && (needs.format.result == 'success' || needs.format.result == 'skipped') && needs.format.outputs.changed != 'true'
     runs-on: ubuntu-24.04
     services:
       postgres:
