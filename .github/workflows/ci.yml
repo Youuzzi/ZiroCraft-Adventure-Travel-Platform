@@ -168,6 +168,52 @@ jobs:
         working-directory: packages/database
         run: rushx prisma:preflight:legacy-workflow-removal
 
+      - name: Verify legacy workflow preflight blocks populated existing databases
+        shell: bash
+        run: |
+          test_db="nun_legacy_preflight_${GITHUB_RUN_ID}"
+          createdb --owner=ci "$test_db"
+          trap 'dropdb --if-exists "$test_db"' EXIT
+          test_database_url="postgresql://ci:ci@localhost:5432/$test_db"
+
+          psql "$test_database_url" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public."_prisma_migrations" (
+            migration_name VARCHAR(255) NOT NULL,
+            finished_at TIMESTAMPTZ
+          );
+          INSERT INTO public."_prisma_migrations" (migration_name, finished_at)
+          VALUES ('20261205080000_initial_schema', now());
+
+          CREATE TABLE public.departure_history_participants (id INTEGER);
+          CREATE TABLE public.departure_history_records (id INTEGER);
+          CREATE TABLE public.checklist_records (id INTEGER);
+          CREATE TABLE public.crew_assignments (id INTEGER);
+          CREATE TABLE public.operational_notes (id INTEGER);
+          CREATE TABLE public.trip_executions (id INTEGER);
+          CREATE TABLE public.checklist_items (id INTEGER);
+          CREATE TABLE public.operational_checklists (id INTEGER);
+          SQL
+
+          psql "$test_database_url" -v ON_ERROR_STOP=1 \
+            -f packages/database/prisma/preflight/legacy_workflow_removal_preflight.sql
+
+          psql "$test_database_url" -v ON_ERROR_STOP=1 \
+            -c "INSERT INTO public.operational_notes (id) VALUES (1)"
+
+          set +e
+          preflight_output="$(psql "$test_database_url" -v ON_ERROR_STOP=1 \
+            -f packages/database/prisma/preflight/legacy_workflow_removal_preflight.sql 2>&1)"
+          preflight_status=$?
+          set -e
+
+          if [ "$preflight_status" -eq 0 ] || ! grep -Fq "contains 1 row(s)" <<< "$preflight_output"; then
+            echo "$preflight_output" >&2
+            echo "Expected legacy workflow preflight to reject populated data." >&2
+            exit 1
+          fi
+
+          echo "Legacy workflow preflight correctly rejected populated legacy data."
+
       - name: Apply migrations to PostgreSQL 18.7
         working-directory: packages/database
         run: rushx prisma:migrate:deploy
