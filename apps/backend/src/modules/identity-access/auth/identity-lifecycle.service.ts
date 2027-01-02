@@ -678,9 +678,7 @@ export class IdentityLifecycleService {
     const normalizedEmail = email.toLowerCase();
     const displayName = input.displayName?.trim() || email;
     const reason = input.reason.trim();
-    const permissionCodes = [
-      ...new Set((input.permissionCodes ?? []).map((code) => code.trim())),
-    ]
+    const permissionCodes = [...new Set((input.permissionCodes ?? []).map((code) => code.trim()))]
       .filter(Boolean)
       .sort();
     if (
