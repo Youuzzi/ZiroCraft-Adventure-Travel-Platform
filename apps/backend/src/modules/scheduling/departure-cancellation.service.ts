@@ -77,6 +77,7 @@ export class DepartureCancellationService {
         eligibility_status: string;
         status: string;
         remedy_choice: string | null;
+        target_departure_id: string | null;
         target_departure_reference: string | null;
         target_starts_at: Date | null;
         participant_response: string | null;
@@ -85,7 +86,7 @@ export class DepartureCancellationService {
       }>
     >(
       'SELECT remedy.id::text AS id, participant.participant_reference, booking.booking_reference, participant.status AS participant_status, ' +
-        'remedy.eligibility_status, remedy.status, remedy.remedy_choice, target.departure_reference AS target_departure_reference, ' +
+        'remedy.eligibility_status, remedy.status, remedy.remedy_choice, target.id::text AS target_departure_id, target.departure_reference AS target_departure_reference, ' +
         'target.starts_at AS target_starts_at, remedy.participant_response, remedy.response_recorded_at, remedy.updated_at ' +
         'FROM departure_cancellation_participant_remedies remedy ' +
         'JOIN booking_participants participant ON participant.id = remedy.booking_participant_id AND participant.booking_id = remedy.booking_id ' +
@@ -114,6 +115,7 @@ export class DepartureCancellationService {
         eligibilityStatus: remedy.eligibility_status,
         status: remedy.status,
         remedyChoice: remedy.remedy_choice,
+        targetDepartureId: remedy.target_departure_id,
         targetDepartureReference: remedy.target_departure_reference,
         targetStartsAt: remedy.target_starts_at?.toISOString() ?? null,
         participantResponse: remedy.participant_response,
