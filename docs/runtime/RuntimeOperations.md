@@ -2127,6 +2127,46 @@ Nilai berikut dipilih dan disetujui pada tingkat instalasi/deployment; daftar in
 
 Rincian kebijakan dan kontrak teknis tidak disalin di sini. Dokumen ini hanya mengatur urutan deployment, pemeriksaan operasional, dan bukti kesiapan.
 
+## Deployment Setup, First Owner activation, dan pemulihan Operator
+
+Bagian ini menetapkan prosedur operasional target untuk setiap instalasi NUN. Deployment Operator adalah identitas deployment terpisah dari Owner/Admin CMS; autentikasi Operator tidak memberikan akses ke data bisnis atau hak maintenance database secara implisit.
+
+### Provisioning Deployment Operator
+
+1. Verifikasi installation reference, domain canonical, target database, dan identitas deployment yang menjalankan provisioning.
+2. Provision satu akun Operator individual melalui proses deployment tepercaya. Tidak ada public registration, default credential, shared account, atau secret yang ditanam pada source code.
+3. Daftarkan passkey utama dan credential cadangan pada authenticator berbeda. Pastikan user verification diwajibkan dan RP ID/origin cocok dengan domain instalasi.
+4. Verifikasi akses ke route tetap `/cms/system-setup`; URL bukan secret dan tidak boleh dianggap sebagai kontrol akses.
+5. Catat actor, installation reference, credential registration, dan operation reference tanpa menyimpan raw assertion atau private key.
+
+### Aktivasi First Owner oleh client
+
+1. Deployment Operator masuk ke `/cms/system-setup` dengan passkey dan memeriksa status instalasi.
+2. Sistem memastikan belum ada First Owner/activation completion, tidak ada proses aktivasi bersamaan, dan database/install reference cocok.
+3. Operator membuat activation credential. Raw code ditampilkan sekali, disimpan oleh Operator secara aman, dan disampaikan ke client melalui kanal aman terpisah dari URL CMS.
+4. Client membuka CMS, memasukkan code, nama, email, dan password yang dibuat sendiri.
+5. Sistem mengirim verifikasi ke email client. Client menyelesaikan verifikasi email dan enrollment MFA.
+6. Finalisasi secara atomik mengonsumsi code, mengaktifkan User role OWNER, menetapkan permanent bootstrap marker, menulis AuditEvent, dan mengirim notification Outbox. Concurrency hanya boleh menghasilkan satu Owner.
+7. Operator menerima status aktivasi berhasil tanpa credential atau password. Aktivasi First Owner ditutup permanen setelah marker tersimpan.
+8. Code expired/lost/leaked harus dicabut dan diterbitkan ulang oleh Operator terotorisasi. Jangan menyediakan public recovery endpoint.
+
+### Undangan Admin
+
+1. Owner membuka User Management, memasukkan nama dan email Admin, lalu memilih permission awal dari katalog delegable.
+2. Server memvalidasi delegation ceiling dan membuat User INVITED, role ADMIN, permission awal, invitation email Outbox, dan AuditEvent dalam satu transaksi.
+3. Sistem mengirim undangan melalui email saja. Tidak ada WhatsApp fallback atau pengiriman credential melalui WhatsApp.
+4. Admin memverifikasi email, menetapkan password sendiri, dan menyelesaikan MFA sebelum akun ACTIVE.
+5. Owner memantau status INVITED/ACTIVE/SUSPENDED/DISABLED di CMS dan menerima konfirmasi melalui CMS/email. Perubahan permission berikutnya memakai step-up, reason, idempotency, dan audit.
+6. Jika Admin keluar, Owner suspend/disable akun dan mencabut seluruh sesi. AuditEvent dan histori transaksi tetap dipertahankan.
+
+### Recovery dan incident response Deployment Operator
+
+- Kehilangan satu perangkat: revoke credential perangkat dan session yang terkait; gunakan credential cadangan, lalu daftarkan pengganti.
+- Kehilangan seluruh authenticator: tidak ada email-only reset, public recovery, atau MFA bypass. Verifikasi otoritas melalui bukti kepemilikan/otorisasi deployment yang disiapkan sebelum insiden dan kanal independen. Untuk Operator tunggal, runbook tidak boleh mengasumsikan approver kedua yang tidak ada; ketika tim berkembang, dual control dapat diberlakukan untuk operasi berisiko tinggi.
+- Setelah recovery, cabut seluruh credential/session lama, wajibkan enrollment passkey baru, tinjau audit, dan kirim notifikasi out-of-band.
+- Setelah restore database, cabut seluruh session dari snapshot sebelum membuka autentikasi. Verifikasi First Owner marker, Operator, passkey credential, installation binding, dan status activation credential dari sumber operasional tepercaya. Jika tidak dapat dipastikan, akses istimewa tetap ditutup.
+- Jika otoritas tidak dapat diverifikasi, recovery ditolak. Jangan membuat akun dummy, mengubah password langsung di database, atau menghapus histori audit.
+
 ## Keputusan Owner — RBAC per akun, Audit Log, Finance, Trip ON/OFF, dan go-live
 
 - Role manusia V1 tetap hanya OWNER dan ADMIN. Owner menetapkan permission granular per akun ADMIN; Admin A dan Admin B dapat memiliki hak berbeda. Pernyataan lama tentang mapping ADMIN seragam untuk semua akun dinyatakan digantikan. Tidak dibuat role manusia baru per staf.
