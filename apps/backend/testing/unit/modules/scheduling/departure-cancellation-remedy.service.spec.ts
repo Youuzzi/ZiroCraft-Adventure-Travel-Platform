@@ -12,6 +12,7 @@ const sourceDepartureId = '00000000-0000-4000-8000-000000000405';
 const sourceAssignmentId = '00000000-0000-4000-8000-000000000406';
 const obligationId = '00000000-0000-4000-8000-000000000407';
 const actorId = '00000000-0000-4000-8000-000000000408';
+const verificationId = '00000000-0000-4000-8000-000000000414';
 const transactionId = '00000000-0000-4000-8000-000000000409';
 
 function remedyRow(status = 'PENDING') {
@@ -51,6 +52,8 @@ describe('DepartureCancellationRemedyService', () => {
         if (sql.includes("UPDATE booking_participants SET status = 'CANCELLED'"))
           sequence.push('participant');
         if (sql.includes('FROM idempotency_records')) return [];
+        if (sql.includes('UPDATE departure_cancellation_participant_verifications'))
+          return [{ id: verificationId }];
         if (sql.includes('FROM departure_cancellation_participant_remedies remedy'))
           return [remedyRow()];
         if (sql.includes('FROM payment_obligations WHERE booking_id'))
@@ -112,7 +115,7 @@ describe('DepartureCancellationRemedyService', () => {
         choice: 'FULL_REFUND',
         reason: 'Participant confirmed refund after identity verification.',
         expectedUpdatedAt: '2027-01-02T03:00:00.000Z',
-        participantVerified: true,
+        verificationId,
       },
       'departure-refund-key-0001',
       actorId,
@@ -126,6 +129,11 @@ describe('DepartureCancellationRemedyService', () => {
       sourceCount: 2,
     });
     expect(writes.some((item) => item.sql.includes('INSERT INTO refunds'))).toBe(true);
+    expect(
+      tx.$queryRawUnsafe.mock.calls.some((call) =>
+        String(call[0]).includes('UPDATE departure_cancellation_participant_verifications'),
+      ),
+    ).toBe(true);
     expect(
       writes.filter((item) => item.sql.includes('INSERT INTO refund_payment_transaction_sources')),
     ).toHaveLength(2);
