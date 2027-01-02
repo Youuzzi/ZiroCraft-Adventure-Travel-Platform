@@ -172,8 +172,9 @@ jobs:
         shell: bash
         run: |
           test_db="nun_legacy_preflight_${GITHUB_RUN_ID}"
-          createdb --owner=ci "$test_db"
-          trap 'dropdb --if-exists "$test_db"' EXIT
+          export PGPASSWORD=ci
+          createdb --host=localhost --port=5432 --username=ci --owner=ci "$test_db"
+          trap 'dropdb --if-exists --host=localhost --port=5432 --username=ci "$test_db"' EXIT
           test_database_url="postgresql://ci:ci@localhost:5432/$test_db"
 
           psql "$test_database_url" -v ON_ERROR_STOP=1 <<'SQL'
