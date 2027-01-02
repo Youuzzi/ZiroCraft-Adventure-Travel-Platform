@@ -24,6 +24,7 @@ import { CsrfGuard } from '../identity-access/security/csrf.guard.js';
 import {
   CancelDepartureDto,
   OfferReplacementDepartureDto,
+  RecordDepartureCancellationVerificationDto,
   RecordDepartureCancellationChoiceDto,
 } from './departure-cancellation.dto.js';
 import { DepartureCancellationService } from './departure-cancellation.service.js';
@@ -64,6 +65,28 @@ export class DepartureCancellationController {
   @RequirePermissions('scheduling.departure.read')
   getCancellation(@Param('departureId') departureId: string) {
     return this.cancellations.getCancellation(departureId);
+  }
+
+  @Post('cancellations/:eventId/participants/:participantReference/verification')
+  @Header('Cache-Control', 'private, no-store')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(StepUpGuard, CsrfGuard)
+  @RequirePermissions('scheduling.departure.cancel')
+  @RequireStepUp(300)
+  recordParticipantVerification(
+    @Param('eventId') eventId: string,
+    @Param('participantReference') participantReference: string,
+    @Body() body: RecordDepartureCancellationVerificationDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: ApiRequest,
+  ) {
+    return this.remedies.recordVerification(
+      eventId,
+      participantReference,
+      body,
+      user.userId,
+      auditRequestContext(request),
+    );
   }
 
   @Post('cancellations/:eventId/participants/:participantReference/replacement-offer')
