@@ -164,6 +164,10 @@ jobs:
         working-directory: packages/database
         run: rushx prisma:generate
 
+      - name: Preflight legacy workflow data before migrations
+        working-directory: packages/database
+        run: rushx prisma:preflight:legacy-workflow-removal
+
       - name: Apply migrations to PostgreSQL 18.7
         working-directory: packages/database
         run: rushx prisma:migrate:deploy
