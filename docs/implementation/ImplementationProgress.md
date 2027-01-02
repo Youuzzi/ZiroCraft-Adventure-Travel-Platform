@@ -9,9 +9,11 @@
 - Repository: `Youuzzi/ZiroCraft-Adventure-Travel-Platform`.
 - Branch aktif: `remediation/audit-findings-2026-12-20`.
 - PR #177 tetap **OPEN / DRAFT**, base `main`; tidak di-merge dan tidak ada perubahan ke `main`.
-- Remote PR head pada verifikasi 2027-01-02: `933bd9bd9470a8ae2b79d86149e73da9174d2c80`.
-- CI run `53271574837` / workflow #5749 pada SHA `92aa57ca2e3f3748ca416fc735af733846dca6d9` berstatus **SUCCESS**. CI run `53295655084` pada exact PR head `933bd9bd9470a8ae2b79d86149e73da9174d2c80` selesai **FAILURE** hanya pada `rush format:check`; Prettier menandai `identity-lifecycle.service.ts`, `APIContracts.md`, dan `ImplementationProgress.md`. Seluruh migration/schema checks PostgreSQL 18.7, lint, API/web build, browser E2E yang terdaftar, encrypted backup/restore runtime checks, typecheck, dan full Rush tests berhasil. Perbaikan tiga file tersebut sedang disiapkan; CI belum hijau.
-- Hasil CI di atas membuktikan pipeline pada exact SHA itu lulus. Hasil tersebut **bukan** bukti UAT pada database klien terisi, deployment produksi, atau semua acceptance bisnis sudah terpenuhi.
+- PR head sebelum pekerjaan P0 preflight: `4bb701c3ab1994f90337655de6608258446ec88a`; CI #5777 (`53300236893`) pada exact SHA tersebut **SUCCESS** dengan job Auto-format repository dan Build/lint/typecheck/test sama-sama sukses.
+- Pekerjaan P0 legacy-data preflight menambahkan command read-only `rushx prisma:preflight:legacy-workflow-removal`, runbook wajib sebelum `prisma migrate deploy`, serta step CI sebelum migration. Commit pekerjaan: `05f19dc773ab781c38b32e037a53477763cf2805`, `9842ca4864616ee48d25e7758de32aef7fbded1f`, `5e202d173149c7ee3c641c28399285a685d2f2e9`, dan `b071a749d69a19589abe5196670bbde313d2cdac`. Branch head saat catatan ini ditulis: `b071a749d69a19589abe5196670bbde313d2cdac`; CI exact-head masih menunggu hasil.
+- Preflight memeriksa migration history, keberadaan delapan tabel legacy, row count, retained-table foreign keys, dan dependent views. Fresh database dan migration yang sudah selesai dilewati; database existing dengan data legacy atau schema/dependency yang tidak konsisten berhenti fail-closed. Command tidak mengarsipkan, mengubah, atau menghapus data.
+- Migration historis tetap tidak diubah; migration itu sendiri masih hanya mencatat row count sebelum DROP TABLE. Karena itu prosedur deployment wajib menjalankan preflight baru sebelum migration. Jika ada row legacy, pekerjaan tetap BLOCKED sampai Owner menentukan disposition data dan bukti backup/arsip; tidak ada asumsi bahwa persetujuan menghapus workflow juga mengizinkan penghapusan data.
+- Hasil CI sebelumnya bukan bukti UAT pada database klien terisi, deployment produksi, atau semua acceptance bisnis sudah terpenuhi.
 - Audit ini membaca snapshot remote GitHub. Working tree lokal pengguna tidak diperiksa dalam checkpoint ini; jangan menyatakan local/remote clean atau synced tanpa pemeriksaan lokal yang baru.
 - PR berisi sekitar 859 file berubah dan perbandingan terhadap `main` sekitar 2.681 commit ahead / 0 behind pada saat audit. Ukuran PR membuat review perlu dilakukan per workstream dan tidak boleh disamakan dengan tingkat kematangan semua modul.
 
@@ -63,7 +65,7 @@
 - CI #5749 menerapkan migration pada PostgreSQL 18.7 dan menjalankan schema/catalog checks. Dengan demikian klaim historis “migration belum pernah diterapkan di PostgreSQL” sudah tidak berlaku untuk CI database bersih.
 - Migration `20270102100000_remove_approved_legacy_operational_workflows` dan `20270102120000_participant_operator_cancellation_remedies` berada pada branch dan masuk jalur migration CI.
 - Migration operator remedy mendapat pemeriksaan schema catalog, tetapi belum ada behavior/concurrency integration suite khusus untuk seluruh lifecycle operator cancellation.
-- **Risiko data legacy:** migration penghapusan workflow lama menghitung jumlah row dan menulis notice sebelum DROP TABLE; notice tersebut tidak dengan sendirinya menghentikan migration ketika tabel berisi data. Sebelum migration dipakai pada database klien terisi, pastikan disposition data (arsip/retensi/penghapusan yang disetujui) dan buat preflight yang fail-safe sesuai kebijakan Owner. Tidak boleh mengasumsikan persetujuan menghapus workflow sama dengan persetujuan menghapus seluruh data historis.
+- **Risiko data legacy:** migration penghapusan workflow lama menghitung jumlah row dan menulis notice sebelum DROP TABLE; notice tersebut tidak dengan sendirinya menghentikan migration ketika tabel berisi data. Preflight fail-closed kini tersedia melalui `rushx prisma:preflight:legacy-workflow-removal` dan diwajibkan sebelum `prisma migrate deploy`; validasi exact-head CI masih menunggu. Pada instalasi yang berisi row legacy, deployment tetap BLOCKED sampai Owner menyetujui disposition dan backup/arsip terverifikasi. Tidak boleh mengasumsikan persetujuan menghapus workflow sama dengan persetujuan menghapus seluruh data historis.
 - Jangan mengubah migration historis yang sudah diterapkan. Perbaikan harus forward-only, tanpa CASCADE, dengan preflight dan test pada database disposable/terisolasi; jangan reset/drop database pengguna.
 
 ### Frontend, test coverage, dan journey
@@ -90,7 +92,7 @@
 
 ### Prioritas tindak lanjut
 
-1. **P0 — Migration legacy data disposition:** pastikan data lama tidak dihapus tanpa arsip/persetujuan eksplisit; preflight harus fail-safe pada database berisi data.
+1. **P0 — Migration legacy data disposition:** command preflight read-only dan runbook fail-closed sudah ditambahkan; exact-head CI masih menunggu. Data legacy non-empty tetap memerlukan keputusan Owner tentang arsip/retensi/penghapusan dan bukti backup sebelum migration dijalankan.
 2. **P1 — Operator cancellation safety:** ikat verifikasi peserta ke participant/action/Departure; lengkapi REVIEW_REQUIRED Admin workflow; tambahkan PostgreSQL behavior/concurrency tests.
 3. **P1 — Cancellation event delivery:** putuskan dan implementasikan consumer Outbox yang sesuai, atau dokumentasikan secara eksplisit bahwa delivery belum otomatis.
 4. **P1 — Booking/Participant retention:** implementasikan worker sesuai policy, dengan financial/legal guards dan fail-closed behavior.
