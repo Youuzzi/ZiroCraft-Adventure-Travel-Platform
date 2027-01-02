@@ -21,12 +21,15 @@ type Remedy = {
   eligibilityStatus: string;
   status: string;
   remedyChoice: string | null;
+  targetDepartureId: string | null;
   targetDepartureReference: string | null;
   targetStartsAt: string | null;
   participantResponse: string | null;
   responseRecordedAt: string | null;
   updatedAt: string;
 };
+type VerificationAction = 'OFFER_REPLACEMENT' | 'FULL_REFUND' | 'ACCEPT' | 'DECLINE';
+
 type Cancellation = {
   event: {
     eventId: string;
@@ -40,6 +43,10 @@ type Cancellation = {
   };
   remedies: Remedy[];
 };
+
+function verificationKey(remedy: Remedy, action: VerificationAction, targetDepartureId?: string) {
+  return `${remedy.remedyId}:${action}:${targetDepartureId ?? 'none'}`;
+}
 
 function message(error: unknown) {
   return error instanceof ApiError
@@ -67,7 +74,9 @@ export function DepartureCancellationWorkspace() {
   const [replacementByParticipant, setReplacementByParticipant] = useState<Record<string, string>>(
     {},
   );
-  const [verified, setVerified] = useState(false);
+  const [verificationIds, setVerificationIds] = useState<
+    Record<string, { verificationId: string; expiresAt: string }>
+  >({});
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -108,6 +117,7 @@ export function DepartureCancellationWorkspace() {
   async function selectDeparture(id: string) {
     setSelectedId(id);
     setCancellation(null);
+    setVerificationIds({});
     setNotice('');
     setError('');
     const departure = departures.find((item) => item.id === id);
@@ -139,9 +149,64 @@ export function DepartureCancellationWorkspace() {
     }
   }
 
+  async function verifyParticipant(
+    remedy: Remedy,
+    action: VerificationAction,
+    targetDepartureId?: string,
+  ) {
+    if (!cancellation || operatorNote.trim().length < 8) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest<{
+        verificationId: string;
+        expiresAt: string;
+      }>(
+        '/admin/scheduling/departures/cancellations/' +
+          encodeURIComponent(cancellation.event.eventId) +
+          '/participants/' +
+          encodeURIComponent(remedy.participantReference) +
+          '/verification',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            action,
+            ...(targetDepartureId ? { targetDepartureId } : {}),
+            reason: operatorNote,
+            verified: true,
+          }),
+        },
+      );
+      setVerificationIds((current) => ({
+        ...current,
+        [verificationKey(remedy, action, targetDepartureId)]: result,
+      }));
+      setNotice(
+        'Verifikasi dicatat untuk peserta, tindakan, dan Departure ini. Verifikasi berlaku maksimal 5 menit.',
+      );
+    } catch (cause) {
+      setError(message(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function verificationId(
+    remedy: Remedy,
+    action: VerificationAction,
+    targetDepartureId?: string,
+  ) {
+    const record = verificationIds[verificationKey(remedy, action, targetDepartureId)];
+    return record && new Date(record.expiresAt).getTime() > Date.now()
+      ? record.verificationId
+      : null;
+  }
+
   async function offer(remedy: Remedy) {
     const targetDepartureId = replacementByParticipant[remedy.participantReference];
-    if (!cancellation || !targetDepartureId || !verified || operatorNote.trim().length < 8) return;
+    const scopedVerificationId = verificationId(remedy, 'OFFER_REPLACEMENT', targetDepartureId);
+    if (!cancellation || !targetDepartureId || !scopedVerificationId || operatorNote.trim().length < 8) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -158,10 +223,11 @@ export function DepartureCancellationWorkspace() {
           body: JSON.stringify({
             targetDepartureId,
             reason: operatorNote,
-            participantVerified: true,
+            verificationId: scopedVerificationId,
           }),
         },
       );
+      setVerificationIds({});
       setNotice(
         'Jadwal pengganti ditawarkan. Informasikan melalui nomor WhatsApp terdaftar; belum ada batas waktu respons otomatis.',
       );
@@ -174,7 +240,9 @@ export function DepartureCancellationWorkspace() {
   }
 
   async function choose(remedy: Remedy, choice: 'FULL_REFUND' | 'ACCEPT' | 'DECLINE') {
-    if (!cancellation || !verified || operatorNote.trim().length < 8) return;
+    const targetDepartureId = choice === 'FULL_REFUND' ? undefined : (remedy.targetDepartureId ?? undefined);
+    const scopedVerificationId = verificationId(remedy, choice, targetDepartureId);
+    if (!cancellation || !scopedVerificationId || operatorNote.trim().length < 8) return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -196,10 +264,11 @@ export function DepartureCancellationWorkspace() {
             choice,
             reason: operatorNote,
             expectedUpdatedAt: remedy.updatedAt,
-            participantVerified: true,
+            verificationId: scopedVerificationId,
           }),
         },
       );
+      setVerificationIds({});
       setNotice(
         choice === 'ACCEPT'
           ? 'Peserta dipindahkan ke Departure pengganti yang ditawarkan.'
@@ -318,18 +387,10 @@ export function DepartureCancellationWorkspace() {
           {canCancel &&
           cancellation.remedies.some((item) => ['PENDING', 'OFFERED'].includes(item.status)) ? (
             <div className="grid gap-3 border border-amber-200 bg-amber-50 p-3 sm:grid-cols-2">
-              <label className="flex items-start gap-2 text-sm sm:col-span-2">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={verified}
-                  onChange={(event) => setVerified(event.target.checked)}
-                />
-                <span>
-                  Saya sudah memverifikasi identitas peserta melalui nomor WhatsApp terdaftar.
-                  Participant Reference hanya digunakan untuk pencarian.
-                </span>
-              </label>
+              <p className="text-sm leading-6 text-ink-secondary sm:col-span-2">
+                Verifikasi dilakukan terpisah untuk setiap peserta dan tindakan, serta terikat pada
+                Departure pengganti bila ada. Verifikasi satu kali berlaku maksimal 5 menit.
+              </p>
               <label className="grid gap-1 text-sm sm:col-span-2">
                 <span>Catatan tindakan Admin (minimal 8 karakter)</span>
                 <input
@@ -376,12 +437,32 @@ export function DepartureCancellationWorkspace() {
                     </select>
                     <button
                       type="button"
+                      className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
+                      disabled={
+                        busy ||
+                        !replacementByParticipant[item.participantReference] ||
+                        operatorNote.trim().length < 8
+                      }
+                      onClick={() =>
+                        void verifyParticipant(
+                          item,
+                          'OFFER_REPLACEMENT',
+                          replacementByParticipant[item.participantReference],
+                        )
+                      }
+                    >
+                      Verifikasi peserta untuk tawaran
+                    </button>
+                    <button
+                      type="button"
                       className="min-h-9 border border-forest px-3 text-sm font-semibold text-forest disabled:opacity-50"
                       disabled={
                         busy ||
-                        !verified ||
-                        !replacementByParticipant[item.participantReference] ||
-                        operatorNote.trim().length < 8
+                        !verificationId(
+                          item,
+                          'OFFER_REPLACEMENT',
+                          replacementByParticipant[item.participantReference],
+                        )
                       }
                       onClick={() => void offer(item)}
                     >
@@ -389,8 +470,16 @@ export function DepartureCancellationWorkspace() {
                     </button>
                     <button
                       type="button"
+                      className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
+                      disabled={busy || operatorNote.trim().length < 8}
+                      onClick={() => void verifyParticipant(item, 'FULL_REFUND')}
+                    >
+                      Verifikasi FULL_REFUND
+                    </button>
+                    <button
+                      type="button"
                       className="min-h-9 bg-forest px-3 text-sm font-semibold text-white disabled:opacity-50"
-                      disabled={busy || !verified || operatorNote.trim().length < 8}
+                      disabled={busy || !verificationId(item, 'FULL_REFUND')}
                       onClick={() => void choose(item, 'FULL_REFUND')}
                     >
                       Pilih FULL_REFUND
@@ -406,16 +495,42 @@ export function DepartureCancellationWorkspace() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
+                        className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
+                        disabled={busy || operatorNote.trim().length < 8 || !item.targetDepartureId}
+                        onClick={() =>
+                          void verifyParticipant(item, 'ACCEPT', item.targetDepartureId ?? undefined)
+                        }
+                      >
+                        Verifikasi penerimaan
+                      </button>
+                      <button
+                        type="button"
                         className="min-h-9 bg-forest px-3 text-sm font-semibold text-white disabled:opacity-50"
-                        disabled={busy || !verified || operatorNote.trim().length < 8}
+                        disabled={
+                          busy ||
+                          !verificationId(item, 'ACCEPT', item.targetDepartureId ?? undefined)
+                        }
                         onClick={() => void choose(item, 'ACCEPT')}
                       >
                         Catat penerimaan
                       </button>
                       <button
                         type="button"
+                        className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
+                        disabled={busy || operatorNote.trim().length < 8 || !item.targetDepartureId}
+                        onClick={() =>
+                          void verifyParticipant(item, 'DECLINE', item.targetDepartureId ?? undefined)
+                        }
+                      >
+                        Verifikasi penolakan
+                      </button>
+                      <button
+                        type="button"
                         className="min-h-9 border border-red-700 px-3 text-sm font-semibold text-red-800 disabled:opacity-50"
-                        disabled={busy || !verified || operatorNote.trim().length < 8}
+                        disabled={
+                          busy ||
+                          !verificationId(item, 'DECLINE', item.targetDepartureId ?? undefined)
+                        }
                         onClick={() => void choose(item, 'DECLINE')}
                       >
                         Catat penolakan dan FULL_REFUND
