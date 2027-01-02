@@ -1,5 +1,101 @@
 # Implementation Progress — NUN ADVENTURE
 
+## Status terkini dan checkpoint audit — 2027-01-02
+
+> **Sumber status otoritatif per 2027-01-02.** Bagian ini menggantikan status operasional pada checkpoint historis di bawah. Riwayat lama dipertahankan untuk jejak keputusan dan verifikasi; pernyataan HEAD, push, CI, atau blocker pada arsip tidak menggambarkan kondisi branch saat ini kecuali ditegaskan kembali di bagian ini.
+
+### Snapshot repository dan verifikasi remote
+
+- Repository: `Youuzzi/ZiroCraft-Adventure-Travel-Platform`.
+- Branch aktif: `remediation/audit-findings-2026-12-20`.
+- PR #177 tetap **OPEN / DRAFT**, base `main`; tidak di-merge dan tidak ada perubahan ke `main`.
+- Remote PR head saat audit: `92aa57ca2e3f3748ca416fc735af733846dca6d9`.
+- CI run `53271574837` / workflow #5749 pada exact SHA tersebut berstatus **SUCCESS**. Job Build, lint, typecheck and test selesai sukses, termasuk Prisma validation/client generation, migration/schema checks PostgreSQL 18.7, lint/build/typecheck/test Rush, browser E2E yang terdaftar, encrypted backup/restore runtime checks, dan repository formatting.
+- Hasil CI di atas membuktikan pipeline pada exact SHA itu lulus. Hasil tersebut **bukan** bukti UAT pada database klien terisi, deployment produksi, atau semua acceptance bisnis sudah terpenuhi.
+- Audit ini membaca snapshot remote GitHub. Working tree lokal pengguna tidak diperiksa dalam checkpoint ini; jangan menyatakan local/remote clean atau synced tanpa pemeriksaan lokal yang baru.
+- PR berisi sekitar 859 file berubah dan perbandingan terhadap `main` sekitar 2.681 commit ahead / 0 behind pada saat audit. Ukuran PR membuat review perlu dilakukan per workstream dan tidak boleh disamakan dengan tingkat kematangan semua modul.
+
+### Ringkasan status workstream
+
+| Workstream | Status terkini | Bukti dan pekerjaan tersisa |
+| --- | --- | --- |
+| Identity, Session, MFA, RBAC, AuditEvent | **MATANG pada implementasi inti** | Authentication/session, MFA, permission, CSRF, StepUp, dan audit tersedia serta mendapat coverage CI. Tetap perlu deployment secrets/provider dan UAT konfigurasi per instalasi. |
+| CMS, Catalog, Pricing, Meeting Point, Content | **MATANG pada implementasi inti** | Backend dan frontend tersedia; revision/review/publish dan public projection sudah dibangun. Tetap perlu browser coverage lebih luas dan UAT konten/operasional. |
+| Booking dan Checkout | **MATANG pada implementasi inti** | Checkout, booking/participant, immutable financial snapshot, capacity, dan reference tersedia. End-to-end pelanggan lintas browser, payment provider, dan instalasi nyata tetap perlu acceptance. |
+| Payment, Allocation, Refund, Payout | **MATANG pada fondasi implementasi; acceptance produksi masih terbuka** | Midtrans attempts/webhook, PaymentObligation, participant allocation, refund decision/creation, payout, dan exception flows tersedia. Operator cancellation refund command sudah dipisahkan melalui Payment command port. Perlu acceptance PostgreSQL khusus operator remedy, payout/reconciliation, dan provider failure/replay pada instalasi uji. |
+| Normal Reschedule dan Capacity | **MATANG pada fondasi implementasi** | Participant-scoped reschedule, provenance, capacity allocation, dan test PostgreSQL normal reschedule tersedia. Tetap perlu memastikan semua acceptance operasional dan race scenarios pada database uji yang terisolasi. |
+| CrewRoster, Manifest, Permit | **MATANG pada cakupan yang dibangun** | Backend/frontend dan browser E2E tersedia. Permit tetap alat pencatatan operasional, bukan penentu validitas regulasi atau gate keberangkatan. |
+| Media dan Backup/Restore | **MATANG pada fondasi runtime; deployment acceptance terbuka** | Media lifecycle dan encrypted backup/restore mempunyai runtime/CI coverage. Populated-database restore drill, deployment topology, secrets, dan UAT instalasi masih terbuka. |
+| Finance dan Reconciliation | **HAMPIR MATANG** | Expense, adjustment, reconciliation/import, overview/report/export tersedia. Dedicated worker/reader provisioning, encryption/storage per instalasi, browser E2E UI Finance, dan lifecycle attachment perlu ditutup. |
+| WhatsApp | **HAMPIR MATANG** | Delivery status monotonic dan scheduler reminder H-7/H-3 kalender Asia/Jakarta tersedia. Announcement Departure yang disiapkan/disetujui Admin, CMS Test Send/monitoring, sender-number change, dan production onboarding masih terbuka. |
+| Operator Departure Cancellation | **BELUM MATANG** | Cancel event dan participant remedy API/service, Admin workspace, operator refund command port, serta migration sudah ada. Verifikasi peserta UI belum terikat pada peserta/tindakan tertentu; Outbox event cancellation belum mempunyai consumer WhatsApp khusus; PostgreSQL lifecycle/concurrency acceptance belum tersedia; REVIEW_REQUIRED dan penggantian offer yang targetnya tidak tersedia memerlukan penyelesaian operasional. |
+| Participant PII Encryption dan keyed name search | **BELUM MATANG** | Encryption/ciphertext, HMAC token, dan backfill foundation tersedia. Independent verifier, candidate intersection + decrypt verification, seluruh consumer cutover, name-update synchronization, Unicode conformance, rotasi/restore test, dan production backfill belum dibuktikan. Plaintext masih dipertahankan; jangan drop/NULL tanpa gerbang dan persetujuan Owner. |
+| Data Retention | **BELUM DIBANGUN sebagai lifecycle worker Booking/Participant** | Policy telah diputuskan tetapi worker fail-closed, audit, legal/finance/refund/reconciliation/dispute guards, dan acceptance belum tersedia. Media retention bukan pengganti Booking/Participant PII retention. |
+| Production onboarding dan deployment | **BELUM MATANG** | Belum ada bukti staging/VPS deployment reproducible, email provider production, populated-database restore drill, Meta production onboarding, dan UAT end-to-end pada instalasi terisi. |
+
+### Operator Departure Cancellation — status implementasi dan gap
+
+- **Sudah ada pada remote branch:** endpoint pembatalan Departure, event dan remedy per Participant, snapshot eligibility, Admin workspace, replacement offer same Trip/type/package, pencatatan FULL_REFUND/ACCEPT/DECLINE, assignment provenance operator, capacity transfer, H-3 balance guard, participant paid-share refund, payout completion hook, AuditEvent/Outbox, serta Payment command port untuk operasi finansial.
+- **Refund origin:** operator cancellation memakai 100% actual net paid share peserta yang eligible, bukan persentase refund pembatalan normal. Tidak ada refund untuk unpaid balance. ACCEPT replacement dan FULL_REFUND tidak boleh terjadi untuk pembayaran/peserta yang sama. PaymentObligation dan allocation historis tidak boleh ditulis ulang.
+- **Eligibility:** ACTIVE non-FORFEITED dapat diproses; FORFEITED tidak eligible; CANCELLED harus masuk pemeriksaan riwayat/REVIEW_REQUIRED dan tidak boleh otomatis diberi remedy/refund. ACTIVE pada Departure hasil reschedule dinilai terhadap Departure aktif tersebut.
+- **Normal reschedule entitlement:** hanya normal participant-requested reschedule yang mengonsumsi kuota normal. Operator-assigned reschedule memiliki provenance tersendiri dan tidak mengonsumsi atau memulihkan kuota tersebut.
+- **Gap terverifikasi dari review kode:** frontend workspace menyimpan attestation verifikasi WhatsApp sebagai state bersama, bukan state yang terikat pada participant + action + Departure. Attestation dapat terbawa ketika Admin berpindah peserta/Departure. Backend menerima boolean attestation; perlu mekanisme yang terikat ke subjek dan tindakan serta reset/expiry yang aman sebelum workflow dipakai operasional.
+- **Gap event delivery:** event `departure.operator-cancelled.v1`, `departure.cancellation.replacement-offered.v1`, dan `departure.cancellation.participant-rescheduled.v1` ditulis ke Outbox, tetapi worker WhatsApp yang ada belum menangani ketiga event tersebut. Tentukan secara eksplisit apakah event hanya untuk audit/integrasi mendatang atau harus dihubungkan ke delivery; jangan menganggap notifikasi cancellation otomatis sudah berjalan.
+- **Gap acceptance:** belum ada PostgreSQL integration/concurrency acceptance khusus yang membuktikan lifecycle operator cancellation end-to-end. Schema catalog assertion memeriksa tabel/FK/index/trigger; itu bukan pengganti behavior test untuk cancel, mixed eligibility, ACCEPT/DECLINE, refund/payout, idempotency, dan capacity races.
+- **Gap operasional:** peserta CANCELLED memerlukan workflow Admin untuk review riwayat penyelesaian lama. Offer/reply deadline, no-response behavior, auto-accept/reject, dan payment credit mechanism tetap belum diputuskan Owner; jangan mengarang default atau auto-resolve. Penggantian offer saat target tidak tersedia juga belum memiliki lifecycle yang terbukti.
+- **Status test:** commit `92aa57ca` memasukkan unit test remedy dan command-port refactor; CI full pipeline sukses. Bukti ini tidak boleh dinaikkan menjadi “operator cancellation lifecycle DONE”.
+
+### Database dan migration — status terkini
+
+- CI #5749 menerapkan migration pada PostgreSQL 18.7 dan menjalankan schema/catalog checks. Dengan demikian klaim historis “migration belum pernah diterapkan di PostgreSQL” sudah tidak berlaku untuk CI database bersih.
+- Migration `20270102100000_remove_approved_legacy_operational_workflows` dan `20270102120000_participant_operator_cancellation_remedies` berada pada branch dan masuk jalur migration CI.
+- Migration operator remedy mendapat pemeriksaan schema catalog, tetapi belum ada behavior/concurrency integration suite khusus untuk seluruh lifecycle operator cancellation.
+- **Risiko data legacy:** migration penghapusan workflow lama menghitung jumlah row dan menulis notice sebelum DROP TABLE; notice tersebut tidak dengan sendirinya menghentikan migration ketika tabel berisi data. Sebelum migration dipakai pada database klien terisi, pastikan disposition data (arsip/retensi/penghapusan yang disetujui) dan buat preflight yang fail-safe sesuai kebijakan Owner. Tidak boleh mengasumsikan persetujuan menghapus workflow sama dengan persetujuan menghapus seluruh data historis.
+- Jangan mengubah migration historis yang sudah diterapkan. Perbaikan harus forward-only, tanpa CASCADE, dengan preflight dan test pada database disposable/terisolasi; jangan reset/drop database pengguna.
+
+### Frontend, test coverage, dan journey
+
+- Frontend mempunyai implementasi lintas modul, tetapi unit test masih sangat tipis dibanding luas modul. Dalam snapshot audit, test frontend tersebar pada Booking, Dashboard, dan Operations; Scheduling, Finance, CMS, WhatsApp, Identity, serta sebagian besar halaman publik belum memiliki unit test modul yang sebanding.
+- Browser E2E CI mencakup Owner backup/restore, CrewRoster, Departure Manifest, Permit, dan beberapa runtime/finance integration flows. Belum ada bukti satu browser journey pelanggan lengkap dari katalog → checkout → Midtrans verified payment → booking/participant → reminder → reschedule/refund.
+- Tambahkan test UI state loading/error/empty/permission, form validation, API failure/retry, idempotent submit, stale version, accessibility/keyboard, dan responsive behavior untuk modul prioritas.
+- `apps/web/src/app/(public)/check-order/page.tsx` masih terdeteksi, sementara Rush dan arsitektur menunjuk `apps/frontend` sebagai aplikasi frontend aktif. Verifikasi apakah file itu artefak lama atau masih dirujuk sebelum menghapus/memindahkannya.
+
+### Retention, PII, environment, dan deployment
+
+- Policy retensi yang disetujui: failed checkout Booking tanpa transaksi valid dan PaymentAttempt failed/expired tanpa transaksi valid dihapus setelah 3 hari; PII peserta dari transaksi valid dipertahankan 12 bulan kalender dengan anchor sesuai lifecycle; data transaksi valid dan data yang dibutuhkan untuk rekonsiliasi/refund/finance/audit/legal tidak dihapus otomatis.
+- Worker Booking/Participant retention, fail-closed behavior, AuditEvent, legal hold/financial obligation guards, dan PostgreSQL acceptance belum ditemukan. Implementasi tidak boleh menghapus data valid atau bukti finansial.
+- `setup-local-env.ps1` belum menghasilkan `PARTICIPANT_PII_ENCRYPTION_KEY_V1` dan `WHATSAPP_RECIPIENT_LOOKUP_HMAC_KEY`; onboarding juga harus menjelaskan secret ini secara aman tanpa menuliskan nilai rahasia ke log/repo.
+- `.env.example` belum melengkapi kontrak first-owner bootstrap dan email delivery provider production. Lengkapi dokumentasi setup, bukan default credential atau secret.
+- Belum ditemukan kontrak OpenAPI/Swagger machine-readable yang menjadi sumber kontrak API untuk consumer eksternal. Deployment runbook/topology dan bukti staging/VPS, reverse proxy/CSRF, secret provisioning, monitoring, backup restore drill, dan Meta production onboarding masih perlu disiapkan.
+
+### Dokumentasi dan sinkronisasi
+
+- D1–D10 tetap merupakan dokumen kanonis. Perubahan ini hanya memperbarui tracker; dokumen domain lain belum diubah dalam checkpoint ini.
+- `DatabaseSchema.md` perlu diselaraskan pada sesi docs berikutnya: status migration operator remedy pada CI sudah diterapkan dan schema/catalog assertion sukses, tetapi behavior lifecycle masih belum terbukti.
+- `FrontendSpecification.md`, `APIContracts.md`, dan `RuntimeOperations.md` perlu ditinjau untuk mencerminkan gap attestation per peserta, cancellation Outbox consumer, REVIEW_REQUIRED workflow, dan production onboarding.
+- `ImplementationProgress.md` adalah satu-satunya implementation tracker. Perbarui bagian status terkini ini pada setiap workstream; catatan historis di bawah jangan dijadikan status aktif.
+
+### Prioritas tindak lanjut
+
+1. **P0 — Migration legacy data disposition:** pastikan data lama tidak dihapus tanpa arsip/persetujuan eksplisit; preflight harus fail-safe pada database berisi data.
+2. **P1 — Operator cancellation safety:** ikat verifikasi peserta ke participant/action/Departure; lengkapi REVIEW_REQUIRED Admin workflow; tambahkan PostgreSQL behavior/concurrency tests.
+3. **P1 — Cancellation event delivery:** putuskan dan implementasikan consumer Outbox yang sesuai, atau dokumentasikan secara eksplisit bahwa delivery belum otomatis.
+4. **P1 — Booking/Participant retention:** implementasikan worker sesuai policy, dengan financial/legal guards dan fail-closed behavior.
+5. **P1 — PII keyed search cutover:** verifier independen, semua consumer, rotasi/restore, dan bukti sebelum plaintext dapat dipensiunkan.
+6. **P2 — Frontend journey coverage:** browser E2E checkout/payment/booking dan reschedule/refund; unit/integration test untuk CMS, Finance, Scheduling, Identity, WhatsApp.
+7. **P2 — Environment dan production onboarding:** key provisioning, first-owner bootstrap, email provider, WhatsApp production setup, deployment runbook, OpenAPI, monitoring, dan populated-database restore drill.
+
+### Batas status dan keputusan Owner
+
+- PR #177 tetap OPEN/DRAFT, base `main`. Jangan merge, close, mark ready, push ke `main`, force-push, atau rebase branch remediation.
+- Tidak ada perubahan implementasi/backend/frontend/schema/migration yang dilakukan oleh checkpoint dokumentasi ini.
+- Offer/reply deadlines, no-response behavior, auto-accept/reject, payment credit mechanism, dan perubahan policy lain tetap menunggu keputusan Owner.
+- Jangan mengubah status modul menjadi DONE hanya karena CI sukses. DONE harus didukung acceptance yang relevan pada layer code, PostgreSQL behavior, frontend journey, dan operational setup.
+
+---
+
+
+
 ## Checkpoint rebase review - 2027-01-02
 
 Rebase satu commit `4e9d1f9050652fe9807bba501ab2fb4b323dfbec` selesai di atas remote tip `2cc9831c5a18cc2168334b56c24498da57b7729a`; HEAD baru `e6fe8d66a0824a90020bdd30428ad044930280c8`. Branch `remediation/audit-findings-2026-12-20` ahead 1/behind 0 terhadap remote yang diverifikasi saat rebase. Tidak ada push/CI. Untracked `.npm-cache-payment-e2e/` dan `apps/backend/rush-logs/`, `apps/frontend/rush-logs/`, `packages/database/rush-logs/` dipertahankan.
