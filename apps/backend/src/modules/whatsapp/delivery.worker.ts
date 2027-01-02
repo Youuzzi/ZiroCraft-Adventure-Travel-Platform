@@ -110,9 +110,7 @@ function parseEnvelope(value: unknown): Envelope {
       : {
           notificationKind: row.notificationKind as NonNullable<Envelope['notificationKind']>,
         }),
-    ...(row.reminderDay === 3 || row.reminderDay === 7
-      ? { reminderDay: row.reminderDay }
-      : {}),
+    ...(row.reminderDay === 3 || row.reminderDay === 7 ? { reminderDay: row.reminderDay } : {}),
   };
 }
 
@@ -491,8 +489,7 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     const now = Date.now();
     if (now - this.lastBalanceReminderScanAt < 60_000) return;
     const templateName = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_NAME?.trim() ?? '';
-    const languageCode =
-      process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
+    const languageCode = process.env.WHATSAPP_BALANCE_REMINDER_TEMPLATE_LANGUAGE_CODE?.trim() ?? '';
     if (
       !/^[a-z][a-z0-9_]{0,511}$/.test(templateName) ||
       !/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)
@@ -508,27 +505,27 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
             "SELECT (clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date AS today) " +
             'SELECT participant.id::text AS participant_id, booking.id::text AS booking_id, ' +
             'departure.id::text AS departure_id, participant.phone_ciphertext, ' +
-            '((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today)::integer AS reminder_day ' +
+            "((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - jakarta_clock.today)::integer AS reminder_day " +
             'FROM booking_participant_departure_assignments assignment ' +
             'INNER JOIN booking_participants participant ON participant.id = assignment.booking_participant_id ' +
-            'AND participant.booking_id = assignment.booking_id AND participant.status = \'ACTIVE\' ' +
-            'INNER JOIN bookings booking ON booking.id = assignment.booking_id AND booking.status = \'CONFIRMED\' ' +
+            "AND participant.booking_id = assignment.booking_id AND participant.status = 'ACTIVE' " +
+            "INNER JOIN bookings booking ON booking.id = assignment.booking_id AND booking.status = 'CONFIRMED' " +
             'INNER JOIN payment_obligations obligation ON obligation.booking_id = booking.id ' +
-            'AND obligation.payment_plan = \'DEPOSIT_AND_BALANCE\' AND obligation.balance_due_at IS NOT NULL ' +
-            'INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = \'PUBLISHED\' ' +
+            "AND obligation.payment_plan = 'DEPOSIT_AND_BALANCE' AND obligation.balance_due_at IS NOT NULL " +
+            "INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = 'PUBLISHED' " +
             'INNER JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
-            'AND membership.status = \'ACTIVE\' ' +
+            "AND membership.status = 'ACTIVE' " +
             'INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
-            'AND allocation.status = \'ACTIVE\' AND allocation.departure_id = assignment.departure_id ' +
-            'INNER JOIN app_settings setting ON setting.setting_key = $1 AND setting.setting_value = \'true\'::jsonb ' +
+            "AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id " +
+            "INNER JOIN app_settings setting ON setting.setting_key = $1 AND setting.setting_value = 'true'::jsonb " +
             'CROSS JOIN jakarta_clock ' +
-            'WHERE assignment.status = \'ACTIVE\' AND assignment.balance_due_at IS NOT NULL ' +
+            "WHERE assignment.status = 'ACTIVE' AND assignment.balance_due_at IS NOT NULL " +
             'AND participant.phone_ciphertext IS NOT NULL ' +
-            'AND ((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today) IN (7, 3) ' +
-            'AND setting.updated_at <= (jakarta_clock.today::timestamp AT TIME ZONE \'Asia/Jakarta\') ' +
+            "AND ((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - jakarta_clock.today) IN (7, 3) " +
+            "AND setting.updated_at <= (jakarta_clock.today::timestamp AT TIME ZONE 'Asia/Jakarta') " +
             'AND NOT EXISTS (SELECT 1 FROM outbox_messages existing WHERE existing.deduplication_key = ' +
             "'whatsapp:balance-reminder:' || departure.id::text || ':' || participant.id::text || ':H-' || " +
-            '((departure.starts_at AT TIME ZONE \'Asia/Jakarta\')::date - jakarta_clock.today)::text) ' +
+            "((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - jakarta_clock.today)::text) " +
             'ORDER BY departure.starts_at ASC, participant.id ASC LIMIT 5000',
           SETTING_KEY,
         );
@@ -606,10 +603,10 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
         "INNER JOIN departures departure ON departure.id = assignment.departure_id AND departure.status = 'PUBLISHED' " +
         'INNER JOIN capacity_allocation_participants membership ON membership.assignment_id = assignment.id ' +
         "AND membership.status = 'ACTIVE' " +
-        "INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id " +
+        'INNER JOIN capacity_allocations allocation ON allocation.id = membership.capacity_allocation_id ' +
         "AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id " +
         "WHERE participant.id = $1::uuid AND participant.status = 'ACTIVE' AND participant.phone_ciphertext IS NOT NULL " +
-        "AND assignment.balance_due_at IS NOT NULL " +
+        'AND assignment.balance_due_at IS NOT NULL ' +
         "AND ((departure.starts_at AT TIME ZONE 'Asia/Jakarta')::date - " +
         "(clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date) = $2::integer LIMIT 1",
       participantId,
@@ -620,14 +617,15 @@ export class WhatsAppDeliveryWorker implements OnModuleInit, OnModuleDestroy {
     const shares = await this.prisma.$transaction((tx) =>
       this.allocation.getRemainingActiveParticipantShares(tx, row.booking_id),
     );
-    const remaining = shares.find((share) => share.participantId === participantId)?.amountMinor ?? 0n;
+    const remaining =
+      shares.find((share) => share.participantId === participantId)?.amountMinor ?? 0n;
     if (remaining <= 0n) return null;
 
     let participantName: string;
     try {
       participantName = row.full_name_ciphertext
         ? this.pii.decrypt(row.full_name_ciphertext, 'PARTICIPANT_NAME')
-        : row.full_name ?? '';
+        : (row.full_name ?? '');
     } catch {
       throw new Error('WHATSAPP_PARTICIPANT_NAME_UNAVAILABLE');
     }

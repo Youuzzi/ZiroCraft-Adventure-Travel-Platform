@@ -163,17 +163,6 @@ BEGIN
     RAISE EXCEPTION 'CapacityAllocation independent FK topology is incorrect';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'operational_checklists_scope_v1_ck'
-      AND contype = 'c'
-      AND pg_get_constraintdef(oid) ILIKE '%ON_TRIP%'
-      AND pg_get_constraintdef(oid) ILIKE '%POST_TRIP%'
-      AND pg_get_constraintdef(oid) NOT ILIKE '%PRE_TRIP%'
-  ) THEN
-    RAISE EXCEPTION 'SG-003 execution checklist scope constraint is missing or too broad';
-  END IF;
-
   IF to_regclass('public.user_invitations') IS NULL
      OR to_regclass('public.password_reset_tokens') IS NULL
      OR to_regclass('public.user_invitations_one_outstanding_per_user') IS NULL
@@ -666,30 +655,28 @@ BEGIN
 END;
 $assert$;
 
--- SG-003: only execution checklist templates are valid in V1.
-DO $sg003_scope_behavior$
+-- Owner-approved operational legacy tables must be absent after migration deploy.
+DO $legacy_workflow_absence$
 DECLARE
-  v_rejected boolean := false;
+  v_table TEXT;
+  v_tables TEXT[] := ARRAY[
+    'departure_history_participants', 'departure_history_records', 'trip_executions',
+    'operational_checklists', 'checklist_items', 'checklist_records',
+    'crew_assignments', 'operational_notes'
+  ];
 BEGIN
-  INSERT INTO operational_checklists (name, scope)
-  VALUES ('__ci_sg003_on_trip_probe__', 'ON_TRIP'),
-         ('__ci_sg003_post_trip_probe__', 'POST_TRIP');
+  FOREACH v_table IN ARRAY v_tables LOOP
+    IF to_regclass(format('public.%I', v_table)) IS NOT NULL THEN
+      RAISE EXCEPTION 'Approved legacy operational table remains after migration: %', v_table;
+    END IF;
+  END LOOP;
 
-  BEGIN
-    INSERT INTO operational_checklists (name, scope)
-    VALUES ('__ci_sg003_pre_trip_probe__', 'PRE_TRIP');
-  EXCEPTION WHEN check_violation THEN
-    v_rejected := true;
-  END;
-
-  IF NOT v_rejected THEN
-    RAISE EXCEPTION 'PRE_TRIP checklist template must be rejected in V1';
+  IF to_regclass('public.crew_profiles') IS NULL
+     OR to_regclass('public.departure_crew_roster_entries') IS NULL THEN
+    RAISE EXCEPTION 'CrewProfile and DepartureCrewRosterEntry must remain available';
   END IF;
-
-  DELETE FROM operational_checklists
-  WHERE name IN ('__ci_sg003_on_trip_probe__', '__ci_sg003_post_trip_probe__');
 END;
-$sg003_scope_behavior$;
+$legacy_workflow_absence$;
 
 -- Reuse the actual production CHECK expression from pg_constraint for boundary probes.
 DO $dp_probe_setup$
@@ -769,3 +756,25 @@ BEGIN
   END IF;
 END;
 $trip_availability_catalog$;
+
+DO $operator_cancellation_remedy_catalog$
+BEGIN
+  IF to_regclass('public.departure_cancellation_participant_remedies') IS NULL
+     OR to_regclass('public.departure_cancellation_resolutions') IS NULL THEN
+    RAISE EXCEPTION 'participant-scoped remedies must be additive and preserve legacy resolutions';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='dcp_remedy_event_participant_uq' AND contype='u')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='booking_participant_departure_assignments_provenance_ck' AND contype='c')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='booking_participant_departure_assignments_operator_remedy_fk' AND contype='f')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='refunds_operator_cancellation_remedy_fk' AND contype='f')
+     OR NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='refunds_operator_remedy_requires_participant_ck' AND contype='c')
+     OR NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='refunds_operator_cancellation_remedy_uq') THEN
+    RAISE EXCEPTION 'operator remedy identity, assignment provenance, or refund binding is missing';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='departure_cancellation_participant_remedies_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='refunds_operator_cancellation_remedy_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='departure_cancellation_remedy_completion_guard' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'operator remedy lifecycle guards are missing';
+  END IF;
+END;
+$operator_cancellation_remedy_catalog$;

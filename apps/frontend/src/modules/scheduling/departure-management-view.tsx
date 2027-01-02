@@ -5,6 +5,7 @@ import { ApiError, apiRequest } from '@/lib/api/client';
 import { useAuthSession } from '@/modules/identity/auth-gate';
 import { CrewRosterPanel } from '@/modules/operations/crew-roster/panel';
 import { DepartureManifestPanel } from '@/modules/operations/departure-manifest/panel';
+import { DepartureCancellationWorkspace } from './departure-cancellation-workspace';
 
 type Departure = {
   id: string;
@@ -273,6 +274,7 @@ export function DepartureManagementView() {
           divalidasi ulang saat checkout.
         </p>
       </header>
+      <DepartureCancellationWorkspace />
       {error ? (
         <p
           role="alert"

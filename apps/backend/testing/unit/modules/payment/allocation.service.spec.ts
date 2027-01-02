@@ -210,7 +210,6 @@ describe('PaymentAllocationService participant-scoped BALANCE', () => {
   });
 });
 
-
 describe('PaymentAllocationService payment edge conditions', () => {
   it.each([
     { total: 1n, weights: [1n, 1n, 1n] },
@@ -230,12 +229,11 @@ describe('PaymentAllocationService payment edge conditions', () => {
 
   it('rejects empty, negative, out-of-range, and malformed allocation inputs', () => {
     expect(() => splitByLargestRemainder(1n, [])).toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
-    expect(() => splitByLargestRemainder(-1n, [{ participantId: ids[0], amountMinor: 1n }]))
-      .toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
     expect(() =>
-      splitByLargestRemainder(1_000_000_000_000n, [
-        { participantId: ids[0], amountMinor: 1n },
-      ]),
+      splitByLargestRemainder(-1n, [{ participantId: ids[0], amountMinor: 1n }]),
+    ).toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
+    expect(() =>
+      splitByLargestRemainder(1_000_000_000_000n, [{ participantId: ids[0], amountMinor: 1n }]),
     ).toThrow('PAYMENT_ALLOCATION_SPLIT_INVALID');
     expect(() =>
       splitByLargestRemainder(1n, [{ participantId: 'not-a-uuid', amountMinor: 1n }]),
@@ -258,14 +256,16 @@ describe('PaymentAllocationService payment edge conditions', () => {
         ];
       }
       if (sql.includes('FROM booking_price_snapshots')) {
-        return [{
-          subtotal: '1000.00',
-          discount_total: '0.00',
-          fee_total: '0.00',
-          tax_total: '0.00',
-          grand_total: '1000.00',
-          amount_due: '1000.00',
-        }];
+        return [
+          {
+            subtotal: '1000.00',
+            discount_total: '0.00',
+            fee_total: '0.00',
+            tax_total: '0.00',
+            grand_total: '1000.00',
+            amount_due: '1000.00',
+          },
+        ];
       }
       if (sql.includes('FROM booking_price_snapshot_lines')) {
         return [
@@ -295,17 +295,21 @@ describe('PaymentAllocationService payment edge conditions', () => {
         return [{ id: participantId, status: 'ACTIVE' }];
       }
       if (sql.includes('FROM booking_price_snapshots')) {
-        return [{
-          subtotal: '1000.00',
-          discount_total: '0.00',
-          fee_total: '0.00',
-          tax_total: '0.00',
-          grand_total: '1000.00',
-          amount_due: '1000.00',
-        }];
+        return [
+          {
+            subtotal: '1000.00',
+            discount_total: '0.00',
+            fee_total: '0.00',
+            tax_total: '0.00',
+            grand_total: '1000.00',
+            amount_due: '1000.00',
+          },
+        ];
       }
       if (sql.includes('FROM booking_price_snapshot_lines')) {
-        return [{ participant_id: participantId, allocation_scope: 'PARTICIPANT', line_total: '1000.00' }];
+        return [
+          { participant_id: participantId, allocation_scope: 'PARTICIPANT', line_total: '1000.00' },
+        ];
       }
       if (sql.includes('FROM payment_transaction_participant_allocations allocation')) {
         return [{ participant_id: participantId, paid_amount: '1001.00' }];

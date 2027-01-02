@@ -195,17 +195,14 @@ Canonical Refund payout adalah pencatatan transfer yang dilakukan Admin di luar 
 
 ### Operations dan Kru
 
-| Entitas                  | Fungsi dan relasi utama                                                                                                                                                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TripExecution            | Catatan pelaksanaan untuk Departure yang dijalankan                                                                                                                                                                                       |
-| OperationalChecklist     | Template checklist eksekusi ON_TRIP atau POST_TRIP; PRE_TRIP tidak menjadi scope template V1                                                                                                                                              |
-| ChecklistRecord          | Snapshot checklist ON_TRIP/POST_TRIP yang terikat pada TripExecution                                                                                                                                                                      |
-| CrewProfile              | Data kru untuk kebutuhan roster/operasi Departure; bukan katalog profil publik CMS dan bukan User/Admin account                                                                                                                           |
-| DepartureCrewRosterEntry | Roster administratif CrewProfile per Departure dengan label peran bebas, catatan opsional, dan audit; tidak memiliki state konfirmasi atau handoff                                                                                        |
-| CrewAssignment           | Model fakta kru aktual yang sudah ada pada schema; independen dari roster Departure dan tanpa tautan sumber. Tidak digunakan/dibuat oleh runtime NUN V1 dan tidak memiliki use case/API V1; tetap deferred di luar scope roster sederhana |
-| OperationalNote          | Catatan kejadian/penyelesaian yang relevan untuk pelaksanaan                                                                                                                                                                              |
+| Entitas                  | Fungsi dan relasi utama                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| CrewProfile              | Data kru administratif; bukan profil publik CMS atau akun User/Admin                                                         |
+| DepartureCrewRosterEntry | Roster kru sederhana per Departure dengan label peran bebas, catatan opsional, permission, audit, dan optimistic concurrency |
 
 Manifest operasional merupakan query/view dari BookingParticipant yang dialokasikan pada Departure. Pelaksanaan perjalanan, absensi, catatan kejadian, dan riwayat pelaksanaan dilakukan melalui SOP/offline NUN; tidak ada snapshot Departure History atau fakta attendance pada Core V1.
+
+Manifest adalah read model peserta eligible dari Booking, BookingParticipant, assignment Departure aktif, dan CapacityAllocation. V1 tidak memiliki TripExecution, checklist operasional, catatan eksekusi, CrewAssignment aktual, attendance/check-in, atau Departure History persistence. Pelaksanaan operasional di luar manifest dan roster dikelola melalui SOP NUN.
 
 ### Finance
 
@@ -473,15 +470,14 @@ Allowlist: ACTIVE, RELEASED.
 - CapacityAllocation ACTIVE harus memiliki minimal satu membership peserta ACTIVE yang assignment Departure-nya sama; RELEASED dapat mempertahankan histori cohort. capacity_units pada seluruh Departure V1 sama dengan jumlah slot peserta yang ditahan dan berubah atomik saat membership peserta join/release; participant_count adalah snapshot awal dan membership table menjadi sumber jumlah anggota saat ini. GROUP merupakan bentuk legacy/deferred dan tidak digunakan untuk Departure V1.
 - Penyesuaian unit hanya melalui aksi Admin terotorisasi, beralasan, dan diaudit. PrivateTripRequest/Offer bukan alur V1; Private Trip katalog publik memakai allocation normal pada Booking standar.
 
-#### 2.11 DepartureCancellationEvent dan DepartureCancellationResolution
+#### 2.11 DepartureCancellationEvent dan DepartureCancellationParticipantRemedy
 
-- Event allowlist: OPEN, RESOLVED, CLOSED. Event dan status Departure CANCELLED dibuat atomik bersama satu resolution PENDING per Booking yang memiliki allocation ACTIVE; OPEN menunggu pilihan Booker, RESOLVED setelah tidak ada resolution PENDING, CLOSED setelah semua resolution terminal.
-- Resolution PENDING menunggu pilihan sehingga `customer_choice`, target, dan decision actor/time masih NULL. Booker menyampaikan pilihan melalui kanal NUN dan Admin berwenang mencatatnya; tidak ada customer account/public resolution endpoint. Setelah diproses, pilihan tidak dapat diubah.
-- Resolution allowlist: PENDING, PROCESSING, COMPLETED, CANCELLED.
-- customer_choice: FULL_REFUND atau RESCHEDULE.
-- FULL_REFUND: PENDING → PROCESSING → COMPLETED setelah Booking dibatalkan, allocation sumber dilepas, dan seluruh paid-share refundable dibayar; bila tidak ada dana diakui, resolution selesai tanpa Refund/Payout sintetis.
-- RESCHEDULE: PENDING → PROCESSING → COMPLETED setelah peserta pada Departure yang dibatalkan dipindahkan ke target Departure tanpa biaya tambahan; hanya peserta yang masih eligible dan belum memakai jatah reschedule per peserta yang dipindahkan. Peserta Booking yang berada pada Departure lain tidak ikut dipindahkan. Jika target tidak tersedia, source allocation tetap dipertahankan dan resolution tidak boleh dinyatakan selesai.
-- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis §12.2.7; lihat Aturan Bisnis. Domain Model hanya memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
+- Event allowlist: OPEN, RESOLVED, CLOSED. Event dan Departure cancellation wajib menjadi satu transaksi dengan reason, actor, timestamp, AuditEvent, serta participant-scoped remedy set.
+- Remedy menunggu keputusan tiap peserta eligible. NUN menentukan replacement Departure; peserta hanya menerima/menolak. FULL_REFUND dibatasi pada actual paid share participant. Acceptance dan refund mutually exclusive. Eligibility/status dan riwayat cancellation sebelumnya diperiksa per peserta.
+- `DepartureCancellationResolution` tetap menjadi data historis per Booking. Migration forward-only menambahkan `DepartureCancellationParticipantRemedy` dengan unique event+participant; data lama tidak dipetakan otomatis karena tidak cukup bukti untuk menentukan peserta.
+- FULL_REFUND: remedy peserta menuju REFUND_REQUESTED/REFUNDED sesuai lifecycle payout Payment; nilai adalah actual paid share peserta. Tanpa paid amount, tidak dibuat Refund/Payout sintetis.
+- Operator-assigned rescheduling mencatat offer dan respons ACCEPT/DECLINE pada remedy peserta; accept hanya memindahkan peserta yang dituju, decline membuka full paid-share refund. Jalur ini tidak menggunakan atau mengembalikan kuota normal. Peserta Booking yang berada pada Departure lain tidak ikut diproses. Target divalidasi ulang saat accept; jika tidak eligible/available, assignment sumber tetap berlaku dan remedy tidak diselesaikan.
+- Ini hanya lifecycle pembatalan oleh operator. Kebijakan pembatalan peserta dan persentase refund dimiliki Aturan Bisnis bagian 12.2.7. Domain Model memisahkan lifecycle participant cancellation, operator cancellation, Refund, dan payout.
 
 #### 2.12 BookingParticipant
 
@@ -499,7 +495,7 @@ Allowlist: SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, WITHDRAWN. Cancellation 
 
 ##### 2.13.1 BookingReschedule
 
-Booking tidak memperoleh status baru saat reschedule. Reschedule adalah operasi satu kali per BookingParticipant, bukan per Booking, yang memindahkan peserta terpilih ke Departure kompatibel. Satu Booking dapat memiliki beberapa cohort Departure aktif. Permintaan dicatat Admin melalui endpoint; jendela normal/khusus, pembayaran, eligibility, target, dan biaya mengikuti Aturan Bisnis. Jalur operator Departure cancellation hanya memindahkan peserta yang berada pada Departure yang dibatalkan dan memenuhi eligibility; hak satu kali tetap per peserta. Operasi mempertahankan snapshot komersial, PaymentObligation agregat, dan status Booking. Riwayat dibuktikan oleh BookingParticipantDepartureAssignment sequence 1/2, CapacityAllocationParticipant membership, AuditEvent, dan Outbox `booking.rescheduled.v1`; tidak ada sequence 3 per peserta.
+Booking tidak memperoleh status baru saat reschedule. Reschedule normal adalah operasi maksimal satu kali per BookingParticipant yang memindahkan peserta terpilih ke Departure kompatibel. Operator-assigned rescheduling memiliki history terpisah dan tidak memakai atau mengembalikan normal entitlement. Satu Booking dapat memiliki beberapa cohort Departure aktif. Operasi mempertahankan snapshot komersial, PaymentObligation agregat, dan status Booking.
 
 #### 2.14 Refund
 
@@ -531,24 +527,11 @@ Allowlist: PENDING_REVIEW, VERIFIED, REJECTED.
 - VERIFIED adalah exceptional refund sumber pencairan dana terpisah untuk reconciliation; bukan RefundPayout kedua dan tidak mengubah Refund.status PAID. REJECTED bukan fakta arus kas.
 - Entitas ini dimiliki Payment, bukan Finance. Finance hanya membaca VERIFIED sebagai source; Finance tidak membuat atau memverifikasinya.
 
-#### 2.16 TripExecution — legacy schema, bukan domain V1 (inventaris fisik sementara; bukan lifecycle runtime)
+#### 2.16 Operasi Departure di luar Core
 
-Allowlist: IN_PROGRESS, COMPLETED, ABORTED.
+Tidak ada lifecycle TripExecution, checklist, atau catatan pelaksanaan pada schema/runtime V1. Status enum lama yang masih tercatat pada Departure tidak mengaktifkan workflow operasional dan tetap mengikuti batas persetujuan perubahan enum.
 
-- Dibuat saat Departure benar-benar dimulai; satu TripExecution per Departure. Start hanya untuk Departure PUBLISHED dan mengunci Departure sebelum membuat execution; Departure terminal tidak dapat dimulai.
-- IN_PROGRESS → COMPLETED atau ABORTED. ABORTED setelah trip dimulai tidak otomatis membatalkan Booking, membuat Refund/reschedule, atau mengubah CapacityAllocation. Penanganan peserta dan remedy komersial merupakan SOP/internal NUN di luar workflow Core; Core tidak mencatat lifecycle pelaksanaan perjalanan atau Departure History.
-- COMPLETED dan ABORTED terminal. Penutupan mengubah TripExecution dan Departure ke status terminal secara atomik. Departure History difinalisasi melalui use case Admin terpisah setelah Departure terminal; History untuk Departure CANCELLED menunggu seluruh operator-cancellation resolution terminal.
-- Checklist dan crew execution tidak mengubah Booking/payment status secara langsung.
-
-#### 2.17 ChecklistRecord — legacy schema, bukan domain V1 (inventaris fisik sementara; bukan workflow runtime)
-
-Allowlist: PENDING, COMPLETED, SKIPPED.
-
-- PENDING → COMPLETED atau SKIPPED.
-- SKIPPED wajib memiliki alasan pada notes; records yang sudah terminal tidak diubah.
-- Checklist item/template snapshot tetap menjaga makna historis.
-
-#### 2.18 CrewProfile
+#### 2.17 CrewProfile
 
 Allowlist: ACTIVE, INACTIVE, ARCHIVED.
 
@@ -562,9 +545,9 @@ V1 tidak memiliki aggregate lifecycle operasional PRE_TRIP. Panduan perlengkapan
 
 #### 2.20 Roster kru Departure
 
-Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan mesin status. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. CrewAssignment yang terikat pada eksekusi tetap merupakan fakta eksekusi yang terpisah, tetapi tidak digunakan/dibuat/diekspose pada NUN V1; tidak ada lifecycle actual/planned assignment dalam scope roster sederhana.
+Roster kru Departure merupakan catatan administratif yang dapat ditambah, diedit, dan dihapus; bukan mesin status. Konfirmasi, ketersediaan, dan koordinasi penggantian kru tetap dilakukan secara offline. Tidak ada CrewAssignment aktual atau lifecycle actual/planned assignment pada NUN V1.
 
-Tabel Departure History yang masih ada adalah artefak legacy dan tidak digunakan oleh workflow V1.
+Tidak ada snapshot Departure History. Roster kru hanya menyimpan data administratif aktif sesuai schema `departure_crew_roster_entries`.
 
 #### 2.21 Pemilik CMS dan revision
 
@@ -708,7 +691,6 @@ mfa_credentials.type: TOTP untuk V1. Credential aktif hanya setelah verified_at 
 | price_packages.code                               | A, B, C                                        |
 | capacity_allocations.status                       | ACTIVE, RELEASED                               |
 | departures.capacity_unit                          | PARTICIPANT, GROUP                             |
-| operational_checklists.scope                      | ON_TRIP, POST_TRIP                             |
 | product_safety_notices.severity                   | INFO, CAUTION, WARNING, CRITICAL               |
 | notification_templates.channel / delivery channel | EMAIL, WHATSAPP, SMS, IN_APP                   |
 | audit_events.outcome                              | SUCCESS, DENIED, FAILED                        |
@@ -747,7 +729,7 @@ Prinsip wajib:
 3. Semua harga dihitung di server dari katalog/kebijakan yang berlaku. Nilai harga dari browser tidak dipercaya.
 4. Nominal uang menggunakan numeric presisi dan selalu bilangan Rupiah bulat tanpa desimal. NUN V1 hanya menggunakan IDR; tidak ada pilihan currency, konversi FX, pengelompokan multi-currency, atau penjumlahan lintas currency. Kolom fisik numeric(14,2) dipertahankan untuk kompatibilitas relasi/snapshot, tetapi migration memasang CHECK amount = trunc(amount) pada seluruh kolom uang numeric(14,2) dan gagal bila data historis mengandung pecahan Rupiah.
 5. Snapshot harga, syarat penawaran, dan kebijakan refund yang disetujui tidak berubah akibat perubahan master data.
-6. Status Booking, PaymentObligation, PaymentTransaction, Refund, Departure, dan TripExecution adalah state terpisah. `PaymentSubmission`/`PaymentVerification` hanya ekstensi generik pembayaran manual dan tidak digunakan pada NUN V1 Midtrans.
+6. Status Booking, PaymentObligation, PaymentTransaction, Refund, dan Departure adalah state terpisah. `PaymentSubmission`/`PaymentVerification` hanya ekstensi generik pembayaran manual dan tidak digunakan pada NUN V1 Midtrans.
 7. Setiap transisi status dilakukan melalui use case domain yang berwenang, dicatat pada history/audit yang sesuai.
 8. Kegagalan sebelum commit membatalkan seluruh perubahan atomik; efek eksternal dijalankan setelah commit melalui Outbox.
 9. Konflik kapasitas, unique constraint, dan idempotency ditangani sebagai hasil domain yang terdefinisi, bukan diabaikan.
@@ -800,12 +782,10 @@ Urutan lock normal untuk resource yang saling terkait adalah:
 21. RefundPayoutAttempt lalu RefundPayout rows terkait, urut UUID menaik. Finalisasi payout selalu mengunci Refund lebih dahulu.
 22. RefundPayoutException rows terkait, urut UUID menaik; verifikasi duplicate external transfer mengunci Refund → attempt → exception → upload intent/MediaAsset.
 23. ReconciliationRecord rows terkait dikunci setelah canonical source row dan dalam urutan UUID menaik; statement-line unique key diklaim pada transaksi yang sama.
-24. TripExecution legacy table (nonaktif; tidak ada insert/read/write dari workflow V1).
-25. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
-26. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
-27. DepartureHistoryRecord dan DepartureHistoryParticipant legacy tables (nonaktif; tidak ada insert/read/write dari workflow V1).
-28. Expense rows untuk void atau pemasangan lampiran, urut UUID menaik; MediaAssetUploadIntent lalu MediaAsset dikunci setelah Expense.
-29. FinanceAdjustment original rows untuk reversal, urut UUID menaik. Create adjustment tanpa reversal target tidak mengambil lock sumber operasional.
+24. CrewProfile rows, urut UUID menaik (hanya untuk roster writes yang perlu validasi profile).
+25. DepartureCrewRosterEntry rows, urut UUID menaik setelah CrewProfile bila snapshot roster/finalisasi History memerlukannya.
+26. Expense rows untuk void atau pemasangan lampiran, urut UUID menaik; MediaAssetUploadIntent lalu MediaAsset dikunci setelah Expense.
+27. FinanceAdjustment original rows untuk reversal, urut UUID menaik. Create adjustment tanpa reversal target tidak mengambil lock sumber operasional.
 
 #### 2.3 Urutan lock khusus Legal Hold dan Retention
 
@@ -838,6 +818,8 @@ Setiap module hanya menulis tabel milik domainnya. Orchestrator boleh mengoordin
 - Konfirmasi Booking, penulisan roster kru Departure, pembaruan jadwal Departure, dan finalisasi history mengunci Departure sebelum row turunan yang berada dalam scope-nya. Konfirmasi Booking tidak mengunci Booking sebelum Departure.
 - Departure crew roster writes lock Departure → CrewProfile rows in stable UUID order → roster entry rows. No CrewRole, overlap, buffer, or planned/actual handoff locks exist for roster kru sederhana V1.
 - Workflow V1 tidak membuat TripExecution, checklist, atau snapshot Departure History; manifest/roster tetap menjadi read/admin workspace terpisah.
+
+- Roster kru adalah data administratif Departure; tidak ada operasi start atau execution handoff.
 - History correction setelah finalization mengunci Departure → current history revision → participant snapshots; revision lama tidak diubah.
 - Jangan menahan lock sambil menunggu tindakan manusia, provider, atau layanan eksternal.
 - Deadlock PostgreSQL tetap mungkin terjadi karena operasi lain; tangani SQLSTATE deadlock dengan percobaan ulang terbatas pada keseluruhan use case yang idempoten.
@@ -928,7 +910,7 @@ Tidak ada upload KTP pada V1. NIK dikirim sebagai teks, divalidasi, dan dienkrip
 8. Buat add-on, snapshot harga/syarat/refund policy, dan satu PaymentObligation dengan payment plan yang dipilih.
 9. Buat CapacityAllocation ACTIVE dan perbarui counter kapasitas dalam transaksi yang sama.
 10. Buat `PublicBookingAccessGrant` dan simpan hash token capability dalam transaksi yang sama; token mentah hanya diterbitkan melalui `Set-Cookie` setelah commit.
-11. Buat BookingStatusHistory (bukan DepartureHistory), AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
+11. Buat BookingStatusHistory, AuditEvent, OutboxMessage, dan selesaikan PublicCheckoutContext menjadi COMPLETED.
 12. Simpan hasil idempotensi dan commit.
 
 Booking tetap `PENDING_PAYMENT` sampai pembayaran awal terverifikasi; selama state ini Booking tidak tampil pada workspace operasional Admin dan peserta tidak dihitung pada Departure. Saat Booking berubah menjadi `CONFIRMED`, Booking masuk workspace operasional dan peserta menjadi eligible untuk manifest melalui Booking dan CapacityAllocation. Tidak ada attendance row, attendance port, atau transaksi Operations tambahan.
@@ -1002,7 +984,7 @@ Untuk Departure dengan `capacity_unit = GROUP`, satu Booking/rombongan memakai s
 
 #### 6.1 Assignment peserta ke Departure
 
-BookingParticipantDepartureAssignment adalah sumber kebenaran Departure aktif per peserta setelah checkout. Checkout membuat satu assignment sequence 1 per peserta ke Departure asal. Reschedule menutup assignment ACTIVE lama menjadi RELEASED dan membuat assignment sequence 2 ACTIVE untuk peserta yang dipindahkan. Maksimal satu reschedule pelanggan/operator per peserta; unique participant+sequence dan partial UNIQUE satu assignment ACTIVE per peserta menegakkan batas tersebut. bookings.departure_id tetap Departure asal checkout dan bukan pointer Departure aktif setelah fitur ini.
+BookingParticipantDepartureAssignment adalah sumber kebenaran Departure aktif per peserta setelah checkout. Checkout membuat assignment awal. Setiap perpindahan menutup assignment ACTIVE lama menjadi RELEASED dan membuat assignment baru ACTIVE. Assignment memakai sequence monotonik dan provenance terpisah: assignment normal menaut ke `BookingRescheduleRequest`, sedangkan perpindahan operator menaut ke `DepartureCancellationParticipantRemedy`. Kuota normal ditentukan oleh riwayat request normal yang dieksekusi, bukan sequence assignment. `bookings.departure_id` tetap Departure asal checkout dan bukan pointer Departure aktif.
 
 #### 6.2 CapacityAllocation per cohort Booking–Departure
 
@@ -1076,7 +1058,7 @@ Pembatalan terdiri dari pengajuan (case) dan keputusan. Mengajukan pembatalan ti
 3. Validasi kewenangan reviewer, status request, waktu keberangkatan, scope, dan aturan pembatalan.
 4. Catat keputusan, aktor, waktu, alasan, dan evaluasi policy snapshot.
 5. Jika scope BOOKING disetujui, transisikan Booking ke CANCELLED melalui use case Booking. Jika scope PARTICIPANT disetujui, ubah hanya BookingParticipant sasaran menjadi CANCELLED; Booking dan peserta lain tidak ikut dibatalkan. Recompute `collectibleBalance` dari peserta ACTIVE saja, sehingga unpaid `remainingAmount` peserta CANCELLED langsung dihapus dari tagihan dan tidak dialihkan ke peserta lain. Refresh/revoke instruksi BALANCE aktif yang stale secara atomik. Paid-share peserta CANCELLED mengikuti refund policy snapshot; sesuai refund percentage pada policy snapshot [Aturan Bisnis](../business/BusinessRules.md).
-6. Jika scope BOOKING disetujui, Booking menjadi CANCELLED. Jika seluruh peserta menjadi terminal melalui pembatalan/forfeiture per peserta, status Booking tidak berubah otomatis dan tidak ada workflow penutupan/rekonsiliasi Booking tambahan; status peserta, Booking, PaymentObligation, dan CapacityAllocation tetap merupakan fakta terpisah. Manifest tidak menampilkan peserta terminal dan collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. Pengajuan/persetujuan cancellation request maupun seluruh peserta yang terminal tidak otomatis melepas atau mengubah CapacityAllocation. Pembatalan peserta CANCELLED tidak otomatis melepas kapasitas; Admin dapat melakukan penyesuaian kapasitas terotorisasi. Forfeiture H-3 secara otomatis melepas tepat satu slot untuk setiap peserta sasaran melalui Scheduling dalam transaksi yang sama; tidak ada unit kapasitas GROUP pada Departure V1. Slot peserta yang hangus tidak dialihkan otomatis. Pembatalan Departure oleh NUN mengikuti DepartureCancellationResolution tersendiri dan hanya mengubah kapasitas sesuai keputusan eksplisit resolution.
+6. Jika scope BOOKING disetujui, Booking menjadi CANCELLED. Jika seluruh peserta menjadi terminal melalui pembatalan/forfeiture per peserta, status Booking tidak berubah otomatis dan tidak ada workflow penutupan/rekonsiliasi Booking tambahan; status peserta, Booking, PaymentObligation, dan CapacityAllocation tetap merupakan fakta terpisah. Manifest tidak menampilkan peserta terminal dan collectibleBalance menjadi nol bila tidak ada peserta ACTIVE. Pengajuan/persetujuan cancellation request maupun seluruh peserta yang terminal tidak otomatis melepas atau mengubah CapacityAllocation. Pembatalan peserta CANCELLED tidak otomatis melepas kapasitas; Admin dapat melakukan penyesuaian kapasitas terotorisasi. Forfeiture H-3 secara otomatis melepas tepat satu slot untuk setiap peserta sasaran melalui Scheduling dalam transaksi yang sama; tidak ada unit kapasitas GROUP pada Departure V1. Slot peserta yang hangus tidak dialihkan otomatis. Pembatalan Departure oleh NUN mengikuti DepartureCancellationParticipantRemedy tersendiri per peserta; perubahan kapasitas hanya untuk peserta yang dipindahkan atau dilepas dalam transaksi cancellation yang sama.
 7. Buat kewajiban/record refund bila diperlukan sesuai kebijakan; jangan menandainya selesai.
 8. Simpan status history, audit, outbox, lalu commit.
 
@@ -1107,13 +1089,13 @@ Refund baru PAID setelah tepat satu `RefundPayout` sukses dengan amount sama per
 
 #### 8.4 Pembatalan Departure oleh NUN
 
-Pembatalan oleh operator tidak menggunakan `booking_cancellation_requests`, karena tabel tersebut merekam permintaan pembatalan pelanggan. Operator cancellation dimulai dari satu `departure_cancellation_events` pada Departure, lalu satu `departure_cancellation_resolutions` per Booking terdampak.
+Pembatalan operator terpisah dari `booking_cancellation_requests` dan tidak memiliki cutoff kalender. Admin wajib mencatat alasan, aktor, waktu, dan AuditEvent. Eligibility, pilihan remedy, dan hasil penyelesaian adalah per `BookingParticipant`, bukan per Booking. Peserta ACTIVE yang belum FORFEITED eligible; FORFEITED tidak eligible. CANCELLED harus diperiksa terhadap riwayat resolution. Peserta yang sudah dipindahkan mengikuti Departure aktifnya.
 
-1. Admin mengunci Departure dan membuat `DepartureCancellationEvent`, mengubah Departure PUBLISHED → CANCELLED, serta membuat satu resolution PENDING untuk setiap Booking yang memiliki allocation ACTIVE pada Departure tersebut; semua perubahan ini atomik. Departure CANCELLED langsung menolak checkout/acceptance baru.
-2. Resolution PENDING menunggu pilihan Booker; `customer_choice` NULL. Booker menyampaikan pilihan kepada NUN melalui kanal operasional; Admin berwenang mencatatnya pada Admin workflow. Tidak ada customer account, OTP, customer portal, atau public resolution endpoint. FULL_REFUND dapat diproses setelah pilihan dan actor/time Admin dicatat. Untuk RESCHEDULE, pilihan dan target hanya di-commit bersama transaksi pemindahan setelah Departure tujuan lolos validasi dan kapasitas berhasil di-reserve. Lock Departure asal/tujuan UUID menaik → Booking → allocation/resolution. Jika target penuh/tidak kompatibel, rollback dan resolution tetap PENDING tanpa choice/target agar Booker dapat memilih target lain atau FULL_REFUND. Pilihan yang sudah diproses tidak dapat diganti diam-diam.
-3. Untuk `FULL_REFUND`, Scheduling mengunci Departure sumber → Booking → allocation → resolution, lalu mengorkestrasi tiga owner: `Booking.CancelByOperator` (Booking menulis status CANCELLED + BookingStatusHistory), Scheduling melepaskan allocation/counter miliknya, dan `Payment.CreateOperatorRefunds` (Payment menulis Refund/source/payout request). Semua record database yang wajib atomik memakai transaction context yang sama; tidak ada cross-module table write. Payment menjalankan payout setelah commit melalui Outbox. Bila tidak ada dana yang pernah diakui, Payment tidak membuat Refund/Payout sintetis dan Scheduling dapat menyelesaikan resolution sebagai no-cash outcome dengan AuditEvent.
-4. `RESCHEDULE` memindahkan seluruh Booking ke Departure tujuan yang tersedia tanpa biaya tambahan hanya jika Booking belum pernah dipindahkan sebelumnya. Untuk CUSTOMER_REQUEST, Booking menjadi orchestrator per peserta: Booking menutup assignment Departure aktif asal, meminta Scheduling join/reserve membership pada target, lalu meminta Scheduling release membership sumber dalam transaction context yang sama. `bookings.departure_id` tidak berubah. Untuk OPERATOR_CANCELLATION, Scheduling tetap menjadi orchestrator dan meminta Booking memindahkan hanya peserta yang berada pada Departure yang dibatalkan; peserta Booking pada Departure lain tidak ikut dipindahkan. Kedua jalur tidak mengubah pointer Departure checkout pada Booking. Kedua jalur memakai transaction context yang sama dan tidak membentuk dependency cycle antar-orchestrator. Jika target tidak tersedia, rollback dan resolution tetap PENDING; jangan melepaskan allocation sumber sebelum target berhasil.
-5. Status resolution COMPLETED hanya setelah pembatalan/refund yang diwajibkan atau reschedule berhasil. Status event RESOLVED setelah semua resolution tidak lagi PENDING; CLOSED setelah semua resolution terminal (COMPLETED/CANCELLED). Setiap perubahan dicatat AuditEvent/Outbox; notifikasi gagal tidak membatalkan transaksi sumber.
+Peserta eligible dapat memilih FULL_REFUND sebesar 100% dana aktual yang diterima dan dialokasikan kepadanya, atau menerima/menolak jadwal pengganti yang ditentukan NUN untuk Trip/gunung, tipe, dan paket sama. Penolakan memberi hak FULL_REFUND. Normal participant-cancellation percentage tidak berlaku. Untuk cancellation yang sama, penerimaan pengganti dan refund mutually exclusive. Semua keputusan dan hasil disimpan per peserta dan idempotent.
+
+Operator-assigned rescheduling terpisah dari reschedule normal. Ia tidak menggunakan atau mengembalikan kuota normal satu kali per peserta. Pemindahan menjaga PaymentObligation, transaction/allocation history, financial snapshot, dan saldo; DP tetap harus dilunasi mengikuti H-3 Departure pengganti dan forfeiture policy tetap berlaku. Belum ada aturan untuk tenggat jawaban/penawaran maupun non-response; tidak ada auto-accept/reject. Mekanisme credit baru tidak diasumsikan.
+
+Schema target menambah `DepartureCancellationParticipantRemedy` per peserta dan mempertahankan `DepartureCancellationResolution` lama untuk histori. Migration baru mengubah assignment menjadi sequence monotonik dengan provenance eksplisit dan menautkan Refund ke remedy peserta. Runtime awal cancellation, remedy individual, offer/choice, refund full-paid-share, capacity transfer, API, dan workspace Admin sekarang tersedia. Concurrency, trigger/migration PostgreSQL, WhatsApp delivery khusus, serta full end-to-end tests masih belum diverifikasi; lifecycle belum dapat dinyatakan selesai.
 
 Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuota tidak terpenuhi), dengan pilihan operator cancellation sesuai [Aturan Bisnis](../business/BusinessRules.md). Pembatalan yang diminta peserta menggunakan `BookingCancellationRequest` dan policy snapshot peserta pada §8.2; jangan menerapkan pilihan operator ini sebagai pengganti kebijakan peserta.
 
@@ -1121,7 +1103,7 @@ Alur ini hanya untuk pembatalan oleh NUN (misalnya cuaca/force majeure atau kuot
 
 Reschedule adalah perpindahan satu atau beberapa peserta dari satu Booking ke Departure pengganti, tanpa membuat Booking baru atau mengubah harga/snapshot komersial. Permintaan masuk melalui WhatsApp resmi NUN dan Admin memprosesnya pada Dashboard; tidak ada portal peserta, login, public link, atau public mutation endpoint.
 
-- Identitas/entitlement reschedule melekat pada BookingParticipant.participant_reference (Kode Peserta) di bawah booking_reference, bukan pada Booking. Maksimal satu kali per peserta sepanjang jalur pelanggan/operator. Peserta yang tidak ikut dipindahkan tidak menghabiskan haknya. Peserta FORFEITED/CANCELLED tidak dapat dipindahkan.
+- Identitas/entitlement reschedule normal melekat pada BookingParticipant.participant_reference di bawah booking_reference. Maksimal satu kali melalui jalur normal; operator-assigned rescheduling adalah riwayat terpisah dan tidak mengubah entitlement normal. Peserta yang tidak ikut dipindahkan tidak menghabiskan haknya. Peserta FORFEITED/CANCELLED tidak dapat dipindahkan melalui reschedule normal.
 - Jalur normal: request diterima paling lambat H-7 sebelum Departure assignment aktif asal. Tidak wajib melunasi saat perpindahan; remainingAmount peserta mengikuti deadline H-3 Departure pengganti.
 - Admin-assisted WhatsApp exception: request setelah cutoff H-7 dapat diproses dengan approval Admin. Peserta tidak boleh FORFEITED atau pernah reschedule; target harus memenuhi eligibility/capacity rules. RemainingAmount wajib lunas dan terverifikasi sebelum execute hanya jika target H-3 atau lebih dekat; target lebih dari H-3 boleh menyisakan saldo dengan deadline H-3 target.
 - Kedua jalur boleh memilih Departure mendatang mana pun tanpa batasan dekat/jauh, selama Trip/TravelProduct, participation type/format, dan PricePackage tetap sama; target PUBLISHED, availability ON, booking window terbuka, Meeting Point kompatibel, dan kapasitas cukup.
@@ -1133,22 +1115,22 @@ Dalam satu transaksi perintah reschedule:
 
 1. Klaim IdempotencyRecord; Admin mengattestasi pemohon telah diverifikasi melalui nomor WhatsApp terdaftar/prosedur setara; simpan requester_verified_at dan requester_verification_method dari server. Catat request_received_at dari pesan WhatsApp dan recorded_at server terpisah. Klasifikasi jalur dihitung backend dari request_received_at terhadap Departure aktif asal; Admin tidak mengirim enum jalur otoritatif.
 2. Kunci seluruh Departure asal/tujuan dalam urutan UUID menaik, lalu Booking, peserta target, assignment, PaymentObligation, CapacityAllocation, dan membership; baca ulang eligibility setelah lock.
-3. Pastikan tiap peserta belum FORFEITED/CANCELLED, belum memiliki assignment sequence 2, masih memiliki tepat satu assignment ACTIVE, serta target memenuhi seluruh compatibility/published/availability/window/capacity checks.
+3. Pastikan tiap peserta eligible sesuai status dan histori remedy, belum menggunakan normal reschedule melalui request normal yang dieksekusi, masih memiliki tepat satu assignment ACTIVE, serta target memenuhi seluruh compatibility/published/availability/window/capacity checks.
 4. Untuk kedua jalur, attempt PENDING/UNKNOWN/CREATING atau PaymentException unresolved yang terkait peserta (atau aggregate legacy) memblokir perpindahan. RemainingAmount wajib 0 sebelum execute hanya jika Departure target H-3 atau lebih dekat; jika target lebih dari H-3, saldo boleh tersisa dan deadline dipindahkan ke H-3 target.
 5. Reserve/join cohort allocation tujuan dan insert membership peserta baru; release membership asal. Untuk seluruh Departure V1, reserve dan release kapasitas per peserta. GROUP adalah legacy/deferred dan tidak menjadi jalur reschedule V1.
-6. Booking module menutup assignment lama dan membuat assignment baru sequence 2 per peserta yang dipindahkan. bookings.departure_id, BookingPriceSnapshot, PaymentObligation, grand_total, participant_count, dan harga peserta tidak berubah.
+6. Normal reschedule atau operator remedy menutup assignment lama dan membuat assignment baru dengan sequence monotonik dan provenance jalur yang sesuai. bookings.departure_id, BookingPriceSnapshot, PaymentObligation, grand_total, participant_count, dan harga peserta tidak berubah.
 7. Deadline H-3 peserta mengikuti Departure assignment aktif yang baru; jalur normal dan jalur khusus dengan target lebih dari H-3 boleh membawa sisa saldo dengan deadline H-3 target. Jika target H-3 atau lebih dekat, sisa saldo wajib lunas sebelum assignment baru dibuat.
 8. Simpan request/movement history, AuditEvent, Outbox, dan idempotency result atomik.
 
 PaymentObligation tetap satu per Booking. BALANCE PaymentAttempt/PaymentTransaction dapat scoped ke satu booking_participant_id atau aggregate. Untuk participant-scoped BALANCE, amount = remainingAmount peserta itu; transaction allocation seluruhnya ke peserta tersebut. Untuk aggregate BALANCE, amount = SUM remainingAmount peserta ACTIVE dan hanya boleh digunakan saat Booking memiliki satu active Departure cohort; setelah split, request wajib participant-scoped. Satu attempt BALANCE non-terminal pada satu obligation mengunci pembayaran BALANCE lain (aggregate maupun participant-scoped) hingga status terminal/reconciled; ini menjaga nominal scoped/aggregate tidak overlap. FULL/DEPOSIT tetap aggregate. Unique transaction scope membatasi satu transaksi sukses aggregate BALANCE atau satu transaksi sukses BALANCE per peserta; callback/provider references tetap unik.
 
-### 10. Manifest peserta dan batas pelaksanaan offline
+### 10. Manifest Departure
 
-1. Manifest merupakan read model dari BookingParticipant dan CapacityAllocation yang eligible pada Departure aktif; manifest hanya menyatakan peserta terdaftar.
-2. Manifest tidak menyimpan atau menyimpulkan kehadiran, check-in, ketidakhadiran, atau keberangkatan aktual.
-3. Persiapan, pelaksanaan, koordinasi kru/peserta, catatan kejadian, dan riwayat perjalanan ditangani melalui SOP/offline NUN.
-4. NUN V1 tidak memiliki aggregate TripExecution, checklist operasional, OperationalNote, DepartureHistoryRecord, DepartureHistoryParticipant, atau CrewAssignment workflow. Artefak schema yang masih ada dicatat sebagai legacy pada D4 dan hanya dihapus melalui forward-only migration setelah preflight data/dependency.
-5. Pembatalan Departure oleh operator tetap merupakan lifecycle Scheduling V1 dan tidak bergantung pada TripExecution.
+1. Departure memiliki jadwal, Meeting Point, kompatibilitas paket/itinerary, dan kapasitas.
+2. Manifest diturunkan dari Booking CONFIRMED, BookingParticipant ACTIVE, assignment Departure ACTIVE, serta CapacityAllocationParticipant ACTIVE yang menunjuk Departure yang sama. PENDING_PAYMENT, CANCELLED, FORFEITED, dan allocation/assignment RELEASED tidak disertakan.
+3. Konfirmasi Booking tidak membuat record kehadiran terpisah. Payment mengubah Booking melalui use case Booking dan tidak menulis data Operations.
+4. Core V1 tidak menyimpan kehadiran fisik, check-in, status hadir/tidak hadir, riwayat pascaperjalanan, atau fakta pelaksanaan aktual.
+5. Roster kru Departure adalah catatan administrasi sederhana. Konfirmasi dan ketersediaan kru tetap offline; roster tidak memiliki handoff ke execution.
 
 ### 11. Booking expiry dan pekerja latar
 

@@ -17,8 +17,7 @@ describe('WhatsAppWebhookService', () => {
       .fn()
       .mockImplementation((_query: string, messageId: string, status: string) =>
         Promise.resolve(
-          messageId === 'wamid.foreign-01' ||
-            !['SENT', 'DELIVERED', 'READ'].includes(status)
+          messageId === 'wamid.foreign-01' || !['SENT', 'DELIVERED', 'READ'].includes(status)
             ? 0
             : 1,
         ),
@@ -60,9 +59,7 @@ describe('WhatsAppWebhookService', () => {
     expect(execute.mock.calls[1]?.[2]).toBe('READ');
     expect(execute.mock.calls[2]?.[1]).toBe('wamid.sent-00001');
     expect(execute.mock.calls[2]?.[2]).toBe('SENT');
-    expect(execute.mock.calls[0]?.[0]).toContain(
-      "WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'",
-    );
+    expect(execute.mock.calls[0]?.[0]).toContain("WHEN status = 'READ' OR $2 = 'READ' THEN 'READ'");
     expect(execute.mock.calls[0]?.[0]).toContain(
       "WHEN status = 'DELIVERED' OR $2 = 'DELIVERED' THEN 'DELIVERED'",
     );

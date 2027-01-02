@@ -484,9 +484,6 @@ Bagian ini menetapkan pengalaman UI Admin untuk CRUD CrewProfile dan roster admi
 
 ### 12.3 Batas UX dan keamanan
 
-- Tidak ada status konfirmasi kru, availability automation, role catalogue, validasi multi-peran, overlap/buffer, planned-to-actual siklus hidup, handoff ke TripExecution, atau CrewAssignment UI.
-- Roster kosong/belum dikonfirmasi tidak boleh memblokir start TripExecution.
-- Snapshot Departure History menampilkan nama dan label peran yang sudah difinalisasi; jangan menyimpan nomor telepon privat atau kredensial pada snapshot.
 - Setiap mutasi cookie-authenticated wajib memakai synchronizer-token CSRF, exact Origin/Referer allowlist, session, permission, dan resource scope. Origin middleware bukan pengganti CSRF; workflow Admin hanya dapat diaktifkan setelah [Spesifikasi Keamanan](../security/SecuritySpecification.md)/[Pengujian dan Rilis](../testing/TestingAndRelease.md) CSRF release gate lulus.
 - Menyembunyikan tombol bukan kontrol keamanan; backend tetap menjadi otoritas untuk status CrewProfile, permission, scope, idempotency, dan optimistic concurrency.
 
@@ -591,6 +588,8 @@ Gap yang tidak boleh dianggap selesai hanya karena tabel/schema tersedia:
 - Permit workspace `/dashboard/permits` memakai read model per Departure dan mengelola hanya kode izin resmi peserta melalui permission khusus. Kode yang kosong ditampilkan sebagai belum dicatat, bukan sebagai izin tidak terpenuhi; UI tidak menentukan aturan destinasi/dokumen dan tidak memblokir Departure. Pembacaan/perubahan berada dalam scope Departure peserta aktif dan diaudit.
 - Departure Manifest sudah memiliki route `/dashboard/manifest`, workspace dan panel UI, serta API read model per Departure; CI menjalankan browser flow untuk Owner. Pertahankan permission gabungan scheduling departure, manifest, dan participant PII; jangan menyebutnya absensi.
 - TripExecution, checklist operasional, dan Departure History bukan scope V1; route/UI terkait tidak boleh dibangun. Manifest peserta terdaftar dan CrewRoster sederhana tetap menjadi kemampuan V1. Schema legacy hanya dapat dibersihkan melalui forward-only migration setelah dependency/data preflight dan keputusan Owner yang sudah tercatat.
+
+- TripExecution, checklist operasional, Departure History, dan attendance/check-in tidak tersedia pada runtime V1; legacy schema removal migration telah ditulis tetapi belum dinyatakan terpasang/teruji pada PostgreSQL. Frontend tidak menyediakan route atau aksi untuk workflow tersebut.
 - CrewProfile/CrewRoster sudah memiliki backend dan panel operasional CrewRoster yang terikat pada Departure; `/dashboard/team` tetap hanya mengelola TeamMemberProfile editorial. Jangan menyatukan profil kru operasional dengan profil tim publik.
 - Finance Overview, Reports, dan Export sudah tersedia. Expense workspace terpisah untuk Owner dengan kontrol MFA; Admin tidak memperoleh Expense write UI. Finance adjustments dan reconciliation ditampilkan sebagai metrik/laporan, bukan form write di Finance workspace. Alur sumber/operasional masing-masing tetap berada pada domain terkait.
 
@@ -766,6 +765,7 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 - Reschedule rombongan menampilkan daftar peserta yang akan dipindahkan dan peserta yang tertahan beserta alasan; jangan menampilkan hasil seolah seluruh Booking berpindah jika hanya subset eligible yang berhasil.
 - Booker payment page tetap berada di balik PublicBookingAccessGrant dan menampilkan Departure aktif setiap cohort peserta. Untuk BALANCE, Booker dapat memilih aggregate collectible balance hanya selama seluruh peserta berada pada satu active Departure cohort; setelah split ke beberapa Departure, pembayaran wajib participantReference tertentu. Nominal selalu berasal dari backend. Tidak ada participant portal/login/public access grant baru.
 - Setelah execute, UI refresh cohort Departure, assignment history, saldo/deadline, kapasitas, dan audit status dari API. UI tidak melakukan optimistic mutation atas data finansial/kapasitas.
+- Reschedule normal dan operator-assigned rescheduling harus tampil sebagai riwayat/jalur terpisah. Workspace operator cancellation sekarang menampilkan eligibility, offer target, pilihan accept/reject/refund per participantReference, serta status pemrosesan. Paid share tetap hanya terlihat di workflow Finance yang memiliki permission pembayaran. Jangan gunakan form peserta untuk memilih sendiri target operator remedy; jangan auto-resolve offer tanpa keputusan Owner.
 
 ## Workspace pembacaan pembayaran
 
@@ -787,3 +787,7 @@ Workspace Permits hanya memperlihatkan peserta aktif dengan Booking terkonfirmas
 ## Input dan tampilan nominal Rupiah (keputusan Owner 2026-12-27)
 
 Semua input nominal harga, biaya, pembayaran, dan Finance memakai digit integer saja (`inputMode=numeric`, tanpa pola pecahan). Jangan tampilkan pilihan atau field mata uang; label menjelaskan Rupiah. Harga dan seluruh nilai transaksi ditampilkan dengan format IDR tanpa digit pecahan. Estimasi DP 50% menggunakan pembulatan half-up ke Rupiah terdekat; nilai final server tetap otoritatif. Currency IDR yang masih ada dalam payload adalah nilai internal tetap, bukan kontrol pengguna.
+
+## Operator cancellation workspace
+
+`DepartureManagementView` memuat `DepartureCancellationWorkspace` untuk membatalkan Departure dan meninjau remedy individual. Semua aksi memakai API backend, permission-aware, StepUp di server, idempotency, loading/error/success state, dan attestation verifikasi nomor WhatsApp terdaftar. Admin memilih replacement per peserta, mencatat ACCEPT/DECLINE atau FULL_REFUND, serta melihat status transaksi remedy tanpa membuka participant PII tambahan. Workspace tidak menerapkan deadline maupun auto-decision. Penawaran WhatsApp cancellation belum dikirim otomatis; outbox integration provider masih harus diverifikasi.

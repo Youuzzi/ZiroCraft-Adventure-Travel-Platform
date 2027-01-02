@@ -112,7 +112,7 @@ export class BookingRescheduleService {
         'WHERE membership.assignment_id = assignment.id AND membership.booking_participant_id = participant.id ' +
         "AND membership.status = 'ACTIVE' AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id) AS source_membership_active, " +
         'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
-        'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
+        'WHERE used.booking_participant_id = participant.id AND used.reschedule_request_id IS NOT NULL) AS reschedule_used ' +
         'FROM booking_participants participant ' +
         'LEFT JOIN booking_participant_departure_assignments assignment ' +
         "ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id AND assignment.status = 'ACTIVE' " +
@@ -530,7 +530,7 @@ export class BookingRescheduleService {
           'WHERE membership.assignment_id = source.id AND membership.booking_participant_id = participant.id ' +
           "AND membership.status = 'ACTIVE' AND allocation.status = 'ACTIVE' AND allocation.departure_id = source.departure_id) AS source_membership_active, " +
           'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
-          'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
+          'WHERE used.booking_participant_id = participant.id AND used.reschedule_request_id IS NOT NULL) AS reschedule_used ' +
           'FROM booking_reschedule_request_participants item ' +
           'JOIN booking_participants participant ON participant.id = item.booking_participant_id AND participant.booking_id = item.booking_id ' +
           'JOIN booking_participant_departure_assignments source ON source.id = item.source_assignment_id ' +
@@ -730,14 +730,24 @@ export class BookingRescheduleService {
             throw new ConflictException({ code: 'RESCHEDULE_SOURCE_CAPACITY_MEMBERSHIP_MISSING' });
         }
         for (const item of executable) {
+          const sequenceRows = await tx.$queryRawUnsafe<Array<{ assignment_sequence: number }>>(
+            'SELECT COALESCE(MAX(assignment_sequence), 0)::integer + 1 AS assignment_sequence ' +
+              'FROM booking_participant_departure_assignments WHERE booking_participant_id = $1::uuid',
+            item.row.participant_id,
+          );
+          const assignmentSequence = sequenceRows[0]?.assignment_sequence;
+          if (!assignmentSequence || assignmentSequence < 2) {
+            throw new ConflictException({ code: 'RESCHEDULE_ASSIGNMENT_SEQUENCE_INVALID' });
+          }
           await tx.$executeRawUnsafe(
             'INSERT INTO booking_participant_departure_assignments (' +
               'id, booking_id, booking_participant_id, departure_id, assignment_sequence, status, balance_due_at, reschedule_request_id, assigned_at' +
-              ") VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 2, 'ACTIVE', $5::timestamptz, $6::uuid, clock_timestamp())",
+              ") VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::integer, 'ACTIVE', $6::timestamptz, $7::uuid, clock_timestamp())",
             item.assignmentId,
             bookingId,
             item.row.participant_id,
             target.id,
+            assignmentSequence,
             item.balanceDueAt,
             request.id,
           );
@@ -896,7 +906,7 @@ export class BookingRescheduleService {
         'WHERE membership.assignment_id = assignment.id AND membership.booking_participant_id = participant.id ' +
         "AND membership.status = 'ACTIVE' AND allocation.status = 'ACTIVE' AND allocation.departure_id = assignment.departure_id) AS source_membership_active, " +
         'EXISTS (SELECT 1 FROM booking_participant_departure_assignments used ' +
-        'WHERE used.booking_participant_id = participant.id AND used.assignment_sequence = 2) AS reschedule_used ' +
+        'WHERE used.booking_participant_id = participant.id AND used.reschedule_request_id IS NOT NULL) AS reschedule_used ' +
         'FROM booking_participants participant ' +
         'JOIN booking_participant_departure_assignments assignment ' +
         "ON assignment.booking_participant_id = participant.id AND assignment.booking_id = participant.booking_id AND assignment.status = 'ACTIVE' " +

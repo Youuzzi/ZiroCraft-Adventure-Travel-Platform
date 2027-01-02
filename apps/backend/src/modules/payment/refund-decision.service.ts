@@ -18,6 +18,7 @@ type RefundRow = {
   participant_reference: string;
   booking_participant_id: string;
   booking_cancellation_request_id: string | null;
+  departure_cancellation_remedy_id: string | null;
   status: string;
   requested_amount: string;
   currency: string;
@@ -96,6 +97,7 @@ export class RefundDecisionService {
         'SELECT refund.id::text AS id, refund.booking_id::text AS booking_id, booking.booking_reference, ' +
           'participant.participant_reference, refund.booking_participant_id::text AS booking_participant_id, ' +
           'refund.booking_cancellation_request_id::text AS booking_cancellation_request_id, ' +
+          'refund.departure_cancellation_remedy_id::text AS departure_cancellation_remedy_id, ' +
           'refund.status, refund.requested_amount::text AS requested_amount, refund.currency ' +
           'FROM refunds refund JOIN bookings booking ON booking.id = refund.booking_id ' +
           'JOIN booking_participants participant ON participant.id = refund.booking_participant_id ' +
@@ -107,6 +109,9 @@ export class RefundDecisionService {
       if (!refund) throw new NotFoundException({ code: 'REFUND_NOT_FOUND' });
       if (refund.status !== 'REQUESTED') {
         throw new ConflictException({ code: 'REFUND_NOT_DECISION_PENDING' });
+      }
+      if (refund.departure_cancellation_remedy_id && input.decision === 'REJECTED') {
+        throw new ConflictException({ code: 'OPERATOR_CANCELLATION_REFUND_MUST_BE_FULFILLED' });
       }
       if (input.decision === 'APPROVED' && refund.booking_cancellation_request_id !== null) {
         const cancellationRows = await tx.$queryRawUnsafe<

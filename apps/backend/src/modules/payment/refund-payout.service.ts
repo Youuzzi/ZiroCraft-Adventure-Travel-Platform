@@ -20,6 +20,7 @@ type RefundRow = {
   participant_reference: string | null;
   booking_participant_id: string | null;
   booking_cancellation_request_id: string | null;
+  departure_cancellation_remedy_id: string | null;
   status: string;
   requested_amount: string;
   approved_amount: string | null;
@@ -829,6 +830,24 @@ export class RefundPayoutService {
         refundId,
       );
       if (paid !== 1) throw new ConflictException({ code: 'REFUND_STATE_CONFLICT' });
+      if (refund.departure_cancellation_remedy_id) {
+        const completedRemedy = await tx.$executeRawUnsafe(
+          "UPDATE departure_cancellation_participant_remedies SET status = 'REFUNDED' " +
+            "WHERE id = $1::uuid AND status = 'REFUND_REQUESTED'",
+          refund.departure_cancellation_remedy_id,
+        );
+        if (completedRemedy !== 1)
+          throw new ConflictException({
+            code: 'DEPARTURE_CANCELLATION_REMEDY_REFUND_STATE_CONFLICT',
+          });
+        await tx.$executeRawUnsafe(
+          "UPDATE departure_cancellation_events event SET status = 'RESOLVED' " +
+            "WHERE event.status = 'OPEN' AND EXISTS (SELECT 1 FROM departure_cancellation_participant_remedies current_remedy " +
+            'WHERE current_remedy.id = $1::uuid AND current_remedy.departure_cancellation_event_id = event.id) ' +
+            "AND NOT EXISTS (SELECT 1 FROM departure_cancellation_participant_remedies remedy WHERE remedy.departure_cancellation_event_id = event.id AND remedy.status NOT IN ('RESCHEDULED', 'REFUNDED', 'NO_CASH', 'INELIGIBLE'))",
+          refund.departure_cancellation_remedy_id,
+        );
+      }
       const claimed = await tx.$queryRawUnsafe<Array<{ status: string }>>(
         'SELECT status FROM media_asset_upload_intents WHERE id = $1::uuid FOR UPDATE',
         uploadIntentId,
@@ -1066,6 +1085,7 @@ export class RefundPayoutService {
               booking.booking_reference, participant.participant_reference,
               refund.booking_participant_id::text AS booking_participant_id,
               refund.booking_cancellation_request_id::text AS booking_cancellation_request_id,
+              refund.departure_cancellation_remedy_id::text AS departure_cancellation_remedy_id,
               refund.status, refund.requested_amount::text AS requested_amount,
               refund.approved_amount::text AS approved_amount, refund.currency
        FROM refunds refund

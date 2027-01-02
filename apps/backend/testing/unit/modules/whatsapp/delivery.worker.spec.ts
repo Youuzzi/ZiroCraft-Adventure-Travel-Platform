@@ -104,7 +104,9 @@ function fixture(
         },
       ];
     }
-    if (sql.includes('SELECT participant.id::text AS participant_id, booking.id::text AS booking_id'))
+    if (
+      sql.includes('SELECT participant.id::text AS participant_id, booking.id::text AS booking_id')
+    )
       return options.balanceReminderSource ? [options.balanceReminderSource] : [];
     if (sql.includes('COUNT(DISTINCT participant.id)'))
       return [
@@ -157,9 +159,7 @@ function fixture(
   const client = { sendTemplate: vi.fn().mockResolvedValue({ providerMessageId: 'wamid.test' }) };
   const pii = { decrypt: vi.fn((ciphertext: string) => ciphertext) };
   const allocation = {
-    getRemainingActiveParticipantShares: vi
-      .fn()
-      .mockResolvedValue(options.remainingShares ?? []),
+    getRemainingActiveParticipantShares: vi.fn().mockResolvedValue(options.remainingShares ?? []),
   };
   const worker = new WhatsAppDeliveryWorker(
     prisma as unknown as PrismaService,

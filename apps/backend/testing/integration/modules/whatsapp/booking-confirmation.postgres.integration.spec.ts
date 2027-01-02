@@ -2,17 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '@zirocraft/database';
 import type { WhatsAppCloudApiClient } from '../../../../src/modules/whatsapp/cloud-api.client.js';
-import {
-  WhatsAppDeliveryPersistence,
-} from '../../../../src/modules/whatsapp/delivery.persistence.js';
-import type {
-  WhatsAppRecipientProtectionService,
-} from '../../../../src/modules/whatsapp/recipient-protection.service.js';
+import { WhatsAppDeliveryPersistence } from '../../../../src/modules/whatsapp/delivery.persistence.js';
+import type { WhatsAppRecipientProtectionService } from '../../../../src/modules/whatsapp/recipient-protection.service.js';
 import { WhatsAppDeliveryWorker } from '../../../../src/modules/whatsapp/delivery.worker.js';
 import { WhatsAppWebhookService } from '../../../../src/modules/whatsapp/webhook.service.js';
-import {
-  ParticipantPiiEncryptionService,
-} from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
+import { ParticipantPiiEncryptionService } from '../../../../src/modules/booking/security/participant-pii-encryption.service.js';
 import { OutboxService } from '../../../../src/modules/outbox/outbox.service.js';
 import { PaymentAllocationService } from '../../../../src/modules/payment/allocation.service.js';
 
@@ -193,8 +187,7 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
         'WHATSAPP_BOOKING_SUMMARY_TEMPLATE_LANGUAGE_CODE',
         previousSummaryTemplateLanguage,
       );
-    if (previousPhoneNumberId === undefined)
-      vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', '');
+    if (previousPhoneNumberId === undefined) vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', '');
     else vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', previousPhoneNumberId);
     await db.$disconnect();
   });
@@ -316,11 +309,41 @@ describe.skipIf(!enabled)('WhatsApp booking confirmation PostgreSQL integration'
     ).toBe(false);
     expect(provider.sendTemplate.mock.calls.map((call) => call[0].bodyParameters)).toEqual(
       expect.arrayContaining([
-        ['Participant 0', expect.any(String), expect.any(String), expect.any(String), 'P-WA-0'],
-        ['Participant 1', expect.any(String), expect.any(String), expect.any(String), 'P-WA-1'],
-        ['Participant 2', expect.any(String), expect.any(String), expect.any(String), 'P-WA-2'],
-        ['Participant 3', expect.any(String), expect.any(String), expect.any(String), 'P-WA-3'],
-        ['Participant 4', expect.any(String), expect.any(String), expect.any(String), 'P-WA-4'],
+        [
+          'Participant 0',
+          'BKG-WA-' + bookingId.slice(0, 8),
+          'wa-confirm-' + bookingId,
+          'WA-' + bookingId.slice(0, 8),
+          'P-WA-0',
+        ],
+        [
+          'Participant 1',
+          'BKG-WA-' + bookingId.slice(0, 8),
+          'wa-confirm-' + bookingId,
+          'WA-' + bookingId.slice(0, 8),
+          'P-WA-1',
+        ],
+        [
+          'Participant 2',
+          'BKG-WA-' + bookingId.slice(0, 8),
+          'wa-confirm-' + bookingId,
+          'WA-' + bookingId.slice(0, 8),
+          'P-WA-2',
+        ],
+        [
+          'Participant 3',
+          'BKG-WA-' + bookingId.slice(0, 8),
+          'wa-confirm-' + bookingId,
+          'WA-' + bookingId.slice(0, 8),
+          'P-WA-3',
+        ],
+        [
+          'Participant 4',
+          'BKG-WA-' + bookingId.slice(0, 8),
+          'wa-confirm-' + bookingId,
+          'WA-' + bookingId.slice(0, 8),
+          'P-WA-4',
+        ],
       ]),
     );
     expect(messages).toHaveLength(5);

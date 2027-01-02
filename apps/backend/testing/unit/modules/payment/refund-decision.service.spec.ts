@@ -10,6 +10,7 @@ function harness(
   status = 'REQUESTED',
   cancellationStatus = 'APPROVED',
   participantStatus = 'CANCELLED',
+  departureCancellationRemedyId: string | null = null,
 ) {
   const writes: Array<{ sql: string; args: unknown[] }> = [];
   const tx = {
@@ -28,7 +29,10 @@ function harness(
             booking_reference: 'NUN-B-201',
             participant_reference: 'NUN-P-201',
             booking_participant_id: '00000000-0000-4000-8000-000000000204',
-            booking_cancellation_request_id: '00000000-0000-4000-8000-000000000205',
+            booking_cancellation_request_id: departureCancellationRemedyId
+              ? null
+              : '00000000-0000-4000-8000-000000000205',
+            departure_cancellation_remedy_id: departureCancellationRemedyId,
             status,
             requested_amount: '500000.00',
             currency: 'IDR',
@@ -149,6 +153,24 @@ describe('RefundDecisionService', () => {
       actorId,
       'Request does not satisfy the verified cancellation facts.',
     );
+  });
+
+  it('cannot reject a FULL_REFUND remedy granted for operator cancellation', async () => {
+    const h = harness('REQUESTED', 'APPROVED', 'CANCELLED', '00000000-0000-4000-8000-000000000206');
+    await expect(
+      h.service.decide(
+        refundId,
+        { decision: 'REJECTED', decisionReason: 'Operator cancellation remedy is guaranteed.' },
+        'refund-decision-operator-0001',
+        actorId,
+        { requestId: 'refund-decision-operator-001' },
+      ),
+    ).rejects.toMatchObject({
+      response: { code: 'OPERATOR_CANCELLATION_REFUND_MUST_BE_FULFILLED' },
+    });
+    expect(h.writes.some((item) => item.sql.includes('UPDATE refunds SET status'))).toBe(false);
+    expect(h.audit.record).not.toHaveBeenCalled();
+    expect(h.outbox.enqueue).not.toHaveBeenCalled();
   });
 
   it('does not allow a second decision after the Refund leaves REQUESTED', async () => {
