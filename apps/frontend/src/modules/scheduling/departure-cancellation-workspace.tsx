@@ -192,11 +192,7 @@ export function DepartureCancellationWorkspace() {
     }
   }
 
-  function verificationId(
-    remedy: Remedy,
-    action: VerificationAction,
-    targetDepartureId?: string,
-  ) {
+  function verificationId(remedy: Remedy, action: VerificationAction, targetDepartureId?: string) {
     const record = verificationIds[verificationKey(remedy, action, targetDepartureId)];
     return record && new Date(record.expiresAt).getTime() > Date.now()
       ? record.verificationId
@@ -206,7 +202,13 @@ export function DepartureCancellationWorkspace() {
   async function offer(remedy: Remedy) {
     const targetDepartureId = replacementByParticipant[remedy.participantReference];
     const scopedVerificationId = verificationId(remedy, 'OFFER_REPLACEMENT', targetDepartureId);
-    if (!cancellation || !targetDepartureId || !scopedVerificationId || operatorNote.trim().length < 8) return;
+    if (
+      !cancellation ||
+      !targetDepartureId ||
+      !scopedVerificationId ||
+      operatorNote.trim().length < 8
+    )
+      return;
     setBusy(true);
     setError('');
     setNotice('');
@@ -240,7 +242,8 @@ export function DepartureCancellationWorkspace() {
   }
 
   async function choose(remedy: Remedy, choice: 'FULL_REFUND' | 'ACCEPT' | 'DECLINE') {
-    const targetDepartureId = choice === 'FULL_REFUND' ? undefined : (remedy.targetDepartureId ?? undefined);
+    const targetDepartureId =
+      choice === 'FULL_REFUND' ? undefined : (remedy.targetDepartureId ?? undefined);
     const scopedVerificationId = verificationId(remedy, choice, targetDepartureId);
     if (!cancellation || !scopedVerificationId || operatorNote.trim().length < 8) return;
     setBusy(true);
@@ -498,7 +501,11 @@ export function DepartureCancellationWorkspace() {
                         className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
                         disabled={busy || operatorNote.trim().length < 8 || !item.targetDepartureId}
                         onClick={() =>
-                          void verifyParticipant(item, 'ACCEPT', item.targetDepartureId ?? undefined)
+                          void verifyParticipant(
+                            item,
+                            'ACCEPT',
+                            item.targetDepartureId ?? undefined,
+                          )
                         }
                       >
                         Verifikasi penerimaan
@@ -519,7 +526,11 @@ export function DepartureCancellationWorkspace() {
                         className="min-h-9 border border-slate-300 px-3 text-sm font-semibold text-ink disabled:opacity-50"
                         disabled={busy || operatorNote.trim().length < 8 || !item.targetDepartureId}
                         onClick={() =>
-                          void verifyParticipant(item, 'DECLINE', item.targetDepartureId ?? undefined)
+                          void verifyParticipant(
+                            item,
+                            'DECLINE',
+                            item.targetDepartureId ?? undefined,
+                          )
                         }
                       >
                         Verifikasi penolakan

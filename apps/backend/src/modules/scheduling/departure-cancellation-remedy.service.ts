@@ -82,8 +82,7 @@ export class DepartureCancellationRemedyService {
       reason.length < 8 ||
       reason.length > 240 ||
       (input.action === 'FULL_REFUND' && targetDepartureId !== null) ||
-      (input.action !== 'FULL_REFUND' &&
-        (!targetDepartureId || !UUID.test(targetDepartureId)))
+      (input.action !== 'FULL_REFUND' && (!targetDepartureId || !UUID.test(targetDepartureId)))
     ) {
       throw new BadRequestException({ code: 'DEPARTURE_CANCELLATION_VERIFICATION_INVALID' });
     }
