@@ -448,12 +448,39 @@ Semua aksi di bagian ini memerlukan reason, Idempotency-Key, fresh TOTP step-up 
 - UI tidak boleh menyediakan editor role catalog atau role-permission mapping. Keduanya deployment-managed.
 - Setelah revoke, refresh effective permission dan tampilkan perubahan berdasarkan respons server; backend wajib membuat revoke efektif pada permintaan berikutnya.
 
-### 11.8 Bootstrap Owner dan pemulihan akses istimewa terakhir
+### 11.8 Deployment Setup dan aktivasi First Owner
 
-- First Owner tidak dibuat dari UI publik, Admin Dashboard, atau generic invitation form. Bootstrap dilakukan melalui deployment command ZiroCraft tanpa HTTP endpoint.
-- Setelah invitation diterima, Owner hanya dapat mengakses enrollment/verifikasi MFA dan session/logout sampai TOTP terverifikasi; privileged access tetap ditolak sebelum MFA aktif.
-- Last privileged operator recovery adalah prosedur deployment break-glass dua orang yang disetujui terpisah; bukan tombol Admin, API, password reset, atau MFA bypass.
-- Admin-assisted MFA recovery tetap policy gate; jangan menampilkan aksi reset MFA staf sampai kebijakan independen dan endpoint disetujui.
+- Route Deployment Setup adalah `/cms/system-setup`; path bersifat tetap dan bukan secret. Route tidak menampilkan fungsi apa pun yang dapat digunakan tanpa autentikasi Deployment Operator.
+- Layar awal menampilkan status instalasi: belum disiapkan, menunggu aktivasi, sudah aktif, atau memerlukan pemeriksaan pemulihan. Jangan menampilkan detail database, secret, token, atau diagnostic internal kepada pengunjung yang tidak terautentikasi.
+- Operator masuk menggunakan autentikasi passkey/WebAuthn dengan user verification. UI mendukung browser cross-device authentication agar Operator dapat memakai passkey Android dari laptop; jangan mensyaratkan Windows Hello atau PIN untuk membuka Windows.
+- Setelah login, UI menampilkan installation reference yang aman untuk dikenali, status First Owner, tanggal kedaluwarsa kredensial aktif, serta aksi menyiapkan, mencabut, atau menerbitkan ulang kredensial aktivasi jika server mengizinkan.
+- Tombol **Buat Kredensial Aktivasi** hanya aktif jika server mengonfirmasi installation binding valid, belum ada Owner, belum ada aktivasi yang dikonsumsi/berjalan, dan tidak ada kredensial aktif yang bertentangan.
+- Setelah dibuat, raw activation code hanya ditampilkan sekali dengan peringatan untuk menyalin dan mengirim melalui kanal aman terpisah dari URL CMS. UI tidak boleh menaruh code pada query string, local storage, telemetry, browser history, atau log. Setelah halaman ditutup, code tidak dapat ditampilkan ulang; Operator harus revoke/reissue.
+- Halaman CMS publik untuk First Owner hanya menampilkan form aktivasi bila server menyatakan tersedia. Form meminta activation code, nama, email, dan password yang dibuat sendiri. UI memandu verifikasi email dan enrollment MFA; Dashboard tidak terbuka sebelum server menyatakan Owner aktif dan MFA selesai.
+- Setelah aktivasi berhasil, UI menampilkan konfirmasi bahwa First Owner telah aktif. Operator menerima status/notifikasi deployment tanpa detail rahasia. Route aktivasi Owner menjadi tertutup permanen setelah server mengonfirmasi bootstrap marker selesai.
+- Jika code invalid, expired, revoked, consumed, atau rate limit tercapai, tampilkan pesan generik yang tidak membocorkan status instalasi/credential dan sediakan instruksi menghubungi Deployment Operator melalui kanal resmi.
+
+### 11.9 User Management — undangan Admin dan permission granular
+
+- Halaman Owner: `/dashboard/settings/users` (route final mengikuti router frontend yang ada) dengan daftar Admin, email, status, waktu undangan/aktivasi, dan ringkasan permission. Hanya Owner yang dapat membuka halaman dan menjalankan tindakan.
+- Tombol **Tambah Admin** membuka form nama tampilan, email wajib, serta permission awal. Nomor telepon/WhatsApp tidak wajib dan tidak digunakan untuk invitation atau autentikasi.
+- Permission ditampilkan per modul dan per tindakan yang benar-benar tersedia pada katalog server (misalnya lihat, buat, ubah, hapus, ekspor, atau aksi domain spesifik). UI tidak menampilkan editor role atau permission catalog dan tidak menawarkan role selain `ADMIN`.
+- Sebelum mengirim undangan, tampilkan ringkasan identitas, email tujuan, role `ADMIN`, dan seluruh permission yang dipilih. Owner harus mengonfirmasi ringkasan tersebut.
+- Setelah konfirmasi, kirim satu mutasi undangan yang membuat User `INVITED`, role `ADMIN`, permission awal, invitation Outbox, dan AuditEvent secara atomik. Tampilkan status hanya setelah server mengonfirmasi.
+- Undangan dan aktivasi Admin menggunakan email saja. Jangan menyediakan tombol kirim undangan WhatsApp, fallback WhatsApp, atau mengirim activation link/password/MFA code melalui WhatsApp. Integrasi WhatsApp tetap untuk peserta booking dan komunikasi keberangkatan.
+- Email Admin memuat nama instalasi, nama pengundang, ringkasan permission, link sekali pakai, expiry, dan instruksi bila undangan tidak dikenali. Admin memverifikasi email, membuat password sendiri, dan menyelesaikan MFA.
+- Owner dapat mengirim ulang atau mencabut undangan yang belum diterima. Re-send mencabut token lama dan menerbitkan token baru; UI tidak pernah menampilkan token yang sudah dibuat.
+- Pada akun aktif, Owner dapat mengubah permission dengan reason dan step-up sesuai kontrak API. Tampilkan dialog konfirmasi before/after yang jelas. Revoke/suspend/disable harus menjelaskan bahwa seluruh sesi target akan dicabut bila kontrak menyatakannya.
+- Status akun dibedakan: `INVITED`, `ACTIVE`, `SUSPENDED`, dan `DISABLED`. Jangan menghapus riwayat aktivitas atau AuditEvent ketika akun dinonaktifkan.
+- Owner menerima status undangan/aktivasi melalui User Management dan email keamanan. WhatsApp tidak digunakan untuk notifikasi invitation/aktivasi Admin.
+
+### 11.10 Pemulihan akses Deployment Operator
+
+- UI tidak menyediakan public forgot-password, public recovery, atau tombol MFA bypass untuk Deployment Operator.
+- Jika credential cadangan masih tersedia, Operator masuk dengan credential tersebut, mencabut passkey/perangkat hilang, mencabut session terdampak, lalu mendaftarkan credential pengganti.
+- Jika semua authenticator hilang, UI hanya menampilkan instruksi memulai prosedur recovery deployment terotorisasi; verifikasi kepemilikan dilakukan melalui kanal terpisah dan tidak boleh diselesaikan hanya dengan email.
+- Setelah recovery disetujui, Operator wajib mendaftarkan passkey baru, mencabut semua credential/session lama, dan meninjau AuditEvent. Jika otoritas tidak dapat diverifikasi, akses tetap ditolak.
+
 
 ### 11.9 Batas implementasi
 
