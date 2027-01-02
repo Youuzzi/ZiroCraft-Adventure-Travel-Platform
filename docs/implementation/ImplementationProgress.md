@@ -92,7 +92,7 @@
 
 ### Prioritas tindak lanjut
 
-1. **P0 — Migration legacy data disposition:** command preflight read-only dan runbook fail-closed sudah ditambahkan; CI #5782 sukses pada database baru, sedangkan fixture populated database untuk membuktikan hard-fail sudah ditambahkan; run awal gagal karena koneksi harness memakai Unix socket dan perbaikannya menunggu CI exact-head. Data legacy non-empty tetap memerlukan keputusan Owner tentang arsip/retensi/penghapusan dan bukti backup sebelum migration dijalankan.
+1. **P0 — Migration legacy data disposition:** command preflight read-only dan runbook fail-closed sudah ditambahkan; CI #5782 sukses pada database baru, sedangkan fixture populated database sudah CI-verified: empty tables lolos dan satu row legacy menyebabkan preflight hard-fail; CI #5786 pada exact head sukses. Data legacy non-empty tetap memerlukan keputusan Owner tentang arsip/retensi/penghapusan dan bukti backup sebelum migration dijalankan.
 2. **P1 — Operator cancellation safety:** ikat verifikasi peserta ke participant/action/Departure; lengkapi REVIEW_REQUIRED Admin workflow; tambahkan PostgreSQL behavior/concurrency tests.
 3. **P1 — Cancellation event delivery:** putuskan dan implementasikan consumer Outbox yang sesuai, atau dokumentasikan secara eksplisit bahwa delivery belum otomatis.
 4. **P1 — Booking/Participant retention:** implementasikan worker sesuai policy, dengan financial/legal guards dan fail-closed behavior.
