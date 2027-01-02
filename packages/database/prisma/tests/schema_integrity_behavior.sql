@@ -138,4 +138,120 @@ BEGIN
 END;
 $m1d_behavior$;
 
+DO $m4_catalog_behavior$
+DECLARE
+  product_a UUID := 'a1000000-0000-4000-8000-000000000001';
+  product_b UUID := 'a1000000-0000-4000-8000-000000000002';
+  package_a UUID := 'a2000000-0000-4000-8000-000000000001';
+  package_b UUID := 'a2000000-0000-4000-8000-000000000002';
+  tier_b UUID;
+  addon_id UUID := 'a3000000-0000-4000-8000-000000000001';
+  product_addon_id UUID := 'a4000000-0000-4000-8000-000000000001';
+  departure_a UUID := 'a5000000-0000-4000-8000-000000000001';
+  departure_b UUID := 'a5000000-0000-4000-8000-000000000002';
+  rejected BOOLEAN := FALSE;
+  summary_min INTEGER;
+  summary_max INTEGER;
+  summary_amount NUMERIC(14,2);
+BEGIN
+  INSERT INTO travel_products (id, slug, participation_type, status)
+  VALUES
+    (product_a, 'schema-tier-test-a', 'PRIVATE_TRIP', 'DRAFT'),
+    (product_b, 'schema-tier-test-b', 'PRIVATE_TRIP', 'DRAFT');
+
+  INSERT INTO price_packages (
+    id, travel_product_id, code, name, pricing_mode, pricing_unit,
+    min_participants, max_participants, base_amount, currency, valid_from
+  ) VALUES
+    (package_a, product_a, 'A', 'Tier Test A', 'TIERED', 'PER_PARTICIPANT', 1, 5, 100, 'IDR', NOW()),
+    (package_b, product_b, 'A', 'Tier Test B', 'TIERED', 'PER_PARTICIPANT', 1, 5, 200, 'IDR', NOW());
+
+  INSERT INTO price_package_tiers (price_package_id, min_participants, max_participants, base_amount, currency)
+  VALUES (package_a, 6, 8, 80, 'IDR')
+  RETURNING id INTO tier_b;
+
+  SELECT min_participants, max_participants, base_amount
+  INTO summary_min, summary_max, summary_amount
+  FROM price_packages WHERE id = package_a;
+  IF summary_min <> 1 OR summary_max <> 8 OR summary_amount <> 100 THEN
+    RAISE EXCEPTION 'M4 failed: PricePackage summary is not derived from the tier schedule';
+  END IF;
+
+  rejected := FALSE;
+  BEGIN
+    INSERT INTO price_package_tiers (price_package_id, min_participants, max_participants, base_amount, currency)
+    VALUES (package_a, 5, 9, 70, 'IDR');
+  EXCEPTION WHEN raise_exception THEN
+    rejected := TRUE;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'M4 failed: overlapping inclusive participant tiers were accepted'; END IF;
+
+  rejected := FALSE;
+  BEGIN
+    UPDATE price_packages SET base_amount = 999 WHERE id = package_a;
+  EXCEPTION WHEN raise_exception THEN
+    rejected := TRUE;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'M4 failed: derived PricePackage starting amount was directly mutable'; END IF;
+
+  DELETE FROM price_package_tiers WHERE id = tier_b;
+  rejected := FALSE;
+  BEGIN
+    DELETE FROM price_package_tiers WHERE price_package_id = package_a;
+  EXCEPTION WHEN raise_exception THEN
+    rejected := TRUE;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'M4 failed: the last PricePackage tier could be deleted'; END IF;
+
+  INSERT INTO add_ons (id, code, name, pricing_unit, base_amount, currency)
+  VALUES (addon_id, 'SCHEMA-TIER-ADDON', 'Schema Tier Add-on', 'PER_UNIT', 10, 'IDR');
+  INSERT INTO product_add_ons (id, travel_product_id, add_on_id, is_available, min_quantity)
+  VALUES (product_addon_id, product_a, addon_id, TRUE, 0);
+
+  INSERT INTO departures (
+    id, departure_reference, travel_product_id, starts_at, ends_at,
+    booking_opens_at, booking_closes_at, status, capacity_unit, capacity_total, capacity_allocated
+  ) VALUES
+    (departure_a, 'SCHEMA-TIER-DEP-A', product_a, NOW() + INTERVAL '2 days', NOW() + INTERVAL '3 days',
+     NOW(), NOW() + INTERVAL '1 day', 'DRAFT', 'PARTICIPANT', 10, 0),
+    (departure_b, 'SCHEMA-TIER-DEP-B', product_b, NOW() + INTERVAL '2 days', NOW() + INTERVAL '3 days',
+     NOW(), NOW() + INTERVAL '1 day', 'DRAFT', 'PARTICIPANT', 10, 0);
+
+  rejected := FALSE;
+  BEGIN
+    INSERT INTO product_add_on_eligibilities (
+      product_add_on_id, travel_product_id, price_package_id, departure_id
+    ) VALUES (product_addon_id, product_a, package_b, departure_a);
+  EXCEPTION WHEN foreign_key_violation THEN
+    rejected := TRUE;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'M4 failed: Add-on eligibility crossed product ownership'; END IF;
+
+  INSERT INTO product_add_on_eligibilities (
+    product_add_on_id, travel_product_id, price_package_id, departure_id
+  ) VALUES (product_addon_id, product_a, package_a, departure_a);
+
+  INSERT INTO public_checkout_contexts (
+    context_token_hash, checkout_kind, departure_id, participant_count,
+    status, expires_at, absolute_expires_at
+  ) VALUES (
+    decode(repeat('b', 64), 'hex'), 'PRIVATE_TRIP_BOOKING', departure_a, 1,
+    'ACTIVE', NOW() + INTERVAL '1 hour', NOW() + INTERVAL '2 hours'
+  );
+
+  rejected := FALSE;
+  BEGIN
+    INSERT INTO public_checkout_contexts (
+      context_token_hash, checkout_kind, participant_count, status, expires_at, absolute_expires_at
+    ) VALUES (
+      decode(repeat('c', 64), 'hex'), 'PRIVATE_TRIP_BOOKING', 1,
+      'ACTIVE', NOW() + INTERVAL '1 hour', NOW() + INTERVAL '2 hours'
+    );
+  EXCEPTION WHEN check_violation THEN
+    rejected := TRUE;
+  END;
+  IF NOT rejected THEN RAISE EXCEPTION 'M4 failed: Private Trip catalog context without a Departure was accepted'; END IF;
+END;
+$m4_catalog_behavior$;
+
 ROLLBACK;

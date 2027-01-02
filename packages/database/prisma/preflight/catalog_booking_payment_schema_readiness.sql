@@ -17,10 +17,12 @@ WHERE min_participants < 1
    OR base_amount < 0;
 
 SELECT
-  'departures_without_price_package' AS check_name,
+  'departures_without_fixed_price_package' AS check_name,
   COUNT(*)::bigint AS affected_rows
 FROM departures
 WHERE price_package_id IS NULL;
+-- This is an informational count: a NULL Departure.price_package_id means the
+-- Departure is not fixed to one package; Booking still selects a valid package.
 
 SELECT
   d.id AS departure_id,
@@ -70,7 +72,7 @@ SELECT
   dmp.currency
 FROM departure_meeting_points dmp
 JOIN departures d ON d.id = dmp.departure_id
-WHERE d.price_package_id IS DISTINCT FROM dmp.price_package_id
+WHERE (d.price_package_id IS NOT NULL AND d.price_package_id IS DISTINCT FROM dmp.price_package_id)
    OR d.travel_product_id IS DISTINCT FROM dmp.travel_product_id
    OR dmp.price_adjustment <> 0
 ORDER BY d.departure_reference, dmp.meeting_point_id, dmp.id;
@@ -117,7 +119,7 @@ FROM bookings b
 JOIN departures d ON d.id = b.departure_id
 WHERE (b.private_trip_offer_id IS NOT NULL AND b.price_package_id IS NOT NULL)
    OR (b.private_trip_offer_id IS NULL AND b.price_package_id IS NULL)
-   OR (b.price_package_id IS NOT NULL AND d.price_package_id IS DISTINCT FROM b.price_package_id)
+   OR (d.price_package_id IS NOT NULL AND d.price_package_id IS DISTINCT FROM b.price_package_id)
 ORDER BY b.created_at, b.booking_reference;
 
 SELECT
@@ -139,6 +141,9 @@ SELECT
     WHEN pcc.checkout_kind = 'OPEN_TRIP_BOOKING'
       AND (pcc.departure_id IS NULL OR pcc.private_trip_offer_id IS NOT NULL)
       THEN 'BLOCK: INVALID_OPEN_TRIP_TARGET'
+    WHEN pcc.checkout_kind = 'PRIVATE_TRIP_BOOKING'
+      AND (pcc.departure_id IS NULL OR pcc.private_trip_offer_id IS NOT NULL)
+      THEN 'BLOCK: INVALID_PRIVATE_TRIP_CATALOG_TARGET'
     WHEN pcc.checkout_kind = 'PRIVATE_TRIP_OFFER_ACCEPTANCE'
       AND (pcc.private_trip_offer_id IS NULL OR pcc.departure_id IS NOT NULL)
       THEN 'LEGACY: OFFER_BASED_PRIVATE_TRIP_TARGET'
@@ -149,6 +154,8 @@ SELECT
   END AS preflight_result
 FROM public_checkout_contexts pcc
 WHERE (pcc.checkout_kind = 'OPEN_TRIP_BOOKING'
+       AND (pcc.departure_id IS NULL OR pcc.private_trip_offer_id IS NOT NULL))
+   OR (pcc.checkout_kind = 'PRIVATE_TRIP_BOOKING'
        AND (pcc.departure_id IS NULL OR pcc.private_trip_offer_id IS NOT NULL))
    OR (pcc.checkout_kind = 'PRIVATE_TRIP_OFFER_ACCEPTANCE'
        AND (pcc.private_trip_offer_id IS NULL OR pcc.departure_id IS NOT NULL))

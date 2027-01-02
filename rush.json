@@ -6,13 +6,7 @@
   "projectFolderMinDepth": 2,
   "projectFolderMaxDepth": 2,
   "allowMostlyStandardPackageNames": false,
-  "allowedProjectTags": [
-    "backend",
-    "api",
-    "database",
-    "frontend",
-    "web"
-  ],
+  "allowedProjectTags": ["backend", "database", "frontend"],
   "repository": {
     "url": "https://github.com/Youuzzi/ZiroCraft-Adventure-Travel-Platform",
     "defaultBranch": "main",
@@ -21,28 +15,19 @@
   "telemetryEnabled": false,
   "projects": [
     {
-      "packageName": "@zirocraft/travel-api",
-      "projectFolder": "apps/api",
-      "tags": [
-        "backend",
-        "api"
-      ]
+      "packageName": "@zirocraft/travel-backend",
+      "projectFolder": "apps/backend",
+      "tags": ["backend"]
     },
     {
       "packageName": "@zirocraft/database",
       "projectFolder": "packages/database",
-      "tags": [
-        "backend",
-        "database"
-      ]
+      "tags": ["backend", "database"]
     },
     {
-      "packageName": "@zirocraft/travel-web",
-      "projectFolder": "apps/web",
-      "tags": [
-        "frontend",
-        "web"
-      ]
+      "packageName": "@zirocraft/travel-frontend",
+      "projectFolder": "apps/frontend",
+      "tags": ["frontend"]
     }
   ]
 }

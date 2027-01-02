@@ -1,0 +1,49 @@
+{
+  "name": "@zirocraft/travel-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "lint": "eslint \"src/**/*.ts\" \"testing/**/*.ts\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:postgres": "node --import=../../scripts/require-postgres-test-env.mjs ./node_modules/vitest/vitest.mjs run",
+    "finance:reconciliation:import": "node dist/commands/finance-reconciliation-import.js",
+    "identity:bootstrap:first-owner": "node dist/commands/first-owner-bootstrap.js",
+    "backup:runtime": "node dist/commands/backup-runtime.js",
+    "participant:permit:backfill": "node dist/commands/participant-permit-backfill.js",
+    "booking:pii:backfill": "node dist/commands/booking-pii-backfill.js",
+    "booking:pii:verify": "node dist/commands/booking-pii-verify.js",
+    "booking:pii-name-search:backfill": "node dist/commands/booking-pii-name-search-backfill.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@zirocraft/database": "workspace:*",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "class-transformer": "0.5.1",
+    "dotenv": "17.2.3",
+    "class-validator": "0.14.3",
+    "helmet": "8.1.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/schematics": "12.0.15",
+    "@nestjs/testing": "12.6.3",
+    "@types/express": "5.0.3",
+    "@types/node": "26.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "eslint": "9.39.2",
+    "prettier": "3.7.4",
+    "typescript-eslint": "8.75.0"
+  }
+}

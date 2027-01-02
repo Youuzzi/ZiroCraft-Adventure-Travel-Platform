@@ -35,16 +35,16 @@
       "commandKind": "global",
       "name": "format:check",
       "summary": "Check repository formatting",
-      "description": "Run Prettier in check mode across the repository.",
-      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --check .",
+      "description": "Run Prettier in check mode across tracked repository content, excluding generated artifacts and Rush logs.",
+      "shellCommand": "node apps/backend/node_modules/prettier/bin/prettier.cjs --ignore-path .prettierignore --check .",
       "safeForSimultaneousRushProcesses": false
     },
     {
       "commandKind": "global",
       "name": "format:write",
       "summary": "Format repository files",
-      "description": "Run Prettier in write mode across the repository.",
-      "shellCommand": "node apps/api/node_modules/prettier/bin/prettier.cjs --write .",
+      "description": "Run Prettier in write mode across repository content, excluding generated artifacts and Rush logs.",
+      "shellCommand": "node apps/backend/node_modules/prettier/bin/prettier.cjs --ignore-path .prettierignore --write .",
       "safeForSimultaneousRushProcesses": false
     }
   ]

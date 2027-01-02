@@ -10,7 +10,7 @@ importers:
 
   .: {}
 
-  ../../apps/api:
+  ../../apps/backend:
     dependencies:
       '@nestjs/common':
         specifier: 12.6.3
@@ -80,7 +80,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.0.0)(vite@8.4.4(@types/node@26.0.0)(jiti@2.7.0))
 
-  ../../apps/web:
+  ../../apps/frontend:
     dependencies:
       clsx:
         specifier: 2.1.1

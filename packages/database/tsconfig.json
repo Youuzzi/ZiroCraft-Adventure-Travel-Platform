@@ -6,16 +6,9 @@
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./src",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "composite": true
   },
-  "include": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }
