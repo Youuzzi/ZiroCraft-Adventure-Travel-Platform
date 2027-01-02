@@ -2130,3 +2130,61 @@ Acceptance tests must prove different permission sets for two Admin accounts, Ow
 | UI          | Semua nominal ditampilkan dalam IDR tanpa digit pecahan; tidak ada pemilih mata uang atau input nominal desimal. Input memakai numeric keyboard dan menolak titik/koma.                                                                                          |
 | Finance     | Expense, adjustment, reconciliation, overview, report, dan export memakai satu scope IDR; tidak ada grouping atau filter multi-currency.                                                                                                                         |
 | Provider    | Amount dan currency Midtrans tetap dibandingkan exact dengan fakta lokal; currency internal harus IDR. Provider callback tidak dapat mengubah currency atau nominal.                                                                                             |
+
+## Acceptance Deployment Operator, First Owner activation, dan Admin invitation
+
+Bagian ini menetapkan acceptance untuk kontrak baru pada SecuritySpecification §11.5–§11.8. Semua test yang menyentuh credential, concurrency, recovery, atau audit harus menggunakan PostgreSQL disposable dan authenticator/WebAuthn test harness yang memverifikasi challenge/signature; mock-only tidak cukup.
+
+### Deployment Operator identity dan passkey
+
+- Operator pertama hanya dapat diprovisikan oleh trusted deployment provisioning; public registration, default credential, shared account, dan hardcoded secret ditolak.
+- Operator tidak memiliki row/role CMS dan tidak dapat mengakses Booking, Participant, Finance, CMS content, atau Admin API menggunakan session Operator.
+- CMS Owner/Admin session tidak dapat mengakses Deployment Setup API.
+- Passkey challenge terikat pada RP ID, exact origin, credential, installation, operasi, dan expiry; challenge invalid, expired, replayed, cross-origin, cross-installation, atau revoked credential ditolak.
+- User verification diwajibkan. Private key/raw assertion tidak pernah disimpan atau dicatat. Credential registration/revocation menghasilkan AuditEvent tanpa secret.
+- Session Operator terpisah, HttpOnly/Secure/SameSite, CSRF/Origin protected, server-revocable, dan memiliki TTL terbatas.
+- Cross-device authentication diuji pada browser desktop dan Android yang didukung. Ketidaktersediaan Bluetooth, kamera, browser API, atau credential manager harus menghasilkan fallback yang jelas ke credential cadangan; tidak boleh fallback ke password statis.
+- Operator dapat memiliki credential cadangan; pencabutan satu credential tidak menghapus credential lain atau identitas Operator.
+
+### First Owner activation
+
+- Instalasi tanpa Owner menampilkan status belum diaktifkan, tetapi tidak menyediakan open Owner signup.
+- Kredensial aktivasi terikat pada satu installation reference, hash-only, one-time, expiry terbatas, attempt-limited, rate-limited, dan dapat dicabut.
+- Raw activation code hanya ditampilkan sekali kepada Operator. Code tidak muncul pada URL, email, WhatsApp, log, AuditEvent, analytics, atau browser storage.
+- Wrong installation, invalid, expired, revoked, consumed, over-attempt, atau bootstrap-completed activation ditolak dengan respons yang tidak membocorkan credential state.
+- Owner activation mensyaratkan email verification, password yang dibuat client, dan MFA enrollment sebelum privileged access.
+- Dua request aktivasi concurrent terhadap credential/instalasi yang sama menghasilkan tepat satu First Owner. Konsumsi code, Owner grant, bootstrap marker, AuditEvent, dan Outbox notification atomik; audit/Outbox failure me-rollback transaksi.
+- Retry operation reference + payload sama idempotent; operation reference sama dengan payload berbeda ditolak.
+- Kredensial hilang/expired/leaked hanya dapat direvoke/reissue oleh Operator yang terotorisasi; tidak ada public recovery endpoint.
+- Setelah First Owner aktif, aktivasi pertama tertutup permanen dan route setup tidak dapat membuat Owner kedua.
+- Restore dari snapshot tidak boleh membuka kembali aktivasi. Seluruh session snapshot dicabut sebelum auth dibuka dan bootstrap state diverifikasi.
+
+### Admin invitation dan per-user permission
+
+- Hanya Owner dapat mengundang Admin, memilih permission awal, mengubah permission, revoke invitation, suspend/disable, dan revoke seluruh session Admin.
+- Role catalog manusia hanya `OWNER` dan `ADMIN`; tidak ada role Finance/Operasional/Konten atau arbitrary role creation.
+- Undangan membuat User INVITED, role ADMIN, permission awal, token hash-only, email Outbox, dan AuditEvent dalam satu transaksi.
+- Email wajib dan menjadi satu-satunya kanal undangan/aktivasi. Tidak ada WhatsApp invitation, WhatsApp fallback, atau credential melalui WhatsApp.
+- Admin memverifikasi email, menetapkan password sendiri, dan menyelesaikan MFA sebelum ACTIVE; Owner tidak pernah mengetahui password Admin.
+- Permission default-deny, granular per action/resource, berasal dari katalog deployment-managed, dan dibatasi delegation ceiling. Admin tidak dapat grant permission ke dirinya/orang lain atau mengelola User/Owner.
+- Finance Admin hanya read/export; AuditEvent tidak dapat diubah/dihapus; deployment setup tidak dapat diakses Admin.
+- Permission grant/revoke memerlukan fresh step-up, reason, Idempotency-Key, target scope, AuditEvent atomik, dan efektif pada request berikutnya.
+- Resend invitation mencabut token lama dan menerbitkan token baru; revoke/expiry/replay token lama ditolak.
+- Suspend/disable mencabut seluruh session termasuk MFA_PENDING. Revoke tidak menghapus AuditEvent atau data transaksi historis.
+- Owner dapat melihat status invitation/activation di User Management dan menerima notifikasi email/CMS tanpa password/token/secret.
+
+### Recovery dan incident scenarios
+
+- Kehilangan HP, laptop, atau satu authenticator: credential perangkat dapat dicabut, session terkait diakhiri, dan credential cadangan tetap dapat digunakan.
+- Kehilangan semua authenticator: self-service email reset dan public recovery ditolak; recovery memerlukan verifikasi otoritas melalui kanal independen, operation time-bound, credential/session revoke, re-enrollment, audit, dan post-event review.
+- Solo Operator recovery tidak boleh bergantung pada approver kedua yang tidak ada; ketika tim berkembang, dual control dapat diterapkan pada tindakan berisiko tinggi.
+- Akun credential manager terkunci tidak boleh menjadi satu-satunya kegagalan yang mengunci deployment jika credential cadangan terpisah telah didaftarkan.
+- Operator yang keluar dari tim dapat dinonaktifkan tanpa berbagi credential atau menghapus audit historis.
+- Notifikasi keamanan tidak boleh menyertakan password, activation code, passkey private key, raw assertion, recovery code, atau session token.
+
+### Release gates
+
+- Implementasi tidak dianggap selesai hanya karena endpoint/UI tersedia. Semua positive/negative, concurrency, rate-limit, origin/CSRF, audit rollback, restore, and recovery acceptance harus lulus.
+- Browser E2E harus mencakup POV Deployment Operator, client First Owner activation, Owner User Management, dan Admin invitation acceptance.
+- CI wajib menjalankan schema migration PostgreSQL, SQL invariants, backend integration tests, frontend tests, browser E2E, typecheck, full Rush tests, dan Prettier check pada exact HEAD.
+- Production enablement menunggu konfigurasi email provider, RP ID/origin deployment, secret provisioning, recovery runbook, populated-database restore drill, dan UAT.
