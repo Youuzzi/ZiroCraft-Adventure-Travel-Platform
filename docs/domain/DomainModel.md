@@ -369,6 +369,17 @@ Allowlist: INVITED, ACTIVE, SUSPENDED, DISABLED.
 - Token state adalah lifecycle credential sementara, bukan status User. Password reset tidak mengubah status User atau MFA credential; hanya mengganti password, consume token, dan revoke semua session secara atomik.
 - Bootstrap completion marker bersifat one-way: NOT_COMPLETED→COMPLETED; tidak ada reset marker atau reopen first-Owner bootstrap melalui API.
 
+#### 2.1.2 DeploymentOperator dan FirstOwnerActivation
+
+- DeploymentOperator adalah principal deployment individual yang terikat pada satu atau lebih installation reference sesuai grant deployment. Ia bukan User CMS, bukan Role, bukan Staff, dan tidak memiliki akses bisnis.
+- DeploymentOperator memiliki satu atau lebih PasskeyCredential WebAuthn dan DeploymentOperatorSession terpisah dari UserSession. Setiap credential dapat dicabut tanpa menghapus identitas Operator atau histori audit.
+- PasskeyCredential menyimpan credential ID, public key, metadata authenticator, sign counter bila relevan, status backup/sync, waktu penggunaan, dan revoked_at; private key tetap pada authenticator/credential manager.
+- FirstOwnerActivationCredential memiliki lifecycle PENDING, CONSUMED, REVOKED, EXPIRED (expiry derived dari expires_at). Raw code hanya ditampilkan sekali saat issuance; domain menyimpan verifier hash, installation reference, operation reference, expiry, attempt counter, creator, consumed_at, dan revoked_at.
+- FirstOwnerActivationState adalah marker permanen satu arah NOT_ACTIVATED→ACTIVATED untuk satu instalasi. Ia menunjuk satu User OWNER dan tidak dapat di-reset oleh Owner/Admin atau dengan penerbitan ulang activation credential.
+- Activation consume dan User OWNER creation adalah satu transaksi. Dua activation request concurrent tidak boleh menghasilkan lebih dari satu Owner; retry operation yang sama harus idempotent, sedangkan payload berbeda ditolak.
+- Admin invitation adalah workflow Identity berbeda: Owner membuat User INVITED dengan role ADMIN dan permission awal granular, email invitation dikirim melalui Outbox, lalu Admin memverifikasi email, menetapkan password sendiri, dan menyelesaikan MFA sebelum ACTIVE. WhatsApp bukan kanal invitation/activation Admin.
+- Permission Admin adalah kumpulan grant per User dari katalog deployment-managed; default-deny. Finance tetap read/export saja. Role manusia tetap OWNER dan ADMIN; label pekerjaan seperti Finance/Operasional/Konten bukan role.
+
 #### 2.2 Booking
 
 Allowlist fisik saat ini: PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED. `COMPLETED` merupakan status legacy dari workflow TripExecution yang tidak memiliki transisi runtime pada NUN V1; penghapusan enum/constraint menunggu migration preflight.
