@@ -511,13 +511,23 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     const email = `m2b-invite-${randomUUID()}@example.invalid`;
     const key = `m2b-create-${randomUUID()}`;
     const created = await first.createInvitation(
-      { email, displayName: 'M2B Invitee', reason: 'Initial staff onboarding' },
+      {
+        email,
+        displayName: 'M2B Invitee',
+        permissionCodes: ['finance.read'],
+        reason: 'Initial staff onboarding',
+      },
       key,
       actorId,
       context(),
     );
     const replay = await first.createInvitation(
-      { email, displayName: 'M2B Invitee', reason: 'Initial staff onboarding' },
+      {
+        email,
+        displayName: 'M2B Invitee',
+        permissionCodes: ['finance.read'],
+        reason: 'Initial staff onboarding',
+      },
       key,
       actorId,
       context(),
@@ -526,6 +536,11 @@ integrationDescribe('M2B identity lifecycle PostgreSQL integration', () => {
     expect(
       (await first.getUserRoleAssignments(created.id)).roles.map((role) => role.code),
     ).toContain('ADMIN');
+    const initialPermissions = await first.getUserPermissionAssignments(created.id);
+    expect(
+      initialPermissions.permissions.find((permission) => permission.code === 'finance.read')
+        ?.granted,
+    ).toBe(true);
     expect((await first.listAdminUsers()).some((user) => user.userId === created.id)).toBe(true);
 
     const deliveries = await firstDb.$queryRaw<Array<{ payload: IdentityDeliveryEnvelope }>>`
