@@ -234,7 +234,7 @@ Role catalog V1 hanya memuat dua role manusia: `OWNER` dan `ADMIN`. OWNER hanya 
 | GET `/api/v1/admin/users/{userId}/roles` | Sesi penuh + `identity.role.read` | UUID `userId` | Penetapan role saat ini dan status pengguna yang aman untuk ditampilkan |
 | POST `/api/v1/admin/users/{userId}/roles/{roleCode}/grant` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Berikan role yang dapat didelegasikan; V1 hanya `ADMIN`; respons `userId`, `roleCode`, `granted`; audit and idempotent |
 | POST `/api/v1/admin/users/{userId}/roles/{roleCode}/revoke` | `identity.role.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240 chars), `Idempotency-Key` | Cabut penetapan saat ini; respons `userId`, `roleCode`, `revoked`; audit and idempotent |
-| POST `/api/v1/admin/users/invitations` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `email` (max 320), optional `displayName` (1–160), `reason` (8–240), `Idempotency-Key` | Buat pengguna INVITED dan undangan sekali pakai; penetapan role dilakukan terpisah |
+| POST `/api/v1/admin/users/invitations` | OWNER only + fresh TOTP step-up 300 detik + CSRF | `email` (max 320), `displayName` (1–160), `permissionCodes` (array katalog delegable), `reason` (8–240), `Idempotency-Key` | Buat User INVITED, role ADMIN, permission awal, invitation email Outbox, dan AuditEvent dalam satu transaksi; WhatsApp tidak digunakan |
 | POST `/api/v1/admin/users/{userId}/invitations/resend` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Cabut undangan yang masih berlaku dan terbitkan penggantinya |
 | POST `/api/v1/admin/users/{userId}/invitations/revoke` | `identity.user.invite` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Cabut undangan yang masih berlaku |
 | POST `/api/v1/auth/invitations/accept` | Public + rate limit + exact Origin/Referer | `token` (32–512), `password` (12–128) | Gunakan undangan sekali pakai; atur kata sandi dan aktifkan User; tidak otomatis membuat sesi login |
@@ -245,6 +245,30 @@ Role catalog V1 hanya memuat dua role manusia: `OWNER` dan `ADMIN`. OWNER hanya 
 | POST `/api/v1/admin/users/{userId}/disable` | `identity.user.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Hanya target ADMIN lain ACTIVE/SUSPENDED; DISABLED terminal, cabut seluruh sesi; AuditEvent atomik |
 | POST `/api/v1/admin/users/{userId}/reactivate` | `identity.user.manage` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Hanya target ADMIN lain SUSPENDED; sesi lama tetap dicabut; AuditEvent atomik |
 | POST `/api/v1/admin/users/{userId}/sessions/revoke-all` | `identity.session.revoke` + step-up TOTP terbaru 300 detik + CSRF | `reason` (8–240), `Idempotency-Key` | Cabut sesi target ADMIN lain termasuk MFA_PENDING tanpa menghapus histori; AuditEvent atomik |
+
+### 3.4 Deployment Operator dan First Owner activation API
+
+Deployment Operator bukan User CMS dan tidak memakai role `OWNER` atau `ADMIN`. Endpoint berikut berada pada deployment security boundary, memakai session/cookie namespace tersendiri, installation binding, rate limit, exact Origin/CSRF untuk mutasi browser, dan AuditEvent. Path ini merupakan kontrak target untuk implementasi One-Time Owner Activation; bukan endpoint yang boleh dianggap tersedia sebelum implementasi dan test selesai.
+
+| Metode & path | Otorisasi | Permintaan | Respons/perilaku |
+| --- | --- | --- | --- |
+| POST `/api/v1/deployment-operator/auth/passkey/options` | Public bootstrap challenge + rate limit + exact Origin | Installation context yang tidak rahasia | Menghasilkan WebAuthn challenge berumur pendek dan terikat pada RP ID/origin serta operasi login |
+| POST `/api/v1/deployment-operator/auth/passkey/verify` | Challenge valid + exact Origin | WebAuthn assertion | Memverifikasi signature, challenge, origin, RP ID, user verification, status credential, dan installation authorization; membuat session Operator terpisah |
+| GET `/api/v1/deployment-operator/setup/status` | Session Operator aktif + installation binding | — | Status instalasi, First Owner activation, dan kredensial aktif tanpa mengungkap verifier/secret |
+| POST `/api/v1/deployment-operator/owner-activation-credentials` | Operator terotorisasi + step-up passkey terbaru + CSRF | `Idempotency-Key`, operation reference | Membuat activation secret acak, installation-bound, expiry terbatas, attempt-limited; raw secret dikembalikan sekali; database menyimpan verifier/hash; AuditEvent atomik |
+| POST `/api/v1/deployment-operator/owner-activation-credentials/revoke` | Operator terotorisasi + step-up passkey terbaru + CSRF | `credentialId`, reason, `Idempotency-Key` | Revoke kredensial yang belum dikonsumsi; tidak mengubah Owner yang sudah aktif |
+| POST `/api/v1/public/owner-activation/complete` | Public + rate limit + exact Origin; activation verifier valid | Activation code, nama, email, password, email verification proof, MFA enrollment proof | Secara atomik mengonsumsi code, membuat User ACTIVE dan role OWNER, menetapkan bootstrap-completed marker, AuditEvent dan notification Outbox; hanya satu request concurrent berhasil |
+| POST `/api/v1/deployment-operator/auth/logout` | Session Operator aktif + CSRF | — | Revoke session Operator dan clear cookie khusus Operator |
+
+Invariant API:
+
+- Deployment Operator tidak dapat memanggil Admin API dengan session Operator; CMS session tidak dapat memanggil Deployment Setup API.
+- Passkey assertion tidak boleh dicatat mentah. Public key/credential metadata disimpan terpisah dari credential CMS. Credential revoke mengakhiri session terkait.
+- Activation code tidak pernah dikirim lewat URL, email, WhatsApp, log, analytics, AuditEvent, atau response selain satu kali pada hasil pembuatan Operator.
+- Owner activation menolak jika installation binding tidak cocok, Owner sudah pernah aktif, credential expired/revoked/consumed, attempt limit tercapai, atau bootstrap lock sedang dipegang.
+- Email verification dan MFA enrollment merupakan prasyarat sebelum activation dianggap selesai; transaksi konsumsi final harus mencegah dua Owner akibat race.
+- Invitation Admin adalah jalur berbeda dan hanya dapat dijalankan Owner melalui endpoint Identity; tidak boleh menggunakan activation code First Owner.
+- Admin invitation email Outbox adalah satu-satunya kanal invitation/activation Admin. WhatsApp hanya untuk komunikasi peserta/operasional sesuai kebijakan NUN.
 
 ### 4. Otorisasi
 
