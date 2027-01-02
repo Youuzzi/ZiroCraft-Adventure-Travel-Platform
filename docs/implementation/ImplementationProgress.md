@@ -287,3 +287,13 @@ Branch masih `remediation/audit-findings-2026-12-20`, HEAD `1474ea6595e38e27843d
 - **Next:** final Prettier/typecheck/lint/build review, validasi migration secara statis, kemudian lanjutkan test/implementation independen. PostgreSQL tetap BLOCKED sampai test DB aman tersedia. Sebelum commit/push, perubahan harus memenuhi tahap pemeriksaan yang diizinkan Owner; jangan stage cache/log atau migration lama tak terkait.
 
 Verification closeout: frontend sekarang menampilkan hasil `NO_CASH` tanpa mengklaim Refund dibuat; jika refund ada, menampilkan nominal/currency dari respons API. Pemeriksaan akhir lulus: repository Prettier check, backend/frontend ESLint, backend/frontend TypeScript typecheck, backend Nest build, frontend production build, Prisma validate, focused backend 3 file/7 test, dan `git diff --check`. Build web memakai `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1` serta `NEXT_PUBLIC_DATA_MODE=api`. PostgreSQL tetap tidak diuji; tidak ada CI.
+
+
+## CI formatting automation — 2027-01-02
+
+- CI #5771 pada exact commit `f790b9a74c9d39271bed459bfdc045f79a26bbf2` **SUCCESS**; full Rush tests dan `rush format:check` selesai sukses.
+- Ditambahkan workflow `.github/workflows/format-autofix.yml`: untuk Pull Request internal yang dibuat oleh akun repository Owner, GitHub Actions menjalankan Rush `format:write`, memverifikasi ulang dengan `rush format:check` dan `git diff --check`, lalu membuat commit bot hanya jika ada perubahan. Token write dibatasi pada job formatter; checkout tidak menyimpan kredensial Git pada working tree.
+- Setelah bot push commit format, workflow memicu `workflow_dispatch` pada CI agar full CI berjalan terhadap SHA terbaru. Commit bot tidak bergantung pada event push/PR yang dipicu oleh `GITHUB_TOKEN`, sehingga tidak terjadi loop formatter.
+- Langkah `rush format:check` pada CI utama dipindahkan tepat setelah dependency install agar kesalahan formatting terdeteksi sebelum migration, build, dan full test suite yang lebih mahal.
+- **Batas aktivasi:** workflow baru berada di branch remediation/PR #177 Draft. GitHub baru akan menjalankan workflow Pull Request setelah file tersedia pada base/default branch; karena itu otomatisasi belum aktif untuk PR ini dan tidak ada merge ke `main` yang dilakukan. Aktivasi menunggu persetujuan merge sesuai release gate.
+- Scope tidak mengubah versi Prettier, konfigurasi `.prettierrc.json`, Rush command, atau aturan formatting. Workflow menggunakan command resmi repository.
