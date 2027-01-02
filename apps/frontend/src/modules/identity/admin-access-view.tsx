@@ -49,6 +49,7 @@ export function AdminAccessView() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteDisplayName, setInviteDisplayName] = useState('');
   const [inviteReason, setInviteReason] = useState('');
+  const [invitePermissionCodes, setInvitePermissionCodes] = useState<string[]>([]);
   const [inviteStepUpCode, setInviteStepUpCode] = useState('');
   const [inviteSaving, setInviteSaving] = useState(false);
   const [pendingInvitationAction, setPendingInvitationAction] =
@@ -172,12 +173,14 @@ export function AdminAccessView() {
           email: inviteEmail.trim(),
           ...(inviteDisplayName.trim() ? { displayName: inviteDisplayName.trim() } : {}),
           reason: inviteReason.trim(),
+          permissionCodes: invitePermissionCodes,
         }),
       });
       setNotice('Undangan staf berhasil dibuat dan masuk antrean pengiriman email.');
       setInviteEmail('');
       setInviteDisplayName('');
       setInviteReason('');
+      setInvitePermissionCodes([]);
       setInviteStepUpCode('');
       setRefresh((value) => value + 1);
     } catch (cause) {
@@ -334,6 +337,49 @@ export function AdminAccessView() {
                   placeholder="Contoh: Penambahan staf operasional."
                 />
               </label>
+              <fieldset className="border border-slate-200 p-3 sm:col-span-2">
+                <legend className="px-1 text-xs font-semibold text-ink">
+                  Permission awal Admin (opsional)
+                </legend>
+                <p className="mb-3 text-xs leading-5 text-ink-secondary">
+                  Jika belum dipilih, akun Admin mulai tanpa akses operasional tambahan. Owner dapat
+                  mengatur permission lagi setelah akun aktif.
+                </p>
+                <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {catalog
+                    .filter((permission) => permission.grantable)
+                    .map((permission) => (
+                      <label
+                        key={permission.code}
+                        className="flex items-start gap-2 border-b border-slate-100 px-1 py-2 text-xs text-ink"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={invitePermissionCodes.includes(permission.code)}
+                          onChange={(event) =>
+                            setInvitePermissionCodes((current) =>
+                              event.target.checked
+                                ? [...current, permission.code]
+                                : current.filter((code) => code !== permission.code),
+                            )
+                          }
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0">
+                          <span className="block font-medium">{permission.code}</span>
+                          {permission.description ? (
+                            <span className="mt-0.5 block text-ink-secondary">
+                              {permission.description}
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
+                    ))}
+                </div>
+                <p className="mt-2 text-[11px] text-ink-muted">
+                  Dipilih: {invitePermissionCodes.length} permission.
+                </p>
+              </fieldset>
               <label className="block text-xs font-medium text-ink-secondary">
                 Konfirmasi MFA Owner
                 <input
