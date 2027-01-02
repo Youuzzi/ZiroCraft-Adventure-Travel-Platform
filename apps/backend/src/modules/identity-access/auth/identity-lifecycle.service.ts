@@ -380,7 +380,9 @@ export class IdentityLifecycleService {
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR SHARE",
         actorId,
       );
-      if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
+      if (!actors[0]) {
+        throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
+      }
       const targets = await tx.$queryRawUnsafe<Array<{ id: string }>>(
         "SELECT u.id FROM users u WHERE u.id = $1::uuid AND u.status IN ('ACTIVE','INVITED') AND EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'ADMIN' AND r.is_system = true) AND NOT EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true) FOR UPDATE",
         userId,
@@ -676,10 +678,15 @@ export class IdentityLifecycleService {
     const normalizedEmail = email.toLowerCase();
     const displayName = input.displayName?.trim() || email;
     const reason = input.reason.trim();
-    const permissionCodes = [...new Set((input.permissionCodes ?? []).map((code) => code.trim()))]
+    const permissionCodes = [
+      ...new Set((input.permissionCodes ?? []).map((code) => code.trim())),
+    ]
       .filter(Boolean)
       .sort();
-    if (permissionCodes.length > 200 || permissionCodes.some((code) => !isAdminDelegatablePermissionCode(code))) {
+    if (
+      permissionCodes.length > 200 ||
+      permissionCodes.some((code) => !isAdminDelegatablePermissionCode(code))
+    ) {
       throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
     }
     this.assertEmailDeliveryConfigured();
@@ -784,7 +791,11 @@ export class IdentityLifecycleService {
           sourceIp: context.sourceIp,
           userAgent: context.userAgent,
           reason,
-          metadata: { targetUserId: user.id, permissionCode: permission.code, source: 'STAFF_INVITATION' },
+          metadata: {
+            targetUserId: user.id,
+            permissionCode: permission.code,
+            source: 'STAFF_INVITATION',
+          },
         });
       }
 
