@@ -2057,6 +2057,9 @@ Panduan operasi berikut wajib tersedia sebelum production:
 1. Provisioning instalasi pertama dan aktivasi Owner.
 2. Deploy dan verifikasi release.
 3. Penerapan/verifikasi migration serta pemulihan dengan strategi roll-forward.
+   - Sebelum `prisma migrate deploy` pada instalasi yang sudah memiliki migration history, jalankan `rushx prisma:preflight:legacy-workflow-removal` dari `packages/database`. Pemeriksaan read-only ini memeriksa delapan tabel workflow legacy, foreign key dari tabel yang dipertahankan, dan dependent view. Database baru tanpa migration history serta instalasi yang sudah menerapkan migration penghapusan akan dilewati secara eksplisit.
+   - Jika preflight menemukan row legacy, tabel yang hilang sebelum migration tercatat selesai, atau dependency yang tidak dikenal, command harus berhenti. Jangan lanjutkan migration, jangan menghapus/arsipkan data secara otomatis, dan minta keputusan Owner mengenai disposition data serta bukti backup/arsip terlebih dahulu. Workflow removal approval tidak sama dengan persetujuan menghapus data historis.
+   - Hanya setelah preflight lulus, jalankan `rushx prisma:migrate:deploy`. Preflight tidak mengubah schema/data dan bukan pengganti backup terverifikasi.
 4. Backup dan restore database.
 5. Backup/restore object storage dan pemulihan pemindaian media.
 6. Rotasi secret database/provider/MFA encryption.
