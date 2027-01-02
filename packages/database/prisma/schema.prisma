@@ -73,6 +73,7 @@ model User {
   rel_departure_crew_roster_entries_updated_by_user_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_updated_by_user_id")
   rel_expenses_voided_by_user_id Expense[] @relation("R_expenses_voided_by_user_id")
   rel_finance_report_export_jobs_requested_by_user_id FinanceReportExportJob[] @relation("R_finance_report_export_jobs_requested_by_user_id")
+  rel_departure_cancellation_participant_verifications_verified_by_user_id DepartureCancellationParticipantVerification[] @relation("R_dcp_verifications_verified_by_user_id")
   @@map("users")
   rel_payment_exception_applications_created_by_user_id PaymentExceptionApplication[] @relation("R_payment_exception_applications_created_by_user_id")
   rel_payment_exception_return_payout_attempts_initiated_by_user_id PaymentExceptionReturnPayoutAttempt[] @relation("R_payment_exception_return_payout_attempts_initiated_by_user_id")
@@ -972,6 +973,7 @@ model Departure {
   @@unique([departure_reference])
   @@unique([id, travel_product_id])
   rel_departure_crew_roster_entries_departure_id DepartureCrewRosterEntry[] @relation("R_departure_crew_roster_entries_departure_id")
+  rel_departure_cancellation_participant_verifications_target_departure_id DepartureCancellationParticipantVerification[] @relation("R_dcp_verifications_target_departure_id")
   @@map("departures")
 }
 
@@ -1072,7 +1074,27 @@ model DepartureCancellationParticipantRemedy {
   @@unique([id, booking_id, booking_participant_id], map: "dcp_remedy_identity_uq")
   @@index([booking_id, booking_participant_id, created_at])
   @@index([departure_cancellation_event_id, status])
+  rel_verifications DepartureCancellationParticipantVerification[] @relation("R_dcp_verifications_remedy_id")
   @@map("departure_cancellation_participant_remedies")
+}
+
+model DepartureCancellationParticipantVerification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departure_cancellation_participant_remedy_id String @db.Uuid
+  action String @db.VarChar(24)
+  target_departure_id String? @db.Uuid
+  verified_by_user_id String @db.Uuid
+  reason_hash String @db.Char(64)
+  verified_at DateTime @default(now()) @db.Timestamptz(6)
+  expires_at DateTime @db.Timestamptz(6)
+  consumed_at DateTime? @db.Timestamptz(6)
+
+  rel_remedy DepartureCancellationParticipantRemedy @relation("R_dcp_verifications_remedy_id", fields: [departure_cancellation_participant_remedy_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "dcp_verification_remedy_fk")
+  rel_target_departure Departure? @relation("R_dcp_verifications_target_departure_id", fields: [target_departure_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "dcp_verification_target_departure_fk")
+  rel_verified_by_user User @relation("R_dcp_verifications_verified_by_user_id", fields: [verified_by_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "dcp_verification_actor_fk")
+
+  @@index([departure_cancellation_participant_remedy_id, action, target_departure_id, verified_by_user_id, expires_at], map: "dcp_verification_pending_lookup_idx")
+  @@map("departure_cancellation_participant_verifications")
 }
 
 model CapacityAllocation {
