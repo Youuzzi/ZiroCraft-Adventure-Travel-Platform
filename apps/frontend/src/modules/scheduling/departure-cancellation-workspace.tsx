@@ -174,7 +174,6 @@ export function DepartureCancellationWorkspace() {
             action,
             ...(targetDepartureId ? { targetDepartureId } : {}),
             reason: operatorNote,
-            verified: true,
           }),
         },
       );
@@ -391,8 +390,8 @@ export function DepartureCancellationWorkspace() {
           cancellation.remedies.some((item) => ['PENDING', 'OFFERED'].includes(item.status)) ? (
             <div className="grid gap-3 border border-amber-200 bg-amber-50 p-3 sm:grid-cols-2">
               <p className="text-sm leading-6 text-ink-secondary sm:col-span-2">
-                Verifikasi dilakukan terpisah untuk setiap peserta dan tindakan, serta terikat pada
-                Departure pengganti bila ada. Verifikasi satu kali berlaku maksimal 5 menit.
+                Admin mencatat konfirmasi identitas peserta melalui tindakan verifikasi terpisah. Catatan terikat pada
+                peserta, tindakan, Departure pengganti (bila ada), alasan, dan sesi Step-up Admin; berlaku maksimal 5 menit.
               </p>
               <label className="grid gap-1 text-sm sm:col-span-2">
                 <span>Catatan tindakan Admin (minimal 8 karakter)</span>
