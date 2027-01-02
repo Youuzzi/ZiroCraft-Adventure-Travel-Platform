@@ -1,4 +1,4 @@
-import { Equals, IsISO8601, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { Equals, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class CancelDepartureDto {
   @IsString()
@@ -14,16 +14,33 @@ export class CancelDepartureDto {
   expectedUpdatedAt!: string;
 }
 
-export class OfferReplacementDepartureDto {
+export class RecordDepartureCancellationVerificationDto {
+  @IsString()
+  @Matches(/^(OFFER_REPLACEMENT|FULL_REFUND|ACCEPT|DECLINE)$/)
+  action!: 'OFFER_REPLACEMENT' | 'FULL_REFUND' | 'ACCEPT' | 'DECLINE';
+
+  @IsOptional()
   @IsUUID()
-  targetDepartureId!: string;
+  targetDepartureId?: string;
 
   @IsString()
   @Length(8, 240)
   reason!: string;
 
   @Equals(true)
-  participantVerified!: boolean;
+  verified!: boolean;
+}
+
+export class OfferReplacementDepartureDto {
+  @IsUUID()
+  targetDepartureId!: string;
+
+  @IsUUID()
+  verificationId!: string;
+
+  @IsString()
+  @Length(8, 240)
+  reason!: string;
 }
 
 export class RecordDepartureCancellationChoiceDto {
@@ -38,6 +55,6 @@ export class RecordDepartureCancellationChoiceDto {
   @IsISO8601({ strict: true })
   expectedUpdatedAt!: string;
 
-  @Equals(true)
-  participantVerified!: boolean;
+  @IsUUID()
+  verificationId!: string;
 }
