@@ -15,6 +15,7 @@
     "prisma:validate": "prisma validate --config prisma7.config.ts",
     "prisma:generate": "prisma generate --config prisma7.config.ts",
     "prisma:db:pull": "prisma db pull --config prisma7.config.ts",
+    "prisma:preflight:legacy-workflow-removal": "prisma db execute --config prisma7.config.ts --file prisma/preflight/legacy_workflow_removal_preflight.sql",
     "prisma:migrate:deploy": "prisma migrate deploy --config prisma7.config.ts"
   },
   "dependencies": {
