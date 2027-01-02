@@ -1,4 +1,13 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsEmail,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class CreateIdentityInvitationDto {
   @IsEmail()
@@ -10,6 +19,14 @@ export class CreateIdentityInvitationDto {
   @MinLength(1)
   @MaxLength(160)
   displayName?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(200)
+  @IsString({ each: true })
+  @MaxLength(100, { each: true })
+  permissionCodes?: string[];
 
   @IsString()
   @MinLength(8)
