@@ -662,7 +662,12 @@ export class IdentityLifecycleService {
   }
 
   async createInvitation(
-    input: { email: string; displayName?: string; reason: string },
+    input: {
+      email: string;
+      displayName?: string;
+      permissionCodes?: string[];
+      reason: string;
+    },
     key: string | undefined,
     actorId: string,
     context: AuditRequestContext,
@@ -671,15 +676,36 @@ export class IdentityLifecycleService {
     const normalizedEmail = email.toLowerCase();
     const displayName = input.displayName?.trim() || email;
     const reason = input.reason.trim();
+    const permissionCodes = [...new Set((input.permissionCodes ?? []).map((code) => code.trim()))]
+      .filter(Boolean)
+      .sort();
+    if (permissionCodes.length > 200 || permissionCodes.some((code) => !isAdminDelegatablePermissionCode(code))) {
+      throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_GRANTABLE' });
+    }
     this.assertEmailDeliveryConfigured();
     const idempotencyKey = this.requireIdempotencyKey(key);
     const scope = `identity.user.invite:${actorId}`;
-    const requestHash = digest({ email: normalizedEmail, displayName, reason });
+    const requestHash = digest({ email: normalizedEmail, displayName, permissionCodes, reason });
 
     return this.prisma.$transaction(async (tx) => {
       await this.lockIdempotency(tx, scope, idempotencyKey);
       const replay = await this.findIdempotency(tx, scope, idempotencyKey, requestHash);
       if (replay) return this.readInvitation(tx, replay.response_reference);
+
+      const actors = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT u.id
+        FROM users u
+        WHERE u.id = ${actorId}::uuid
+          AND u.status = 'ACTIVE'
+          AND EXISTS (
+            SELECT 1
+            FROM user_roles ur
+            INNER JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id = u.id AND r.code = 'OWNER' AND r.is_system = true
+          )
+        FOR SHARE
+      `;
+      if (!actors[0]) throw new ForbiddenException({ code: 'IDENTITY_PERMISSION_OWNER_REQUIRED' });
 
       const existing = await tx.$queryRaw<IdentityUserRow[]>`
         SELECT id, email, normalized_email, display_name, status
@@ -726,6 +752,42 @@ export class IdentityLifecycleService {
         });
       }
 
+      const permissionRows = permissionCodes.length
+        ? await tx.$queryRaw<Array<{ id: string; code: string }>>`
+            SELECT id, code FROM permissions
+            WHERE code = ANY(${permissionCodes}::text[])
+            ORDER BY code
+          `
+        : [];
+      if (permissionRows.length !== permissionCodes.length) {
+        throw new BadRequestException({ code: 'IDENTITY_PERMISSION_NOT_FOUND' });
+      }
+      for (const permission of permissionRows) {
+        const grant = await tx.$queryRaw<Array<{ id: string }>>`
+          INSERT INTO user_permission_grants (
+            user_id, permission_id, granted_by_user_id, reason, created_at
+          )
+          VALUES (
+            ${user.id}::uuid, ${permission.id}::uuid, ${actorId}::uuid, ${reason}, NOW()
+          )
+          RETURNING id
+        `;
+        if (!grant[0]) throw new ConflictException({ code: 'IDENTITY_PERMISSION_GRANT_FAILED' });
+        await this.audit.record(tx, {
+          actorType: 'HUMAN',
+          actorUserId: actorId,
+          action: 'IDENTITY_PERMISSION_GRANTED',
+          entityType: 'USER_PERMISSION_GRANT',
+          entityId: grant[0].id,
+          outcome: 'SUCCESS',
+          requestId: context.requestId,
+          sourceIp: context.sourceIp,
+          userAgent: context.userAgent,
+          reason,
+          metadata: { targetUserId: user.id, permissionCode: permission.code, source: 'STAFF_INVITATION' },
+        });
+      }
+
       const issued = await this.issueInvitation(tx, user, actorId);
       await this.audit.record(tx, {
         actorType: 'HUMAN',
@@ -738,7 +800,11 @@ export class IdentityLifecycleService {
         sourceIp: context.sourceIp,
         userAgent: context.userAgent,
         reason,
-        metadata: { invitationId: issued.id, expiresAt: issued.expiresAt.toISOString() },
+        metadata: {
+          invitationId: issued.id,
+          expiresAt: issued.expiresAt.toISOString(),
+          initialPermissionCodes: permissionCodes,
+        },
       });
       await this.saveIdempotency(tx, scope, idempotencyKey, requestHash, issued.id);
       return {
@@ -746,6 +812,7 @@ export class IdentityLifecycleService {
         email: user.email,
         displayName: user.display_name,
         status: user.status,
+        permissionCodes,
         invitationExpiresAt: issued.expiresAt,
       };
     });
