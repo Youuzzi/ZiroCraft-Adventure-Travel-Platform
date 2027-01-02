@@ -288,7 +288,6 @@ Branch masih `remediation/audit-findings-2026-12-20`, HEAD `1474ea6595e38e27843d
 
 Verification closeout: frontend sekarang menampilkan hasil `NO_CASH` tanpa mengklaim Refund dibuat; jika refund ada, menampilkan nominal/currency dari respons API. Pemeriksaan akhir lulus: repository Prettier check, backend/frontend ESLint, backend/frontend TypeScript typecheck, backend Nest build, frontend production build, Prisma validate, focused backend 3 file/7 test, dan `git diff --check`. Build web memakai `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1` serta `NEXT_PUBLIC_DATA_MODE=api`. PostgreSQL tetap tidak diuji; tidak ada CI.
 
-
 ## CI formatting automation — 2027-01-02
 
 - CI #5771 pada exact commit `f790b9a74c9d39271bed459bfdc045f79a26bbf2` **SUCCESS**; full Rush tests dan `rush format:check` selesai sukses.
